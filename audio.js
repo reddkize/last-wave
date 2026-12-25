@@ -1,0 +1,78 @@
+// Sound effects plus the menu track: a beat muffled as if from a parked car down an alley.
+let ac,sfxGain,musicGain,musicIn,noiseBuf,beat=0,nextAt=0,musicOn=false;
+function startAudio(){try{if(ac){ac.resume();return}
+ ac=new AudioContext({latencyHint:'interactive'});sfxGain=ac.createGain();wireMix();
+ noiseBuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const n=noiseBuf.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
+ musicIn=ac.createGain();const low=ac.createBiquadFilter();low.type='lowpass';low.frequency.value=950;
+ const verb=ac.createConvolver(),len=ac.sampleRate*2.2,ir=ac.createBuffer(2,len,ac.sampleRate);
+ for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}verb.buffer=ir;
+ const wet=ac.createGain();wet.gain.value=.35;const pan=ac.createStereoPanner();pan.pan.value=-.55;musicGain=ac.createGain();
+ musicIn.connect(low);low.connect(pan);low.connect(verb);verb.connect(wet);wet.connect(pan);pan.connect(musicGain);musicGain.connect(ac.destination);
+ setVolumes();setInterval(schedule,60)}catch(e){}}
+// two lanes. Everything ordinary goes through duckGain; kills and shield breaks have their own lane
+// on top, and everything else steps back while they play
+let duckGain,prioIn,prioOut;
+function wireMix(){duckGain=ac.createGain();sfxGain.connect(duckGain);duckGain.connect(ac.destination);
+ prioIn=ac.createGain();const clip=ac.createWaveShaper(),c=new Float32Array(512);for(let i=0;i<512;i++){const x=i/255.5-1;c[i]=Math.tanh(x*1.7)*.95}clip.curve=c;
+ prioOut=ac.createGain();prioOut.gain.value=cfg.sfx;prioIn.connect(clip);clip.connect(prioOut);prioOut.connect(ac.destination)}
+function spotlight(dur){const g=duckGain.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(.32,t+.03,.015);g.setTargetAtTime(1,t+dur,.12)}
+function setVolumes(){if(!ac)return;sfxGain.gain.value=cfg.sfx;prioOut.gain.value=cfg.sfx;musicGain.gain.value=musicOn?cfg.music*.55:0}
+function setMusic(on){musicOn=on;setVolumes()}
+function tone(out,f,t,dur,type,vol,end){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end||f,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur)}
+function hiss(t,dur,vol,freq){const s=ac.createBufferSource(),g=ac.createGain(),h=ac.createBiquadFilter();s.buffer=noiseBuf;h.type='highpass';h.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(h);h.connect(g);g.connect(musicIn);s.start(t);s.stop(t+dur)}
+function beep(f,dur,type='square',vol=.05,end=40){if(ac)tone(sfxGain,f,ac.currentTime,dur,type,vol,end)}
+const BASS=[55,0,0,55,0,0,65.4,0,49,0,0,49,0,58.3,0,0],CHORDS=[[220,261.6,329.6],[174.6,220,261.6],[196,233,293.7],[164.8,196,246.9]];
+function schedule(){if(!musicOn||!cfg.music){nextAt=0;return}const step=60/86/4;if(nextAt<ac.currentTime)nextAt=ac.currentTime+.05;
+ while(nextAt<ac.currentTime+.25){const s=beat%16,t=nextAt+(s%2?step*.14:0);
+  if([0,7,10].includes(s))tone(musicIn,130,t,.28,'sine',.9,42);
+  if(s===4||s===12){hiss(t,.16,.45,1500);tone(musicIn,190,t,.1,'triangle',.3,120)}
+  if(s%2===0)hiss(t,.04,.12,6000);
+  if(BASS[s])tone(musicIn,BASS[s],t,step*2.6,'triangle',.5);
+  if(s===0||s===11)for(const f of CHORDS[Math.floor(beat/16)%4])tone(musicIn,f,t,step*5,'sawtooth',.06);
+  beat++;nextAt+=step}}
+
+// ---------- arcade-raw sound kit: everything is synthesised here, nothing is downloaded ----------
+let fxBus,ambBus,ambOn=false,ambT=0,streak=0,streakAt=-9,brown;
+function kit(){if(!ac)return false;if(fxBus)return true;
+ // one shared chain: grit (soft clipping) into a compressor, so guns hit hard without blowing out
+ const drive=ac.createWaveShaper(),curve=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;curve[i]=Math.tanh(x*2.4)}drive.curve=curve;
+ const comp=ac.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=6;comp.attack.value=.002;comp.release.value=.12;
+ fxBus=ac.createGain();fxBus.gain.value=.8;fxBus.connect(drive);drive.connect(comp);comp.connect(sfxGain);
+ ambBus=ac.createGain();ambBus.gain.value=0;ambBus.connect(ac.destination);
+ brown=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);const d=brown.getChannelData(0);let v=0;for(let i=0;i<d.length;i++){v=(v+.02*(Math.random()*2-1))/1.02;d[i]=v*3.2}
+ const wind=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),lfo=ac.createOscillator(),depth=ac.createGain();wind.buffer=brown;wind.loop=true;f.type='lowpass';f.frequency.value=420;g.gain.value=.3;lfo.frequency.value=.07;depth.gain.value=260;lfo.connect(depth);depth.connect(f.frequency);wind.connect(f);f.connect(g);g.connect(ambBus);wind.start();lfo.start();
+ return true}
+// a burst of filtered noise
+function burst_(out,t,dur,vol,type,f0,f1,q=.8){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1||f0,t+dur);
+ g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random()*.5);s.stop(t+dur)}
+// crack (the bang), body (mid punch), sub (the thump), and a mechanical clack after it
+const GUNS={0:[.1,.75,3200,.09,190,.5,110,.09,.22],1:[.22,.95,2400,.16,150,.8,80,.2,.3],3:[.065,.55,4200,.055,240,.35,140,.06,.16],4:[.3,1.1,1600,.26,120,1,55,.28,.3],5:[.55,1.1,2800,.3,100,1,42,.45,.35]};
+function gunSound(i,vol=1){if(!kit()||!GUNS[i])return;const[len,crack,cf,bodyLen,bodyF,sub,subF,subLen,clack]=GUNS[i],t=ac.currentTime,j=.94+Math.random()*.12;
+ burst_(fxBus,t,len,crack*vol,'bandpass',cf*j,cf*.25,.5);burst_(fxBus,t,.022,.9*vol,'highpass',5000*j);
+ tone(fxBus,bodyF*2.2*j,t,bodyLen,'square',.22*vol,bodyF*.45);tone(fxBus,subF*2*j,t,subLen,'sine',sub*vol,subF*.5);
+ burst_(fxBus,t+len*.55,.025,clack*vol*.6,'bandpass',2600*j,0,6);
+ if(i===4){burst_(fxBus,t+.38,.05,.45*vol,'bandpass',1400,0,4);burst_(fxBus,t+.52,.05,.55*vol,'bandpass',900,0,4)} // pump
+ if(i===5){burst_(fxBus,t+.08,.9,.3*vol,'lowpass',900,120);burst_(fxBus,t+.42,.05,.5*vol,'bandpass',1800,0,5);burst_(fxBus,t+.58,.05,.5*vol,'bandpass',1200,0,5)}} // echo, then the bolt
+// melee: a heavy whoosh as the arm comes over, a wet thud when it lands, a steel scrape when it is drawn
+function knifeSound(){if(!kit())return;const t=ac.currentTime;burst_(fxBus,t+.05,.2,.75,'bandpass',420,3600,1.4);burst_(fxBus,t+.1,.12,.4,'highpass',2600);tone(fxBus,120,t+.03,.16,'triangle',.18,70)}
+function stabSound(){if(!kit())return;const t=ac.currentTime;tone(fxBus,150,t,.14,'sine',.7,46);burst_(fxBus,t,.07,.7,'lowpass',900,200);burst_(fxBus,t+.015,.11,.45,'bandpass',2400,700,2)}
+function drawSound(){if(!kit())return;const t=ac.currentTime;burst_(fxBus,t,.2,.4,'bandpass',2200,6400,5);tone(fxBus,2900,t+.12,.22,'triangle',.07,2700)}
+function hitSound(){if(!kit())return;const t=ac.currentTime;tone(sfxGain,1100,t,.04,'square',.07,800);burst_(sfxGain,t,.02,.12,'highpass',4000)}
+// headshot: a struck metal token
+function tokenSound(){if(!kit())return;const t=ac.currentTime;for(const[f,v,d]of[[2093,.16,.34],[3136,.1,.26],[4699,.05,.18]])tone(sfxGain,f,t,d,'triangle',v,f*.995);tone(sfxGain,1568,t,.05,'square',.08,2093);tone(sfxGain,2637,t+.05,.16,'square',.05,2637)}
+// kill: a cash-out. Each quick follow-up kill climbs higher and pays out more coins
+function killSound(){if(!kit())return;const t=ac.currentTime;streak=t-streakAt<4?Math.min(streak+1,7):0;streakAt=t;const up=Math.pow(2,streak*2/12);spotlight(.4);
+ tone(prioIn,150,t,.22,'sine',.9,45);burst_(prioIn,t,.09,.45,'highpass',3000);
+ [880,1109,1319,1760].forEach((f,i)=>tone(prioIn,f*up,t+i*.045,.15,'square',.3,f*up));
+ for(let i=0;i<7+streak*2;i++){const f=(2400+Math.random()*2200)*Math.min(up,1.5);tone(prioIn,f,t+.14+i*.028+Math.random()*.02,.09,'triangle',.2,f*.97)}}
+function bossDown(){if(!kit())return;const t=ac.currentTime;spotlight(1.2);[523,659,784,1047,1319,1568,2093].forEach((f,i)=>tone(prioIn,f,t+.1+i*.07,.3,'square',.24,f));for(let i=0;i<30;i++){const f=2200+Math.random()*3000;tone(prioIn,f,t+.55+i*.025,.1,'triangle',.14,f*.96)}tone(prioIn,90,t,.6,'sine',.9,30);burst_(prioIn,t,.5,.4,'lowpass',1800,100)}
+// atmosphere: wind all the time, with fires, far-off blasts and gunfire, a siren and groaning metal
+function ambience(on){if(!ac||!kit())return;const t=ac.currentTime,vol=on?(cfg.ambient??.6):0;
+ if(on!==ambOn||ambBus.vol!==vol){ambOn=on;ambBus.vol=vol;ambBus.gain.setTargetAtTime(vol,t,.4)}
+ if(!vol||t<ambT)return;ambT=t+.09;
+ if(Math.random()<.35)burst_(ambBus,t+Math.random()*.09,.012+Math.random()*.02,.03+Math.random()*.1,'bandpass',1200+Math.random()*2600,0,2);
+ const roll_=Math.random();
+ if(roll_<.011){burst_(ambBus,t,1.8,.55,'lowpass',260,50);tone(ambBus,70,t,1.1,'sine',.3,28)}
+ else if(roll_<.021){const n=3+(Math.random()*6|0);for(let i=0;i<n;i++)burst_(ambBus,t+i*.09,.11,.09,'bandpass',700,250,1)}
+ else if(roll_<.0245){tone(ambBus,520,t,1.6,'sine',.035,780);tone(ambBus,780,t+1.6,1.9,'sine',.03,470)}
+ else if(roll_<.031){tone(ambBus,190+Math.random()*90,t,.9,'sawtooth',.025,120);burst_(ambBus,t,.7,.06,'bandpass',800,420,9)}}

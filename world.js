@@ -1,0 +1,186 @@
+const canvas=document.createElement('canvas');canvas.id='view';document.body.prepend(canvas);
+const R=new THREE.WebGLRenderer({canvas,antialias:cfg.aa,desynchronized:cfg.lowlat,powerPreference:'high-performance'});
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x120e22);scene.fog=new THREE.Fog(0x120e22,55,cfg.view);
+const cam=new THREE.PerspectiveCamera(70,1,0.1,400);cam.rotation.order='YXZ';
+const hemi=new THREE.HemisphereLight(0xc8ccff,0x4a3458,1.1),sun=new THREE.DirectionalLight(0xff8ae0,.45),fill=new THREE.DirectionalLight(0x40d8ff,.4);
+sun.position.set(-24,40,-18);fill.position.set(5,4,6);scene.add(hemi,sun,fill);
+Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,far:120});sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.002;
+const cube=new THREE.BoxGeometry(1,1,1);
+const lam=c=>new THREE.MeshLambertMaterial({color:c});
+
+// ---------- map ----------
+const AX=42,AZ=41,solids=[],looks=[],neons=[];
+// the map's solid blocks, sorted into 4 m squares, so a check only looks at what is near it. Same answers as checking them all.
+// Outer squares reach to infinity; the grid rebuilds itself if blocks are added
+const CELL=4,GW=Math.ceil(AX*2/CELL),GH=Math.ceil(AZ*2/CELL),grid=[];let gridN=-1,stamp=0,seen=new Int32Array(0);
+const gx=x=>{const i=Math.floor((x+AX)/CELL);return i<0?0:i>=GW?GW-1:i},gz=z=>{const i=Math.floor((z+AZ)/CELL);return i<0?0:i>=GH?GH-1:i};
+function buildGrid(){gridN=solids.length;seen=new Int32Array(gridN);for(let i=0;i<GW*GH;i++)grid[i]=[];
+ solids.forEach((b,n)=>{for(let j=gz(b.z0);j<=gz(b.z1);j++)for(let i=gx(b.x0);i<=gx(b.x1);i++)grid[j*GW+i].push(n)})}
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function box(x,y,z,w,h,d,c,solid=true){looks.push([x,y+h/2,z,w,h,d,c]);if(solid)solids.push({x0:x-w/2,y0:y,z0:z-d/2,x1:x+w/2,y1:y+h,z1:z+d/2})}
+const slab=(x0,z0,x1,z1,y,h,c,solid)=>box((x0+x1)/2,y,(z0+z1)/2,x1-x0,h,z1-z0,c,solid);
+const neon=(x,y,z,w,h,d,c)=>neons.push([x,y+h/2,z,w,h,d,c]);
+const CYAN=0x22e6ff,PINK=0xff2bd6,LIME=0xb6ff3b,AMBER=0xffa31a,WALL=0x474458,STEEL=0x5b5a6b,DARK=0x23212d;
+// stairs: each step is 1 deep and .35 high
+function stairs(x,z,dx,dz,w,n,base=0){for(let i=0;i<n;i++){const a=dx?x+dx*i:x,b=dz?z+dz*i:z,x1=dx?a+dx:a+w,z1=dz?b+dz:b+w;
+ slab(Math.min(a,x1),Math.min(b,z1),Math.max(a,x1),Math.max(b,z1),base,(i+1)*.35,STEEL);
+ neon((a+x1)/2,base+(i+1)*.35,(b+z1)/2,dx?.1:w,.02,dz?.1:w,AMBER)}}
+// a crate whose top is h above y: the stepping stones to higher ground
+function crate(x,z,y=0,h=1.2,s=1.5){box(x,y,z,s,h,s,0x6b5846);neon(x,y+h,z,s*.7,.02,.12,AMBER)}
+function rail(x0,z0,x1,z1,y,c){neon((x0+x1)/2,y,(z0+z1)/2,x1-x0||.08,.04,z1-z0||.08,c)}
+// two-storey building: balcony at 3.5, roof at 7, two stair routes to each
+function tower(x0,z0,col,glow){const x1=x0+16,z1=z0+14;
+ for(const z of[z0,z1-1]){slab(x0,z,x0+6,z+1,0,3.2,col);slab(x0+10,z,x1,z+1,0,3.2,col);neon(x0+8,3.05,z+.5,4,.12,1.04,glow)}
+ slab(x0,z0+1,x0+1,z1-1,0,3.2,col);slab(x1-1,z0+1,x1,z1-1,0,3.2,col);
+ slab(x0,z0,x1,z1,3.2,.3,DARK);
+ for(const x of[x0+3,x0+12]){slab(x,z0+3,x+1,z0+5,3.5,3.2,col);slab(x,z0+9,x+1,z0+11,3.5,3.2,col);neon(x+.5,6.5,z0+7,1.04,.12,4,glow)}
+ for(const z of[z0+3,z0+10])slab(x0+4,z,x0+12,z+1,3.5,3.2,col);
+ slab(x0+3,z0+3,x0+13,z0+11,6.7,.3,DARK);
+ stairs(x0+3,z0+11,1,0,2,10,3.5);stairs(x0+13,z0+1,-1,0,2,10,3.5);
+ stairs(x0-2,z0+12,0,-1,2,10);stairs(x1,z0+2,0,1,2,10);
+ rail(x0,z0,x1,z0,3.5,glow);rail(x0,z1,x1,z1,3.5,glow);rail(x0+3,z0+3,x0+13,z0+3,7,glow);rail(x0+3,z0+11,x0+13,z0+11,7,glow);
+ // street to balcony
+ crate(x0+5,z0-1,0,1.2,2);crate(x0+7,z0-1,0,2.4,2);
+ // balcony to roof
+ crate(x0+15,z0+5,3.5);crate(x0+15,z0+6.5,3.5,2.4);
+ // cover
+ box(x0+1,3.5,z1-1,1.4,1.1,1.4,STEEL);box(x0+1,3.5,z0+1,1.4,1.1,1.4,STEEL);box(x0+8,7,z0+7,2.5,1.1,1,STEEL);
+ crate(x0+4,z0+5);crate(x0+12,z0+9);box(x0+8,0,z0+7,3,1.2,1,0x5a3d63)}
+
+box(0,-1,0,AX*2+90,1,AZ*2+90,0x2b2934,false);
+for(let i=-36;i<=36;i+=6){neon(0,0,i,.12,.02,2.6,CYAN);neon(i,0,0,2.6,.02,.12,PINK)}
+slab(-AX-2,-AZ-2,AX+2,-AZ,0,8,WALL);slab(-AX-2,AZ,AX+2,AZ+2,0,8,WALL);slab(-AX-2,-AZ,-AX,AZ,0,8,WALL);slab(AX,-AZ,AX+2,AZ,0,8,WALL);
+for(const s of[-1,1]){neon(0,7.4,s*(AZ-.05),AX*2,.12,.05,s<0?CYAN:PINK);neon(s*(AX-.05),7.4,0,.05,.12,AZ*2,s<0?PINK:CYAN)}
+for(let i=-5;i<=5;i++)for(const s of[-1,1])for(const flip of[0,1]){
+ const h=14+rnd()*30,w=7+rnd()*3,p=i*11,q=s*((flip?AX:AZ)+10+rnd()*8),x=flip?q:p,z=flip?p:q;
+ box(x,0,z,w,h,w,0x191724,false);const c=[CYAN,PINK,LIME,AMBER][Math.floor(rnd()*4)];
+ for(let k=10;k<h-2;k+=3)if(rnd()<.4)neon(flip?x-s*(w/2+.05):x+rnd()*3-1.5,k,flip?z+rnd()*3-1.5:z-s*(w/2+.05),flip?.1:1.6,.35,flip?1.6:.1,c)}
+
+tower(-32,-19,0x474458,CYAN);tower(14,-19,0x3f4a58,PINK);tower(13,20,0x4d4050,LIME);
+// skybridge joins the two north balconies
+slab(-16,-7,14,-5,3.2,.3,STEEL);rail(-16,-7,14,-7,3.5,CYAN);rail(-16,-5,14,-5,3.5,PINK);
+for(const x of[-9,7])box(x,0,-6,.8,3.2,.8,DARK);box(-1,3.5,-6.5,1.6,1.1,.8,STEEL);
+// stepped mounds in the open ground
+function mound(x0,z0,x1,z1){for(let k=0;k<3;k++)slab(x0+k,z0+k,x1-k,z1-k,k*.35,.35,[0x343142,0x3a3749,0x413e51][k]);rail(x0+2,z0+2,x1-2,z0+2,1.05,CYAN);rail(x0+2,z1-2,x1-2,z1-2,1.05,PINK)}
+mound(-9,-21,9,-9);mound(-7,28,9,40);
+box(-3,1.05,-15,3,1.1,1,WALL);box(3,1.05,-14,1,1.1,3,WALL);box(1,1.05,34,4,1.1,1,WALL);
+// north terrace with a crashed airliner
+slab(-AX,-AZ,AX,-27,0,1.4,0x34313f);rail(-AX,-27,AX,-27,1.4,AMBER);
+for(const x of[-36,-4,28])stairs(x,-23,0,-1,8,4);
+const HULL=0x8c8da0;
+slab(-12,-37,10,-36,1.4,3.5,HULL);slab(-12,-33,-3,-32,1.4,3.5,HULL);slab(1,-33,10,-32,1.4,3.5,HULL);slab(-12,-37,10,-32,4.9,.35,HULL);
+for(let x=-10;x<=8;x+=3)neon(x,3.3,-37.03,.7,.6,.05,CYAN);
+slab(10,-36,13,-33,1.4,2.8,HULL);slab(11,-35,13,-34,4.2,3,0x7d2f4a);slab(-3,-32,1,-29,2.4,.3,STEEL);crate(-4,-30,1.4);crate(3,-35,1.4,1.2,1.2);
+for(const[x,z]of[[-30,-33],[-20,-31],[22,-34],[34,-31]])box(x,1.4,z,4,1.2,1,WALL);
+for(const[x,z]of[[-37,-36],[38,-37]]){box(x,1.4,z,5,4.8,3,0x55606a);box(x,1.4,z,3,5,5,0x4a545e);neon(x,4.5,z,5.1,.15,3.1,LIME);crate(x+3.2,z,1.4,1.2);crate(x+3.2,z+1.6,1.4,2.4)}
+// south-west terrace
+slab(-AX,21,-24,AZ,0,2.1,0x34313f);stairs(-18,29,-1,0,5,6);stairs(-37,15,0,1,5,6);rail(-24,21,-24,AZ,2.1,PINK);rail(-AX,21,-24,21,2.1,PINK);
+function container(x,z,w,d,y,c){box(x,y,z,w,2.8,d,c);const long=w>d;
+ for(let i=-2;i<=2;i++)box(long?x+i*w/5:x,y+.15,long?z:z+i*d/5,long?.15:w+.08,2.5,long?d+.08:.15,0x2a2833,false);
+ neon(x,y+2.45,z,long?w:w+.1,.07,long?d+.1:d,c===0x2f6f73?CYAN:PINK)}
+container(-36,36,6,3,2.1,0x8a4a32);crate(-32,36,2.1);crate(-30.5,36,2.1,.8);container(-28,27,3,6,2.1,0x2f6f73);crate(-28,31,2.1);
+container(-13,22,3,6,0,0x5d3f7a);crate(-13,26,0,1.2);container(-20,4,6,3,0,0x2f6f73);crate(-16,4,0,1.2);
+container(36,6,3,6,0,0x8a4a32);container(36,13,3,6,0,0x2f6f73);container(36,9.5,3,6,2.8,0x5d3f7a);crate(34,3,0,1.2);crate(36,18,0,1.2);crate(36,19.5,0,2.4);
+function bus(x,z,turn,c){const w=turn?2.8:11,d=turn?11:2.8;box(x,.35,z,w,2.2,d,c);box(x,0,z,w*.85,.35,d*.85,DARK);
+ box(x,1.4,z,w+.06,.7,d+.06,0x14131c,false);neon(x,2.55,z,turn?.2:9,.06,turn?9:.2,AMBER)}
+bus(23,6,0,0x8b7a2e);crate(16.5,6,0,1.2);bus(-8,23,1,0x3d5570);crate(-8,30,0,1.2);bus(-34,7,0,0x6d3545);crate(-27.5,7,0,1.2);
+for(const[x,z,t]of[[-4,3,0],[7,9,0],[-9,13,1],[10,-2,1],[-24,13,0],[24,15,0],[4,22,1],[38,28,1],[-18,37,0],[2,-1,0],[-38,-12,1],[38,-12,1]])
+ {box(x,0,z,t?.8:4,1.2,t?4:.8,0x6a667a);neon(x,1.2,z,t?.15:3.4,.03,t?3.4:.15,CYAN)}
+for(const[x,z]of[[12,9],[-15,13],[4,17],[-4,-24],[33,38],[-20,18],[39,0]]){crate(x,z);crate(x+1.5,z,0,.8)}
+
+function instanced(list,mat){const m=new THREE.InstancedMesh(cube,mat,list.length),o=new THREE.Object3D(),c=new THREE.Color();
+ list.forEach((b,i)=>{o.position.set(b[0],b[1],b[2]);o.scale.set(b[3],b[4],b[5]);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.setHex(b[6]))});m.frustumCulled=false;scene.add(m);return m}
+const litMesh=GEO.buildWorld(looks);
+// (the neon list above is no longer drawn)
+
+// ---------- the two maps. Car Park is built here; Ciao Cellars is fetched the first time someone picks it ----------
+const MAPS={carpark:{name:'Car Park',note:'Dead city, open streets, towers and a crashed airliner',start:[0,0,14],top:2.2},ciao:{name:'Ciao Cellars',note:'Italian alleys by night: Ballroom, Wine Cellar, Nightlife',start:[0,3.5,14.6],top:3.6}};
+let mapId='carpark',mapJob=null;const carSolids=solids.slice(),carPark=new THREE.Group();
+const startAt=(x=0)=>{const s=MAPS[mapId].start;return V().set(s[0]+x,s[1],s[2])};
+const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Ciao Cellars could not be loaded. Check your connection and try again.'));document.head.appendChild(s)});
+function fetchCiao(){return mapJob||(mapJob=(async()=>{for(const f of['ciao_tex.js','ciao_map.js','ciao.js'])await script(f);await CIAO.build()})().catch(e=>{mapJob=null;throw e}))}
+// puts a map in place: its blocks, its walking tiles, its looks. Asking for the one already there does nothing
+let mapWant=0;
+async function setMap(id){if(!MAPS[id])id='carpark';const mine=++mapWant;if(id==='ciao')await fetchCiao();if(mine!==mapWant||id===mapId)return;mapId=id;const ciao=id==='ciao';
+ solids.length=0;for(const b of ciao?CIAO.data.solids:carSolids)solids.push(Array.isArray(b)?{x0:b[0],y0:b[1],z0:b[2],x1:b[3],y1:b[4],z1:b[5]}:b);gridN=-1;buildNav();
+ carPark.visible=!ciao;if(ciao&&!CIAO.group.parent)scene.add(CIAO.group);if(typeof CIAO!=='undefined'&&CIAO.group)CIAO.group.visible=ciao;
+ if(ciao)CIAO.enter();else{cam.near=.1;ART.light()}applyGraphics();P.p.copy(startAt());camera(1);
+ // the first time, draw every section once behind the menu, so nothing has to be sent to the graphics card mid-match
+ if(ciao&&!CIAO.ready){CIAO.ready=true;CIAO.gather(-1);R.render(scene,cam);CIAO.graphics();camera(1)}}
+
+function applyGraphics(){R.setPixelRatio(cfg.scale);R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+ if(mapId==='ciao')CIAO.graphics();litMesh.trim.visible=cfg.detail;for(const m of litMesh.parts){if(m.userData.extra)m.visible=cfg.detail;if(m.userData.foliage)m.visible=cfg.foliage}
+ if(typeof ART!=='undefined'&&mapId==='carpark'){scene.fog.far=cfg.view*1.15;scene.fog.near=cfg.view*.22;hemi.intensity=1.05*cfg.bright;sun.intensity=1.15*cfg.bright;fill.intensity=.34*cfg.bright;
+  for(const g of ART.grounds)g.material.color.setScalar(.95*cfg.bright);ART.flames.visible=ART.embers.visible=cfg.detail;
+  // plain colours for weak machines
+  for(const k in GEO.mats){const m=GEO.mats[k];if(!m.userData.map)m.userData.map=m.map;const want=cfg.tex?m.userData.map:null;if(m.map!==want){m.map=want;m.needsUpdate=true}}}
+ if(R.shadowMap.enabled!==cfg.shadows){R.shadowMap.enabled=cfg.shadows;sun.castShadow=cfg.shadows;for(const m of litMesh.parts)m.castShadow=m.receiveShadow=cfg.shadows;scene.traverse(o=>{if(o.material)o.material.needsUpdate=true})}}
+addEventListener('resize',applyGraphics);
+
+// ---------- collision ----------
+// where a ray first enters a box (Infinity if not within max). Written out axis by axis so it creates nothing: it runs millions of times
+function rayBox(o,d,b,max){let t0=0,t1=max,n,f,s;
+ if(Math.abs(d.x)<1e-8){if(o.x<b.x0||o.x>b.x1)return Infinity}else{n=(b.x0-o.x)/d.x;f=(b.x1-o.x)/d.x;if(n>f){s=n;n=f;f=s}if(n>t0)t0=n;if(f<t1)t1=f;if(t0>t1)return Infinity}
+ if(Math.abs(d.y)<1e-8){if(o.y<b.y0||o.y>b.y1)return Infinity}else{n=(b.y0-o.y)/d.y;f=(b.y1-o.y)/d.y;if(n>f){s=n;n=f;f=s}if(n>t0)t0=n;if(f<t1)t1=f;if(t0>t1)return Infinity}
+ if(Math.abs(d.z)<1e-8){if(o.z<b.z0||o.z>b.z1)return Infinity}else{n=(b.z0-o.z)/d.z;f=(b.z1-o.z)/d.z;if(n>f){s=n;n=f;f=s}if(n>t0)t0=n;if(f<t1)t1=f;if(t0>t1)return Infinity}
+ return t0}
+function rayWorld(o,d,max){if(gridN!==solids.length)buildGrid();let best=max;stamp++;
+ // walk the columns of squares the ray crosses, nearest first, and stop once something closer has been hit
+ const flat=Math.abs(d.x)<1e-8,first=gx(flat||d.x>0?o.x:o.x+d.x*max),last=gx(flat||d.x<0?o.x:o.x+d.x*max),step=d.x<0?-1:1;
+ for(let i=step>0?first:last;i>=first&&i<=last;i+=step){let ta=0,tb=best;
+  if(!flat){let a=((i?i*CELL-AX:-1e9)-o.x)/d.x,b=((i<GW-1?(i+1)*CELL-AX:1e9)-o.x)/d.x;if(a>b){const s=a;a=b;b=s}if(a>ta)ta=a;if(b<tb)tb=b;if(ta>best)break;if(ta>tb+1e-6)continue}
+  const za=o.z+d.z*ta,zb=o.z+d.z*tb,j1=gz(Math.max(za,zb)+1e-6);
+  for(let j=gz(Math.min(za,zb)-1e-6);j<=j1;j++){const c=grid[j*GW+i];for(let k=0;k<c.length;k++){const n=c[k];if(seen[n]===stamp)continue;seen[n]=stamp;const t=rayBox(o,d,solids[n],best);if(t<best)best=t}}}
+ if(d.y<0){const t=-o.y/d.y;if(t>0&&t<best)best=t}return best}
+// every block overlapping a standing space, in map order
+function hits(x,y,z,r,h){if(gridN!==solids.length)buildGrid();const found=[];stamp++;
+ const i1=gx(x+r),j1=gz(z+r);for(let j=gz(z-r);j<=j1;j++)for(let i=gx(x-r);i<=i1;i++){const c=grid[j*GW+i];for(let k=0;k<c.length;k++){const n=c[k];if(seen[n]===stamp)continue;seen[n]=stamp;const b=solids[n];
+  if(x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z1&&y<b.y1-.01&&y+h>b.y0)found.push(n)}}
+ if(found.length>1)found.sort((a,b)=>a-b);for(let k=0;k<found.length;k++)found[k]=solids[found[k]];return found}
+function move(a,dx,dz,r,h){let blocked=false;for(const[k,v]of[['x',dx],['z',dz]]){if(!v)continue;const old=a.p[k];a.p[k]+=v;const touch=hits(a.p.x,a.p.y,a.p.z,r,h);
+ if(touch.length){const top=Math.max(...touch.map(b=>b.y1));if(top-a.p.y<=.4&&!hits(a.p.x,top,a.p.z,r,h).length)a.p.y=top;else{a.p[k]=old;blocked=true}}}
+ a.p.x=Math.max(-AX+r,Math.min(AX-r,a.p.x));a.p.z=Math.max(-AZ+r,Math.min(AZ-r,a.p.z));return blocked}
+function floorAt(p,r){if(gridN!==solids.length)buildGrid();let f=0;const x0=p.x-r,x1=p.x+r,z0=p.z-r,z1=p.z+r,y=p.y+.05,i1=gx(x1),j1=gz(z1);
+ for(let j=gz(z0);j<=j1;j++)for(let i=gx(x0);i<=i1;i++){const c=grid[j*GW+i];for(let k=0;k<c.length;k++){const b=solids[c[k]];if(b.y1>f&&b.y1<=y&&x1>b.x0&&x0<b.x1&&z1>b.z0&&z0<b.z1)f=b.y1}}return f}
+
+// ---------- navigation across levels ----------
+const NX=AX*2,NZ=AZ*2,nodes=[],cells=[];
+let spawnNodes=[];
+function buildNav(){nodes.length=cells.length=0;
+for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=i-AX+.5,z=j-AZ+.5,here=[];
+ const tops=new Set([0]);for(const b of solids)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y1<8)tops.add(Math.round(b.y1*100)/100);
+ for(const y of tops)if(!solids.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y0<=y+.02&&b.y1>y+.02)&&!hits(x,y,z,.4,2.2).some(b=>b.y1>y+.4)){let top=99;for(const b of solids)if(b.y1>y+.02&&b.y0<top&&x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1)top=b.y0;const n={x,y,z,i,j,top,from:[],d:1e9};here.push(n);nodes.push(n)}
+ cells.push(here)}
+for(const n of nodes)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])for(const m of cellAt(n.i+a,n.j+b))if(walkable(n,m))m.from.push(n);
+// "home" is every tile you can walk to from the middle of the map AND walk back from. Enemies only ever appear there
+{const ref=cellAt(AX,AZ)[0]||nodes[0],out=new Set([ref]),back=new Set([ref]),qo=[ref],qb=[ref];
+ for(let h=0;h<qb.length;h++)for(const n of qb[h].from)if(!back.has(n)){back.add(n);qb.push(n)}
+ const to=new Map();for(const m of nodes)for(const n of m.from){if(!to.has(n))to.set(n,[]);to.get(n).push(m)}
+ for(let h=0;h<qo.length;h++)for(const m of to.get(qo[h])||[])if(!out.has(m)){out.add(m);qo.push(m)}
+ for(const n of nodes){n.reach=out.has(n);n.home=out.has(n)&&back.has(n)}}
+ spawnNodes=nodes.filter(n=>n.home&&n.y<=MAPS[mapId].top&&open4(n))}
+const cellAt=(i,j)=>i<0||j<0||i>=NX||j>=NZ?[]:cells[j*NX+i];
+// a step down only counts if nothing lies between: no dropping through a floor to the room below. top = the underside of whatever is overhead
+const walkable=(n,m)=>m.y-n.y<=.4&&n.y-m.y<=3.6&&(n.y-m.y<=.4||n.y+1.9<m.top);
+// an open, level tile: not a ledge, a railing top or the lid of a small block
+const open4=n=>[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>cellAt(n.i+a,n.j+b).some(m=>m.home&&Math.abs(m.y-n.y)<=.4));
+buildNav();
+// a random tile between min and max metres from every player; if none qualifies, the next best real tile, never a fixed spot
+function spawnPoint(targets,min,max){const far=n=>Math.min(...targets.map(p=>Math.hypot(n.x-p.x,n.z-p.z))),any=l=>l[Math.floor(Math.random()*l.length)];
+ let l=spawnNodes.filter(n=>{const d=far(n);return d>min&&d<max});if(!l.length)l=spawnNodes.filter(n=>far(n)>min*.6);return any(l.length?l:spawnNodes)}
+// anyone who ends up inside something solid is put back on the nearest open tile
+const buried=(p,h)=>hits(p.x,p.y,p.z,.3,h).some(b=>b.y1>p.y+.45);
+function unstick(f){if(!buried(f.p,1.4))return false;let best=null,bd=1e9;for(const n of spawnNodes){const d=(n.x-f.p.x)**2+(n.z-f.p.z)**2+(n.y-f.p.y)**2*4;if(d<bd){bd=d;best=n}}
+ f.p.set(best.x,best.y,best.z);if(f.vy!==undefined)f.vy=0;return true}
+function nodeAt(p){const i=Math.floor(p.x+AX),j=Math.floor(p.z+AZ);let best=null;
+ for(let r=0;r<2&&!best;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(const n of cellAt(i+a,j+b))if(n.y<=p.y+.5&&p.y<n.top&&(!best||n.y>best.y))best=n;return best}
+function flow(targets){for(const n of nodes)n.d=1e9;const q=[];for(const p of targets){let s=nodeAt(p);
+  // someone up where nobody can walk: head for the closest tile underneath instead of giving up
+  if(!s||!s.reach){let bd=1e9;for(const n of nodes)if(n.home){const d=(n.x-p.x)**2+(n.z-p.z)**2+(n.y-p.y)**2;if(d<bd){bd=d;s=n}}}
+  if(s){s.d=0;q.push(s)}}
+ for(let h=0;h<q.length;h++)for(const n of q[h].from)if(n.d>1e8){n.d=q[h].d+1;q.push(n)}}
+function nextStep(f){const n=nodeAt(f.p);if(!n)return null;let best=null,bd=n.d;
+ for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+  if(a&&b&&!(cellAt(n.i+a,n.j).some(m=>Math.abs(m.y-n.y)<.4)&&cellAt(n.i,n.j+b).some(m=>Math.abs(m.y-n.y)<.4)))continue;
+  for(const m of cellAt(n.i+a,n.j+b))if(m.d<bd&&walkable(n,m)){bd=m.d;best=m}}
+ return best}

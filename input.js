@@ -1,0 +1,98 @@
+const PADS=['A / Cross','B / Circle','X / Square','Y / Triangle','LB / L1','RB / R1','LT / L2','RT / R2','View / Share','Menu / Options','Left stick click','Right stick click','D-pad up','D-pad down','D-pad left','D-pad right','Home'];
+const keyName=k=>!k?'—':({Mouse0:'Left click',Mouse1:'Middle click',Mouse2:'Right click',Space:'Space',ShiftLeft:'Left Shift',ShiftRight:'Right Shift',ControlLeft:'Left Ctrl',Wheel:'Mouse wheel',ControlRight:'Right Ctrl',AltLeft:'Left Alt'}[k]||k.replace(/^Key|^Digit/,''));
+const padName=i=>i==null?'—':PADS[i]||'Button '+i;
+const keys={},padHeld={},stick={mx:0,my:0,lx:0,ly:0};
+let pad=null,padPrev=[],padBlocked=false,sprintLatch=false,waiting=null,swallow=false;
+const playing=()=>state==='play'&&!overlay&&P.alive;
+const held=a=>overlay?false:usingPad()?!!padHeld[cfg.pad[a]]:!!keys[cfg.kb[a]];
+function axes(){if(overlay)return{f:0,s:0};if(usingPad())return{f:-stick.my,s:stick.mx};return{f:(held('forward')?1:0)-(held('back')?1:0),s:(held('right')?1:0)-(held('left')?1:0)}}
+// sprinting works in every direction
+const moveAmount=()=>{const{f,s}=axes();return Math.hypot(f,s)};
+const wantsSprint=()=>usingPad()?sprintLatch&&moveAmount()>.38:held('sprint')&&moveAmount()>0;
+function act(a){if(a==='pause')return pause();if(!playing())return;
+ if(a==='jump')jump();else if(a==='crouch')crouchPress();else if(a==='roll')roll();else if(a==='reload')reload();else if(a==='shoulder')swapShoulder();else if(a==='sprint'&&usingPad())sprintLatch=true;else if(a==='fire')P.tapped=true;else if(a==='weapon'&&!usingPad())switchWeapon(1)}
+let lastCrouchTap=0,lastWheel=0;
+// controller only: a second tap of the crouch button becomes a dodge roll
+function padButton(i){for(const[a]of ACTIONS)if(cfg.pad[a]===i){const now=performance.now();
+ if(a==='crouch'&&now-lastCrouchTap<300){lastCrouchTap=0;act('roll')}else{if(a==='crouch')lastCrouchTap=now;act(a)}}}
+addEventListener('wheel',e=>{const now=performance.now();if(!e.deltaY)return;
+ if(waiting){if(waiting.dev==='kb'){e.preventDefault();lastWheel=now;finishBind('Wheel')}return}
+ if(state!=='play'||overlay||usingPad()||cfg.kb.weapon!=='Wheel')return;e.preventDefault();lastDevice='kb';
+ if(now-lastWheel>150&&playing())switchWeapon(Math.sign(e.deltaY));lastWheel=now},{passive:false});
+function clearInput(){stickLog.length=0;for(const k in keys)keys[k]=false;for(const k in padHeld)padHeld[k]=false;stick.mx=stick.my=stick.lx=stick.ly=0;sprintLatch=false}
+function setBind(dev,a,v){const m=cfg[dev],other=Object.keys(m).find(k=>k!==a&&m[k]===v);if(other)m[other]=m[a];m[a]=v;saveCfg()}
+function finishBind(v){const w=waiting;waiting=null;if(v!==undefined)setBind(w.dev,w.a,v);show('settings');const b=document.querySelector(`[data-bind="${w.a}"]`);if(b)b.focus()}
+function press(code,e){startAudio();
+ if(waiting){e.preventDefault();if(code==='Escape')finishBind();else if(waiting.dev==='kb'&&!/^(Meta|OS)/.test(code)){if(code.startsWith('Mouse'))swallow=true;finishBind(code)}return}
+ lastDevice='kb';
+ if(state!=='play'||overlay){if(code==='Escape')back();else if(screen_==='bosses'){const d={ArrowDown:120,ArrowUp:-120,PageDown:600,PageUp:-600}[code];if(d){e.preventDefault();$('menu').scrollBy(0,d)}}return}
+ if(code==='Escape')return pause();
+ if(usingPad())return;
+ if(Object.values(cfg.kb).includes(code)||e.ctrlKey)e.preventDefault();
+ keys[code]=true;for(const[a]of ACTIONS)if(cfg.kb[a]===code)act(a);
+ const n=/^Digit([1-2])$/.exec(code);if(n&&playing()&&!Object.values(cfg.kb).includes(code))pickWeapon(carried()[n[1]-1])}
+addEventListener('keydown',e=>{if(!e.repeat)press(e.code,e);else if(state==='play'&&!overlay)e.preventDefault()});
+addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('mousedown',e=>press('Mouse'+e.button,e));
+addEventListener('mouseup',e=>keys['Mouse'+e.button]=false);
+addEventListener('click',e=>{if(swallow){swallow=false;e.stopPropagation();e.preventDefault()}},true);
+addEventListener('contextmenu',e=>{e.preventDefault();swallow=false});
+addEventListener('mousemove',e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>2)lastDevice='kb';
+ if(state!=='play'||overlay||usingPad())return;const s=.0022*(held('aim')?cfg.mouseAim:cfg.mouseLook)*(scoped?.4:1);yaw-=e.movementX*s;pitch=Math.max(-1.1,Math.min(1.1,pitch-e.movementY*s))});
+// Ctrl+W closes browser tabs, so ask before leaving a live match.
+addEventListener('beforeunload',e=>{if(state==='play'){e.preventDefault();e.returnValue=''}});
+let locked=false;
+document.addEventListener('pointerlockchange',()=>{const now=!!document.pointerLockElement;if(locked&&!now&&state==='play'&&!overlay&&!usingPad())pause();locked=now});
+addEventListener('blur',()=>{clearInput();if(state==='play'&&!overlay)pause()});
+function lock(){if(usingPad())return;const plain=()=>{try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
+ try{const p=canvas.requestPointerLock({unadjustedMovement:true});if(p&&p.catch)p.catch(plain)}catch(e){plain()}}
+canvas.addEventListener('click',()=>{if(state==='play'&&!overlay&&!locked)lock()});
+
+// ---------- controller ----------
+// Radial dead zone with a short ramp (a worn stick rests off-centre, so the zone is not tiny), full speed before the stick hits the rim,
+// and a light pull onto the four straight lines: a thumb that is meant to go dead left or dead right drifts a few degrees, and that
+// drift used to bend the run, the slide and the side flip. Anything past ~11 degrees off a line is left alone, so diagonals stay free.
+const deadzone=(x,y,snap)=>{const m=Math.hypot(x,y);if(m<.12)return[0,0];let k=Math.min(1,(m-.12)/.8)/m;x*=k;y*=k;
+ if(snap){const a=Math.abs(x),b=Math.abs(y),s=.19;if(a>.3&&b<a*s)y*=Math.max(0,(b/(a*s)-.35))/.65;else if(b>.3&&a<b*s)x*=Math.max(0,(a/(b*s)-.35))/.65}
+ return[x,y]};
+// what the stick has been saying for the last 120 ms. Pressing slide or roll with the other thumb moves the stick a little, so
+// those moves read this, not the single frame the button landed on. This is what made side flips and slides go the wrong way.
+const stickLog=[];
+function logStick(){const t=performance.now();stickLog.push([t,stick.mx,stick.my]);while(stickLog.length&&t-stickLog[0][0]>120)stickLog.shift()}
+function intentAxes(){if(!usingPad())return axes();let sx=0,sy=0,w=0;const now=performance.now();
+ for(const[t,x,y]of stickLog){if(Math.hypot(x,y)<.3)continue;const k=1+(t-(now-120))/120;sx+=x*k;sy+=y*k;w+=k}
+ if(!w)return axes();sx/=w;sy/=w;const m=Math.hypot(sx,sy),c=Math.hypot(stick.mx,stick.my);
+ if(c>.3&&c>=m){/* the stick is still pushed: trust the live value unless it just swung */const d=(sx*stick.mx+sy*stick.my)/(m*c||1);if(d>.8)return{f:-stick.my,s:stick.mx}}
+ return{f:-sy,s:sx}}
+// Windows can list several controllers: a wireless receiver, a second pad, a leftover virtual one. The one you touch is the one that plays.
+// `touched` compares with how each pad looked at rest, so a device with a stuck axis never takes over
+const padRest={};let padAt=-1;
+function touched(g){const r=padRest[g.index];if(!r||r.id!==g.id){padRest[g.index]={id:g.id,ax:[...g.axes],on:g.buttons.map(b=>b.pressed||b.value>.35)};return false}
+ const on=g.buttons.map(b=>b.pressed||b.value>.35),hit=on.some((v,i)=>v&&!r.on[i])||g.axes.some((a,i)=>Math.abs(a-r.ax[i])>.4);r.on=on;return hit}
+function readPad(){let all;try{all=[...navigator.getGamepads()].filter(g=>g&&g.connected);padBlocked=false}catch(e){padBlocked=true;return null}
+ if(!all.some(g=>g.index===padAt))padAt=-1;const now=all.find(g=>g.index===padAt),busy=now&&touched(now);
+ for(const g of all)if(g!==now&&touched(g)&&!busy){padAt=g.index;return g}
+ return now||all.find(g=>g.mapping==='standard')||all[0]||null}
+const padNote=()=>(padBlocked?'This page is not allowed to read controllers. Open the game in its own browser tab.':!pad?'No controller detected. Click the game once, then press any button on the controller.':'Controller connected: '+pad.id.replace(/\s*\(.*$/,'').slice(0,48)+'.'+(pad.mapping==='standard'?'':' Its layout is unusual, so set the buttons below.'))+' Auto follows whatever you used last.';
+function poll(){const had=!!pad;pad=readPad();const note=document.getElementById('padnote');if(note&&note.textContent!==padNote())note.textContent=padNote();
+ if(had&&!pad){if(state==='play'&&!overlay&&usingPad())pause();lastDevice='kb'}
+ if(!pad){padPrev=[];return}
+ const now=pad.buttons.map(b=>b.pressed||b.value>.35),hit=now.map((v,i)=>v&&!padPrev[i]);padPrev=now;
+ if(waiting){const i=hit.indexOf(true);if(i>=0&&waiting.dev==='pad')finishBind(i);return}
+ if(hit.includes(true)||pad.axes.some(a=>Math.abs(a)>.4)){if(!usingPad()&&cfg.input==='auto'){lastDevice='pad';clearInput()}lastDevice='pad'}
+ if(state!=='play'||overlay){menuPad(hit);return}
+ if(!usingPad())return;
+ now.forEach((v,i)=>padHeld[i]=v);const ax=pad.axes,o=cfg.swap?2:0;
+ [stick.mx,stick.my]=deadzone(ax[o]||0,ax[o+1]||0,true);[stick.lx,stick.ly]=deadzone(ax[2-o]||0,ax[3-o]||0);logStick();
+ if(sprintLatch&&moveAmount()<.2)sprintLatch=false;
+ hit.forEach((v,i)=>{if(v&&state==='play'&&!overlay)padButton(i)})}
+let repeatAt=0;
+function menuPad(hit){if(screen_==='bosses'){const v=[pad.axes[1]||0,pad.axes[3]||0].find(v=>Math.abs(v)>.25)||0;$('menu').scrollTop+=v*16+(pad.buttons[13]?.pressed?12:pad.buttons[12]?.pressed?-12:0);if(hit[0]||hit[1]){startAudio();back()}return}
+ const els=[...$('card').querySelectorAll('button,input')];if(!els.length)return;let i=els.indexOf(document.activeElement);
+ const ly=pad.axes[1]||0,lx=pad.axes[0]||0,t=performance.now();let dy=hit[13]?1:hit[12]?-1:0,dx=hit[15]?1:hit[14]?-1:0;
+ if(!dy&&!dx&&t>repeatAt){if(Math.abs(ly)>.6)dy=Math.sign(ly);else if(Math.abs(lx)>.6)dx=Math.sign(lx);if(dy||dx)repeatAt=t+180}
+ const el=els[i];
+ if(dx&&el&&el.type==='range'){dx>0?el.stepUp():el.stepDown();el.dispatchEvent(new Event('input',{bubbles:true}))}
+ else if(dx||dy){i=i<0?0:(i+(dy||dx)+els.length)%els.length;els[i].focus();els[i].scrollIntoView({block:'nearest'})}
+ if(hit[0]){startAudio();el?el.click():els[0].focus()}
+ if(hit[1])back();else if(hit[9]&&screen_==='pause')resume()}

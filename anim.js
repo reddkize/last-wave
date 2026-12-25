@@ -1,0 +1,104 @@
+// hip rotation (quaternion) and knee bend for each leg in the forward slide
+const SEAT={lead:[.709,-.042,-.128,.692,-.9],fold:[.568,.676,-.087,.462,-2.42]},SQ=new THREE.Quaternion();
+// backward slide legs, as directions seen from the way you face (-z is forward): thighs flat on the ground trailing behind,
+// shins kicked up and crossed at the ankle, one a little behind the other so they never pass through each other
+const PRONE=[{thigh:[-.2,-.12,1],shin:[.46,.86,-.22]},{thigh:[.2,-.12,1],shin:[-.5,.84,.2]}];
+const PD=new THREE.Vector3(),PS=new THREE.Vector3(),PX=new THREE.Vector3(),PY=new THREE.Vector3(),PZ=new THREE.Vector3(),PM=new THREE.Matrix4(),PQ=new THREE.Quaternion();
+// sets PQ to the hip rotation that sends the thigh and shin those ways whatever the torso is doing, and returns the knee bend
+function proneLeg(i,body,kick){const L=PRONE[i];PQ.copy(body).invert();PD.set(...L.thigh).normalize().applyQuaternion(PQ);
+ PS.set(L.shin[0],L.shin[1],L.shin[2]+kick).normalize().applyQuaternion(PQ);
+ const k=-Math.acos(Math.max(-1,Math.min(1,PD.dot(PS))));
+ PY.copy(PD).negate();PZ.copy(PD).multiplyScalar(Math.cos(k)).sub(PS).divideScalar(Math.sin(k)).normalize();PX.crossVectors(PY,PZ);
+ PQ.setFromRotationMatrix(PM.makeBasis(PX,PY,PZ));return k}
+// the hinged back (backward slide): the belly stays flat, the body bends up at the breastplate and again at the neck.
+// The skeleton does the bending (body.js reads o.bent)
+const HINGE={chest:.3,lift:.75,neck:.66,head:.65};
+// ---------- survivor animation (you and teammates). Visual only: movement and hit boxes never read any of this ----------
+// st: 0 run, 1 roll, 2 side flip, 3 slide, 4 crouch, 5 air, 6 sprint, 9 side slide, 10 backward slide
+const KEYS=['bx','by','bz','py','h0','h1','k0','k1','z0','z1','hy','gx','gy','gz','ox','oy','oz','ads','y0','y1'];
+function animate(o,st,prog,speed,dir,side,dt,ex){
+ const g=o.g,b=o.b;dt=Math.max(dt,1e-4);
+ const smooth=v=>{const k=Math.max(0,Math.min(1,v));return k*k*(3-2*k)};
+ let a=o.a;if(!a){a=o.a={x:g.position.x,y:g.position.y,z:g.position.z,vx:0,vy:0,vz:0,land:0,fall:0,air:false,idle:0,c:Object.fromEntries(KEYS.map(k=>[k,0]))};a.c.py=1.14;for(const l of o.legs)l.rotation.order='YXZ'}
+ // velocity read from how the body actually moved, so teammates animate the same way
+ const clamp=(v,m)=>Math.max(-m,Math.min(m,v)),ease=r=>1-Math.exp(-r*dt);
+ const rx=clamp((g.position.x-a.x)/dt,25),ry=clamp((g.position.y-a.y)/dt,16),rz=clamp((g.position.z-a.z)/dt,25);a.x=g.position.x;a.y=g.position.y;a.z=g.position.z;
+ a.vx+=(rx-a.vx)*ease(16);a.vz+=(rz-a.vz)*ease(16);a.vy+=(ry-a.vy)*ease(30);
+ const yw=g.rotation.y,vf=-(Math.sin(yw)*a.vx+Math.cos(yw)*a.vz),vr=Math.cos(yw)*a.vx-Math.sin(yw)*a.vz;
+ const air=st===5;if(air)a.fall=Math.min(a.fall,a.vy);
+ if(a.air&&!air){a.land=st===1||st===3||st===9||st===10?0:Math.min(1,.25-a.fall/11);a.fall=0}a.air=air;a.land*=Math.exp(-9*dt);
+ const ads=!!(ex&&ex.ads)&&st!==1&&st!==2&&st!==9,aimUp=ads||!!(ex&&ex.firing),pitch=ex?ex.pitch:0,kick=ex?ex.kick:0;
+ const moving=speed>.5,sprint=st===6,amp=moving?Math.min(1,speed/7.3):0;
+ if(moving&&(st===0||sprint||st===4))o.phase+=dt*(5+speed*.7);a.idle+=dt;
+ const ph=o.phase,s=Math.sin(ph),T={bx:0,by:0,bz:0,py:1.14,h0:0,h1:0,k0:-.06,k1:-.06,z0:0,z1:0,hy:0,gx:0,gy:0,gz:0,ox:0,oy:0,oz:0,ads:ads?1:0,y0:0,y1:0};
+ let brace=0,seat=0,prone=0;
+ let rate=20;
+ if(st===7){rate=28;const k=prog<.22?prog/.22:prog<.55?1:Math.max(0,1-(prog-.55)/.45); // tackled: down on his back, then up
+  T.bx=1.4*k;T.py=1.14-.8*k;T.h0=1.6*k-T.bx;T.h1=1.25*k-T.bx;T.k0=-.3*k;T.k1=-1.5*k;T.z0=-.2*k;T.z1=.2*k;T.gx=-.9*k;T.oy=-.1*k}
+ else if(st===1){rate=30;T.py=.95;T.bx=-.15;T.h0=2;T.h1=1.75;T.k0=-2.3;T.k1=-2.2;T.oz=.2;T.oy=-.04;T.gy=.5*side}
+ else if(st===2){rate=26;const k=Math.sin(prog*Math.PI);T.z0=-.75*k;T.z1=.75*k;T.h0=.3*k;T.h1=.3*k;T.k0=-.6*k;T.k1=-.6*k;T.py=1.14}
+ else if(st===3||st===9||st===10){
+  // three beats: drop onto the hip, ride it while the speed bleeds off, then push back up
+  const drop=smooth(prog/.16),up=smooth((prog-.74)/.26),ride=drop*(1-up),settle=smooth((prog-.16)/.55),scrape=Math.sin(a.idle*47)*.012*(1-settle)*ride;
+  rate=26;brace=aimUp?0:ride;
+  if(st===9){ // side slide: down on one hip, torso propped up, legs long, top knee crossing over. dir is the way you travel
+   const sd=dir||1,low=sd>0?0:1,top=1-low; // the leg on the ground, and the one lying over it
+   T.bz=sd*(1.08*ride+.12*settle*ride);T.bx=.12*ride;T.by=-sd*.12*ride;T.py=1.14-(.83+.03*settle)*ride+scrape+(.12*(1-drop));
+   const Z=(i,v)=>T['z'+i]=v,H=(i,v)=>T['h'+i]=v,K=(i,v)=>T['k'+i]=v,Y=(i,v)=>T['y'+i]=v;
+   Z(low,sd*1.53*ride-T.bz);H(low,-T.bx+.02);K(low,-.06-.3*ride-.9*up*ride);Y(low,0);
+   Z(top,sd*(1.4-.06*settle)*ride-T.bz);H(top,-T.bx+.18*ride+.9*up);K(top,-.1-(.75+.3*settle)*ride-.8*up);Y(top,sd*(.5+.12*settle)*ride);
+   T.gz=-sd*.34*ride;T.gy=-T.by;T.gx=pitch-T.bx;T.oy=.04*ride}
+  else if(st===10){ // backward slide: down on your front with the chest held up, weapon out in both hands, feet kicked up behind
+   brace=0;prone=ride;
+   T.bx=-1.52*ride;T.py=1.14-(.9+.01*settle)*ride+scrape;T.gy=0;T.gz=0;T.gx=pitch-T.bx}
+  else{ // forward slide: sat on one hip, chest up, rifle ready, lead boot out front, the other leg folded flat beside it
+   brace=0;seat=ride;
+   T.bx=(.22+.05*settle)*ride-.4*up*(1-up)*2;T.by=-side*.3*ride;T.bz=side*.08*ride;T.py=1.14-(.66+.02*settle)*ride+scrape+1.2*up*(1-up); // the lift keeps the folded leg clear while getting up
+   T.gz=0;T.gy=-T.by*.9;T.gx=pitch-T.bx*ride;T.oy=.07*ride}
+  if(prog<.8&&speed>5&&typeof SLIDEFX!=='undefined')SLIDEFX.emit(o,a.vx,a.vz,speed,dt)}
+ else if(st===4){const w=moving?Math.sin(ph)*.3:0;T.bx=-.35;T.py=.7;T.h0=1.5+w;T.k0=-2.1;T.h1=.45-w;T.k1=-1.6}
+ else if(air){const d=Math.max(0,Math.min(1,.5-a.vy/9)); // 0 rising, 1 falling
+  const mix=(u,v)=>u+(v-u)*d;T.bx=mix(-.2,.04);T.py=mix(1.19,1.14);T.h0=mix(1.15,.5)-T.bx;T.k0=mix(-1.85,-.65);T.h1=mix(-.25,.18)-T.bx;T.k1=mix(-.75,-.45);T.z0=mix(0,-.08);T.z1=mix(0,.08);T.gx=mix(.08,-.12);T.oy=mix(.03,.07)}
+ else{ // running, sprinting, standing
+  const back=vf<-.6,A=(sprint?1.08:.78)*amp,knee=sprint?1.75:1.35,way=back?-1:1;
+  T.bx=sprint?-.36:(back?.04:-.06-.07*amp);T.by=s*(sprint?.14:.08)*amp;T.bz=-clamp(vr*.014,.14);
+  T.py=1.14+(Math.abs(s)-.55)*(sprint?.13:.085)*amp+(moving?0:Math.sin(a.idle*2)*.008);
+  T.hy=moving?clamp(back?Math.atan2(vr,-vf):Math.atan2(-vr,Math.max(vf,.01)),.95):0;
+  T.h0=Math.sin(ph)*A*way-T.bx;T.h1=-Math.sin(ph)*A*way-T.bx;
+  T.k0=-.1-Math.max(0,Math.cos(ph)*way)*knee*amp;T.k1=-.1-Math.max(0,-Math.cos(ph)*way)*knee*amp;
+  if(sprint){T.gx=-.42;T.gy=.55*side;T.ox=.03*side;T.oz=-.13;T.oy=.03+Math.sin(ph*2)*.035;T.gz=s*.08}
+  else{T.oy=Math.sin(ph*2)*.018*amp+(moving?0:Math.sin(a.idle*2)*.006);T.gy=-T.by}}
+ if(ads){ // weapon up to the shoulder, following the crosshair, shoulders squared in
+  rate=Math.max(rate,22);const low=st===3,flat=st===10;T.ox=flat?0:-.08*side;T.oy=flat?0:low?.14:.2;T.oz=flat?0:low?-.04:-.13;T.gx=pitch-T.bx*(low||flat?1:.9);T.gy=-T.by*.6;T.gz=0;
+  if(st===0||sprint){T.bx=Math.max(T.bx,-.2)-.07;T.by+=.1*side;if(!moving){T.py=1.08;T.h0=.3;T.h1=-.16;T.k0=-.34;T.k1=-.22}}}
+ else if(aimUp&&st!==1&&st!==2){T.gx=pitch-T.bx*.9;T.gy=-T.by}
+ // knife out: low, bladed stance, and the lunge drives off the back leg
+ if(o.knife&&(st===0||st===5||st===6||st===4)){const q=o.strike||0,lead=side>0?1:0,rear=1-lead,on=q>0&&st!==4;T.gx=pitch*.55-T.bx*.35;T.gy=-T.by*.5;T.gz=T.ox=T.oy=T.oz=0;
+  if(!moving&&st===0&&!on){T.py=1.05+Math.sin(a.idle*2.4)*.01;T.bx=-.2;T['h'+rear]=.62-T.bx*.6;T['k'+rear]=-.62;T['h'+lead]=-.34-T.bx*.6;T['k'+lead]=-.34}
+  if(on){rate=q<.42?70:26;const v=l=>BODY.strikeAt(l,q);T.bx=v([-.2,.16,.04,-.66,-.6,-.2]);T.by=0;T.bz=0;T.hy=0;if(!air)T.py=v([1.05,1.15,1.12,.81,.84,1.05]);
+   T['h'+lead]=v([.1,1.2,1.5,1.28,1.2,.1])-T.bx*.6;T['k'+lead]=v([-.4,-1.7,-1.5,-1.0,-1.0,-.4]);T['h'+rear]=v([-.1,-.1,-.45,-.95,-.85,-.1])-T.bx*.6;T['k'+rear]=v([-.3,-.4,-.3,-.18,-.3,-.3]);T.gx=pitch*.7}}
+ o.brace=(o.brace||0)+(brace-(o.brace||0))*ease(brace?20:30);o.braceSide=st===9?dir||1:0;o.shoulder=side;
+ const c=a.c;for(const k of KEYS)c[k]+=(T[k]-c[k])*ease(k==='ads'?24:rate);
+ // landing: an instant dip that springs back
+ const L=a.land,py=c.py-.24*L,bx=c.bx-.2*L;
+ // rolls and flips turn around the middle of the body, eased in and out
+ const p=Math.max(0,Math.min(1,prog)),turn=(st===1||st===2)?(p*.45+p*p*(3-2*p)*.55)*Math.PI*2:0;
+ const spin=_Q.setFromEuler(_E.set(st===1?-turn:0,0,st===2?-dir*turn:0));
+ b.quaternion.setFromEuler(_E.set(bx,c.by,c.bz,'YXZ')).premultiply(spin);
+ const mid=st===1?.34:st===2?.3:0,lift=st===1?-.2*Math.sin(p*Math.PI):st===2?.35*Math.sin(p*Math.PI):0;
+ _P.set(0,mid,0).applyQuaternion(spin);b.position.set(-_P.x,py+mid-_P.y+lift,-_P.z);
+ const [l0,l1]=o.legs;l0.rotation.set(c.h0+.5*L,c.hy+c.y0,c.z0);l1.rotation.set(c.h1+.5*L,c.hy+c.y1,c.z1);
+ a.seat=(a.seat||0)+(seat-(a.seat||0))*ease(26);if(a.seat<.002)a.seat=0;
+ o.knees[0].rotation.x=c.k0-.95*L;o.knees[1].rotation.x=c.k1-.95*L;
+ // the seated slide twists both hips too far for plain angles, so blend straight to the solved leg poses (mirrored with the shoulder)
+ if(a.seat){const lead=side>0?1:0;
+  for(const[i,p]of[[lead,SEAT.lead],[1-lead,SEAT.fold]]){SQ.set(p[0],p[1]*side,p[2]*side,p[3]).normalize();o.legs[i].quaternion.slerp(SQ,a.seat);o.knees[i].rotation.x+=(p[4]-o.knees[i].rotation.x)*a.seat}}
+ a.prone=(a.prone||0)+(prone-(a.prone||0))*ease(26);if(a.prone<.002)a.prone=0;o.extend=a.prone;
+ o.bent=a.prone;
+ if(a.prone)for(let i=0;i<2;i++){const k=proneLeg(i,b.quaternion,Math.sin(a.idle*9+i*2.6)*.09);o.legs[i].quaternion.slerp(PQ,a.prone);o.knees[i].rotation.x+=(k-o.knees[i].rotation.x)*a.prone}
+ // the weapon and arms turn about the shoulders, not the hips
+ const gun=o.gun;gun.scale.x=side;gun.rotation.set(c.gx+kick*.07,c.gy,c.gz,'YXZ');
+ _P.set(0,.45,0).applyEuler(gun.rotation);gun.position.set(c.ox-_P.x,c.oy+.45-_P.y,c.oz+kick*.06-_P.z);
+ // the shoulders ride up and back with the hinged chest
+ if(o.bent){const u=HINGE.lift*o.bent,r=.45-HINGE.chest;gun.position.y+=HINGE.chest+r*Math.cos(u)-.45;gun.position.z+=r*Math.sin(u)}}
+const _Q=new THREE.Quaternion(),_E=new THREE.Euler(),_P=new THREE.Vector3();

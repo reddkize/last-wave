@@ -1,0 +1,173 @@
+const btn=(id,label,alt)=>`<button data-go="${id}"${alt?' class="alt"':''}>${label}</button>`;
+let screen_='main',returnTo='main',tab='controls',result='',codeDraft='AAAA',busy='';
+const SHAPES={cross:'Cross',dot:'Dot',circle:'Circle',tee:'T-shape',chevron:'Chevron'},COLORS=['#ffffff','#3bff5a','#22e6ff','#ffe93b','#ff2bd6','#ff3b30'];
+const range=(k,label,a,b,step,f)=>`<label><span>${label}</span><input type="range" data-k="${k}" min="${a}" max="${b}" step="${step}" value="${cfg[k]}"><output>${f?f(cfg[k]):Math.round(cfg[k]*100)+'%'}</output></label>`;
+const FMT={hud:v=>Math.round(v*100)+'%',fov:v=>v+'°',view:v=>v+' m',xSize:v=>v+' px',xThick:v=>v+' px',xGap:v=>v+' px'};
+const toggle=(k,label,note)=>`<label><span>${label}${note?` <span class="note">${note}</span>`:''}</span><button data-toggle="${k}" class="${cfg[k]?'on':'alt'}">${cfg[k]?'On':'Off'}</button></label>`;
+const choice=(k,label,opts)=>`<label><span>${label}</span><span style="flex:none">${opts.map(([v,n])=>`<button data-set="${k}" data-v="${v}" class="${cfg[k]==v?'on':'alt'}">${n}</button>`).join('')}</span></label>`;
+function settingsHTML(){const p=usingPad();let h=`<h1>SETTINGS</h1><p>${['controls','crosshair','view','audio','haptics'].map(t=>`<button data-tab="${t}" class="${tab===t?'on':'alt'}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</p>`;
+ if(tab==='controls'){h+=choice('input','Input device',[['auto','Auto'],['kb','Mouse + keys'],['pad','Controller']]);
+  h+='<div class="note" id="padnote"></div>';
+  h+=choice('crouchMode','Crouch mode',[['toggle','Toggle'],['hold','Hold']])+'<div class="note">Controller: tap the crouch button twice for a dodge roll.</div>';
+  h+=choice('adsMove','Aiming down sights',[['affected','Affected ADS'],['unaffected','Unaffected ADS']])+'<div class="note">Affected: you move slower while aiming. Unaffected: full speed, sprint included.</div>';
+  h+='<div class="note">Weapons: '+(p?'tap the switch button for your two guns, hold it for 1.5 seconds to draw your knife.':'mouse wheel, or 1 and 2, for your two guns. Hold '+keyName(cfg.kb.melee)+' to draw your knife.')+' You move 2.5% faster with the knife out. Pick the guns under Select Character.</div>';
+  h+='<h2>Mouse + keyboard sensitivity</h2>'+range('mouseLook','Look',.3,2.5,.05)+range('mouseAim','Aim down',.2,2,.05);
+  h+='<h2>Controller sensitivity</h2>'+range('padLook','Look',.3,2.5,.05)+range('padAim','Aim down',.2,2,.05)+toggle('swap','Swap sticks');
+  h+=`<h2>${p?'Controller buttons':'Keys and mouse buttons'}: select, then press the new one</h2>`;
+  if(p)h+=`<div class="note">Move: ${cfg.swap?'right':'left'} stick. Look: ${cfg.swap?'left':'right'} stick.</div>`;
+  h+='<table>';for(const[a,label]of ACTIONS){if(p&&!(a in cfg.pad))continue;const w=waiting&&waiting.a===a;
+   h+=`<tr><td>${p&&a==='weapon'?'Switch weapon (hold: melee)':label}</td><td><button class="${w?'on':'alt'}" data-bind="${a}">${w?'Press… (Esc cancels)':p?padName(cfg.pad[a]):keyName(cfg.kb[a])}</button></td></tr>`}h+='</table>';
+  if(!p&&/^Control/.test(cfg.kb.shoulder))h+='<p class="note">Heads up: on Windows and Linux, Ctrl+W closes the browser tab. If you swap shoulders while moving forward, bind this to another key such as E, V or a mouse side button.</p>'}
+ if(tab==='crosshair')h+=choice('xShape','Style',Object.entries(SHAPES))+`<label><span>Color</span><span style="flex:none">${COLORS.map(c=>`<button class="sw${cfg.xColor===c?' on':''}" style="background:${c}" data-set="xColor" data-v="${c}" aria-label="${c}"></button>`).join('')}</span></label>`+range('xSize','Size',2,24,1,FMT.xSize)+range('xThick','Thickness',1,6,1,FMT.xThick)+range('xGap','Center gap',0,16,1,FMT.xGap)+toggle('xDynamic','Dynamic','(spreads when moving or firing; shots stay exact)')+'<canvas id="preview" width="160" height="90" style="background:#342f4d"></canvas>';
+ if(tab==='view')h+=range('fov','Field of view',80,120,1,FMT.fov)+range('scale','Render resolution',.5,1.5,.05)+choice('cap','Frame rate limit',[[0,'Display'],[60,'60'],[30,'30']])+choice('dn','Day/night (Car Park)',[[0,'Off'],[10,'10x'],[15,'15x'],[30,'30x'],[60,'60x'],[120,'120x'],[360,'360x']])+range('view','View distance',90,260,10,FMT.view)+range('bright','Brightness',.6,1.6,.05)+toggle('shadows','Shadows','(costs frame rate)')+toggle('detail','Map detail')+toggle('foliage','Foliage','(off for lower-end computers)')+toggle('tex','Surface textures')+toggle('closeCam','Close camera')+toggle('showFps','Show FPS')+range('hud','HUD position (higher is nearer the centre)',0,.22,.01)+range('brkText','Shield break label size (0% hides it)',0,2,.1)+range('brkFx','Shield break burst size (0% hides it)',0,2,.1)+'<i class="brkdemo">SHIELD BROKEN</i>'+toggle('aa','Anti-aliasing','(applies after reload)')+toggle('lowlat','Low-latency canvas','(applies after reload; may tear)');
+ if(tab==='audio')h+=range('music','Menu music',0,1,.05)+range('sfx','Sound effects',0,1,.05)+range('ambient','Atmosphere',0,1,.05)+range('bossMusic','Boss entrance music',0,1,.05);
+ if(tab==='haptics')h+='<div class="note">Controller rumble. Needs a controller and browser that support vibration (Chrome and Edge do). Move a slider to feel it; 0% turns it off.</div>'+Object.entries(HAPTICS).map(([k,v])=>range(k,v[0],0,1,.05)).join('');
+ return h+'<p>'+btn('back','BACK')+btn('reset','Reset to defaults',1)+'</p>'}
+function lobbyHTML(){const list=members().slice(0,3),host=net.role==='host',mode=hostPeer()?.presence.mode||net.mode,mine=myself()?.peer;
+ return`<h1>LOBBY</h1><div class="note">Friends choose Join Lobby and enter</div><div class="code">${net.code}</div><h2>Players ${list.length} / 3</h2>${list.map((p,i)=>`<div>Player ${i+1}${p.peer===mine?' (you)':''}${p.presence.h?' · host':''}</div>`).join('')}<div class="note">Raiders: ${Math.max(1,list.length)}× the solo count.</div>
+ <h2>Mode</h2>${host?Object.entries(MODES).map(([k,n])=>`<button data-mode="${k}" class="${mode===k?'on':'alt'}">${n}</button>`).join(''):`<div>${MODES[mode]||''}</div>`}
+ <h2>Map</h2>${host?Object.entries(MAPS).map(([k,m])=>`<button data-map="${k}" class="${cfg.map===k?'on':'alt'}">${m.name}</button>`).join(''):`<div>${MAPS[hostPeer()?.presence.map]?.name||MAPS.carpark.name}</div>`}
+ <div class="note">${mode==='coop'?'Fight together. Ends when the last player falls; scores add up.':'Last player alive wins.'}</div>
+ <p>${host?`<button data-go="start"${list.length<2?' disabled style="opacity:.4"':''}>START MATCH</button>`:'<span>Waiting for the host to start…</span> '}${btn('leave','Leave lobby',1)}</p>${busy||net.error?`<p class="note">${busy||net.error}</p>`:''}${host?'<div class="note">As host, keep this tab visible: your game runs the raiders for everyone.</div>':''}`}
+let soloOpen=false,evoOpen=false;
+const BOSS_ALT=['Boss guide.','Cowboy Johnny: revolver, lasso within 20 metres, rope smash if caught. Shoot him while he twirls, roll as the rope flies.','Officer Doug: rifle bursts, siren sprint every 6.5 seconds from up to 34 metres, taser locks you for 2.5 seconds and drains you to 15 health. Roll as he arrives.','Granny Phylis: SMG, Granny Dash within 30 metres, purse for 40 damage. Roll as she reaches you.','Niner: sniper rifle, spear tackle for 80 damage after 0.75 seconds of warning, up to 40 metres. Step sideways or roll.','Eugene: rifle bursts, and inside 10 metres he hits you at once with the yoyo for half your health, then rests 3.4 seconds. Aim at his chest, not the backpack.','Expell A’ Milli: sniper rifle, throws eight bills for 50 damage each within 20 metres. Get behind a wall. If it misses he pauses a blink, sprints in and spins his staff three times, draining you to 15 health.','Shroom Shaman: revolver, heals to full in 0.6 seconds below 75 percent, then not for 15 seconds. Attack in that window.','DeBandit: SMG, steals health from hits below 40 percent. Finish him with one big hit.'].join(' ');
+// PJ is one character with three outfits, each saved as its own character id so teammates see the same one
+const PJ_FITS={pj:'Gold',pjB:'Purple',pjC:'Black'};
+function show(name){const prev=screen_;screen_=name;const c=$('card');$('menu').style.display='flex';setMusic(true);let h='';
+ const enter_=name==='main'&&prev!=='main';$('menu').classList.toggle('home',name==='main');$('menu').classList.toggle('fresh',enter_||$('menu').classList.contains('fresh')&&name==='main');
+ const pick=(go,label,small)=>`<button data-go="${go}" class="alt">${label}${small?`<small>${small}</small>`:''}</button>`;
+ if(name==='main')h=`<div class="kicker">8 BOSSES · SOLO AND SQUAD</div><h1 data-t="LAST WAVE"><span>LAST</span> <span>WAVE</span></h1><p class="tag">City Collapsing, Angry Citizens, Who Will Survive?</p><div class="stack">
+<button data-go="soloMenu" aria-expanded="${soloOpen}">SINGLE PLAYER ${soloOpen?'▴':'▾'}</button>${soloOpen?`<div class="drop">${pick('solo','Normal','Waves of raiders')}<button data-go="evoMenu" class="alt" aria-expanded="${evoOpen}">Evolved ${evoOpen?'▴':'▾'}<small>Two-gun bosses only</small></button></div>${evoOpen?`<div class="drop tiers">${pick('evo-normal','Normal','Standard')}${pick('evo-hard','Hard','+25% health, shield')}${pick('evo-hardcore','Hardcore','+50% health, shield')}</div>`:''}`:''}
+${btn('create','CREATE LOBBY')}${btn('join','JOIN LOBBY',1)}${btn('maps',`SELECT MAP<small>${MAPS[cfg.map]?.name||MAPS.carpark.name}</small>`,1)}${btn('char','SELECT CHARACTER',1)}${btn('bosses','MEET YOUR BOSSES',1)}${btn('settings','SETTINGS',1)}</div><p class="note">${busy||net.error||'Controller or mouse and keyboard. Click or press a button to start the music.'}</p><div class="embers">${'<i></i>'.repeat(18)}</div>`;
+ if(name==='char'){const l=loadout();h=`<h1>LOADOUT</h1><h2>Character (looks only)</h2><div class="grid">${Object.entries(SKINS.names).filter(([v])=>!PJ_FITS[v]||v==='pj').map(([v,n])=>{const pj=v==='pj',on=pj?!!PJ_FITS[cfg.character]:cfg.character===v;return`<button data-char="${pj?(on?cfg.character:PJ_FITS[cfg.pjFit]?cfg.pjFit:'pj'):v}" class="${on?'on':'alt'}">${n}</button>`}).join('')}</div>${PJ_FITS[cfg.character]?`<h2>PJ outfit</h2><div class="grid fits">${Object.entries(PJ_FITS).map(([v,n])=>`<button data-char="${v}" class="${cfg.character===v?'on':'alt'}">${n}</button>`).join('')}</div>`:''}<h2>Weapons: pick 2</h2><div class="grid">${PICKABLE.map(i=>`<button data-gun="${i}" class="${l.includes(i)?'on':'alt'}">${l.includes(i)?l.indexOf(i)+1+'. ':''}${WEAPONS[i].name}</button>`).join('')}<button class="on" disabled>3. KNIFE</button></div><p class="note">A new pick replaces your older one. The knife always comes with you: ${usingPad()?'hold the switch button for 1.5 seconds':'hold '+keyName(cfg.kb.melee)} to draw it.</p><p>${btn('main','DONE')}</p>`}
+ if(name==='maps')h=`<h1>SELECT MAP</h1><div class="maps">${Object.entries(MAPS).map(([k,m])=>`<button data-map="${k}" class="${cfg.map===k?'on':'alt'}" aria-pressed="${cfg.map===k}"><img src="map-${k}.jpg" alt=""><b>${m.name}</b><small>${m.note}</small></button>`).join('')}</div><p>${btn('main','DONE')}</p><p class="note">${busy||net.error||'Used for Single Player, Evolved and any lobby you host.'}</p>`;
+ if(name==='bosses')h=`<p class="top">${btn('main','BACK')}</p><div class="guidebox"><img class="guide" src="bosses.jpg" alt="${BOSS_ALT}"></div><p>${btn('main','BACK')}</p>`;
+ $('menu').classList.toggle('side',name==='char');$('menu').classList.toggle('wide',name==='maps'||name==='bosses');if(name!==prev)$('menu').scrollTop=0;
+ if(name==='join')h=`<h1>JOIN LOBBY</h1>${usingPad()?[0,1,2,3].map(i=>`<label><span>Letter ${i+1}</span><input type="range" data-letter="${i}" min="0" max="${ABC.length-1}" value="${Math.max(0,ABC.indexOf(codeDraft[i]))}"><output>${codeDraft[i]}</output></label>`).join(''):`<input type="text" id="code" maxlength="4" placeholder="CODE" autocomplete="off" aria-label="Join code">`}<p>${btn('dojoin','JOIN')}${btn('main','Back',1)}</p><p class="note">${busy||net.error}</p>`;
+ if(name==='lobby')h=lobbyHTML();
+ if(name==='pause')h=`<h1>${net.match?'MENU':'PAUSED'}</h1>${net.match?'<p class="note">The match keeps running.</p>':''}<div class="stack">${btn('resume','RESUME')}${btn('settings','SETTINGS',1)}${net.match?'':btn('restart','RESTART',1)}${btn('quit','QUIT TO MENU',1)}</div>`;
+ if(name==='dead')h=result;
+ if(name==='settings')h=settingsHTML();
+ const f=document.activeElement,key=f&&c.contains(f)?['go','tab','set','toggle','bind','mode','char','gun','map'].map(k=>f.dataset[k]!==undefined?`[data-${k}="${f.dataset[k]}"]${f.dataset.v!==undefined?`[data-v="${f.dataset.v}"]`:''}`:'').join(''):'';
+ c.innerHTML=h;if(key){const n=c.querySelector(key);if(n)n.focus()}drawCross(true)}
+function back(){if(screen_==='settings'){saveCfg();show(returnTo)}else if(screen_==='pause')resume();else if(['join','char','maps','bosses'].includes(screen_)){net.error='';show('main')}}
+function hideMenu(){$('menu').style.display='none';screen_='';if(document.activeElement)document.activeElement.blur();setMusic(false)}
+function play(){state='play';overlay=false;clearInput();hideMenu();startAudio();lock()}
+// fetches and sets up a map, with a note on screen while it loads. False if it could not be done
+async function pickMap(id){net.error='';const slow=id==='ciao'&&!(typeof CIAO!=='undefined'&&CIAO.ready),at=screen_;if(slow){busy='Loading '+MAPS[id].name+'…';if(at)show(at);await wait(30)}
+ try{await setMap(id);return true}catch(e){net.error=e.message;cfg.map='carpark';saveCfg();if(net.role==='host')send({map:'carpark'});setMap('carpark');return false}finally{if(slow||net.error){busy='';if(screen_)show(screen_)}}}
+async function solo(){if(busy||!await pickMap(cfg.map))return;party=1;net.role=null;net.match=0;clearMates();bandana=Math.random()<.5?0x2f7bff:0xff2a3a;resetMatch();play()}
+function pause(){if(state!=='play'||overlay)return resume();clearInput();if(net.match)overlay=true;else state='pause';if(document.pointerLockElement)document.exitPointerLock();show('pause')}
+function resume(){if(screen_!=='pause')return;play()}
+function died(){clearInput();if(!net.match){finish([{name:'You',k:kills,t:matchTime,s:score(kills,matchTime),acc:accuracy()}],'solo')}}
+// all eight Evolved bosses down: score the run (seconds x accuracy %) and log it
+function completed(){clearInput();const t=evoDone,acc=accuracy();finish([{name:'You',k:kills,t,s:t*acc/100,acc}],'solo',{done:true})}
+function runLog(){try{const l=JSON.parse(localStorage.getItem('lastwave-runs'));return Array.isArray(l)?l:[]}catch(e){return[]}}
+function finish(rows,mode,res){state='dead';overlay=false;clearInput();if(document.pointerLockElement)document.exitPointerLock();
+ const evo=evoMode&&mode==='solo',done=!!res?.done,line=r=>`<tr><td>${r.name}${r.win?' 🏆':''}</td><td>${r.k} kills</td><td>${fmt(r.t)} s</td><td>${Math.round(r.acc||0)}%</td>${evo?'':`<td><b>${fmt(r.s)}</b></td>`}</tr>`;
+ const me_=rows.find(r=>/you/i.test(r.name))||rows[0],total=rows.reduce((a,r)=>a+r.s,0),final=mode==='coop'?total:me_.s;
+ const acc=`<div class="acc">Accuracy <b>${Math.round(me_.acc||0)}%</b></div>`,head=`<table><tr><th></th><th>Kills</th><th>Time</th><th>Accuracy</th>${evo?'':'<th>Score</th>'}</tr>${rows.map(line).join('')}</table>`;
+ let body,title;
+ if(evo){const tier=EVO[evoTier][0];title=done?`EVOLVED CLEARED · ${tier.toUpperCase()}`:`DOWN · EVOLVED ${tier.toUpperCase()}`;
+  let log=runLog();if(done){log=[...log,{d:evoTier,t:me_.t,acc:me_.acc,s:final,at:Date.now()}].slice(-60);try{localStorage.setItem('lastwave-runs',JSON.stringify(log))}catch(e){}}
+  const top=log.filter(r=>r.d===evoTier).sort((a,b)=>a.s-b.s).slice(0,5);
+  body=(done?`<div class="note">Final score${top[0]&&final<=top[0].s?' · NEW BEST':''}</div><div class="code" style="letter-spacing:1px">${fmt(final)}</div>`:`<p>${Math.max(0,wave-1)} of 8 bosses down. A score is logged only when all 8 fall.</p>`)+acc+head+
+   `<p class="note">Golf rules: lowest score wins. Score = seconds to clear × accuracy %.</p>`+(top.length?`<h2>${tier} run log</h2><table>${top.map((r,i)=>`<tr><td>${i+1}.</td><td><b>${fmt(r.s)}</b></td><td>${fmt(r.t)} s</td><td>${Math.round(r.acc)}%</td><td>${new Date(r.at).toLocaleDateString()}</td></tr>`).join('')}</table>`:'')}
+ else{let best=0;try{best=+localStorage.getItem('lastwave-best')||+localStorage.getItem('nucd-best')||0}catch(e){}
+  if(mode==='solo'&&final>best){try{localStorage.setItem('lastwave-best',final)}catch(e){}}
+  title=mode==='solo'?'DOWN':mode==='coop'?'SQUAD WIPED':me_.win?'YOU WIN':'MATCH OVER';
+  body=`<div class="note">${mode==='coop'?'Team score':'Final score'}</div><div class="code" style="letter-spacing:1px">${fmt(final)}</div>${acc}${head}<p class="note">Score = kills × 1.35 × seconds alive.${mode==='solo'?' Best: '+fmt(Math.max(best,final)):''}${res===null?' '+net.error:''}</p>`}
+ result=`<h1>${title}</h1>${body}<p>${mode==='solo'?btn('restart','PLAY AGAIN'):net.lobby&&res!==null?btn('tolobby','BACK TO LOBBY'):''}${btn('quit','MAIN MENU',1)}</p>`;show('dead')}
+function quit(){evoMode=false;stopTheme();state='menu';overlay=false;leaveLobby();party=1;resetMatch();net.error='';show('main');if(mapId!==cfg.map)pickMap(cfg.map)}
+async function lobbyTask(fn){if(busy)return;busy='Connecting…';net.error='';show(screen_);try{await fn();busy='';show('lobby')}catch(e){busy='';net.error=e&&e.code?'Could not connect to the lobby ('+e.code+').':e.message;show(screen_)}}
+$('card').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;startAudio();const d=t.dataset;
+ if(d.gun!==undefined){const i=+d.gun,l=loadout();if(!l.includes(i)){cfg.loadout=[l[1],i];saveCfg()}P.weapon=i;showWeapon(me,i);show('char')}
+ else if(d.char){cfg.character=d.char;if(PJ_FITS[d.char])cfg.pjFit=d.char;saveCfg();setCharacter();show('char')}
+ else if(d.tab){tab=d.tab;show('settings')}
+ else if(d.set){cfg[d.set]=d.set==='cap'||d.set==='dn'?+d.v:d.v;saveCfg();clearInput();applyGraphics();show('settings')}
+ else if(d.toggle){cfg[d.toggle]=!cfg[d.toggle];saveCfg();applyGraphics();show('settings')}
+ else if(d.bind){waiting={a:d.bind,dev:usingPad()?'pad':'kb'};show('settings')}
+ else if(d.mode)setMode(d.mode);
+ else if(d.map){if(busy)return;if(net.role==='host')hostMap(d.map);else{cfg.map=d.map;saveCfg();show(screen_);pickMap(d.map)}}
+ else switch(d.go){
+  case'soloMenu':soloOpen=!soloOpen;evoOpen=false;$('menu').classList.remove('fresh');show('main');break;
+  case'evoMenu':evoOpen=!evoOpen;$('menu').classList.remove('fresh');show('main');break;
+  case'solo':evoMode=false;soloOpen=evoOpen=false;leaveLobby();solo();break;
+  case'evo-normal':case'evo-hard':case'evo-hardcore':evoMode=true;evoTier=d.go.slice(4);soloOpen=evoOpen=false;leaveLobby();solo();break;
+  case'restart':leaveLobby();solo();break;
+  case'create':lobbyTask(createLobby);break;
+  case'join':net.error='';show('join');break;
+  case'dojoin':{const c=($('code')?$('code').value:codeDraft).toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){net.error='Enter all 4 letters.';show('join')}else lobbyTask(()=>enter(c,false));break}
+  case'start':startNet();break;
+  case'leave':case'quit':quit();break;
+  case'tolobby':state='menu';show(net.lobby?'lobby':'main');break;
+  case'main':if(screen_==='char'){P.weapon=loadout()[0];showWeapon(me,P.weapon)}show('main');break;
+  case'char':show('char');break;
+  case'maps':case'bosses':net.error='';show(d.go);break;
+  case'resume':resume();break;
+  case'settings':returnTo=screen_;show('settings');break;
+  case'back':back();break;
+  case'reset':cfg={...DEF(),character:cfg.character,map:cfg.map};saveCfg();applyGraphics();applyHud();setVolumes();show('settings')}});
+$('card').addEventListener('input',e=>{const{k,letter}=e.target.dataset;
+ if(letter!==undefined){codeDraft=codeDraft.slice(0,+letter)+ABC[+e.target.value]+codeDraft.slice(+letter+1);e.target.nextElementSibling.textContent=ABC[+e.target.value]}
+ if(!k)return;cfg[k]=+e.target.value;e.target.nextElementSibling.textContent=FMT[k]?FMT[k](cfg[k]):Math.round(cfg[k]*100)+'%';saveCfg();applyGraphics();applyHud();setVolumes();drawCross(true);if(HAPTICS[k])buzz(k,true)});
+// a client in the lobby starts when the host does
+function watchHost(){if(net.role!=='client'||net.match||state==='play')return;const s=hostPeer()?.presence;
+ if(!hostPeer()){net.error='The host closed the lobby.';leaveLobby();if(state!=='dead')show('main');return}
+ if(s.m&&s.m!==net.lastSeen&&Array.isArray(s.party)&&s.party.includes(myself()?.peer)){net.lastSeen=s.m;const lobby=net.lobby;pickMap(s.map==='ciao'?'ciao':'carpark').then(ok=>{if(ok&&net.lobby===lobby&&!net.match)beginMatch(s.m,s.col,s.party,s.mode)})}}
+
+function applyHud(){const s=document.documentElement.style;s.setProperty('--hx',cfg.hud*100+'vw');s.setProperty('--hy',cfg.hud*100+'vh');s.setProperty('--brk',cfg.brkText)}
+// ---------- crosshair ----------
+let crossKey='';
+function paint(c,spread){const g=c.getContext('2d'),x=c.width/2,y=c.height/2,s=cfg.xSize,t=cfg.xThick,gap=cfg.xGap+spread;g.clearRect(0,0,c.width,c.height);
+ const draw=(color,extra)=>{g.strokeStyle=g.fillStyle=color;g.lineWidth=t+extra;g.lineCap='butt';g.beginPath();const sh=cfg.xShape;
+  if(sh==='cross'||sh==='tee')for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){if(sh==='tee'&&b===-1)continue;g.moveTo(x+a*(gap-extra/2),y+b*(gap-extra/2));g.lineTo(x+a*(gap+s+extra/2),y+b*(gap+s+extra/2))}
+  if(sh==='circle')g.arc(x,y,gap+s/2+2,0,7);
+  if(sh==='chevron'){g.moveTo(x-s-spread,y+s+spread);g.lineTo(x,y);g.lineTo(x+s+spread,y+s+spread)}
+  g.stroke();g.beginPath();g.arc(x,y,(sh==='dot'?Math.max(1.5,s/3):t/2)+extra/2,0,7);g.fill()};
+ draw('#000',2);draw(cfg.xColor,0)}
+function drawCross(force,spread=0){const key=spread.toFixed(0)+cfg.xShape+cfg.xSize+cfg.xThick+cfg.xGap+cfg.xColor;
+ if(force||key!==crossKey){crossKey=key;paint($('cross'),spread)}const p=$('preview');if(force&&p)paint(p,0)}
+
+// ---------- main loop ----------
+let last=performance.now(),lastDraw=0,frames=0,ft=0,spread=0;
+function loop(now){requestAnimationFrame(loop);
+ if(cfg.cap&&now-lastDraw<1000/cfg.cap-2)return;lastDraw=now;
+ const dt=Math.min(.05,(now-last)/1000);last=now;frames++;ft+=dt;if(ft>=.5){$('fps').textContent=cfg.showFps?Math.round(frames/ft)+' FPS':'';frames=ft=0}
+ poll();
+ if(state==='play')tick(dt);else camera(dt);
+ watchHost();
+ for(let i=tracers.length-1;i>=0;i--){const t=tracers[i];t.t-=dt;if(t.t<=0){scene.remove(t.l);t.l.geometry.dispose();tracers.splice(i,1)}}
+ hud(dt);R.render(scene,cam);BODY.work(state==='play'?1.2:9)}
+function tick(dt){T+=dt;
+ if(P.alive){matchTime+=dt;padLook(dt);stepPlayer(dt);poseMe(dt)}else me.g.visible=false;
+ if(net.role!=='client'){const targets=[];if(P.alive)targets.push(Object.assign(P.p.clone(),{low:!!(P.slide||P.crouch),vx:P.vel.x,vz:P.vel.y}));for(const m of net.mates.values())if(m.alive)targets.push(Object.assign(m.p.clone(),{low:m.a[0]===3||m.a[0]===4||m.a[0]===9||m.a[0]===10}));stepRaiders(dt,targets)}
+ stepShots(dt);drawRaiders(dt);
+ const watch=P.alive?null:[...net.mates.values()].find(m=>m.alive);camera(dt,watch?watch.p:null);
+ // only the side flip lets you attack mid-roll
+ if(P.alive){drawMelee(dt);useWeapon()}
+ stepBursts(dt);SLIDEFX.step(dt);
+ if(kills>heard){killSound();buzz('hzKill')}heard=kills;
+ stepFx(dt);stepIntro(dt);
+ syncNet(dt)}
+// rewriting text that has not changed still makes the browser lay the page out again
+function say(id,text){const e=$(id);if(e.textContent!==text)e.textContent=text}
+function hud(dt){ambience(state==='play');
+ const boss=state==='play'&&foes.find(f=>f.boss);$('boss').style.display=boss?'block':'none';if(boss)$('bossf').style.width=Math.max(0,Math.min(100,boss.hp/boss.max*100))+'%',$('bosss').style.width=Math.max(0,Math.min(100,(boss.shield-boss.smax/2)/(boss.smax/2)*100))+'%',$('bosss2').style.width=Math.max(0,Math.min(100,boss.shield/(boss.smax/2)*100))+'%',$('bossn').textContent=bossTitle(boss);
+hitT-=dt;hurt=Math.max(0,hurt-dt*2);flashSpread=Math.max(0,flashSpread-dt*7);
+ $('hud').style.display=state==='menu'?'none':'';
+ $('hit').style.opacity=hitT>0?1:0;$('hurt').style.opacity=hurt;
+ $('scope').style.display=scoped?'block':'none';$('cross').style.visibility=scoped?'hidden':'';
+ const gunOut=playing()&&P.weapon!==KNIFE;if(gunOut)trace();$('blocked').style.display=blocked&&gunOut?'block':'none';
+ if(!(P.roll&&P.flip))spread=cfg.xDynamic&&playing()?Math.round(Math.min(10,P.vel.length()*.6)+flashSpread*5+(P.ground?0:4)):0;
+ if(gunOut&&P.weapon===SNIPER&&!scoped)spread=20;
+ drawCross(false,spread);
+ $('hpf').style.width=P.hp+'%';$('stf').style.width=P.st+'%';$('stf').style.background=P.tired?'#b0602a':'#e8d44d';
+ const w=WEAPONS[P.weapon];say('ammo',w.name+'  '+(!w.size?'':P.reload&&!w.each?'RELOADING':(P.reload?'LOADING ':'')+P.mag[P.weapon]+' / '+w.size));
+ say('info',`WAVE ${wave||1} · KILLS ${kills} · ${Math.floor(matchTime)} s\nSCORE ${fmt(score(kills,matchTime))}`+[...net.mates.values()].map(m=>`\n${m.name}: ${m.alive?'alive':'down'}`).join(''));
+ say('msg',state!=='play'?'':!P.alive?'YOU ARE DOWN · SPECTATING':evoDone?'ALL 8 BOSSES DOWN':'');
+ waveTitle(state==='play'&&P.alive&&!evoDone&&!foes.length&&(!wave||bossDone)?nth(wave+1)+' Wave':'')}
+applyHud();resetMatch();camera(1);show('main');
+// the raiders' and bosses' surface is compiled during loading, not when the first one walks in
+{const f=RAIDERS.make(-1,bandana);R.compile(scene,cam);scene.remove(f.g)}warmAll();requestAnimationFrame(loop);
+if(cfg.map!=='carpark')pickMap(cfg.map);
