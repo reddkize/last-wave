@@ -14,12 +14,12 @@ let heard=0,bossDone=true,bossWait=2,evoMode=false; // evoMode: solo, Evolved bo
 const EVO={normal:['Normal',1],hard:['Hard',1.25],hardcore:['Hardcore',1.5]};let evoTier='normal',evoDone=0;const tally={shots:0,hits:0};
 // Duel: rounds of one life each, first to 3 round wins; every round starts with 150 health (a boss's) plus the boss shield (250 as two bars of 125)
 const DUEL_WINS=3,DUEL_HP=150,DUEL_LIVES=1,DUEL_SHIELD=250,duelT=[],duelOn=()=>net.mode==='duel'&&!!net.match;
-const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,tough=()=>evoMode?EVO[evoTier][1]:1;
+const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,tough=()=>EVO[evoTier][1];
 const score=(k,t)=>k*1.35*t;
 const NUM=new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),fmt=n=>NUM.format(n); // one formatter, not a new one every frame
 const SHOT_SPEED=26.4;
 // Evolved Hard: boss bullets 15% faster and 5% more damage; Hardcore 30% faster and 10% more damage. Normal and Evolved Normal unchanged.
-const shotBoost=()=>1.125*(evoMode?(evoTier==='hard'?1.15:evoTier==='hardcore'?1.3:1):1),dmgBoost=()=>1.1*(evoMode?(evoTier==='hard'?1.05:evoTier==='hardcore'?1.1:1):1); // all boss bullets +10% in every mode, on top of the tier multiplier
+const shotBoost=()=>1.125*(evoTier==='hard'?1.15:evoTier==='hardcore'?1.3:1),dmgBoost=()=>1.1*(evoTier==='hard'?1.05:evoTier==='hardcore'?1.1:1); // all boss bullets +10% in every mode, on top of the tier multiplier
 const shotMats=[0x4fd84a,0xffd23b,0xff3b2a].map(c=>new THREE.MeshBasicMaterial({color:c})),shotGeo=new THREE.SphereGeometry(.085,8,6),traceMat=new THREE.LineBasicMaterial({color:0xfff1b0});
 function tracer(a,b){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),traceMat);scene.add(l);tracers.push({l,t:.05})}
 
@@ -29,7 +29,7 @@ function warmAll(){RAIDERS.warm(-1,bandana);for(let i=0;i<8;i++)BM.warm(i);for(l
 const freshP=()=>({weapon:loadout()[0],mag:WEAPONS.map(w=>w.size),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,anim:0,tased:null,down:0,caught:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
 function resetMatch(spawnAt){whirl(null,false);sirenStop();foes.splice(0).forEach(f=>{scene.remove(f.g);BODY.free(f)});shots.splice(0).forEach(s=>scene.remove(s.m));
  P.p.copy(spawnAt||startAt());P.vel.set(0,0);Object.assign(P,freshP());
- showWeapon(me,P.weapon);clearCorpses();heard=0;bossDone=true;bossWait=2;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;clearAbilities();lastYaw=0;wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
+ showWeapon(me,P.weapon);clearCorpses();heard=0;bossDone=true;bossWait=2;bossLeft=0;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;clearAbilities();lastYaw=0;wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
 
 // ---------- movement ----------
 // PACE scales everything a player does on foot. HOP is on top of that, for bunny hop strafing only. Bosses and raiders have their own speeds
@@ -316,7 +316,10 @@ function shuffle8(){const b=[0,1,2,3,4,5,6,7];for(let i=7;i;i--){const j=Math.ra
 // each set of eight is dealt once, as its first wave begins, so the boss can be got ready in the background before he arrives
 let bagFor=0;
 function lineUp(w){const slot=(Math.max(1,w)-1)%8;if(!bag.length||(!slot&&bagFor!==w)){bag=shuffle8();bagFor=w}return bag[slot]}
-function pickBoss(w){return[lineUp(w),evoMode||w>8]}
+// Survival lobbies: two different bosses a wave (two slots of the shuffle each, so four waves per set), and twice the raiders
+const dbl=()=>net.mode==='survival'&&!!net.match;let bossLeft=0,bossGap=0;
+function twoKinds(w){const a=((Math.max(1,w)-1)*2)%8;if(!bag.length||(!a&&bagFor!==w)){bag=shuffle8();bagFor=w}return[bag[a],bag[a+1]]}
+function pickBoss(w,i=0){return dbl()?[twoKinds(w)[i],w>8]:[lineUp(w),evoMode||w>8]}
 // how each gun fights: shots per burst, gap, pause, damage, scatter and bullet speed (times the boss's base)
 const GUNPLAY={0:{burst:s=>2+Math.floor(s*3),gap:.16,pause:1,dmg:1,spread:1,speed:1},1:{burst:()=>1,gap:0,pause:.9,dmg:1.7,spread:.6,speed:1.15},
  3:{burst:s=>5+Math.floor(s*5),gap:.09,pause:1,dmg:.5,spread:1.5,speed:1},5:{burst:()=>1,gap:0,pause:1.35,dmg:2.3,spread:.3,speed:1.7}};
@@ -324,8 +327,8 @@ function leech(id,n){if(net.role==='client'){net.leech[id]=(net.leech[id]||0)+n;
  const f=foes.find(f=>f.id===id);if(f&&f.jacked)f.hp=Math.min(f.max*.75,f.hp+n)}
 // the tile next to you that is furthest from every player
 function fleeStep(f){const n=nodeAt(f.p);if(!n)return null;let best=null,bd=n.d;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])for(const m of cellAt(n.i+a,n.j+b))if(m.d<1e8&&m.d>bd&&walkable(n,m)){bd=m.d;best=m}return best}
-function spawnBoss(targets){flow(targets);const n=spawnPoint(targets,20,40);
- const[kind,evolved]=pickBoss(wave);lastKind=kind;const f=makeFoe(++foeId,V().set(n.x,n.y,n.z),true,kind,evolved);Object.assign(f,{vx:0,vz:0,vy:0,ground:true,move:0,len:1,next:1,strafeT:0,hops:0,mx:0,mz:0,cool:1.5,burst:0})}
+function spawnBoss(targets,i=0){flow(targets);const n=spawnPoint(targets,20,40);
+ const[kind,evolved]=pickBoss(wave,i);lastKind=kind;const f=makeFoe(++foeId,V().set(n.x,n.y,n.z),true,kind,evolved);Object.assign(f,{vx:0,vz:0,vy:0,ground:true,move:0,len:1,next:1,strafeT:0,hops:0,mx:0,mz:0,cool:1.5,burst:0})}
 function stepBoss(f,dt,targets){
  const w=Math.max(1,wave),skill=Math.min(1,(w-1)/9); // 0 on wave 1, full from wave 10
  let tp=targets[0];for(const t of targets)if(f.p.distanceToSquared(t)<f.p.distanceToSquared(tp))tp=t;
@@ -384,10 +387,11 @@ let pending=0;
 function stepRaiders(dt,targets){
  if(!targets.length)return;
  // each wave ends with its boss; the next wave starts only when he is down
- if(!foes.length&&!pending){
-  if(wave&&!bossDone){bossWait-=dt;if(bossWait<=0){bossDone=true;spawnBoss(targets)}}
+ if(!foes.length&&!pending&&!bossLeft){
+  if(wave&&!bossDone){bossWait-=dt;if(bossWait<=0){bossDone=true;spawnBoss(targets);if(dbl()){bossLeft=1;bossGap=5.5}}}
   else{waveWait-=dt;if(waveWait<=0){if(evoDone)return completed();wave++;raiderStyle=lastKind; // the boss just beaten, never the next one
-   BM.warm(lineUp(wave),true);waveWait=3;bossDone=false;bossWait=2;pending=evoMode?0:Math.min(3+wave,12)*party}}}
+   (dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>BM.warm(k,true));waveWait=3;bossDone=false;bossWait=2;pending=evoMode?0:Math.min(3+wave,12)*party*(dbl()?2:1)}}}
+ if(bossLeft){bossGap-=dt;if(bossGap<=0){bossLeft=0;spawnBoss(targets,1)}}
  while(pending&&foes.length<36){spawn(targets);pending--}
  flowT-=dt;if(flowT<=0){flow(targets);flowT=.3}
  for(const f of foes){
@@ -431,7 +435,7 @@ function drawRaiders(dt){stepCorpses(dt);stepLasso(dt);for(const f of foes){
  f.g.position.copy(f.p);f.g.rotation.y=f.face;f.flash-=dt;f.b.scale.setScalar(f.flash>0?1.08:1);BODY.pose(f,dt,0,{hands:BODY.GRIP[0],crowd:true})}}
 function healFx(f){beep(440,.6,'sine',.12,1320);shroomHeal(f)}
 // enemy bullet colour shows the mode: green Normal, yellow Hard, red Hardcore
-const shotColour=()=>evoMode?(evoTier==='hard'?1:evoTier==='hardcore'?2:0):0; // green Normal (and Evolved Normal), yellow Evolved Hard, red Evolved Hardcore
+const shotColour=()=>evoTier==='hard'?1:evoTier==='hardcore'?2:0; // green Normal (and Evolved Normal), yellow Evolved Hard, red Evolved Hardcore
 function addShot(id,pos,v,dmg=12,own=0){const m=new THREE.Mesh(shotGeo,shotMats[shotColour(v)]);m.position.copy(pos);scene.add(m);shots.push({id,m,v,dmg,own,t:3});const d=pos.distanceTo(P.p);if(d<45)gunSound(0,.32*(1-d/50))}
 function stepShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i],d=s.v.clone().multiplyScalar(dt),len=d.length();d.normalize();s.t-=dt;
  const w=rayWorld(s.m.position,d,len),b=P.alive&&!s.done?hitMe(s.m.position,d,len):Infinity;
@@ -702,3 +706,8 @@ function myBreak(text){const e=$('mybroke');if(!e)return;e.textContent=text;e.cl
 function duelRound(a,b){P.p.set(a.x,a.y,a.z);P.vel.set(0,0);Object.assign(P,freshP(),{hp:DUEL_HP,shield:DUEL_SHIELD,lives:DUEL_LIVES,prot:3,respawn:0});
  showWeapon(me,P.weapon);yaw=Math.atan2(-(b.x-a.x),-(b.z-a.z));pitch=0;lastYaw=yaw;shoulder=shoulderPos=1;clearInput();scoped=false}
 function stepDuel(dt){if(!duelOn())return;if(P.prot>0)P.prot=Math.max(0,P.prot-dt)}
+
+// co-op: whoever fell during a wave returns, beside a teammate, when the team starts the next one
+function reviveMe(){const m=[...net.mates.values()].find(m=>m.alive);let at=null;
+ if(m){const l=spawnNodes.filter(n=>{const d=Math.hypot(n.x-m.p.x,n.z-m.p.z);return d>3&&d<9&&Math.abs(n.y-m.p.y)<1});if(l.length)at=l[Math.random()*l.length|0]}
+ P.p.copy(at?V().set(at.x,at.y,at.z):startAt());P.vel.set(0,0);Object.assign(P,freshP());showWeapon(me,P.weapon);clearInput();scoped=false;pitch=0;hurt=0;me.g.visible=true}

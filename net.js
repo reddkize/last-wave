@@ -32,7 +32,7 @@ async function hostMap(id){cfg.map=id;saveCfg();send({map:id});await pickMap(id)
 async function startNet(){let list=members().slice(0,cap(net.mode));if(list.length<2||busy)return;if(net.mode==='duel'&&members().length!==2){net.error='A duel is exactly two players.';return show('lobby')}if(!await pickMap(cfg.map))return;list=members().slice(0,cap(net.mode));if(list.length<2||net.match)return;
  const m=Date.now(),col=Math.random()<.5?0:1,ids=list.map(p=>p.peer);
  send({m,col,party:ids,mode:net.mode,map:mapId,over:null,F:[],B:[],K:{},w:0,rd:null,rq:0});beginMatch(m,col,ids,net.mode)}
-function beginMatch(m,col,ids,mode){evoMode=false;clearMates();Object.assign(net,{match:m,mode,party:ids,damage:{},applied:{},credit:{},leech:{},pvp:{},lassoSeen:0,over:null});
+function beginMatch(m,col,ids,mode){evoMode=false;evoTier='normal';net.waveSeen=0;clearMates();Object.assign(net,{match:m,mode,party:ids,damage:{},applied:{},credit:{},leech:{},pvp:{},lassoSeen:0,over:null});
  party=ids.length;duelT.length=0;bandana=col?0x2f7bff:0xff2a3a;const slot=Math.max(0,ids.indexOf(myself()?.peer));
  if(mode!=='duel')for(let i=7;i>=-1;i--)RAIDERS.warm(i,bandana,i<0);const duelAt=mode==='duel'?duelSpots(m):null,at=i=>duelAt?V().set(duelAt[i].x,duelAt[i].y,duelAt[i].z):startAt((i-(party-1)/2)*3),p0=at(slot);resetMatch(p0);
  if(duelAt){Object.assign(P,{hp:DUEL_HP,shield:DUEL_SHIELD,lives:DUEL_LIVES,prot:3,respawn:0});net.slot=slot;net.rn=1;net.rd={n:1,ph:'fight',w:[0,0],res:-2};net.roundAt=T;net.rq=false;net.ended=false;const o=at(1-slot);yaw=Math.atan2(-(o.x-p0.x),-(o.z-p0.z));lastYaw=yaw}ids.forEach((id,i)=>{if(i!==slot)net.mates.set(id,{slot:i,o:mateModel(i,'potsticker'),p:at(i),to:V(),name:'Player '+(i+1),alive:true,time:0,a:[0,0,0,0,1],yaw:0,fresh:true,id,duel:mode==='duel',boss:mode==='duel',hp:DUEL_HP,max:DUEL_HP,shield:DUEL_SHIELD,smax:DUEL_SHIELD,lv:DUEL_LIVES,rn:1,hy:1,lastBars:2})});
@@ -44,6 +44,7 @@ const mateModel=(i,who)=>soldier([0x5f8799,0x7a5f99,0x5f9970][i],0xffb340,[0x22e
 
 let sendT=0;
 function syncNet(dt){if(!net.lobby||!net.match||state!=='play')return;stepDuel(dt);
+ if(net.mode==='coop'&&wave>(net.waveSeen||0)){net.waveSeen=wave;if(!P.alive)reviveMe()}
  const all=peers();
  for(const[id,m]of net.mates){const q=all.find(p=>p.peer===id),s=q?.presence;
   if(!q){m.alive=false;m.gone=true;m.o.g.visible=false;continue}
