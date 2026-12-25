@@ -24,14 +24,14 @@ function settingsHTML(){const p=usingPad();let h=`<h1>SETTINGS</h1><p>${['contro
  if(tab==='haptics')h+='<div class="note">Controller rumble. Needs a controller and browser that support vibration (Chrome and Edge do). Move a slider to feel it; 0% turns it off.</div>'+Object.entries(HAPTICS).map(([k,v])=>range(k,v[0],0,1,.05)).join('');
  return h+'<p>'+btn('back','BACK')+btn('reset','Reset to defaults',1)+'</p>'}
 let browseList=null;
-function browseHTML(){const L=browseList;return`<h1>PUBLIC LOBBIES</h1>${L===null?'<p class="note">Looking for lobbies…</p>':L.length?L.map(x=>`<button data-join="${x.code.toUpperCase()}" class="${x.n>=3?'alt':'on'}"${x.n>=3?' disabled':''}>${x.code.toUpperCase()} · ${MODES[x.mode]||'Cooperative'} · ${MAPS[x.map]?.name||MAPS.carpark.name} · ${x.n} / 3${x.n>=3?' · full':''}</button>`).join(''):'<p class="note">No public lobbies right now. Create one and it will show up here.</p>'}<p>${btn('browse','REFRESH')}${btn('main','Back',1)}</p><p class="note">${busy||net.error}</p>`}
+function browseHTML(){const L=browseList;return`<h1>PUBLIC LOBBIES</h1>${L===null?'<p class="note">Looking for lobbies…</p>':L.length?L.map(x=>`<button data-join="${x.code.toUpperCase()}" class="${x.n>=cap(x.mode)?'alt':'on'}"${x.n>=cap(x.mode)?' disabled':''}>${x.code.toUpperCase()} · ${MODES[x.mode]||'Cooperative'} · ${MAPS[x.map]?.name||MAPS.carpark.name} · ${x.n} / ${cap(x.mode)}${x.n>=cap(x.mode)?' · full':''}</button>`).join(''):'<p class="note">No public lobbies right now. Create one and it will show up here.</p>'}<p>${btn('browse','REFRESH')}${btn('main','Back',1)}</p><p class="note">${busy||net.error}</p>`}
 async function loadBrowse(){browseList=null;if(screen_==='browse')show('browse');let L=[];try{L=await P2P.list()}catch(e){}browseList=L;if(screen_==='browse')show('browse')}
-function lobbyHTML(){const list=members().slice(0,3),host=net.role==='host',mode=hostPeer()?.presence.mode||net.mode,mine=myself()?.peer;
- return`<h1>LOBBY</h1><div class="note">Friends choose Join Lobby and enter</div><div class="code">${net.code}</div><h2>Players ${list.length} / 3</h2>${list.map((p,i)=>`<div>Player ${i+1}${p.peer===mine?' (you)':''}${p.presence.h?' · host':''}</div>`).join('')}<div class="note">Raiders: ${Math.max(1,list.length)}× the solo count.</div>
+function lobbyHTML(){const host=net.role==='host',mode=hostPeer()?.presence.mode||net.mode,list=members().slice(0,cap(mode)),mine=myself()?.peer,duel=mode==='duel';
+ return`<h1>LOBBY</h1><div class="note">Friends choose Join Lobby and enter</div><div class="code">${net.code}</div><h2>Players ${list.length} / ${cap(mode)}</h2>${list.map((p,i)=>`<div>Player ${i+1}${p.peer===mine?' (you)':''}${p.presence.h?' · host':''}</div>`).join('')}${duel?'':`<div class="note">Raiders: ${Math.max(1,list.length)}× the solo count.</div>`}
  ${host&&net.lobby&&net.lobby.setPublic?`<h2>Visibility</h2><button data-pub="1" class="${net.pub!==false?'on':'alt'}">Public</button><button data-pub="0" class="${net.pub===false?'on':'alt'}">Private</button>`:''}<h2>Mode</h2>${host?Object.entries(MODES).map(([k,n])=>`<button data-mode="${k}" class="${mode===k?'on':'alt'}">${n}</button>`).join(''):`<div>${MODES[mode]||''}</div>`}
  <h2>Map</h2>${host?Object.entries(MAPS).map(([k,m])=>`<button data-map="${k}" class="${cfg.map===k?'on':'alt'}">${m.name}</button>`).join(''):`<div>${MAPS[hostPeer()?.presence.map]?.name||MAPS.carpark.name}</div>`}
- <div class="note">${mode==='coop'?'Fight together. Ends when the last player falls; scores add up.':'Last player alive wins.'}</div>
- <p>${host?`<button data-go="start"${list.length<2?' disabled style="opacity:.4"':''}>START MATCH</button>`:'<span>Waiting for the host to start…</span> '}${btn('leave','Leave lobby',1)}</p>${busy||net.error?`<p class="note">${busy||net.error}</p>`:''}${host?'<div class="note">As host, keep this tab visible: your game runs the raiders for everyone.</div>':''}`}
+ <div class="note">${duel?'Two players, 3 lives each, no raiders. Every life starts with a 250 shield (two bars of 125) on top of 100 health. First to run out of lives loses.':mode==='coop'?'Fight together. Ends when the last player falls; scores add up.':'Last player alive wins.'}</div>
+ <p>${host?`<button data-go="start"${list.length<2||(duel&&members().length>2)?' disabled style="opacity:.4"':''}>START MATCH</button>`:'<span>Waiting for the host to start…</span> '}${btn('leave','Leave lobby',1)}</p>${busy||net.error?`<p class="note">${busy||net.error}</p>`:''}${host&&!duel?'<div class="note">As host, keep this tab visible: your game runs the raiders for everyone.</div>':''}`}
 let soloOpen=false,evoOpen=false;
 const BOSS_ALT=['Boss guide.','Cowboy Johnny: revolver, lasso within 20 metres, rope smash if caught. Shoot him while he twirls, roll as the rope flies.','Officer Doug: rifle bursts, siren sprint every 6.5 seconds from up to 34 metres, taser locks you for 2.5 seconds and drains you to 15 health. Roll as he arrives.','Granny Phylis: SMG, Granny Dash within 30 metres, purse for 40 damage. Roll as she reaches you.','Niner: sniper rifle, spear tackle for 80 damage after 0.75 seconds of warning, up to 40 metres. Step sideways or roll.','Eugene: rifle bursts, and inside 10 metres he hits you at once with the yoyo for half your health, then rests 3.4 seconds. Aim at his chest, not the backpack.','Expell A’ Milli: sniper rifle, throws eight bills for 50 damage each within 20 metres. Get behind a wall. If it misses he pauses a blink, sprints in and spins his staff three times, draining you to 15 health.','Shroom Shaman: revolver, heals to full in 0.6 seconds below 75 percent, then not for 15 seconds. Attack in that window.','DeBandit: SMG, steals health from hits below 40 percent. Finish him with one big hit.'].join(' ');
 // PJ is one character with three outfits, each saved as its own character id so teammates see the same one
@@ -79,8 +79,8 @@ function finish(rows,mode,res){state='dead';overlay=false;clearInput();if(docume
    `<p class="note">Golf rules: lowest score wins. Score = seconds to clear × accuracy %.</p>`+(top.length?`<h2>${tier} run log</h2><table>${top.map((r,i)=>`<tr><td>${i+1}.</td><td><b>${fmt(r.s)}</b></td><td>${fmt(r.t)} s</td><td>${Math.round(r.acc)}%</td><td>${new Date(r.at).toLocaleDateString()}</td></tr>`).join('')}</table>`:'')}
  else{let best=0;try{best=+localStorage.getItem('lastwave-best')||+localStorage.getItem('nucd-best')||0}catch(e){}
   if(mode==='solo'&&final>best){try{localStorage.setItem('lastwave-best',final)}catch(e){}}
-  title=mode==='solo'?'DOWN':mode==='coop'?'SQUAD WIPED':me_.win?'YOU WIN':'MATCH OVER';
-  body=`<div class="note">${mode==='coop'?'Team score':'Final score'}</div><div class="code" style="letter-spacing:1px">${fmt(final)}</div>${acc}${head}<p class="note">Score = kills × 1.35 × seconds alive.${mode==='solo'?' Best: '+fmt(Math.max(best,final)):''}${res===null?' '+net.error:''}</p>`}
+  title=mode==='solo'?'DOWN':mode==='coop'?'SQUAD WIPED':mode==='duel'?(me_.win?'VICTORY':rows.some(r=>r.win)?'DEFEAT':res===null?'MATCH OVER':'DRAW'):me_.win?'YOU WIN':'MATCH OVER';
+  body=mode==='duel'?`<table><tr><th></th><th>Kills</th><th>Lives left</th><th>Accuracy</th></tr>${rows.map(r=>`<tr><td>${r.name}${r.win?' 🏆':''}</td><td>${r.k}</td><td>${r.lv??'-'}</td><td>${Math.round(r.acc||0)}%</td></tr>`).join('')}</table><p class="note">${res===null?net.error:''}</p>`:`<div class="note">${mode==='coop'?'Team score':'Final score'}</div><div class="code" style="letter-spacing:1px">${fmt(final)}</div>${acc}${head}<p class="note">Score = kills × 1.35 × seconds alive.${mode==='solo'?' Best: '+fmt(Math.max(best,final)):''}${res===null?' '+net.error:''}</p>`}
  result=`<h1>${title}</h1>${body}<p>${mode==='solo'?btn('restart','PLAY AGAIN'):net.lobby&&res!==null?btn('tolobby','BACK TO LOBBY'):''}${btn('quit','MAIN MENU',1)}</p>`;show('dead')}
 function quit(){evoMode=false;stopTheme();state='menu';overlay=false;leaveLobby();party=1;resetMatch();net.error='';show('main');if(mapId!==cfg.map)pickMap(cfg.map)}
 async function lobbyTask(fn){if(busy)return;busy='Connecting…';net.error='';show(screen_);try{await fn();busy='';show('lobby')}catch(e){busy='';net.error=e&&e.code?'Could not connect to the lobby ('+e.code+').':e.message;show(screen_)}}
@@ -148,7 +148,7 @@ function loop(now){requestAnimationFrame(loop);
  hud(dt);R.render(scene,cam);BODY.work(state==='play'?1.2:9)}
 function tick(dt){T+=dt;
  if(P.alive){matchTime+=dt;padLook(dt);stepPlayer(dt);poseMe(dt)}else me.g.visible=false;
- if(net.role!=='client'){const targets=[];if(P.alive)targets.push(Object.assign(P.p.clone(),{low:!!(P.slide||P.crouch),vx:P.vel.x,vz:P.vel.y}));for(const m of net.mates.values())if(m.alive)targets.push(Object.assign(m.p.clone(),{low:m.a[0]===3||m.a[0]===4||m.a[0]===9||m.a[0]===10}));stepRaiders(dt,targets)}
+ if(net.role!=='client'&&net.mode!=='duel'){const targets=[];if(P.alive)targets.push(Object.assign(P.p.clone(),{low:!!(P.slide||P.crouch),vx:P.vel.x,vz:P.vel.y}));for(const m of net.mates.values())if(m.alive)targets.push(Object.assign(m.p.clone(),{low:m.a[0]===3||m.a[0]===4||m.a[0]===9||m.a[0]===10}));stepRaiders(dt,targets)}
  stepShots(dt);drawRaiders(dt);
  const watch=P.alive?null:[...net.mates.values()].find(m=>m.alive);camera(dt,watch?watch.p:null);
  // only the side flip lets you attack mid-roll
@@ -160,7 +160,7 @@ function tick(dt){T+=dt;
 // rewriting text that has not changed still makes the browser lay the page out again
 function say(id,text){const e=$(id);if(e.textContent!==text)e.textContent=text}
 function hud(dt){ambience(state==='play');
- const boss=state==='play'&&foes.find(f=>f.boss);$('boss').style.display=boss?'block':'none';if(boss)$('bossf').style.width=Math.max(0,Math.min(100,boss.hp/boss.max*100))+'%',$('bosss').style.width=Math.max(0,Math.min(100,(boss.shield-boss.smax/2)/(boss.smax/2)*100))+'%',$('bosss2').style.width=Math.max(0,Math.min(100,boss.shield/(boss.smax/2)*100))+'%',$('bossn').textContent=bossTitle(boss);
+ const boss=state==='play'&&(duelOn()?duelT.length?duelT[0]:[...net.mates.values()][0]:foes.find(f=>f.boss));$('boss').style.display=boss?'block':'none';if(boss)$('bossf').style.width=Math.max(0,Math.min(100,boss.hp/boss.max*100))+'%',$('bosss').style.width=Math.max(0,Math.min(100,(boss.shield-boss.smax/2)/(boss.smax/2)*100))+'%',$('bosss2').style.width=Math.max(0,Math.min(100,boss.shield/(boss.smax/2)*100))+'%',$('bossn').textContent=boss.duel?boss.name+' · '+'♥'.repeat(Math.max(0,boss.lv))+'♡'.repeat(Math.max(0,DUEL_LIVES-boss.lv)):bossTitle(boss);
 hitT-=dt;hurt=Math.max(0,hurt-dt*2);flashSpread=Math.max(0,flashSpread-dt*7);
  $('hud').style.display=state==='menu'?'none':'';
  $('hit').style.opacity=hitT>0?1:0;$('hurt').style.opacity=hurt;
@@ -169,11 +169,12 @@ hitT-=dt;hurt=Math.max(0,hurt-dt*2);flashSpread=Math.max(0,flashSpread-dt*7);
  if(!(P.roll&&P.flip))spread=cfg.xDynamic&&playing()?Math.round(Math.min(10,P.vel.length()*.6)+flashSpread*5+(P.ground?0:4)):0;
  if(gunOut&&P.weapon===SNIPER&&!scoped)spread=20;
  drawCross(false,spread);
+ const dl=duelOn();$('myshield').style.display=dl?'block':'none';if(dl){$('mysh').style.width=Math.max(0,Math.min(100,(P.shield-DUEL_SHIELD/2)/(DUEL_SHIELD/2)*100))+'%';$('mysh2').style.width=Math.max(0,Math.min(100,P.shield/(DUEL_SHIELD/2)*100))+'%'}
  $('hpf').style.width=P.hp+'%';$('stf').style.width=P.st+'%';$('stf').style.background=P.tired?'#b0602a':'#e8d44d';
  const w=WEAPONS[P.weapon];say('ammo',w.name+'  '+(!w.size?'':P.reload&&!w.each?'RELOADING':(P.reload?'LOADING ':'')+P.mag[P.weapon]+' / '+w.size));
- say('info',`WAVE ${wave||1} · KILLS ${kills} · ${Math.floor(matchTime)} s\nSCORE ${fmt(score(kills,matchTime))}`+[...net.mates.values()].map(m=>`\n${m.name}: ${m.alive?'alive':'down'}`).join(''));
- say('msg',state!=='play'?'':!P.alive?'YOU ARE DOWN · SPECTATING':evoDone?'ALL 8 BOSSES DOWN':'');
- waveTitle(state==='play'&&P.alive&&!evoDone&&!foes.length&&(!wave||bossDone)?nth(wave+1)+' Wave':'')}
+ say('info',dl?`DUEL · LIVES ${'♥'.repeat(P.lives)||'0'}${'♡'.repeat(Math.max(0,DUEL_LIVES-P.lives))} · KILLS ${kills}`:`WAVE ${wave||1} · KILLS ${kills} · ${Math.floor(matchTime)} s\nSCORE ${fmt(score(kills,matchTime))}`+[...net.mates.values()].map(m=>`\n${m.name}: ${m.alive?'alive':'down'}`).join(''));
+ say('msg',state!=='play'?'':dl?(!P.alive?(P.lives>0?'RESPAWNING IN '+Math.ceil(P.respawn):'OUT OF LIVES'):P.prot>0?'PROTECTED '+P.prot.toFixed(1):''):!P.alive?'YOU ARE DOWN · SPECTATING':evoDone?'ALL 8 BOSSES DOWN':'');
+ waveTitle(state==='play'&&P.alive&&!evoDone&&!foes.length&&(!wave||bossDone)&&!duelOn()?nth(wave+1)+' Wave':'')}
 applyHud();resetMatch();camera(1);show('main');
 // the raiders' and bosses' surface is compiled during loading, not when the first one walks in
 {const f=RAIDERS.make(-1,bandana);R.compile(scene,cam);scene.remove(f.g)}warmAll();requestAnimationFrame(loop);

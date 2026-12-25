@@ -12,6 +12,8 @@ const foes=[],shots=[],tracers=[],corpses=[];
 let heard=0,bossDone=true,bossWait=2,evoMode=false; // evoMode: solo, Evolved bosses only, from wave 1
 // Evolved difficulty (boss health and shield), the finishing time of a completed run, and this match's accuracy
 const EVO={normal:['Normal',1],hard:['Hard',1.25],hardcore:['Hardcore',1.5]};let evoTier='normal',evoDone=0;const tally={shots:0,hits:0};
+// Duel: 3 lives each; every life starts with the boss shield (250 as two bars of 125) on top of 100 health
+const DUEL_LIVES=3,DUEL_SHIELD=250,duelT=[],duelOn=()=>net.mode==='duel'&&!!net.match;
 const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,tough=()=>evoMode?EVO[evoTier][1]:1;
 const score=(k,t)=>k*1.35*t;
 const NUM=new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),fmt=n=>NUM.format(n); // one formatter, not a new one every frame
@@ -23,9 +25,11 @@ function tracer(a,b){const l=new THREE.Line(new THREE.BufferGeometry().setFromPo
 
 // everybody gets built in the background from the moment the page opens: the first raiders first
 function warmAll(){RAIDERS.warm(-1,bandana);for(let i=0;i<8;i++)BM.warm(i);for(let i=0;i<8;i++)RAIDERS.warm(i,bandana)}
+// every per-life field of the player in one place: a new match and a duel respawn both start from it
+const freshP=()=>({weapon:loadout()[0],mag:WEAPONS.map(w=>w.size),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,anim:0,tased:null,down:0,caught:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
 function resetMatch(spawnAt){whirl(null,false);sirenStop();foes.splice(0).forEach(f=>{scene.remove(f.g);BODY.free(f)});shots.splice(0).forEach(s=>scene.remove(s.m));
- P.p.copy(spawnAt||startAt());P.vel.set(0,0);Object.assign(P,{weapon:loadout()[0],mag:WEAPONS.map(w=>w.size),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,anim:0});
- showWeapon(me,P.weapon);clearCorpses();heard=0;bossDone=true;bossWait=2;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;clearAbilities();Object.assign(P,{tased:null,down:0,caught:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0});lastYaw=0;wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
+ P.p.copy(spawnAt||startAt());P.vel.set(0,0);Object.assign(P,freshP());
+ showWeapon(me,P.weapon);clearCorpses();heard=0;bossDone=true;bossWait=2;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;clearAbilities();lastYaw=0;wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
 
 // ---------- movement ----------
 // PACE scales everything a player does on foot. HOP is on top of that, for bunny hop strafing only. Bosses and raiders have their own speeds
@@ -114,7 +118,7 @@ function drawMelee(dt){const pad_=usingPad(),down=pad_?held('weapon'):held('mele
 const openTo=f=>{const from=V().set(P.p.x,P.p.y+1.4,P.p.z),to=V().set(f.p.x,f.p.y+1.3,f.p.z).sub(from),len=to.length()||.01;return rayWorld(from,to.divideScalar(len),len)>=len-.01};
 // the raider in front of you that a strike would go for
 function meleeTarget(max){let best=null,bs=1e9;const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
- for(const f of foes){const dx=f.p.x-P.p.x,dz=f.p.z-P.p.z,d=Math.hypot(dx,dz)||.01,c=(dx*fx+dz*fz)/d;
+ for(const f of duelT.length?[...foes,...duelT]:foes){const dx=f.p.x-P.p.x,dz=f.p.z-P.p.z,d=Math.hypot(dx,dz)||.01,c=(dx*fx+dz*fz)/d;
   if(d>max||Math.abs(f.p.y-P.p.y)>1.6||(d>.9&&c<(d<2.6?.5:.8)))continue;
   if(!openTo(f))continue;
   const s=d+(1-c)*6;if(s<bs){bs=s;best=f}}
@@ -125,7 +129,7 @@ function stab(){P.cool=MELEE.again;knifeSound();buzz('hzMove');const f=meleeTarg
  P.strike={t:0,x:dx/d,z:dz/d,v:go/(MELEE.land-MELEE.wind),hit:false,f}}
 function stepStrike(dt){const s=P.strike;if(!s)return;const t0=s.t;s.t+=dt;
  s.go=s.v*Math.max(0,Math.min(s.t,MELEE.land)-Math.max(t0,MELEE.wind))/dt; // the same distance at any frame rate
- if(!s.hit&&s.t>=MELEE.land){s.hit=true;const f=s.f&&foes.includes(s.f)&&Math.hypot(s.f.p.x-P.p.x,s.f.p.z-P.p.z)<=MELEE.reach&&Math.abs(s.f.p.y-P.p.y)<1.6&&openTo(s.f)?s.f:meleeTarget(MELEE.reach);
+ if(!s.hit&&s.t>=MELEE.land){s.hit=true;const f=s.f&&(foes.includes(s.f)||duelT.includes(s.f))&&Math.hypot(s.f.p.x-P.p.x,s.f.p.z-P.p.z)<=MELEE.reach&&Math.abs(s.f.p.y-P.p.y)<1.6&&openTo(s.f)?s.f:meleeTarget(MELEE.reach);
   if(f){hitT=.14;hitFeedback(f,false);stabSound();buzz('hzFlesh');punch=1;f.flash=.09;hurtFoe(f,WEAPONS[KNIFE].dmg)}}
  if(s.t>=MELEE.time)P.strike=null}
 let punch=0; // the camera takes the impact
@@ -218,7 +222,7 @@ const isLow=f=>f.anim===1||f.anim===2||f.anim===3;
 // While the boss slides or tumbles, his hit boxes sit on the head, chest, knees and feet exactly as last drawn
 const HP=V(),SKEL=[['head',.13,.22,true,false],['chest',.06,.34,false,false],['hips',0,.28,false,false],['shinL',0,.19,false,true],['shinR',0,.19,false,true],['footL',0,.19,false,true],['footR',0,.19,false,true]];
 function pose(f){f.g.updateMatrixWorld(true);f.vol=SKEL.map(([n,up,h,head,legs])=>{BODY.point(f,n,HP,up);return{x0:HP.x-h,x1:HP.x+h,y0:HP.y-h,y1:HP.y+h,z0:HP.z-h,z1:HP.z+h,head,legs}})}
-function cast(o,d,max){let t=rayWorld(o,d,max),foe=null,head=false,legs=false;for(const f of foes){const p=f.p;
+function cast(o,d,max){let t=rayWorld(o,d,max),foe=null,head=false,legs=false;for(const f of duelT.length?[...foes,...duelT]:foes){const p=f.p;
  if(f.vol){for(const v of f.vol){const tv=rayBox(o,d,v,t);if(tv<t){t=tv;foe=f;head=v.head;legs=v.legs}}continue}
  const ws=f.ws||1,hy=f.hy||1,hw=.25*ws,bw=.45*ws;
  const th=rayBox(o,d,{x0:p.x-hw,x1:p.x+hw,y0:p.y+1.75*hy,y1:p.y+2.2*hy,z0:p.z-hw,z1:p.z+hw},t);if(th<t){t=th;foe=f;head=true;legs=false}
@@ -276,7 +280,7 @@ function fire(){const i=P.weapon,w=WEAPONS[i],r=trace(i===SNIPER&&!scoped);P.mag
 function soak(f,n){const s=Math.min(f.shield||0,n);if(s)f.shield-=s;f.hp-=n-s}
 function hitFeedback(foe,head){if(!foe.boss){buzz('hzHit');head?tokenSound():hitSound();$('hit').style.color=head?'#ff5040':'#fff';return}
  if(foe.shield>0){shieldSound();buzz('hzShield');$('hit').style.color='#46d6ff'}else{fleshSound();if(head)tokenSound();buzz('hzFlesh');$('hit').style.color=head?'#ff5040':'#ffb060'}}
-function hurtFoe(f,n){if(net.role==='client')return net.report(f.id,n);
+function hurtFoe(f,n){if(f.duel)return net.hitMate(f,n);if(net.role==='client')return net.report(f.id,n);
  soak(f,n);if(f.hp<=0){removeFoe(f);kills++}}
 function removeFoe(f){const i=foes.indexOf(f);if(i<0)return;foes.splice(i,1);die(f);if(f.boss){bossDown();if(!evoMode)RAIDERS.warm(f.kind,bandana,true);
  // the eighth Evolved boss ends the run: stop the clock here and make the player safe while he falls
@@ -433,7 +437,7 @@ function stepShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i],d=s.v
  const w=rayWorld(s.m.position,d,len),b=P.alive&&!s.done?hitMe(s.m.position,d,len):Infinity;
  if(b<=len&&b<w&&P.roll<=.08){if(s.own)leech(s.own,Math.min(s.dmg,P.hp));damage(s.dmg);s.done=true;s.m.visible=false}else if(w<len){s.done=true;s.m.visible=false;if(net.role!=='client')s.t=0}
  s.m.position.addScaledVector(d,len);if(s.t<=0){scene.remove(s.m);shots.splice(i,1)}}}
-function damage(n){if(!P.alive||evoDone)return;P.hp-=n;P.hurtAt=0;hurt=.8;buzz('hzHurt');beep(90,.2,'sawtooth',.1);if(P.hp<=0){P.hp=0;P.alive=false;died()}}
+function damage(n){if(duelOn())return duelDamage(n);if(!P.alive||evoDone)return;P.hp-=n;P.hurtAt=0;hurt=.8;buzz('hzHurt');beep(90,.2,'sawtooth',.1);if(P.hp<=0){P.hp=0;P.alive=false;died()}}
 
 // ---------- aim assist (controller only) ----------
 const ASSIST=.5;
@@ -684,3 +688,21 @@ function bossLook(f,dt){if(!f.actModel)return;
  else if(f.kind===NINER)f.actModel.rotation.set(0,0,0);
  else{f.actModel.rotation.set(f.lashT?-1.7*Math.sin(f.lashT/LASSO.jab*Math.PI):0,0,a===8?Math.sin(T*21)*.25:0);
   if(a===8){lassoLoop.position.set(f.p.x+Math.cos(T*21)*.35,f.p.y+2.75,f.p.z+Math.sin(T*21)*.35);lassoLoop.rotation.set(Math.PI/2+.25*Math.sin(T*21),0,0);lassoLoop.visible=true}}}
+
+// ---------- duel: my shield, health and lives are mine; the other player's hits arrive as damage totals ----------
+const shieldBarsOf=(sh,max)=>sh<=0?0:sh>max/2?2:1;
+function duelDamage(n,from){if(!P.alive||P.prot>0||!(n>0))return;
+ const before=shieldBarsOf(P.shield,DUEL_SHIELD),s=Math.min(P.shield,n);P.shield-=s;P.hp-=n-s;P.hurtAt=0;hurt=.8;
+ const after=shieldBarsOf(P.shield,DUEL_SHIELD);
+ if(after<before){const last=after===0;shieldBreak(last);breakFx({p:P.p},last);myBreak(last?'YOUR SHIELD BROKE':'OUTER SHIELD BROKE')}
+ else if(s>0){shieldSound();buzz('hzShield')}else{buzz('hzHurt');beep(90,.2,'sawtooth',.1)}
+ if(P.hp<=0){P.hp=0;P.alive=false;P.lives=Math.max(0,P.lives-1);P.respawn=3;P.shield=0;stopReload();P.reload=0;P.tapped=false;P.strike=null;scoped=false;clearInput();buzz('hzHurt');beep(70,.5,'sawtooth',.14)}}
+function myBreak(text){const e=$('mybroke');if(!e)return;e.textContent=text;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
+// a place for me to come back: a tile 30 to 65 m from the other player
+function duelRespawn(){const o=[...net.mates.values()][0],far=n=>o?Math.hypot(n.x-o.p.x,n.z-o.p.z):50;
+ let l=spawnNodes.filter(n=>{const d=far(n);return d>30&&d<65});if(!l.length)l=spawnNodes.filter(n=>far(n)>20);if(!l.length)l=spawnNodes;
+ const n=l[Math.random()*l.length|0];P.p.set(n.x,n.y,n.z);P.vel.set(0,0);Object.assign(P,freshP(),{shield:DUEL_SHIELD,lives:P.lives,prot:2,respawn:0});
+ showWeapon(me,P.weapon);yaw=o?Math.atan2(-(o.p.x-n.x),-(o.p.z-n.z)):0;pitch=0;lastYaw=yaw;shoulder=shoulderPos=1;clearInput()}
+function stepDuel(dt){if(!duelOn())return;
+ if(P.prot>0)P.prot=Math.max(0,P.prot-dt);
+ if(!P.alive&&P.lives>0){P.respawn-=dt;if(P.respawn<=0)duelRespawn()}}
