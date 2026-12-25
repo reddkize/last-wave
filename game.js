@@ -16,6 +16,8 @@ const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,tough=()=>evoMode?EV
 const score=(k,t)=>k*1.35*t;
 const NUM=new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),fmt=n=>NUM.format(n); // one formatter, not a new one every frame
 const SHOT_SPEED=26.4;
+// Evolved Hard: boss bullets 10% faster, Hardcore 20% faster (harder to dodge). Normal and Evolved Normal unchanged.
+const shotBoost=()=>evoMode?(evoTier==='hard'?1.1:evoTier==='hardcore'?1.2:1):1;
 const shotMat=new THREE.MeshBasicMaterial({color:0xffd23b}),shotGeo=new THREE.SphereGeometry(.085,8,6),traceMat=new THREE.LineBasicMaterial({color:0xfff1b0});
 function tracer(a,b){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),traceMat);scene.add(l);tracers.push({l,t:.05})}
 
@@ -366,7 +368,7 @@ function stepBoss(f,dt,targets){
  f.prog=f.move?1-f.move/f.len:0;
  if(f.act){f.anim=f.act;f.prog=f.act===7||f.act===12?1-f.actT:f.act===8?1-f.actT/LASSO.wind:f.act===10?1-f.actT/DOUG.tase:f.act===13?1-f.actT/EXP.spin:f.act===14?1-f.actT/YO.wind:f.act===15?1-f.actT/YO.throw:f.act===11?1-f.actT/EXP.pause:Math.min(1,(LASSO.throw-f.actT)/LASSO.flight)}f.face=isLow(f)?Math.atan2(-f.vx,-f.vz):Math.atan2(-dx,-dz);
  // shooting: leads you better and scatters less every wave, and fires in longer bursts
- const G=GUNPLAY[f.evolved&&BOSSES[f.kind].gun===5?1:BOSSES[f.kind].gun],speed=SHOT_SPEED*G.speed;eye.y=f.p.y+(isLow(f)?1.1:1.7*f.hy);
+ const G=GUNPLAY[f.evolved&&BOSSES[f.kind].gun===5?1:BOSSES[f.kind].gun],speed=SHOT_SPEED*G.speed*shotBoost();eye.y=f.p.y+(isLow(f)?1.1:1.7*f.hy);
  f.cool-=dt;if(sees&&dist<45&&f.cool<=0&&f.anim!==1&&!flee&&!f.healing&&!f.act){
   if(f.burst<=0)f.burst=G.burst(skill);f.burst--;f.cool=f.burst>0?G.gap:Math.max(.55,(1.785-1.1*skill)*G.pause);
   const flight=len/speed,lead=.095+.85*skill,spread=(.1155-.102*skill)*G.spread;
