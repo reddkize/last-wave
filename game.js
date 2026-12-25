@@ -16,8 +16,8 @@ const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,tough=()=>evoMode?EV
 const score=(k,t)=>k*1.35*t;
 const NUM=new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),fmt=n=>NUM.format(n); // one formatter, not a new one every frame
 const SHOT_SPEED=26.4;
-// Evolved Hard: boss bullets 10% faster, Hardcore 20% faster (harder to dodge). Normal and Evolved Normal unchanged.
-const shotBoost=()=>evoMode?(evoTier==='hard'?1.1:evoTier==='hardcore'?1.2:1):1;
+// Evolved Hard: boss bullets 15% faster and 5% more damage; Hardcore 30% faster and 10% more damage. Normal and Evolved Normal unchanged.
+const shotBoost=()=>evoMode?(evoTier==='hard'?1.15:evoTier==='hardcore'?1.3:1):1,dmgBoost=()=>evoMode?(evoTier==='hard'?1.05:evoTier==='hardcore'?1.1:1):1;
 const shotMat=new THREE.MeshBasicMaterial({color:0xffd23b}),shotMats=[0xffd23b,0xff8a1e,0xff3b2a,0xd8ecff].map(c=>c===0xffd23b?shotMat:new THREE.MeshBasicMaterial({color:c})),shotGeo=new THREE.SphereGeometry(.085,8,6),traceMat=new THREE.LineBasicMaterial({color:0xfff1b0});
 function tracer(a,b){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),traceMat);scene.add(l);tracers.push({l,t:.05})}
 
@@ -375,7 +375,7 @@ function stepBoss(f,dt,targets){
   for(const hand of f.evolved?[-1,1]:[0]){const from=eye.clone().add(V().set(-nz*hand*.42,0,nx*hand*.42));
    const aimAt=V().set(tp.x+(tp.vx||0)*flight*lead,tp.y+(tp.low?.8:1.3),tp.z+(tp.vz||0)*flight*lead).sub(from).normalize();
    aimAt.x+=(Math.random()-.5)*spread;aimAt.y+=(Math.random()-.5)*spread*.6;aimAt.z+=(Math.random()-.5)*spread;aimAt.normalize();
-   addShot(++shotId,from.addScaledVector(aimAt,.8),aimAt.multiplyScalar(speed),BOSS_DMG*G.dmg*(hand?.7:1),f.id)}}}
+   addShot(++shotId,from.addScaledVector(aimAt,.8),aimAt.multiplyScalar(speed),BOSS_DMG*G.dmg*dmgBoost()*(hand?.7:1),f.id)}}}
 let pending=0;
 function stepRaiders(dt,targets){
  if(!targets.length)return;
@@ -426,8 +426,8 @@ function drawRaiders(dt){stepCorpses(dt);stepLasso(dt);for(const f of foes){
  if(f.boss){{const nb=shieldBars(f);if(f.lastBars===undefined)f.lastBars=nb;if(nb<f.lastBars){const n=f.lastBars-nb;for(let i=0;i<n;i++){const last=nb===0&&i===n-1;if(i)setTimeout(()=>{shieldBreak(last);breakFx(f,last)},210*i);else{shieldBreak(last);breakFx(f,last)}}}f.lastBars=nb}bossLook(f,dt);if(f.kind===SHAMAN&&f.hp>f.lastHp+15)healFx(f);f.lastHp=f.hp;f.g.position.copy(f.p);f.g.rotation.y=f.face+(f.kind===EXPELL&&f.anim===13?f.prog*6.2832*EXP.turns:0);const rush=f.anim===7||f.anim===12;animate(f,rush?6:f.anim>7?0:f.anim,f.prog,f.anim>7&&!rush?0:9,f.dir,1,dt);if(f.kind===NINER)ninerPose(f);f.flash-=dt;f.b.scale.setScalar(f.flash>0?1.08:1);const act=f.actModel&&f.actModel.visible?f.actModel:null;BODY.pose(f,dt,rush?6:f.anim>7?0:f.anim,{hands:act?act.hands:f.grip,act,dual:f.dual});if(isLow(f)||(f.kind===NINER&&f.anim===7))pose(f);else f.vol=null;continue}
  f.g.position.copy(f.p);f.g.rotation.y=f.face;f.flash-=dt;f.b.scale.setScalar(f.flash>0?1.08:1);BODY.pose(f,dt,0,{hands:BODY.GRIP[0],crowd:true})}}
 function healFx(f){beep(440,.6,'sine',.12,1320);shroomHeal(f)}
-// bullet colour shows its speed against the base 26.4 m/s: yellow (base), orange (+7-17%), red (+17-40%), ice white (faster still, snipers)
-const shotColour=v=>{const r=v.length()/SHOT_SPEED;return r<1.07?0:r<1.17?1:r<1.4?2:3};
+// bullet colour shows its speed against the base 26.4 m/s: yellow (base), orange (+7-20%), red (+20-60%), ice white (faster still, snipers)
+const shotColour=v=>{const r=v.length()/SHOT_SPEED;return r<1.07?0:r<1.2?1:r<1.6?2:3};
 function addShot(id,pos,v,dmg=12,own=0){const m=new THREE.Mesh(shotGeo,shotMats[shotColour(v)]);m.position.copy(pos);scene.add(m);shots.push({id,m,v,dmg,own,t:3});const d=pos.distanceTo(P.p);if(d<45)gunSound(0,.32*(1-d/50))}
 function stepShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i],d=s.v.clone().multiplyScalar(dt),len=d.length();d.normalize();s.t-=dt;
  const w=rayWorld(s.m.position,d,len),b=P.alive&&!s.done?hitMe(s.m.position,d,len):Infinity;
