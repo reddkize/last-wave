@@ -17,7 +17,7 @@ const score=(k,t)=>k*1.35*t;
 const NUM=new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),fmt=n=>NUM.format(n); // one formatter, not a new one every frame
 const SHOT_SPEED=26.4;
 // Evolved Hard: boss bullets 15% faster and 5% more damage; Hardcore 30% faster and 10% more damage. Normal and Evolved Normal unchanged.
-const shotBoost=()=>evoMode?(evoTier==='hard'?1.15:evoTier==='hardcore'?1.3:1):1,dmgBoost=()=>evoMode?(evoTier==='hard'?1.05:evoTier==='hardcore'?1.1:1):1;
+const shotBoost=()=>evoMode?(evoTier==='hard'?1.15:evoTier==='hardcore'?1.3:1):1,dmgBoost=()=>1.1*(evoMode?(evoTier==='hard'?1.05:evoTier==='hardcore'?1.1:1):1); // all boss bullets +10% in every mode, on top of the tier multiplier
 const shotMat=new THREE.MeshBasicMaterial({color:0xffd23b}),shotMats=[0xffd23b,0xff8a1e,0xff3b2a,0xd8ecff].map(c=>c===0xffd23b?shotMat:new THREE.MeshBasicMaterial({color:c})),shotGeo=new THREE.SphereGeometry(.085,8,6),traceMat=new THREE.LineBasicMaterial({color:0xfff1b0});
 function tracer(a,b){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),traceMat);scene.add(l);tracers.push({l,t:.05})}
 
