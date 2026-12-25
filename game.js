@@ -12,8 +12,8 @@ const foes=[],shots=[],tracers=[],corpses=[];
 let heard=0,bossDone=true,bossWait=2,evoMode=false; // evoMode: solo, Evolved bosses only, from wave 1
 // Evolved difficulty (boss health and shield), the finishing time of a completed run, and this match's accuracy
 const EVO={normal:['Normal',1],hard:['Hard',1.25],hardcore:['Hardcore',1.5]};let evoTier='normal',evoDone=0;const tally={shots:0,hits:0};
-// Duel: 3 lives each; every life starts with the boss shield (250 as two bars of 125) on top of 100 health
-const DUEL_LIVES=3,DUEL_SHIELD=250,duelT=[],duelOn=()=>net.mode==='duel'&&!!net.match;
+// Duel: rounds of one life each, first to 3 round wins; every round starts with 150 health (a boss's) plus the boss shield (250 as two bars of 125)
+const DUEL_WINS=3,DUEL_HP=150,DUEL_LIVES=1,DUEL_SHIELD=250,duelT=[],duelOn=()=>net.mode==='duel'&&!!net.match;
 const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,tough=()=>evoMode?EVO[evoTier][1]:1;
 const score=(k,t)=>k*1.35*t;
 const NUM=new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),fmt=n=>NUM.format(n); // one formatter, not a new one every frame
@@ -150,7 +150,7 @@ function stepPlayer(dt){
  if(sprint&&P.ground)spend(15.12*STAM*dt);
  if(P.rest>1.2)P.st=Math.min(100,P.st+40*dt);
  if(P.st>=22.5)P.tired=false;
- if(P.hurtAt>4)P.hp=Math.min(100,P.hp+15*dt);
+ if(P.hurtAt>4)P.hp=Math.min(duelOn()?DUEL_HP:100,P.hp+15*dt);
  if(P.roll){P.roll=Math.max(0,P.roll-dt);P.vel.copy(P.dir).multiplyScalar(P.sprintRoll?SPEED.sprintRoll:SPEED.roll)}
  else if(P.slide){P.slide=Math.max(0,P.slide-dt);P.vel.copy(P.dir).multiplyScalar(SPEED.slide+SPEED.slideKick*P.slide)}
  else if(!P.ground&&P.wallLock>0)P.wallLock-=dt;
@@ -698,11 +698,7 @@ function duelDamage(n,from){if(!P.alive||P.prot>0||!(n>0))return;
  else if(s>0){shieldSound();buzz('hzShield')}else{buzz('hzHurt');beep(90,.2,'sawtooth',.1)}
  if(P.hp<=0){P.hp=0;P.alive=false;P.lives=Math.max(0,P.lives-1);P.respawn=3;P.shield=0;stopReload();P.reload=0;P.tapped=false;P.strike=null;scoped=false;clearInput();buzz('hzHurt');beep(70,.5,'sawtooth',.14)}}
 function myBreak(text){const e=$('mybroke');if(!e)return;e.textContent=text;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
-// a place for me to come back: a tile 30 to 65 m from the other player
-function duelRespawn(){const o=[...net.mates.values()][0],far=n=>o?Math.hypot(n.x-o.p.x,n.z-o.p.z):50;
- let l=spawnNodes.filter(n=>{const d=far(n);return d>30&&d<65});if(!l.length)l=spawnNodes.filter(n=>far(n)>20);if(!l.length)l=spawnNodes;
- const n=l[Math.random()*l.length|0];P.p.set(n.x,n.y,n.z);P.vel.set(0,0);Object.assign(P,freshP(),{shield:DUEL_SHIELD,lives:P.lives,prot:2,respawn:0});
- showWeapon(me,P.weapon);yaw=o?Math.atan2(-(o.p.x-n.x),-(o.p.z-n.z)):0;pitch=0;lastYaw=yaw;shoulder=shoulderPos=1;clearInput()}
-function stepDuel(dt){if(!duelOn())return;
- if(P.prot>0)P.prot=Math.max(0,P.prot-dt);
- if(!P.alive&&P.lives>0){P.respawn-=dt;if(P.respawn<=0)duelRespawn()}}
+// a new round: both players start from fresh, a different pair of tiles each round (the same on both machines)
+function duelRound(a,b){P.p.set(a.x,a.y,a.z);P.vel.set(0,0);Object.assign(P,freshP(),{hp:DUEL_HP,shield:DUEL_SHIELD,lives:DUEL_LIVES,prot:3,respawn:0});
+ showWeapon(me,P.weapon);yaw=Math.atan2(-(b.x-a.x),-(b.z-a.z));pitch=0;lastYaw=yaw;shoulder=shoulderPos=1;clearInput();scoped=false}
+function stepDuel(dt){if(!duelOn())return;if(P.prot>0)P.prot=Math.max(0,P.prot-dt)}

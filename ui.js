@@ -30,7 +30,7 @@ function lobbyHTML(){const host=net.role==='host',mode=hostPeer()?.presence.mode
  return`<h1>LOBBY</h1><div class="note">Friends choose Join Lobby and enter</div><div class="code">${net.code}</div><h2>Players ${list.length} / ${cap(mode)}</h2>${list.map((p,i)=>`<div>Player ${i+1}${p.peer===mine?' (you)':''}${p.presence.h?' · host':''}</div>`).join('')}${duel?'':`<div class="note">Raiders: ${Math.max(1,list.length)}× the solo count.</div>`}
  ${host&&net.lobby&&net.lobby.setPublic?`<h2>Visibility</h2><button data-pub="1" class="${net.pub!==false?'on':'alt'}">Public</button><button data-pub="0" class="${net.pub===false?'on':'alt'}">Private</button>`:''}<h2>Mode</h2>${host?Object.entries(MODES).map(([k,n])=>`<button data-mode="${k}" class="${mode===k?'on':'alt'}">${n}</button>`).join(''):`<div>${MODES[mode]||''}</div>`}
  <h2>Map</h2>${host?Object.entries(MAPS).map(([k,m])=>`<button data-map="${k}" class="${cfg.map===k?'on':'alt'}">${m.name}</button>`).join(''):`<div>${MAPS[hostPeer()?.presence.map]?.name||MAPS.carpark.name}</div>`}
- <div class="note">${duel?'Two players, 3 lives each, no raiders. Every life starts with a 250 shield (two bars of 125) on top of 100 health. First to run out of lives loses.':mode==='coop'?'Fight together. Ends when the last player falls; scores add up.':'Last player alive wins.'}</div>
+ <div class="note">${duel?'Two players, no raiders. Each round is one life: 150 health plus a 250 shield (two bars of 125). First to win 3 rounds takes the match (best of 5).':mode==='coop'?'Fight together. Ends when the last player falls; scores add up.':'Last player alive wins.'}</div>
  <p>${host?`<button data-go="start"${list.length<2||(duel&&members().length>2)?' disabled style="opacity:.4"':''}>START MATCH</button>`:'<span>Waiting for the host to start…</span> '}${btn('leave','Leave lobby',1)}</p>${busy||net.error?`<p class="note">${busy||net.error}</p>`:''}${host&&!duel?'<div class="note">As host, keep this tab visible: your game runs the raiders for everyone.</div>':''}`}
 let soloOpen=false,evoOpen=false;
 const BOSS_ALT=['Boss guide.','Cowboy Johnny: revolver, lasso within 20 metres, rope smash if caught. Shoot him while he twirls, roll as the rope flies.','Officer Doug: rifle bursts, siren sprint every 6.5 seconds from up to 34 metres, taser locks you for 2.5 seconds and drains you to 15 health. Roll as he arrives.','Granny Phylis: SMG, Granny Dash within 30 metres, purse for 40 damage. Roll as she reaches you.','Niner: sniper rifle, spear tackle for 80 damage after 0.75 seconds of warning, up to 40 metres. Step sideways or roll.','Eugene: rifle bursts, and inside 10 metres he hits you at once with the yoyo for half your health, then rests 3.4 seconds. Aim at his chest, not the backpack.','Expell A’ Milli: sniper rifle, throws eight bills for 50 damage each within 20 metres. Get behind a wall. If it misses he pauses a blink, sprints in and spins his staff three times, draining you to 15 health.','Shroom Shaman: revolver, heals to full in 0.6 seconds below 75 percent, then not for 15 seconds. Attack in that window.','DeBandit: SMG, steals health from hits below 40 percent. Finish him with one big hit.'].join(' ');
@@ -67,7 +67,7 @@ function died(){clearInput();if(!net.match){finish([{name:'You',k:kills,t:matchT
 // all eight Evolved bosses down: score the run (seconds x accuracy %) and log it
 function completed(){clearInput();const t=evoDone,acc=accuracy();finish([{name:'You',k:kills,t,s:t*acc/100,acc}],'solo',{done:true})}
 function runLog(){try{const l=JSON.parse(localStorage.getItem('lastwave-runs'));return Array.isArray(l)?l:[]}catch(e){return[]}}
-function finish(rows,mode,res){state='dead';overlay=false;clearInput();if(document.pointerLockElement)document.exitPointerLock();
+function finish(rows,mode,res){net.ended=mode==='duel'&&res!==null;if(net.ended){net.rq=false;send({rq:0})}state='dead';overlay=false;clearInput();if(document.pointerLockElement)document.exitPointerLock();
  const evo=evoMode&&mode==='solo',done=!!res?.done,line=r=>`<tr><td>${r.name}${r.win?' 🏆':''}</td><td>${r.k} kills</td><td>${fmt(r.t)} s</td><td>${Math.round(r.acc||0)}%</td>${evo?'':`<td><b>${fmt(r.s)}</b></td>`}</tr>`;
  const me_=rows.find(r=>/you/i.test(r.name))||rows[0],total=rows.reduce((a,r)=>a+r.s,0),final=mode==='coop'?total:me_.s;
  const acc=`<div class="acc">Accuracy <b>${Math.round(me_.acc||0)}%</b></div>`,head=`<table><tr><th></th><th>Kills</th><th>Time</th><th>Accuracy</th>${evo?'':'<th>Score</th>'}</tr>${rows.map(line).join('')}</table>`;
@@ -80,8 +80,8 @@ function finish(rows,mode,res){state='dead';overlay=false;clearInput();if(docume
  else{let best=0;try{best=+localStorage.getItem('lastwave-best')||+localStorage.getItem('nucd-best')||0}catch(e){}
   if(mode==='solo'&&final>best){try{localStorage.setItem('lastwave-best',final)}catch(e){}}
   title=mode==='solo'?'DOWN':mode==='coop'?'SQUAD WIPED':mode==='duel'?(me_.win?'VICTORY':rows.some(r=>r.win)?'DEFEAT':res===null?'MATCH OVER':'DRAW'):me_.win?'YOU WIN':'MATCH OVER';
-  body=mode==='duel'?`<table><tr><th></th><th>Kills</th><th>Lives left</th><th>Accuracy</th></tr>${rows.map(r=>`<tr><td>${r.name}${r.win?' 🏆':''}</td><td>${r.k}</td><td>${r.lv??'-'}</td><td>${Math.round(r.acc||0)}%</td></tr>`).join('')}</table><p class="note">${res===null?net.error:''}</p>`:`<div class="note">${mode==='coop'?'Team score':'Final score'}</div><div class="code" style="letter-spacing:1px">${fmt(final)}</div>${acc}${head}<p class="note">Score = kills × 1.35 × seconds alive.${mode==='solo'?' Best: '+fmt(Math.max(best,final)):''}${res===null?' '+net.error:''}</p>`}
- result=`<h1>${title}</h1>${body}<p>${mode==='solo'?btn('restart','PLAY AGAIN'):net.lobby&&res!==null?btn('tolobby','BACK TO LOBBY'):''}${btn('quit','MAIN MENU',1)}</p>`;show('dead')}
+  body=mode==='duel'?`<table><tr><th></th><th>Rounds won</th><th>Accuracy</th></tr>${rows.map(r=>`<tr><td>${r.name}${r.win?' 🏆':''}</td><td>${r.k}</td><td>${Math.round(r.acc||0)}%</td></tr>`).join('')}</table><p class="note">${res===null?net.error:''}</p>`:`<div class="note">${mode==='coop'?'Team score':'Final score'}</div><div class="code" style="letter-spacing:1px">${fmt(final)}</div>${acc}${head}<p class="note">Score = kills × 1.35 × seconds alive.${mode==='solo'?' Best: '+fmt(Math.max(best,final)):''}${res===null?' '+net.error:''}</p>`}
+ result=`<h1>${title}</h1>${body}<p>${mode==='solo'?btn('restart','PLAY AGAIN'):mode==='duel'&&net.lobby&&res!==null?btn('rematch','REMATCH')+'<div class="note" id="rmstat"></div>'+btn('tolobby','BACK TO LOBBY',1):net.lobby&&res!==null?btn('tolobby','BACK TO LOBBY'):''}${btn('quit','MAIN MENU',1)}</p>`;show('dead')}
 function quit(){evoMode=false;stopTheme();state='menu';overlay=false;leaveLobby();party=1;resetMatch();net.error='';show('main');if(mapId!==cfg.map)pickMap(cfg.map)}
 async function lobbyTask(fn){if(busy)return;busy='Connecting…';net.error='';show(screen_);try{await fn();busy='';show('lobby')}catch(e){busy='';net.error=e&&e.code?'Could not connect to the lobby ('+e.code+').':e.message;show(screen_)}}
 $('card').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;startAudio();const d=t.dataset;
@@ -107,6 +107,7 @@ $('card').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)
   case'dojoin':{const c=($('code')?$('code').value:codeDraft).toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){net.error='Enter all 4 letters.';show('join')}else lobbyTask(()=>enter(c,false));break}
   case'start':startNet();break;
   case'leave':case'quit':quit();break;
+  case'rematch':askRematch();break;
   case'tolobby':state='menu';show(net.lobby?'lobby':'main');break;
   case'main':if(screen_==='char'){P.weapon=loadout()[0];showWeapon(me,P.weapon)}show('main');break;
   case'char':show('char');break;
@@ -141,7 +142,7 @@ let last=performance.now(),lastDraw=0,frames=0,ft=0,spread=0;
 function loop(now){requestAnimationFrame(loop);
  if(cfg.cap&&now-lastDraw<1000/cfg.cap-2)return;lastDraw=now;
  const dt=Math.min(.05,(now-last)/1000);last=now;frames++;ft+=dt;if(ft>=.5){$('fps').textContent=cfg.showFps?Math.round(frames/ft)+' FPS':'';frames=ft=0}
- poll();
+ poll();rematchTick();
  if(state==='play')tick(dt);else camera(dt);
  watchHost();
  for(let i=tracers.length-1;i>=0;i--){const t=tracers[i];t.t-=dt;if(t.t<=0){scene.remove(t.l);t.l.geometry.dispose();tracers.splice(i,1)}}
@@ -160,7 +161,7 @@ function tick(dt){T+=dt;
 // rewriting text that has not changed still makes the browser lay the page out again
 function say(id,text){const e=$(id);if(e.textContent!==text)e.textContent=text}
 function hud(dt){ambience(state==='play');
- const boss=state==='play'&&(duelOn()?duelT.length?duelT[0]:[...net.mates.values()][0]:foes.find(f=>f.boss));$('boss').style.display=boss?'block':'none';if(boss)$('bossf').style.width=Math.max(0,Math.min(100,boss.hp/boss.max*100))+'%',$('bosss').style.width=Math.max(0,Math.min(100,(boss.shield-boss.smax/2)/(boss.smax/2)*100))+'%',$('bosss2').style.width=Math.max(0,Math.min(100,boss.shield/(boss.smax/2)*100))+'%',$('bossn').textContent=boss.duel?boss.name+' · '+'♥'.repeat(Math.max(0,boss.lv))+'♡'.repeat(Math.max(0,DUEL_LIVES-boss.lv)):bossTitle(boss);
+ const boss=state==='play'&&(duelOn()?duelT.length?duelT[0]:[...net.mates.values()][0]:foes.find(f=>f.boss));$('boss').style.display=boss?'block':'none';if(boss)$('bossf').style.width=Math.max(0,Math.min(100,boss.hp/boss.max*100))+'%',$('bosss').style.width=Math.max(0,Math.min(100,(boss.shield-boss.smax/2)/(boss.smax/2)*100))+'%',$('bosss2').style.width=Math.max(0,Math.min(100,boss.shield/(boss.smax/2)*100))+'%',$('bossn').textContent=boss.duel?boss.name+' · '+(net.rd?.w?net.rd.w[1-net.slot]:0)+(net.rd?.w&&net.rd.w[1-net.slot]===1?' round won':' rounds won'):bossTitle(boss);
 hitT-=dt;hurt=Math.max(0,hurt-dt*2);flashSpread=Math.max(0,flashSpread-dt*7);
  $('hud').style.display=state==='menu'?'none':'';
  $('hit').style.opacity=hitT>0?1:0;$('hurt').style.opacity=hurt;
@@ -170,10 +171,10 @@ hitT-=dt;hurt=Math.max(0,hurt-dt*2);flashSpread=Math.max(0,flashSpread-dt*7);
  if(gunOut&&P.weapon===SNIPER&&!scoped)spread=20;
  drawCross(false,spread);
  const dl=duelOn();$('myshield').style.display=dl?'block':'none';if(dl){$('mysh').style.width=Math.max(0,Math.min(100,(P.shield-DUEL_SHIELD/2)/(DUEL_SHIELD/2)*100))+'%';$('mysh2').style.width=Math.max(0,Math.min(100,P.shield/(DUEL_SHIELD/2)*100))+'%'}
- $('hpf').style.width=P.hp+'%';$('stf').style.width=P.st+'%';$('stf').style.background=P.tired?'#b0602a':'#e8d44d';
+ $('hpf').style.width=(dl?P.hp/DUEL_HP*100:P.hp)+'%';$('stf').style.width=P.st+'%';$('stf').style.background=P.tired?'#b0602a':'#e8d44d';
  const w=WEAPONS[P.weapon];say('ammo',w.name+'  '+(!w.size?'':P.reload&&!w.each?'RELOADING':(P.reload?'LOADING ':'')+P.mag[P.weapon]+' / '+w.size));
- say('info',dl?`DUEL · LIVES ${'♥'.repeat(P.lives)||'0'}${'♡'.repeat(Math.max(0,DUEL_LIVES-P.lives))} · KILLS ${kills}`:`WAVE ${wave||1} · KILLS ${kills} · ${Math.floor(matchTime)} s\nSCORE ${fmt(score(kills,matchTime))}`+[...net.mates.values()].map(m=>`\n${m.name}: ${m.alive?'alive':'down'}`).join(''));
- say('msg',state!=='play'?'':dl?(!P.alive?(P.lives>0?'RESPAWNING IN '+Math.ceil(P.respawn):'OUT OF LIVES'):P.prot>0?'PROTECTED '+P.prot.toFixed(1):''):!P.alive?'YOU ARE DOWN · SPECTATING':evoDone?'ALL 8 BOSSES DOWN':'');
+ say('info',dl?`DUEL · ROUND ${net.rn} · YOU ${net.rd?.w?net.rd.w[net.slot]:0} – ${net.rd?.w?net.rd.w[1-net.slot]:0} · FIRST TO ${DUEL_WINS}`:`WAVE ${wave||1} · KILLS ${kills} · ${Math.floor(matchTime)} s\nSCORE ${fmt(score(kills,matchTime))}`+[...net.mates.values()].map(m=>`\n${m.name}: ${m.alive?'alive':'down'}`).join(''));
+ say('msg',state!=='play'?'':dl?(net.rd?.ph==='break'?(net.rd.res===net.slot?'ROUND WON':net.rd.res<0?'DRAW · THE ROUND REPLAYS':'ROUND LOST'):!P.alive?'DOWN':P.prot>0?'ROUND '+net.rn+' · PROTECTED '+P.prot.toFixed(1):''):!P.alive?'YOU ARE DOWN · SPECTATING':evoDone?'ALL 8 BOSSES DOWN':'');
  waveTitle(state==='play'&&P.alive&&!evoDone&&!foes.length&&(!wave||bossDone)&&!duelOn()?nth(wave+1)+' Wave':'')}
 applyHud();resetMatch();camera(1);show('main');
 // the raiders' and bosses' surface is compiled during loading, not when the first one walks in
