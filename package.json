@@ -1,0 +1,1 @@
+{"name":"last-wave","private":true,"scripts":{"dist":"rm -rf dist && mkdir dist && cp *.js *.html *.css *.jpg *.mp3 *.mp4 dist/","deploy":"npm run dist && wrangler deploy"},"devDependencies":{"wrangler":"^4"}}

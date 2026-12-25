@@ -16,7 +16,7 @@ async function enter(code,host){const room=await getRoom();if(!room)throw new Er
  await leaveLobby();let lobby;
  try{lobby=await room.join('lw-'+code.toLowerCase(),{host})}catch(e){if(host&&e.code==='taken')return createLobby();if(room===window.P2P)throw new Error(e.message);throw e}net.lobby=lobby;net.code=code;
  await wait(1200);
- if(host){if(hostPeer())return enter([...Array(4)].map(()=>ABC[Math.random()*ABC.length|0]).join(''),true);net.role='host';send({h:1,t:Date.now(),mode:net.mode,map:cfg.map,m:0})}
+ if(host){if(hostPeer())return enter([...Array(4)].map(()=>ABC[Math.random()*ABC.length|0]).join(''),true);net.role='host';if(lobby.setPublic)lobby.setPublic(net.pub!==false);send({h:1,t:Date.now(),mode:net.mode,map:cfg.map,m:0})}
  else{if(!hostPeer()){await leaveLobby();throw new Error(`No lobby found for ${code}. Check the code, and that your friend's game is open.`)}
   if(members().length>=3){await leaveLobby();throw new Error('That lobby is full (3 players).')}
   net.role='client';send({t:Date.now()})}
@@ -25,6 +25,7 @@ const createLobby=()=>enter([...Array(4)].map(()=>ABC[Math.random()*ABC.length|0
 async function leaveLobby(){const l=net.lobby;net.lobby=null;net.role=null;net.match=0;clearMates();if(l)try{await l.leave()}catch(e){}}
 function clearMates(){for(const m of net.mates.values())scene.remove(m.o.g);net.mates.clear()}
 function lobbyChanged(){if(net.role==='client'&&hostPeer()?.presence.map==='ciao')fetchCiao().catch(()=>{});if(state!=='play'&&(screen_==='lobby'))show('lobby')}
+function setPublic(on){net.pub=on;if(net.lobby&&net.lobby.setPublic)net.lobby.setPublic(on);show('lobby')}
 function setMode(m){net.mode=m;send({mode:m});show('lobby')}
 // the host's map: guests fetch it while still in the lobby, so the match starts at once
 async function hostMap(id){cfg.map=id;saveCfg();send({map:id});await pickMap(id)}

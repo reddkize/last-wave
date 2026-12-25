@@ -23,9 +23,12 @@ function settingsHTML(){const p=usingPad();let h=`<h1>SETTINGS</h1><p>${['contro
  if(tab==='audio')h+=range('music','Menu music',0,1,.05)+range('sfx','Sound effects',0,1,.05)+range('ambient','Atmosphere',0,1,.05)+range('bossMusic','Boss entrance music',0,1,.05);
  if(tab==='haptics')h+='<div class="note">Controller rumble. Needs a controller and browser that support vibration (Chrome and Edge do). Move a slider to feel it; 0% turns it off.</div>'+Object.entries(HAPTICS).map(([k,v])=>range(k,v[0],0,1,.05)).join('');
  return h+'<p>'+btn('back','BACK')+btn('reset','Reset to defaults',1)+'</p>'}
+let browseList=null;
+function browseHTML(){const L=browseList;return`<h1>PUBLIC LOBBIES</h1>${L===null?'<p class="note">Looking for lobbies…</p>':L.length?L.map(x=>`<button data-join="${x.code.toUpperCase()}" class="${x.n>=3?'alt':'on'}"${x.n>=3?' disabled':''}>${x.code.toUpperCase()} · ${MODES[x.mode]||'Cooperative'} · ${MAPS[x.map]?.name||MAPS.carpark.name} · ${x.n} / 3${x.n>=3?' · full':''}</button>`).join(''):'<p class="note">No public lobbies right now. Create one and it will show up here.</p>'}<p>${btn('browse','REFRESH')}${btn('main','Back',1)}</p><p class="note">${busy||net.error}</p>`}
+async function loadBrowse(){browseList=null;if(screen_==='browse')show('browse');let L=[];try{L=await P2P.list()}catch(e){}browseList=L;if(screen_==='browse')show('browse')}
 function lobbyHTML(){const list=members().slice(0,3),host=net.role==='host',mode=hostPeer()?.presence.mode||net.mode,mine=myself()?.peer;
  return`<h1>LOBBY</h1><div class="note">Friends choose Join Lobby and enter</div><div class="code">${net.code}</div><h2>Players ${list.length} / 3</h2>${list.map((p,i)=>`<div>Player ${i+1}${p.peer===mine?' (you)':''}${p.presence.h?' · host':''}</div>`).join('')}<div class="note">Raiders: ${Math.max(1,list.length)}× the solo count.</div>
- <h2>Mode</h2>${host?Object.entries(MODES).map(([k,n])=>`<button data-mode="${k}" class="${mode===k?'on':'alt'}">${n}</button>`).join(''):`<div>${MODES[mode]||''}</div>`}
+ ${host&&net.lobby&&net.lobby.setPublic?`<h2>Visibility</h2><button data-pub="1" class="${net.pub!==false?'on':'alt'}">Public</button><button data-pub="0" class="${net.pub===false?'on':'alt'}">Private</button>`:''}<h2>Mode</h2>${host?Object.entries(MODES).map(([k,n])=>`<button data-mode="${k}" class="${mode===k?'on':'alt'}">${n}</button>`).join(''):`<div>${MODES[mode]||''}</div>`}
  <h2>Map</h2>${host?Object.entries(MAPS).map(([k,m])=>`<button data-map="${k}" class="${cfg.map===k?'on':'alt'}">${m.name}</button>`).join(''):`<div>${MAPS[hostPeer()?.presence.map]?.name||MAPS.carpark.name}</div>`}
  <div class="note">${mode==='coop'?'Fight together. Ends when the last player falls; scores add up.':'Last player alive wins.'}</div>
  <p>${host?`<button data-go="start"${list.length<2?' disabled style="opacity:.4"':''}>START MATCH</button>`:'<span>Waiting for the host to start…</span> '}${btn('leave','Leave lobby',1)}</p>${busy||net.error?`<p class="note">${busy||net.error}</p>`:''}${host?'<div class="note">As host, keep this tab visible: your game runs the raiders for everyone.</div>':''}`}
@@ -38,19 +41,20 @@ function show(name){const prev=screen_;screen_=name;const c=$('card');$('menu').
  const pick=(go,label,small)=>`<button data-go="${go}" class="alt">${label}${small?`<small>${small}</small>`:''}</button>`;
  if(name==='main')h=`<div class="kicker">8 BOSSES · SOLO AND SQUAD</div><h1 data-t="LAST WAVE"><span>LAST</span> <span>WAVE</span></h1><p class="tag">City Collapsing, Angry Citizens, Who Will Survive?</p><div class="stack">
 <button data-go="soloMenu" aria-expanded="${soloOpen}">SINGLE PLAYER ${soloOpen?'▴':'▾'}</button>${soloOpen?`<div class="drop">${pick('solo','Normal','Waves of raiders')}<button data-go="evoMenu" class="alt" aria-expanded="${evoOpen}">Evolved ${evoOpen?'▴':'▾'}<small>Two-gun bosses only</small></button></div>${evoOpen?`<div class="drop tiers">${pick('evo-normal','Normal','Standard')}${pick('evo-hard','Hard','+25% health, shield')}${pick('evo-hardcore','Hardcore','+50% health, shield')}</div>`:''}`:''}
-${btn('create','CREATE LOBBY')}${btn('join','JOIN LOBBY',1)}${btn('maps',`SELECT MAP<small>${MAPS[cfg.map]?.name||MAPS.carpark.name}</small>`,1)}${btn('char','SELECT CHARACTER',1)}${btn('bosses','MEET YOUR BOSSES',1)}${btn('settings','SETTINGS',1)}</div><p class="note">${busy||net.error||'Controller or mouse and keyboard. Click or press a button to start the music.'}</p><div class="embers">${'<i></i>'.repeat(18)}</div>`;
+${btn('create','CREATE LOBBY')}${btn('join','JOIN LOBBY',1)}${window.P2P&&P2P.server&&P2P.server()?btn('browse','PUBLIC LOBBIES',1):''}${btn('maps',`SELECT MAP<small>${MAPS[cfg.map]?.name||MAPS.carpark.name}</small>`,1)}${btn('char','SELECT CHARACTER',1)}${btn('bosses','MEET YOUR BOSSES',1)}${btn('settings','SETTINGS',1)}</div><p class="note">${busy||net.error||'Controller or mouse and keyboard. Click or press a button to start the music.'}</p><div class="embers">${'<i></i>'.repeat(18)}</div>`;
  if(name==='char'){const l=loadout();h=`<h1>LOADOUT</h1><h2>Character (looks only)</h2><div class="grid">${Object.entries(SKINS.names).filter(([v])=>!PJ_FITS[v]||v==='pj').map(([v,n])=>{const pj=v==='pj',on=pj?!!PJ_FITS[cfg.character]:cfg.character===v;return`<button data-char="${pj?(on?cfg.character:PJ_FITS[cfg.pjFit]?cfg.pjFit:'pj'):v}" class="${on?'on':'alt'}">${n}</button>`}).join('')}</div>${PJ_FITS[cfg.character]?`<h2>PJ outfit</h2><div class="grid fits">${Object.entries(PJ_FITS).map(([v,n])=>`<button data-char="${v}" class="${cfg.character===v?'on':'alt'}">${n}</button>`).join('')}</div>`:''}<h2>Weapons: pick 2</h2><div class="grid">${PICKABLE.map(i=>`<button data-gun="${i}" class="${l.includes(i)?'on':'alt'}">${l.includes(i)?l.indexOf(i)+1+'. ':''}${WEAPONS[i].name}</button>`).join('')}<button class="on" disabled>3. KNIFE</button></div><p class="note">A new pick replaces your older one. The knife always comes with you: ${usingPad()?'hold the switch button for 1.5 seconds':'hold '+keyName(cfg.kb.melee)} to draw it.</p><p>${btn('main','DONE')}</p>`}
  if(name==='maps')h=`<h1>SELECT MAP</h1><div class="maps">${Object.entries(MAPS).map(([k,m])=>`<button data-map="${k}" class="${cfg.map===k?'on':'alt'}" aria-pressed="${cfg.map===k}"><img src="map-${k}.jpg" alt=""><b>${m.name}</b><small>${m.note}</small></button>`).join('')}</div><p>${btn('main','DONE')}</p><p class="note">${busy||net.error||'Used for Single Player, Evolved and any lobby you host.'}</p>`;
  if(name==='bosses')h=`<p class="top">${btn('main','BACK')}</p><div class="guidebox"><img class="guide" src="bosses.jpg" alt="${BOSS_ALT}"></div><p>${btn('main','BACK')}</p>`;
  $('menu').classList.toggle('side',name==='char');$('menu').classList.toggle('wide',name==='maps'||name==='bosses');if(name!==prev)$('menu').scrollTop=0;
  if(name==='join')h=`<h1>JOIN LOBBY</h1>${usingPad()?[0,1,2,3].map(i=>`<label><span>Letter ${i+1}</span><input type="range" data-letter="${i}" min="0" max="${ABC.length-1}" value="${Math.max(0,ABC.indexOf(codeDraft[i]))}"><output>${codeDraft[i]}</output></label>`).join(''):`<input type="text" id="code" maxlength="4" placeholder="CODE" autocomplete="off" aria-label="Join code">`}<p>${btn('dojoin','JOIN')}${btn('main','Back',1)}</p><p class="note">${busy||net.error}</p>`;
+ if(name==='browse')h=browseHTML();
  if(name==='lobby')h=lobbyHTML();
  if(name==='pause')h=`<h1>${net.match?'MENU':'PAUSED'}</h1>${net.match?'<p class="note">The match keeps running.</p>':''}<div class="stack">${btn('resume','RESUME')}${btn('settings','SETTINGS',1)}${net.match?'':btn('restart','RESTART',1)}${btn('quit','QUIT TO MENU',1)}</div>`;
  if(name==='dead')h=result;
  if(name==='settings')h=settingsHTML();
- const f=document.activeElement,key=f&&c.contains(f)?['go','tab','set','toggle','bind','mode','char','gun','map'].map(k=>f.dataset[k]!==undefined?`[data-${k}="${f.dataset[k]}"]${f.dataset.v!==undefined?`[data-v="${f.dataset.v}"]`:''}`:'').join(''):'';
+ const f=document.activeElement,key=f&&c.contains(f)?['go','tab','set','toggle','bind','mode','char','gun','map','join','pub'].map(k=>f.dataset[k]!==undefined?`[data-${k}="${f.dataset[k]}"]${f.dataset.v!==undefined?`[data-v="${f.dataset.v}"]`:''}`:'').join(''):'';
  c.innerHTML=h;if(key){const n=c.querySelector(key);if(n)n.focus()}drawCross(true)}
-function back(){if(screen_==='settings'){saveCfg();show(returnTo)}else if(screen_==='pause')resume();else if(['join','char','maps','bosses'].includes(screen_)){net.error='';show('main')}}
+function back(){if(screen_==='settings'){saveCfg();show(returnTo)}else if(screen_==='pause')resume();else if(['join','browse','char','maps','bosses'].includes(screen_)){net.error='';show('main')}}
 function hideMenu(){$('menu').style.display='none';screen_='';if(document.activeElement)document.activeElement.blur();setMusic(false)}
 function play(){state='play';overlay=false;clearInput();hideMenu();startAudio();lock()}
 // fetches and sets up a map, with a note on screen while it loads. False if it could not be done
@@ -87,6 +91,8 @@ $('card').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)
  else if(d.set){cfg[d.set]=d.set==='cap'||d.set==='dn'?+d.v:d.v;saveCfg();clearInput();applyGraphics();show('settings')}
  else if(d.toggle){cfg[d.toggle]=!cfg[d.toggle];saveCfg();applyGraphics();show('settings')}
  else if(d.bind){waiting={a:d.bind,dev:usingPad()?'pad':'kb'};show('settings')}
+ else if(d.pub!==undefined)setPublic(d.pub==='1');
+ else if(d.join){if(!busy)lobbyTask(()=>enter(d.join,false))}
  else if(d.mode)setMode(d.mode);
  else if(d.map){if(busy)return;if(net.role==='host')hostMap(d.map);else{cfg.map=d.map;saveCfg();show(screen_);pickMap(d.map)}}
  else switch(d.go){
@@ -97,6 +103,7 @@ $('card').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)
   case'restart':leaveLobby();solo();break;
   case'create':lobbyTask(createLobby);break;
   case'join':net.error='';show('join');break;
+  case'browse':net.error='';show('browse');loadBrowse();break;
   case'dojoin':{const c=($('code')?$('code').value:codeDraft).toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){net.error='Enter all 4 letters.';show('join')}else lobbyTask(()=>enter(c,false));break}
   case'start':startNet();break;
   case'leave':case'quit':quit();break;
