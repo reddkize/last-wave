@@ -2,7 +2,10 @@
 // PeerJS only introduces the two browsers; game data then goes straight between players, through the host.
 (()=>{const PRE='lastwave-game-',MAX_GUESTS=2;
 function join(name,{host}={}){return new Promise((resolve,reject)=>{
- const opts=Object.assign({debug:0},window.LW_PEER||{}),hostId=PRE+name.replace(/^lw-/,'');
+ const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},
+  // relay fallback for phones on mobile data and strict networks (they cannot connect directly)
+  {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp','turns:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}].concat(window.LW_TURN||[]),
+  opts=Object.assign({debug:0,config:{iceServers:ICE,iceCandidatePoolSize:4}},window.LW_PEER||{}),hostId=PRE+name.replace(/^lw-/,'');
  const peer=host?new Peer(hostId,opts):new Peer(opts);
  const states=new Map(),links=new Map(),seen=new Map();let me=null,changed=()=>{},failed=()=>{},done=false,left=false,beat=0;
  const merge=(id,patch)=>states.set(id,Object.assign(states.get(id)||{},patch));
