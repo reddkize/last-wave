@@ -101,6 +101,11 @@ const BM=(()=>{const{ball,box,cone,lathe,ring,limb,HOLD}=CHARS.kit,{sheet,strap,
    if(i===4){const y=new THREE.Group();y.add(mk([cyl(0xd63a2e,.09,.07,.035,0,.02,0),cyl(0xd63a2e,.09,.07,.035,0,-.02,0),cyl(WHITE,.04,.04,.06,0,0,0)]));const s=new THREE.Mesh(new THREE.BoxGeometry(.012,.012,1),new THREE.MeshBasicMaterial({color:0xf0ece0}));
     act.add(y,s);act.yoyo=y;act.string=s}
    o.actModel=act;o.b.add(act)}
+  // DeBandit's chain glows gold while he is Jacked Ya: soft additive beads on the same arc as the links, one draw call
+  if(i===7){const gm=new THREE.MeshBasicMaterial({color:0xffb800,transparent:true,opacity:0,depthWrite:false}),cm=new THREE.MeshBasicMaterial({color:0xfff3b0}),
+   links=r=>[...Array(11)].map((_,k)=>{const a=-1+k*.2;return ball(GOLD,r,r,r*.8,Math.sin(a)*.14,.6-Math.cos(a)*.17,-.2)}).concat([ball(GOLD,r*1.9,r*2.1,r,0,.39,-.22)]),
+   halo=new THREE.Mesh(CHARS.kit.build(BODY.soften(links(.048)),0),gm),core=new THREE.Mesh(CHARS.kit.build(BODY.soften(links(.03)),0),cm),grp=new THREE.Group();
+   halo.frustumCulled=core.frustumCulled=false;grp.add(halo,core);grp.visible=false;grp.halo=halo;(o.body&&o.body.hook||o.b).add(grp);o.chainGlow=grp}
   o.g.scale.set(D.ws,D.hy,D.ws);o.ws=D.ws;o.hy=D.hy;BODY.pose(o,.016,0,{hands:o.grip,dual:o.dual});return o}
  const warm=(i,now)=>BODY.prepare('boss'+i,()=>spec(i),0,now);
  return{model,spec,warm}})();

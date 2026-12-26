@@ -36,6 +36,7 @@ const shroomGeo=(()=>{const pos=[],col=[],add=(g,c,m)=>{if(g.index)g=g.toNonInde
 const moteSet=n=>[...Array(n)].map(()=>{const m=new THREE.Mesh(octGeo,new THREE.MeshBasicMaterial({transparent:true,opacity:.92}));m.visible=false;scene.add(m);return m});
 const motes=moteSet(28),deaths=[moteSet(28),moteSet(28)].map(set=>({set,fx:null})),healSet=moteSet(16);
 let spawnFx=null,healing=null,introTimer=0,deathAt=0;
+const jackSet=moteSet(28);let jackFx=null;
 // Eugene's effect: little pieces of HTML, a fresh random handful in green every time
 const TAGS=['<div>','</div>','<p>','</p>','<html>','</html>','<body>','<br/>','<span>','<a href>','<h1>','</h1>','<img/>','&nbsp;','<!-- -->','<td>','<ul>','<li>','class=""','id="e"','{ }','<head>','<script>','<b>','</b>','&lt;','<nav>','<hr>','<tr>','<em>','</a>','<i>'],GREENS=['#6bff8a','#2fd45a','#9dffb4','#1faa44','#caffd6'],textGeo=new THREE.PlaneGeometry(1,.3);
 function htmlMat(m){let u=m.userData;if(!u.plain)u.plain=m.material;if(!u.cv){const c=document.createElement('canvas');c.width=256;c.height=77;u.cv=c;u.tex=new THREE.CanvasTexture(c);u.txt=new THREE.MeshBasicMaterial({map:u.tex,transparent:true,depthWrite:false,side:THREE.DoubleSide})}
@@ -51,14 +52,26 @@ function lava(m,i,n,t,at,life){const lag=i/n*life*.45,u=(t-lag)/(life-lag);if(u<
  const s=(.07+.055*((i*5)%4)/3)*(.35+.65*swell)*(u>.8?(1-u)*5:1);m.scale.set(s*(1-wob*.6),s*(1+wob),s*(1-wob*.6));
  m.rotation.set(Math.sin(t*1.7+i)*.35,t*.9+i,Math.cos(t*1.4+i)*.35);
  m.material.color.setHSL((i%3===0?.83:.36)+Math.sin(t*2.4+seed)*.14,.95,.62)}
-function showIntro(f){const D=INTRO[f.kind];hideIntro();void introEl.offsetWidth; // restarts the CSS animation
+function showIntro(f){f.introUntil=performance.now()+4300;const D=INTRO[f.kind];hideIntro();void introEl.offsetWidth; // restarts the CSS animation
  introEl.innerHTML=`${f.evolved?'<small>EVOLVED</small>':''}<b></b>`;introEl.querySelector('b').textContent=BOSSES[f.kind].name;introEl.className=D.cls;fitTitle(introEl);void introEl.offsetWidth;introEl.className=D.cls+' on';
  introTimer=5;spawnFx={t:0,kind:D.move,at:f.p.clone()};dressMotes(motes,D)}
 // the same burst again where he falls; it follows the body down
 function deathFx(f){const D=INTRO[f.kind],slot=deaths[deathAt++%deaths.length];dressMotes(slot.set,D);slot.fx={t:0,kind:D.move,at:f.p}}
+// DeBandit: a shower of coins where he turns Jacked Ya, and a stream of coins from you to him for every steal
+const flowCoins=[...Array(24)].map(()=>{const m=new THREE.Mesh(coinGeo,coinMat());m.visible=false;m.scale.setScalar(.13);scene.add(m);return m}),flows=[];
+function jackBurst(f){dressMotes(jackSet,INTRO[7]);jackFx={t:0,kind:'coins',at:f.p}}
+function coinFlow(a,b){for(let i=0;i<6;i++){const m=flowCoins.find(m=>!m.userData.on);if(!m)break;m.userData.on=true;flows.push({m,t:-i*.06,a:a.clone(),b:b.clone(),h:.5+Math.random()*.9,s:(Math.random()-.5)*.8})}}
+function flowStep(dt){for(let i=flows.length-1;i>=0;i--){const c=flows[i];c.t+=dt;const u=c.t/.55,m=c.m;if(u<0)continue;if(u>=1){m.visible=false;m.userData.on=false;flows.splice(i,1);continue}
+ m.visible=true;m.position.set(c.a.x+(c.b.x-c.a.x)*u+c.s*Math.sin(u*Math.PI),c.a.y+(c.b.y-c.a.y)*u+Math.sin(u*Math.PI)*c.h,c.a.z+(c.b.z-c.a.z)*u);m.rotation.set(c.t*14,c.t*9,0);m.scale.setScalar(.13*(1-u*u*.6))}}
+// a number that rises from a boss and fades
+function floatTxt(f,txt){const v=V().set(f.p.x,f.p.y+2.4,f.p.z).project(cam);if(v.z>1)return;const e=document.createElement('div');e.className='jf';e.textContent=txt;e.style.left=((v.x*.5+.5)*innerWidth)+'px';e.style.top=((-v.y*.5+.5)*innerHeight)+'px';document.getElementById('hud').appendChild(e);setTimeout(()=>e.remove(),1000)}
+// the boss bar: waits for the name card to clear, then fades in under the boss's own lettering; gold and flashing while DeBandit steals
+function bossBarStyle(id,nid,f){const el=document.getElementById(id);if(!f||f.duel){el.dataset.k='';el.style.opacity=1;el.classList.remove('jk','jt');return}
+ el.dataset.k=f.kind;el.style.opacity=f.introUntil&&performance.now()<f.introUntil?0:1;el.classList.toggle('jk',!!f.jk);el.classList.toggle('jt',(f.jkPulse||0)>0);
+ const n=document.getElementById(nid),parts=n.textContent.split(' · '),len=parts[0].length;if(parts[1]){n.textContent='';n.append(parts[0]);const sm=document.createElement('small');sm.textContent=parts.slice(1).join(' · ');sm.style.cssText='display:block;font:800 12px system-ui,sans-serif;letter-spacing:.22em;color:#ffd54a;text-shadow:0 1px 3px #000;filter:none;margin-top:1px';n.append(sm)}n.style.fontSize=Math.round((len<=12?26:len<=17?22:len<=24?18:15)*({4:.7,5:.85,7:.8}[f.kind]||1))+'px'}
 function shroomHeal(f){dressMotes(healSet,INTRO[SHAMAN]);healing={t:0,at:f.p}}
 function hideIntro(){introEl.className='';introTimer=0;spawnFx=null;for(const m of motes)m.visible=false}
-function clearFx(){healing=null;for(const d of deaths)d.fx=null;for(const m of [healSet,...deaths.map(d=>d.set)].flat())m.visible=false}
+function clearFx(){healing=null;jackFx=null;flows.length=0;for(const m of flowCoins){m.visible=false;m.userData.on=false}for(const m of jackSet)m.visible=false;for(const d of deaths)d.fx=null;for(const m of [healSet,...deaths.map(d=>d.set)].flat())m.visible=false}
 // one frame of an effect; false once it is over
 function playFx(set,x,dt){x.t+=dt;const k=x.t/2.2;
  if(x.kind==='spores'){set.forEach((m,i)=>lava(m,i,set.length,x.t,x.at,2.6));return x.t<2.6}
@@ -77,4 +90,5 @@ function playFx(set,x,dt){x.t+=dt;const k=x.t/2.2;
 function stepIntro(dt){if(introTimer>0){introTimer-=dt;if(introTimer<=0)introEl.className=''}
  if(spawnFx&&!playFx(motes,spawnFx,dt))spawnFx=null;
  for(const d of deaths)if(d.fx&&!playFx(d.set,d.fx,dt))d.fx=null;
+ if(jackFx&&!playFx(jackSet,jackFx,dt))jackFx=null;flowStep(dt);
  if(healing){healing.t+=dt;healSet.forEach((m,i)=>lava(m,i,healSet.length,healing.t,healing.at,2));if(healing.t>=2)healing=null}}

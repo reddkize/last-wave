@@ -166,3 +166,19 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 .bcmp td,.bcmp th{padding:4px 12px 4px 0;text-align:left;white-space:nowrap}
 @media(max-width:700px){.bdet img{width:46%}}
 .bdet>div{flex:1;min-width:260px}
+
+/* boss bar: lettering in each boss's own name-card font, gold while DeBandit steals */
+#boss,#boss2{transition:opacity .6s ease}
+#bossn,#bossn_2{display:inline-block;text-align:center;font-weight:400;letter-spacing:.04em;line-height:1.25;margin-bottom:3px;font-size:22px}
+[data-k="0"] #bossn,[data-k="0"] #bossn_2{font-family:Rye,serif;color:#f0d9a8;filter:drop-shadow(.06em .06em 0 #5a2c12)}
+[data-k="1"] #bossn,[data-k="1"] #bossn_2{font-family:'Black Ops One',Impact,sans-serif;color:#fff;filter:drop-shadow(.05em .05em 0 #1c3a9a)}
+[data-k="2"] #bossn,[data-k="2"] #bossn_2{font-family:Pacifico,cursive;color:#ff9ad6;filter:drop-shadow(0 .045em 0 #6a2a80) drop-shadow(0 0 .12em #ff7ac888)}
+[data-k="3"] #bossn,[data-k="3"] #bossn_2{font-family:'Metal Mania',Impact,sans-serif;color:#e8e4dc;filter:drop-shadow(.045em .045em 0 #b83a10) drop-shadow(0 0 .03em #000)}
+[data-k="4"] #bossn,[data-k="4"] #bossn_2{font-family:'Press Start 2P',monospace;color:#8fffb0;filter:drop-shadow(.085em .085em 0 #103a2a)}
+[data-k="5"] #bossn,[data-k="5"] #bossn_2{font-family:'Cinzel Decorative',serif;color:#d9c6ff;filter:drop-shadow(0 0 .15em #8a50ff) drop-shadow(0 .03em .03em #000)}
+[data-k="6"] #bossn,[data-k="6"] #bossn_2{font-family:Shrikhand,cursive;color:#ffb347;filter:drop-shadow(.045em .045em 0 #1f7a5a) drop-shadow(-.03em -.03em 0 #c03a80)}
+[data-k="7"] #bossn,[data-k="7"] #bossn_2{font-family:'Bungee Shade',Impact,sans-serif;color:#ffd54a;filter:drop-shadow(0 .06em .06em #000)}
+#boss.jk #bossf,#boss2.jk #bossf_2{background:linear-gradient(#ffe27a,#f2b81c 55%,#b87a10);box-shadow:0 0 8px #ffc83a99}
+#boss.jt #bossf,#boss2.jt #bossf_2{animation:jtick .4s ease-out}@keyframes jtick{0%{filter:brightness(2.4);box-shadow:0 0 16px 4px #fff2a0}100%{filter:none}}
+.jf{position:fixed;transform:translate(-50%,-50%);pointer-events:none;font:900 26px system-ui,sans-serif;letter-spacing:.06em;color:#ffd54a;-webkit-text-stroke:2px #5a3a00;paint-order:stroke fill;text-shadow:0 2px 6px #000;animation:jfl .95s ease-out forwards;white-space:nowrap}
+@keyframes jfl{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-220%) scale(1)}}

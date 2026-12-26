@@ -51,9 +51,9 @@ function stepFx(dt){
   if(q.y<floor){q.y=floor;if(p.v.y<-2){p.v.y*=-.35;p.v.x*=.55;p.v.z*=.55;if(rbus())ting(ac.currentTime,p.m.geometry===magGeo?520:3300,.03)}else{p.v.set(0,0,0);p.m.rotation.set(Math.PI/2,0,p.m.rotation.z)}}}}
 
 // ---------- rumble (controllers that support it) ----------
-const HAPTICS={hzHit:['Hit markers',40,.2,.5],hzShield:['Hitting a boss shield',30,0,.6],hzFlesh:['Hitting a boss body',80,.55,.15],hzBreak:['Boss shield breaking',320,1,1],hzKill:['Kills',260,1,1],hzBoss:['Boss spawning in',600,.65,.4],hzHurt:['Taking damage',130,.6,.35],hzFire:['Firing your gun',35,.1,.3],hzMove:['Wall jump, slide, roll',70,.25,.22]};
+const HAPTICS={hzHit:['Hit markers',40,.2,.5],hzShield:['Hitting a boss shield',30,0,.6],hzFlesh:['Hitting a boss body',80,.55,.15],hzBreak:['Boss shield breaking',320,1,1],hzKill:['Kills',260,1,1],hzBoss:['Boss spawning in',600,.65,.4],hzHurt:['Taking damage',130,.6,.35],hzFire:['Firing your gun',35,.1,.3],hzMove:['Wall jump, slide, roll',70,.25,.22],hzJack:['DeBandit stealing from you',110,.7,.55]};
 let hzUntil=0,hzRank=0;const hzLog=[];
-const RANK={hzKill:6,hzBreak:6,hzBoss:5,hzHurt:3,hzShield:2,hzFlesh:2,hzHit:2,hzMove:1,hzFire:0};
+const RANK={hzJack:4,hzKill:6,hzBreak:6,hzBoss:5,hzHurt:3,hzShield:2,hzFlesh:2,hzHit:2,hzMove:1,hzFire:0};
 function buzz(kind,test){const level=cfg[kind]||0;if(!level||(!test&&!usingPad()))return;const[,ms,strong,weak]=HAPTICS[kind],now=performance.now();
  if(!test&&now<hzUntil&&RANK[kind]<hzRank)return; // a light buzz never cuts off a bigger one
  hzUntil=now+ms;hzRank=RANK[kind];hzLog.push(kind);if(hzLog.length>40)hzLog.shift();
@@ -89,3 +89,7 @@ function whooshSound(v=1){if(!kit())return;const t=ac.currentTime;burst_(sfxGain
 function hissSound(v=1){if(!kit())return;const t=ac.currentTime;burst_(sfxGain,t,.55,.34*v,'highpass',2400,5200,.5);burst_(sfxGain,t+.05,.5,.18*v,'bandpass',1500,900,.9)}
 function staffSound(){if(!kit())return;const t=ac.currentTime;tone(sfxGain,300,t,.5,'sine',.2,800);tone(sfxGain,450,t,.5,'triangle',.12,1200);burst_(sfxGain,t,.45,.24,'bandpass',900,2600,1)}
 function yoyoSound(){if(!kit())return;const t=ac.currentTime;tone(sfxGain,520,t,.28,'sawtooth',.1,1500);tone(sfxGain,1500,t+.3,.28,'sawtooth',.1,520);burst_(sfxGain,t,.5,.12,'bandpass',2200,3000,3)}
+
+// DeBandit: a cash-register ching on every steal (climbs a semitone each time) and a rising three-note sting when he turns Jacked Ya
+function chingSound(n=0){if(!kit())return;const t=ac.currentTime,r=Math.pow(2,Math.min(n,12)/12);tone(sfxGain,2093*r,t,.14,'triangle',.17,2100*r);tone(sfxGain,3136*r,t+.07,.4,'sine',.14,3130*r);tone(sfxGain,4186*r,t+.07,.2,'sine',.05,4180*r);burst_(sfxGain,t,.05,.1,'highpass',7000)}
+function jackedSound(){if(!kit())return;const t=ac.currentTime;[784,988,1319].forEach((f,i)=>{tone(sfxGain,f,t+i*.09,.3,'triangle',.18,f*1.004);tone(sfxGain,f*2,t+i*.09,.25,'sine',.06,f*2)});tone(sfxGain,110,t,.25,'sine',.3,60);burst_(sfxGain,t+.2,.25,.12,'highpass',6000)}
