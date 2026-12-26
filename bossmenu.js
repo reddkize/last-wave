@@ -13,7 +13,7 @@ const BOSSUI=(()=>{
   {tag:'Life steal',sp:['Jacked Ya!','Below 40 percent health he steals health from every hit he lands on you, up to 75 percent of his maximum.'],beat:['Finish him with one big hit, such as the sniper or shotgun.','Do not trade shots at 40 percent: he gets stronger when you do.']}];
  let sel=-1,ev=false,tier=0,cmp=false;
  const wave1=()=>({hp:bossHP(1),sh:bossShield(1)});
- const per=(k,e)=>{const g=BOSSES[k].gun,G=GUNPLAY[e&&g===5?1:g],T=TIERS[tier];return{G,dmg:BOSS_DMG*G.dmg*1.1*T[4],spd:SHOT_SPEED*G.speed*1.125*T[3]}};
+ const per=(k,e)=>{const g=BOSSES[k].gun,G=GUNPLAY[e&&g===5?1:g],T=TIERS[tier];return{G,dmg:BOSS_DMG*G.dmg*1.075*T[4],spd:SHOT_SPEED*G.speed*1.1*T[3]}};
  const gunName=(k,e)=>{const g=BOSSES[k].gun;return e?(g===5?'Two revolvers':g===3?'Two SMGs':'Two '+GUNS[g].toLowerCase()+'s'):GUNS[g]};
  const stats=k=>{const T=TIERS[tier],w=wave1(),p=per(k,ev),hp=Math.round(w.hp*T[2]),sh=Math.round(w.sh*T[2]);return{hp,sh,dmg:p.dmg*(ev?.7:1),spd:p.spd,hands:ev?2:1,G:p.G}};
  const toggles=()=>`<div class="bt"><span>${[[0,'Normal'],[1,'Evolved']].map(([v,n])=>`<button data-bev="${v}" class="${(+ev)===v?'on':'alt'}">${n}</button>`).join('')}</span><span>${TIERS.map((t,i)=>`<button data-bt="${i}" class="${tier===i?'on':'alt'}">${t[1]}</button>`).join('')}</span></div>`;

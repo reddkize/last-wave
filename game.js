@@ -19,7 +19,7 @@ const score=(k,t)=>k*1.35*t;
 const NUM=new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),fmt=n=>NUM.format(n); // one formatter, not a new one every frame
 const SHOT_SPEED=26.4;
 // Evolved Hard: boss bullets 15% faster and 5% more damage; Hardcore 30% faster and 10% more damage. Normal and Evolved Normal unchanged.
-const shotBoost=()=>1.125*(evoTier==='hard'?1.15:evoTier==='hardcore'?1.3:1),dmgBoost=()=>1.1*(evoTier==='hard'?1.05:evoTier==='hardcore'?1.1:1); // all boss bullets +10% in every mode, on top of the tier multiplier
+const shotBoost=()=>1.1*(evoTier==='hard'?1.15:evoTier==='hardcore'?1.3:1),dmgBoost=()=>1.075*(evoTier==='hard'?1.05:evoTier==='hardcore'?1.1:1); // boss bullets: +10% speed and +7.5% damage in every mode, on top of the tier multiplier
 const shotMats=[0x4fd84a,0xffd23b,0xff3b2a].map(c=>new THREE.MeshBasicMaterial({color:c})),shotGeo=new THREE.SphereGeometry(.085,8,6),traceMat=new THREE.LineBasicMaterial({color:0xfff1b0});
 function tracer(a,b){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),traceMat);scene.add(l);tracers.push({l,t:.05})}
 
@@ -532,10 +532,13 @@ function brawl(f,dt,tp,dist,sees){const k=f.kind;
 function dougLook(f,dt){const A=f.actModel,a=f.anim,mad=a===7||a===10;A.rotation.set(0,0,0);
  if(!mad){f.zap=false;if(f.sirenT)sirenStop();f.sirenT=0;return}
  f.sirenT-=dt;if(f.sirenT<=0){f.sirenT=1.6;sirenSound(f)}
- // the baton hand chops, the taser hand holds out
- const sw=a===10?Math.sin(T*25):Math.sin(T*14)*.3,h=A.hands;
- h[0].set(.05,.12+.34*sw,-.5+.2*sw);h[1].set(-.62,-.15,-.55);
- A.baton.position.copy(h[0]);A.baton.rotation.set(-.9*sw-.2,0,0);A.taser.position.copy(h[1]);
+ // the baton comes down from over his head: cocked high, a fast chop, follow-through, back up. While you are tased the blow lands on each damage tick
+ const h=A.hands,sp=P.tased&&P.tased.boss===f.id?P.tased.acc/DOUG.tick:a===10?(T*4)%1:0,sm=k=>k*k*(3-2*k),mix=(p,q,k)=>p.map((v,i)=>v+(q[i]-v)*k);
+ const OV=[.1,1.02,-.06,2.05],COCK=[.1,1.02,-.01,2.3],IM=[.04,.3,-.6,-.55],FO=[.04,.18,-.64,-.95];let c;
+ if(a===7)c=[.1,1.02,-.1+.04*Math.sin(T*14),2.1+.1*Math.sin(T*14)]; // running at you with it raised
+ else{const u=sp%1;c=u<.15?mix(IM,FO,sm(u/.15)):u<.6?mix(FO,OV,sm((u-.15)/.45)):u<.85?mix(OV,COCK,sm((u-.6)/.25)):mix(COCK,IM,((u-.85)/.15)**2)}
+ h[0].set(c[0],c[1],c[2]);h[1].set(-.62,-.15,-.55);
+ A.baton.position.copy(h[0]);A.baton.rotation.set(c[3],0,0);A.taser.position.copy(h[1]);
  const on=a===10&&Math.sin(T*55)>-.2;A.spark.visible=on;if(a===10)A.spark.scale.setScalar(.7+Math.random()*1.2);
  if(!f.zap&&P.alive&&!P.tased&&Math.abs(f.p.y-P.p.y)<1.8&&Math.hypot(f.p.x-P.p.x,f.p.z-P.p.z)<DOUG.hit&&clearTo(f.p,P.p)){
   if(P.roll<=.08){f.zap=true;tase(f)}}}
