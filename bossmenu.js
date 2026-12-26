@@ -1,0 +1,37 @@
+// Meet Your Bosses: a clickable guide. Health, shield, damage and bullet speed come from the game's own numbers; the attack notes are written here.
+const BOSSUI=(()=>{
+ const GUNS={0:'Rifle',1:'Revolver',3:'SMG',5:'Sniper rifle'},TIERS=[['normal','Normal',1,1,1],['hard','Hard',1.25,1.15,1.05],['hardcore','Hardcore',1.5,1.3,1.1]];
+ // special: [name, what it does], beat: how to deal with it
+ const INFO=[
+  {tag:'Lasso',sp:['Lasso','Every 8 seconds, within 20 metres. A 1 second warning, then the rope flies. If it catches you he reels you in, smashes you and leaves you on 10 health.'],beat:['Roll as the rope flies, or break the line of sight.','He twirls his revolver between shots: that is the moment to shoot.']},
+  {tag:'Siren sprint + taser',sp:['Siren sprint and taser','Every 6.5 seconds he sprints at you from up to 34 metres with his siren on. If he arrives he tases you for 2.5 seconds (you cannot move) while chopping with his baton, draining you to 15 health.'],beat:['Roll as he arrives.','Keep walls between you while the siren wails.']},
+  {tag:'Granny Dash',sp:['Granny Dash','Every 8 seconds, within 30 metres, she dashes at three times her run speed and swings her purse for 40 damage. Walls stop it.'],beat:['Roll as she reaches you.','She is short: aim low and keep your distance, because the SMG is weak at range.']},
+  {tag:'Tackle',sp:['Spear tackle','Every 6.5 seconds he gets angry (smoke from the ears, 0.75 second warning) and charges straight at you from up to 40 metres. 80 damage, and you are knocked down for 0.75 seconds.'],beat:['Step sideways or roll as he starts.','Low cover you can jump does not stop him; a wall does.']},
+  {tag:'Yoyo',sp:['Yoyo','Inside 10 metres, with a clear line, he hits you at once for half your current health, then rests 3.4 seconds.'],beat:['Stay outside 10 metres, or roll the first hit.','Aim at his chest, not the backpack: the backpack is outside the hit box.']},
+  {tag:'Money fan + staff',sp:['Make It Rain','Holds up a fan of eight bills for 1 second, then throws them in a half circle within 20 metres: 50 damage each. Walls block them. If it hits nothing he pauses a blink, sprints in and spins his staff three times, draining you to 15 health.'],beat:['Get behind a wall when the fan comes up.','If he misses and sprints, roll out of the spin.']},
+  {tag:'Heals',sp:['Mushroom heal','Below 75 percent health he heals back to full in 0.6 seconds, then cannot heal again for 15 seconds.'],beat:['Save your big hits for the window after a heal.','Burst him down from 75 percent to zero before the 15 seconds are up.']},
+  {tag:'Life steal',sp:['Jacked Ya!','Below 40 percent health he steals health from every hit he lands on you, up to 75 percent of his maximum.'],beat:['Finish him with one big hit, such as the sniper or shotgun.','Do not trade shots at 40 percent: he gets stronger when you do.']}];
+ let sel=-1,ev=false,tier=0,cmp=false;
+ const wave1=()=>({hp:bossHP(1),sh:bossShield(1)});
+ const per=(k,e)=>{const g=BOSSES[k].gun,G=GUNPLAY[e&&g===5?1:g],T=TIERS[tier];return{G,dmg:BOSS_DMG*G.dmg*1.1*T[4],spd:SHOT_SPEED*G.speed*1.125*T[3]}};
+ const gunName=(k,e)=>{const g=BOSSES[k].gun;return e?(g===5?'Two revolvers':g===3?'Two SMGs':'Two '+GUNS[g].toLowerCase()+'s'):GUNS[g]};
+ const stats=k=>{const T=TIERS[tier],w=wave1(),p=per(k,ev),hp=Math.round(w.hp*T[2]),sh=Math.round(w.sh*T[2]);return{hp,sh,dmg:p.dmg*(ev?.7:1),spd:p.spd,hands:ev?2:1,G:p.G}};
+ const toggles=()=>`<div class="bt"><span>${[[0,'Normal'],[1,'Evolved']].map(([v,n])=>`<button data-bev="${v}" class="${(+ev)===v?'on':'alt'}">${n}</button>`).join('')}</span><span>${TIERS.map((t,i)=>`<button data-bt="${i}" class="${tier===i?'on':'alt'}">${t[1]}</button>`).join('')}</span></div>`;
+ function grid(){return`<h1>MEET YOUR BOSSES</h1><p class="note">Eight bosses, one at the end of each wave. Tap one for health, weapon, special attack and how to beat it.</p>${toggles()}
+  <div class="bgrid">${BOSSES.map((b,k)=>`<button data-bs="${k}" class="alt"><img src="boss${k}${ev?'e':''}.jpg" alt="" loading="lazy"><b>${b.name}</b><small>${gunName(k,ev)} · ${INFO[k].tag}</small></button>`).join('')}</div>
+  <p>${btn('bcmp','COMPARE ALL',1)}${btn('main','BACK')}</p>`}
+ function compare(){const rows=BOSSES.map((b,k)=>{const s=stats(k);return`<tr><td>${b.name}</td><td>${gunName(k,ev)}</td><td>${fmt(s.hp)}</td><td>${fmt(s.sh)}</td><td>${s.dmg.toFixed(1)}${ev?' ×2':''}</td><td>${s.spd.toFixed(0)}</td><td>${INFO[k].tag}</td></tr>`}).join('');
+  return`<h1>COMPARE</h1>${toggles()}<div style="overflow:auto"><table class="bcmp"><tr><th>Boss</th><th>Weapon</th><th>Health</th><th>Shield</th><th>Damage / shot</th><th>Bullet m/s</th><th>Special</th></tr>${rows}</table></div><p class="note">Wave 1 numbers. Health and shield grow 2% a wave. Evolved bosses (wave 9 on, and the Evolved modes) use two guns at 70% damage each.</p><p>${btn('bgrid','ALL BOSSES')}${btn('main','BACK',1)}</p>`}
+ function detail(k){const b=BOSSES[k],s=stats(k),I=INFO[k],hands=ev&&b.gun===5?'Evolved Niner and Expell swap the sniper for two revolvers.':'';
+  return`<h1>${b.name.toUpperCase()}</h1>${toggles()}<div class="bdet"><img src="boss${k}${ev?'e':''}.jpg" alt="${b.name}"><div>
+  <table class="bstat"><tr><th>Health</th><td>${fmt(s.hp)}</td></tr><tr><th>Shield</th><td>${fmt(s.sh)} <small>(two bars)</small></td></tr><tr><th>Weapon</th><td>${gunName(k,ev)}</td></tr><tr><th>Damage / shot</th><td>${s.dmg.toFixed(1)}${ev?' each hand':''}</td></tr><tr><th>Bullet speed</th><td>${s.spd.toFixed(0)} m/s</td></tr></table>
+  <p class="note">Wave 1 numbers for ${TIERS[tier][1]}${ev?', Evolved':''}. +2% health and shield every wave.${hands?' '+hands:''}</p></div></div>
+  <h2>${I.sp[0]}</h2><p>${I.sp[1]}</p><h2>How to beat it</h2><ul class="bbeat">${I.beat.map(t=>`<li>${t}</li>`).join('')}</ul>
+  <p>${btn('bprev','◀ PREVIOUS',1)}${btn('bnext','NEXT ▶',1)}${btn('bgrid','ALL BOSSES')}${btn('main','BACK',1)}</p>`}
+ const html=()=>cmp?compare():sel>=0?detail(sel):grid();
+ const go=n=>{sel=(n+8)%8};
+ return{html,reset(){sel=-1;cmp=false},up(){if(sel>=0||cmp){sel=-1;cmp=false;show('bosses');return true}return false},
+  click(d){let h=true;
+   if(d.bs!==undefined)go(+d.bs),cmp=false;else if(d.bev!==undefined)ev=d.bev==='1';else if(d.bt!==undefined)tier=+d.bt;
+   else if(d.go==='bgrid')sel=-1,cmp=false;else if(d.go==='bcmp')cmp=true,sel=-1;else if(d.go==='bnext')go(sel+1);else if(d.go==='bprev')go(sel-1);else h=false;
+   if(h)show('bosses');return h}}})();

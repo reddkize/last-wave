@@ -44,7 +44,7 @@ function show(name){const prev=screen_;screen_=name;const c=$('card');$('menu').
 ${btn('create','CREATE LOBBY')}${btn('join','JOIN LOBBY',1)}${relay()?btn('browseffa','FREE FOR ALL<small>2 to 8 players · 6 minutes · most eliminations wins</small>',1)+btn('browsepub','PUBLIC LOBBIES',1):''}${btn('maps',`SELECT MAP<small>${MAPS[cfg.map]?.name||MAPS.carpark.name}</small>`,1)}${btn('char','SELECT CHARACTER',1)}${LB.on()?btn('lb','LEADERBOARDS',1):''}${btn('bosses','MEET YOUR BOSSES',1)}${btn('settings','SETTINGS',1)}</div><p class="note">${busy||net.error||'Controller or mouse and keyboard. Click or press a button to start the music.'}</p><div class="embers">${'<i></i>'.repeat(18)}</div>`;
  if(name==='char'){const l=loadout();h=`<h1>LOADOUT</h1><h2>Character (looks only)</h2><div class="grid">${Object.entries(SKINS.names).filter(([v])=>!PJ_FITS[v]||v==='pj').map(([v,n])=>{const pj=v==='pj',on=pj?!!PJ_FITS[cfg.character]:cfg.character===v;return`<button data-char="${pj?(on?cfg.character:PJ_FITS[cfg.pjFit]?cfg.pjFit:'pj'):v}" class="${on?'on':'alt'}">${n}</button>`}).join('')}</div>${PJ_FITS[cfg.character]?`<h2>PJ outfit</h2><div class="grid fits">${Object.entries(PJ_FITS).map(([v,n])=>`<button data-char="${v}" class="${cfg.character===v?'on':'alt'}">${n}</button>`).join('')}</div>`:''}<h2>Weapons: pick 2</h2><div class="grid">${PICKABLE.map(i=>`<button data-gun="${i}" class="${l.includes(i)?'on':'alt'}">${l.includes(i)?l.indexOf(i)+1+'. ':''}${WEAPONS[i].name}</button>`).join('')}<button class="on" disabled>3. KNIFE</button></div><p class="note">A new pick replaces your older one. The knife always comes with you: ${usingPad()?'hold the switch button for 1.5 seconds':'hold '+keyName(cfg.kb.melee)} to draw it.</p><p>${btn('main','DONE')}</p>`}
  if(name==='maps')h=`<h1>SELECT MAP</h1><div class="maps">${Object.entries(MAPS).map(([k,m])=>`<button data-map="${k}" class="${cfg.map===k?'on':'alt'}" aria-pressed="${cfg.map===k}"><img src="map-${k}.jpg" alt=""><b>${m.name}</b><small>${m.note}</small></button>`).join('')}</div><p>${btn('main','DONE')}</p><p class="note">${busy||net.error||'Used for Single Player, Evolved and any lobby you host.'}</p>`;
- if(name==='bosses')h=`<p class="top">${btn('main','BACK')}</p><div class="guidebox"><img class="guide" src="bosses.jpg" alt="${BOSS_ALT}"></div><p>${btn('main','BACK')}</p>`;
+ if(name==='bosses')h=`<p class="top">${btn('main','BACK')}</p>`+BOSSUI.html();
  $('menu').classList.toggle('side',name==='char');$('menu').classList.toggle('wide',name==='maps'||name==='bosses');if(name!==prev)$('menu').scrollTop=0;
  if(name==='join')h=`<h1>JOIN LOBBY</h1>${usingPad()?[0,1,2,3].map(i=>`<label><span>Letter ${i+1}</span><input type="range" data-letter="${i}" min="0" max="${ABC.length-1}" value="${Math.max(0,ABC.indexOf(codeDraft[i]))}"><output>${codeDraft[i]}</output></label>`).join(''):`<input type="text" id="code" maxlength="4" placeholder="CODE" autocomplete="off" aria-label="Join code">`}<p>${btn('dojoin','JOIN')}${btn('main','Back',1)}</p><p class="note">${busy||net.error}</p>`;
  if(name==='browse')h=browseHTML();
@@ -53,9 +53,9 @@ ${btn('create','CREATE LOBBY')}${btn('join','JOIN LOBBY',1)}${relay()?btn('brows
  if(name==='pause')h=`<h1>${net.match?'MENU':'PAUSED'}</h1>${net.match?'<p class="note">The match keeps running.</p>':''}<div class="stack">${btn('resume','RESUME')}${btn('settings','SETTINGS',1)}${net.match?'':btn('restart','RESTART',1)}${btn('quit','QUIT TO MENU',1)}</div>`;
  if(name==='dead')h=result;
  if(name==='settings')h=settingsHTML();
- const f=document.activeElement,key=f&&c.contains(f)?['go','tab','set','toggle','bind','mode','char','gun','map','join','pub'].map(k=>f.dataset[k]!==undefined?`[data-${k}="${f.dataset[k]}"]${f.dataset.v!==undefined?`[data-v="${f.dataset.v}"]`:''}`:'').join(''):'';
+ const f=document.activeElement,key=f&&c.contains(f)?['go','tab','set','toggle','bind','mode','char','gun','map','join','pub','bs','bev','bt'].map(k=>f.dataset[k]!==undefined?`[data-${k}="${f.dataset[k]}"]${f.dataset.v!==undefined?`[data-v="${f.dataset.v}"]`:''}`:'').join(''):'';
  c.innerHTML=h;if(key){const n=c.querySelector(key);if(n)n.focus()}drawCross(true)}
-function back(){if(screen_==='settings'){saveCfg();show(returnTo)}else if(screen_==='pause')resume();else if(['join','browse','char','maps','bosses','lb'].includes(screen_)){net.error='';show('main')}}
+function back(){if(screen_==='bosses'&&BOSSUI.up())return;if(screen_==='settings'){saveCfg();show(returnTo)}else if(screen_==='pause')resume();else if(['join','browse','char','maps','bosses','lb'].includes(screen_)){net.error='';show('main')}}
 function hideMenu(){$('menu').style.display='none';screen_='';if(document.activeElement)document.activeElement.blur();setMusic(false)}
 function play(){state='play';overlay=false;clearInput();hideMenu();startAudio();lock()}
 // fetches and sets up a map, with a note on screen while it loads. False if it could not be done
@@ -85,7 +85,7 @@ function finish(rows,mode,res){net.ended=mode==='duel'&&res!==null;if(net.ended)
  result=`<h1>${title}</h1>${body}<div id="lbbox"></div><p>${mode==='solo'?btn('restart','PLAY AGAIN'):mode==='duel'&&net.lobby&&res!==null?btn('rematch','REMATCH')+'<div class="note" id="rmstat"></div>'+btn('tolobby','BACK TO LOBBY',1):net.lobby&&res!==null?btn('tolobby','BACK TO LOBBY'):''}${btn('quit','MAIN MENU',1)}</p>`;show('dead');if(typeof LB!=='undefined')LB.afterRun(mode,evo,evoTier,done,{v:final,k:me_.k||0,t:me_.t||0,acc:me_.acc||0})}
 function quit(){evoMode=false;stopTheme();state='menu';overlay=false;leaveLobby();party=1;resetMatch();net.error='';show('main');if(mapId!==cfg.map)pickMap(cfg.map)}
 async function lobbyTask(fn){if(busy)return;busy='Connecting…';net.error='';show(screen_);try{await fn();busy='';show('lobby')}catch(e){busy='';net.error=e&&e.code?'Could not connect to the lobby ('+e.code+').':e.message;show(screen_)}}
-$('card').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;startAudio();const d=t.dataset;
+$('card').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;startAudio();const d=t.dataset;if(BOSSUI.click(d))return;
  if(d.gun!==undefined){const i=+d.gun,l=loadout();if(!l.includes(i)){cfg.loadout=[l[1],i];saveCfg()}P.weapon=i;showWeapon(me,i);show('char')}
  else if(d.char){cfg.character=d.char;if(PJ_FITS[d.char])cfg.pjFit=d.char;saveCfg();setCharacter();show('char')}
  else if(d.tab){tab=d.tab;show('settings')}
@@ -118,7 +118,8 @@ $('card').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)
   case'tolobby':state='menu';show(net.lobby?'lobby':'main');break;
   case'main':if(screen_==='char'){P.weapon=loadout()[0];showWeapon(me,P.weapon)}show('main');break;
   case'char':show('char');break;
-  case'maps':case'bosses':net.error='';show(d.go);break;
+  case'maps':net.error='';show(d.go);break;
+  case'bosses':net.error='';BOSSUI.reset();show('bosses');break;
   case'lb':LB.open();break;
   case'lbsave':LB.saveName();break;
   case'resume':resume();break;

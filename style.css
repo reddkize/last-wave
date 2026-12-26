@@ -155,3 +155,14 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 #hud #ffa .ffar.me{color:#ffd27a;background:#ffffff14}#hud #ffa .ffar.gone{opacity:.45}
 #hud #feed{left:calc(4px + var(--hx));top:calc(64px + var(--hy));font:600 13px system-ui;color:#e9e2cf;display:none}
 #hud #feed div{position:relative!important;padding:1px 0}#hud #feed .mine{color:#ffd27a}#hud #feed .mine2{color:#ff8a7a}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
+.bgrid button{margin:0;padding:0 0 10px;text-align:left;border:4px solid #0000;background:#342b26;color:#efe8dc}
+.bgrid img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;background:#2b221d}
+.bgrid b{display:block;font:400 19px 'Black Ops One',Impact,system-ui;padding:8px 10px 2px}.bgrid small{display:block;font:600 12px/1.4 system-ui;padding:0 10px;opacity:.85}
+.bt{display:flex;flex-wrap:wrap;gap:10px 24px;margin:8px 0}.bt button{width:auto;display:inline-block;margin:2px}
+.bdet{display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap}.bdet img{width:min(240px,40%);aspect-ratio:3/4;object-fit:cover;background:#2b221d;border:4px solid #342b26}
+.bstat th{text-align:left;padding:3px 14px 3px 0;opacity:.8;font-weight:600}.bstat td{padding:3px 0;font-weight:700}
+.bbeat{margin:.2em 0 1em 1.2em;padding:0;line-height:1.5}
+.bcmp td,.bcmp th{padding:4px 12px 4px 0;text-align:left;white-space:nowrap}
+@media(max-width:700px){.bdet img{width:46%}}
+.bdet>div{flex:1;min-width:260px}
