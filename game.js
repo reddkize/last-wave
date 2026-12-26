@@ -336,13 +336,13 @@ function stepBoss(f,dt,targets){
  let tp=targets[0];for(const t of targets)if(f.p.distanceToSquared(t)<f.p.distanceToSquared(tp))tp=t;
  const dx=tp.x-f.p.x,dz=tp.z-f.p.z,dist=Math.hypot(dx,dz)||1,nx=dx/dist,nz=dz/dist;
  const eye=V().set(f.p.x,f.p.y+(isLow(f)?1.1:1.7),f.p.z),to=V().set(tp.x,tp.y+(tp.low?.8:1.4),tp.z).sub(eye),len=to.length();to.normalize();
- const sees=rayWorld(eye,to,len)>=len-.01,run=4.56+4*skill; // base values are 5% down; the per-wave increases are untouched
+ const sees=rayWorld(eye,to,len)>=len-.01,ag=f.kind===BANDIT?1+.5*Math.max(0,1-f.hp/f.max):1,run=(4.56+4*skill)*ag; // DeBandit grows more aggressive as his health drops: 0% at full health, 49.5% at 1 of 100 (speed, weaving, tricks, shooting pace). base values are 5% down; the per-wave increases are untouched
  if(f.kind===SHAMAN){f.healT=Math.max(0,f.healT-dt);
   if(f.healing>0){f.healing-=dt;if(f.healing<=0){f.healing=0;f.hp=f.max}}else if(!f.healT&&f.hp<f.max*.75){f.healing=.6;f.healT=15}}
  if(f.kind===BANDIT){if(f.hp<f.max*.4)f.jacked=true;else if(f.hp>=f.max*.75)f.jacked=false}
  const flee=f.kind===SHAMAN&&f.hp<f.max*.3&&f.healT>0&&!f.healing;
  // where to head: close the distance on foot, then strafe and weave in the fight
- f.strafeT-=dt;if(f.strafeT<=0){f.side*=-1;f.strafeT=(1.365-.8*skill)*(.6+Math.random()*.8)}
+ f.strafeT-=dt;if(f.strafeT<=0){f.side*=-1;f.strafeT=(1.365-.8*skill)*(.6+Math.random()*.8)/ag}
  let mx,mz;
  if(flee){const n=fleeStep(f);mx=n?n.x-f.p.x:-nz*f.side-nx*.3;mz=n?n.z-f.p.z:nx*f.side-nz*.3}
  else if(sees&&dist<24&&Math.abs(tp.y-f.p.y)<2){const push=dist>13?.7:dist<7?-.7:0;mx=-nz*f.side+nx*push;mz=nx*f.side+nz*push}
@@ -354,7 +354,7 @@ function stepBoss(f,dt,targets){
  f.next-=dt;
  // pick a trick: how often, and how many are open to him, grows with the wave
  if(f.next<=0&&f.ground&&!f.move&&!f.act&&(flee||sees&&dist<34)){
-  f.next=Math.max(.45,2.73-2.1*skill)*(.7+Math.random()*.6)*(flee?.35:1);const pick=flee?.3+Math.random()*.4:Math.random(),side=Math.random()<.5?1:-1,sx=flee?mx:-nz*side,sz=flee?mz:nx*side;
+  f.next=Math.max(.45,2.73-2.1*skill)*(.7+Math.random()*.6)*(flee?.35:1)/ag;const pick=flee?.3+Math.random()*.4:Math.random(),side=Math.random()<.5?1:-1,sx=flee?mx:-nz*side,sz=flee?mz:nx*side;
   if(pick<.28){f.vy=7.6;f.ground=false}
   else if(pick<.5){f.anim=3;f.move=f.len=.7;f.mx=flee?sx:sx*.8+nx*.4;f.mz=flee?sz:sz*.8+nz*.4}
   else if(pick<.74){f.anim=1;f.move=f.len=.5;f.mx=sx;f.mz=sz}
@@ -379,7 +379,7 @@ function stepBoss(f,dt,targets){
  // shooting: leads you better and scatters less every wave, and fires in longer bursts
  const G=GUNPLAY[f.evolved&&BOSSES[f.kind].gun===5?1:BOSSES[f.kind].gun],speed=SHOT_SPEED*G.speed*shotBoost();eye.y=f.p.y+(isLow(f)?1.1:1.7*f.hy);
  f.cool-=dt;if(sees&&dist<45&&f.cool<=0&&f.anim!==1&&!flee&&!f.healing&&!f.act){
-  if(f.burst<=0)f.burst=G.burst(skill);f.burst--;f.cool=f.burst>0?G.gap:Math.max(.55,(1.785-1.1*skill)*G.pause);
+  if(f.burst<=0)f.burst=G.burst(skill);f.burst--;f.cool=(f.burst>0?G.gap:Math.max(.55,(1.785-1.1*skill)*G.pause))/ag;
   const flight=len/speed,lead=.095+.85*skill,spread=(.1155-.102*skill)*G.spread;
   for(const hand of f.evolved?[-1,1]:[0]){const from=eye.clone().add(V().set(-nz*hand*.42,0,nx*hand*.42));
    const aimAt=V().set(tp.x+(tp.vx||0)*flight*lead,tp.y+(tp.low?.8:1.3),tp.z+(tp.vz||0)*flight*lead).sub(from).normalize();
