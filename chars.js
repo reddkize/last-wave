@@ -33,10 +33,10 @@ const CHARS=(()=>{
  // firing-arm posture: shoulder set up and back, elbow out, so the arm passes behind the stock. Upper arm and
  // forearm are each one straight piece. r = thickness of the upper arm (thicker arms sit a little further out)
  const firing=(r,s=1)=>{const d=Math.max(0,r-.078);return{sh:[s*(.34+d),.54,.1+d/2],el:[s*(.58+d),.22,.08+d/2]}};
- const guns={};const gunGeo=i=>guns[i]||(guns[i]=WEAPON_GEO[i]());
+ const guns={},lite={};const gunGeo=i=>guns[i]||(guns[i]=WEAPON_GEO[i]()),liteGeo=i=>lite[i]||(lite[i]=WEAPON_LITE(i)); // lite: cheaper copy for the raider crowd
  const scrap=build([box(0x2a2628,.07,.1,.5,0,0,-.2),box(0x70503a,.08,.13,.22,0,-.02,.1),box(0x55504e,.035,.035,.36,0,.02,-.6),box(0x2a2628,.05,.16,.08,0,-.12,-.2)],0);
 
- return{kit:{ball,box,cone,lathe,ring,limb,build,gunGeo,gunMat,HOLD,firing,scrap,sole,outline}}})();
+ return{kit:{ball,box,cone,lathe,ring,limb,build,gunGeo,liteGeo,gunMat,HOLD,firing,scrap,sole,outline}}})();
 const soldier=(body,accent,glow,bandana,who)=>SKINS.make(who,glow);
 // further away: simpler shapes, then simpler still. The gap between the numbers stops flicker at the edge
 function detail(o,d){const b=o.body;if(!b)return;const many=b.crowd&&foes.length>14?.6:1,near=(b.crowd?6.5:14)*many,far=(b.crowd?13:26)*many;let l=d<near?0:d<far?1:2;if(l<b.lod&&d>(b.lod===1?near:far)-1)l=b.lod;BODY.setLod(o,l)}

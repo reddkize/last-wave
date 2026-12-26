@@ -287,7 +287,7 @@ function build(o,key,spec,tag){const S=spec(),rig=new Rig(),L=[0,1,2].map(i=>nul
  if(S.decal){const d=new THREE.SkinnedMesh(S.decal(top.g),S.decalMat());d.bindMode='detached';d.bind(rig,new THREE.Matrix4());d.frustumCulled=true;d.geometry.boundingSphere=top.g.boundingSphere;o.g.add(d);o.body.decal=d}
  pose(o,.016,0);return o}
 function setLod(o,lod){const b=o.body;if(b.lod===lod&&b.set)return;b.set=true;b.lod=lod;const q=geometry(b.key,b.spec,lod,b.tag);b.mesh.geometry=q.g;b.line.visible=!!q.line;if(q.line)b.line.geometry=q.line;
- if(b.crowd)o.models[0].children[1].geometry=lod?CHARS.kit.scrap:CHARS.kit.gunGeo(0)}
+ if(b.crowd)o.models[0].children[1].geometry=lod?CHARS.kit.scrap:CHARS.kit.liteGeo(0)}
 // ---------- posing ----------
 const q0=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion(),qi=new THREE.Quaternion(),e0=new THREE.Euler(),UP=V3(0,1,0),X_=V3(1,0,0);
 const va=V3(),vb=V3(),vc=V3(),vd=V3(),ve=V3(),vf=V3(),vg=V3(),vh=V3(),vk=V3(),vm=V3(),bx=V3(),by=V3(),bz=V3(),m0=new THREE.Matrix4(),m1=new THREE.Matrix4();
@@ -457,7 +457,7 @@ function ray(o,from,dir,max){const g=o.g,p=o.body;if(p.cpuDirty!==false){p.tri=s
 const point=(o,name,out,dy=0)=>out.set(0,dy,0).applyQuaternion(o.body.rig.q[ID[name]]).add(o.body.rig.pos[ID[name]]).applyMatrix4(o.g.matrixWorld);
 // ---------- a whole character: the groups the game moves, a weapon per slot, and the smooth body ----------
 const EMPTY=new THREE.BufferGeometry();EMPTY.setAttribute('position',new THREE.Float32BufferAttribute([],3));EMPTY.boundingSphere=new THREE.Sphere();
-function actor(key,spec,tag,guns,at){const g=new THREE.Group(),b=new THREE.Group(),{gunGeo,gunMat,HOLD}=CHARS.kit;b.position.y=1.14;g.add(b);const legs=[],knees=[];
+function actor(key,spec,tag,guns,at,crowd){const g=new THREE.Group(),b=new THREE.Group(),{gunMat,HOLD}=CHARS.kit,gunGeo=crowd?CHARS.kit.liteGeo:CHARS.kit.gunGeo;b.position.y=1.14;g.add(b);const legs=[],knees=[];
  for(const x of[-.14,.14]){const hip=new THREE.Group(),knee=new THREE.Group();hip.position.set(x,-.1,0);knee.position.y=-.52;hip.add(knee);b.add(hip);legs.push(hip);knees.push(knee)}
  const gun=new THREE.Group(),models=guns.map((w,i)=>{const m=new THREE.Group();m.visible=!i;m.add(new THREE.Mesh(EMPTY,gunMat));for(const p of at||[HOLD[w].at]){const q=new THREE.Mesh(gunGeo(w),gunMat);q.position.set(...p);q.scale.setScalar(HOLD[w].size);q.castShadow=true;m.add(q)}gun.add(m);return m});b.add(gun);
  const o={g,b,legs,knees,gun,models,lods:[],far:0,phase:0};build(o,key,spec,tag);scene.add(g);return o}

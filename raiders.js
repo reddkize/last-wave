@@ -100,7 +100,7 @@ const RAIDERS=(()=>{const{ball,box,cone,lathe,ring,limb}=CHARS.kit,{sheet,strap,
   return specs[id]={res:2.1,crowd:true,gait:GAIT[k],skin,wear:skin,thigh:o=>l[o]||(l[o]=thigh(s,o)),shin:o=>m[o]||(m[o]=shin(s,o)),arm:(a,e,h)=>armTrim(s,e,h),
    // no whites in their eyes, only a dull amber shine in dark sockets
    body:[...torso(s,tag),...scarf(tag),...eyes().map(p=>({...p,on:'head',far:true,size:.2,glow:.3,line:false})),...[-1,1].map(q=>({...ball(0x1d1512,.032,.02,.016,q*.054,.834,-.137),size:.2,far:true,on:'head',line:false}))]}}
- function make(style,team){const k=S[style]?style:-1,tag=tagOf(team),o=BODY.actor('k'+k+'/'+tag,()=>spec(k,tag),0,[0]);
+ function make(style,team){const k=S[style]?style:-1,tag=tagOf(team),o=BODY.actor('k'+k+'/'+tag,()=>spec(k,tag),0,[0],null,true);
   o.crowd=true;BODY.pose(o,.016,0,{hands:GRIP,crowd:true});return o}
  // build a look ahead of time (while the last boss is falling), so the next wave arrives without a hitch
  const tagOf=team=>{const h={};C.setHex(team).getHSL(h);return C.setHSL(h.h,h.s*.55,h.l*.62).getHex()};
