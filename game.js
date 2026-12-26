@@ -533,10 +533,11 @@ function dougLook(f,dt){const A=f.actModel,a=f.anim,mad=a===7||a===10;A.rotation
  if(!mad){f.zap=false;if(f.sirenT)sirenStop();f.sirenT=0;return}
  f.sirenT-=dt;if(f.sirenT<=0){f.sirenT=1.6;sirenSound(f)}
  // the baton comes down from over his head: cocked high, a fast chop, follow-through, back up. While you are tased the blow lands on each damage tick
- const h=A.hands,sp=P.tased&&P.tased.boss===f.id?P.tased.acc/DOUG.tick:a===10?(T*4)%1:0,sm=k=>k*k*(3-2*k),mix=(p,q,k)=>p.map((v,i)=>v+(q[i]-v)*k);
- const OV=[.5,.5,.02,1.35,-.35],COCK=[.56,.46,.12,1.5,-.5],IM=[-.1,.32,-.5,.12,.95],FO=[-.38,.26,-.34,-.08,1.45];let c;
+ // five quick smacks, right to left, left to right, and so on (one every .5 s = two damage ticks each; the middle of each sweep lands on a tick)
+ const h=A.hands,tz=P.tased&&P.tased.boss===f.id,el=tz?P.tased.n*DOUG.tick+P.tased.acc:a===10?T%2.5:0,k=Math.min(4,Math.floor(el/.5)),u=Math.min(1,(el-k*.5)/.5),sm=k=>k*k*(3-2*k),mix=(p,q,k)=>p.map((v,i)=>v+(q[i]-v)*k);
+ const RT=[.52,.3,-.1,.15,-.45],LT=[-.5,.3,-.24,.15,1.3];let c;
  if(a===7)c=[.5,.52,.06+.03*Math.sin(T*14),1.45+.06*Math.sin(T*14),-.35]; // running at you, baton held upright at his right shoulder
- else{const u=sp%1;c=u<.15?mix(IM,FO,sm(u/.15)):u<.6?mix(FO,OV,sm((u-.15)/.45)):u<.85?mix(OV,COCK,sm((u-.6)/.25)):mix(COCK,IM,((u-.85)/.15)**2)}
+ else{const w=sm(sm(u)),from=k%2?LT:RT,to=k%2?RT:LT;c=mix(from,to,w);c[1]+=.04*Math.sin(u*Math.PI)}
  h[0].set(c[0],c[1],c[2]);h[1].set(-.62,-.15,-.55);
  A.baton.position.copy(h[0]);A.baton.rotation.set(c[3],c[4]||0,0,"YXZ");A.taser.position.copy(h[1]);
  const on=a===10&&Math.sin(T*55)>-.2;A.spark.visible=on;if(a===10)A.spark.scale.setScalar(.7+Math.random()*1.2);
