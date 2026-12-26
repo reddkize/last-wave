@@ -47,7 +47,7 @@ const BM=(()=>{const{ball,box,cone,lathe,ring,limb,HOLD}=CHARS.kit,{sheet,strap,
    ...glasses(0xd8e8ee,.05,true)],
   leg:()=>[],shin:()=>[...[0,1,2].map(k=>box(WHITE,.085,.012,.022,0,-.475-k*.03,-.1-k*.05)),box(0x33200f,.1,.02,.06,0,-.57,-.215)]},
  // Expell A’ Milli: tall pointed hat, long grey beard and hair, star-strewn coat
- {skin:0xcf9d80,sleeve:0x33286e,base:{top:0x33286e,pants:0x1d1840,pants_top:.64,shoe:0x2a1a4a,boot:.3,brow:0xcfcbc2,scowl:.22,nose:1.3},
+ {skin:0x5a3a2b,sleeve:0x33286e,base:{top:0x33286e,pants:0x1d1840,pants_top:.64,shoe:0x2a1a4a,boot:.3,brow:0xcfcbc2,scowl:.22,nose:1.3},
   body:()=>[...(()=>{const R=[[.03,0],[-.05,0],[-.14,.22,.86],[-.36,.29,.86],[-.56,.355,.86],[-.75,.415,.86]];return[drape(0x33286e,R,0,all,{skirt:true,fold:7,gap:.008,cols:42,net:[10,[-.1,-.32,-.54,-.76]]}),drape(GOLD,[[-.71,.412,.86],[-.76,.427,.86]],0,all,{skirt:true,fold:7,cols:42,on:0}),...[-1,1].map(s=>drape(GOLD,R.slice(1).map(([y,r,q],i)=>[y,r&&r+.013,q]),s>0?.34:-.46,s>0?.46:-.34,{skirt:true,fold:7,gap:.02,cols:4,line:false,on:0}))]})(),ring(GOLD,.22,.03,0,-.04,0,.7),...[-1,1].map(s=>strap(GOLD,[[s*.1,.52],[s*.115,.3],[s*.085,0]],.034,{up:.005})),
    ...[[-.165,.34],[.03,.14],[.17,.4],[-.04,.2]].map(([x,y])=>ball(0x8fe8ff,.022,.022,.011,x,y,-.19)),...[[-.17,-.3],[.17,-.45],[.02,-.6],[-.23,-.58],[.03,-.3]].map(([x,y])=>{const r=.22+(-.14-y)/.61*.195,z=-Math.sqrt(r*r-x*x)*.86;return{...ball(0x8fe8ff,.024,.024,.012,x,y,z-.004),free:true,sway:0}}),
    

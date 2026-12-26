@@ -18,7 +18,13 @@ const nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 let waveText='';
 function waveTitle(text){if(text===waveText)return;waveText=text;if(!text){waveEl.className='';return}
  introEl.className='';waveEl.className='';waveEl.querySelector('b').textContent=text;fitTitle(waveEl);void waveEl.offsetWidth;waveEl.className='on'}
-const octGeo=new THREE.OctahedronGeometry(1),cubeGeo=new THREE.BoxGeometry(1.4,1.4,1.4),coinGeo=new THREE.CylinderGeometry(1,1,.25,10);
+const octGeo=new THREE.OctahedronGeometry(1),cubeGeo=new THREE.BoxGeometry(1.4,1.4,1.4),coinGeo=new THREE.CylinderGeometry(1,1,.2,24);
+// a real gold coin: bright gold face, darker rim ring, raised inner ring and a dollar sign
+let coinM=null;function coinMat(){if(coinM)return coinM;const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+ const gr=g.createRadialGradient(46,42,6,64,64,64);gr.addColorStop(0,'#fff2a0');gr.addColorStop(.55,'#f2b81c');gr.addColorStop(1,'#b87a10');g.fillStyle=gr;g.fillRect(0,0,128,128);
+ g.lineWidth=7;g.strokeStyle='#8a5a0a';g.beginPath();g.arc(64,64,58,0,6.283);g.stroke();g.lineWidth=3;g.strokeStyle='#ffe27a';g.beginPath();g.arc(64,64,46,0,6.283);g.stroke();
+ g.font='bold 64px Georgia,serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#8a5a0a';g.fillText('$',66,70);g.fillStyle='#ffe27a';g.fillText('$',63,67);
+ const t=new THREE.CanvasTexture(c);coinM=new THREE.MeshBasicMaterial({map:t});return coinM}
 // the shaman's mushroom: domed spotted cap on a short stem, one geometry shared by every copy
 const shroomGeo=(()=>{const pos=[],col=[],add=(g,c,m)=>{if(g.index)g=g.toNonIndexed();g.applyMatrix4(m);const a=g.attributes.position;for(let i=0;i<a.count;i++){pos.push(a.getX(i),a.getY(i),a.getZ(i));col.push(c,c,c)}},M=()=>new THREE.Matrix4();
  add(new THREE.SphereGeometry(1,8,4,0,6.2832,0,1.5708),.72,M().makeScale(1,.82,1));
@@ -35,8 +41,8 @@ const TAGS=['<div>','</div>','<p>','</p>','<html>','</html>','<body>','<br/>','<
 function htmlMat(m){let u=m.userData;if(!u.plain)u.plain=m.material;if(!u.cv){const c=document.createElement('canvas');c.width=256;c.height=77;u.cv=c;u.tex=new THREE.CanvasTexture(c);u.txt=new THREE.MeshBasicMaterial({map:u.tex,transparent:true,depthWrite:false,side:THREE.DoubleSide})}
  const g=u.cv.getContext('2d');g.clearRect(0,0,256,77);g.font='bold 46px "Courier New",monospace';g.textAlign='center';g.textBaseline='middle';g.lineWidth=7;g.strokeStyle='#0b2a12';
  const s=TAGS[Math.random()*TAGS.length|0];g.strokeText(s,128,40);g.fillStyle=GREENS[Math.random()*GREENS.length|0];g.fillText(s,128,40);u.tex.needsUpdate=true;return u.txt}
-function dressMotes(set,D){const shroom=D.move==='spores',html=D.move==='pixels';set.forEach((m,i)=>{const u=m.userData;if(html)m.material=htmlMat(m);else if(u.plain)m.material=u.plain;u.html=html;
- m.material.vertexColors=shroom;m.material.needsUpdate=true;if(!html)m.material.color.setHex(D.colors[i%2]);
+function dressMotes(set,D){const shroom=D.move==='spores',html=D.move==='pixels',coin=D.move==='coins';set.forEach((m,i)=>{const u=m.userData;if(!u.plain)u.plain=m.material;if(html)m.material=htmlMat(m);else if(coin)m.material=coinMat();else m.material=u.plain;u.html=html;
+ if(!coin){m.material.vertexColors=shroom;m.material.needsUpdate=true;if(!html)m.material.color.setHex(D.colors[i%2])}
  m.geometry=shroom?shroomGeo:html?textGeo:D.move==='coins'?coinGeo:octGeo;m.visible=false})}
 // lava lamp: slow blobs that swell, stretch, drift and change colour as they rise off him
 function lava(m,i,n,t,at,life){const lag=i/n*life*.45,u=(t-lag)/(life-lag);if(u<=0||u>=1){m.visible=false;return}
@@ -64,7 +70,7 @@ function playFx(set,x,dt){x.t+=dt;const k=x.t/2.2;
   else if(x.kind==='exhaust'){r=.2+k*1.8*(.4+n);y=.3+t*(.3+(i%5)*.25);s=.08+k*.16}
   else if(x.kind==='pixels'){r=1;y=Math.floor(((n*3+t*1.4)%3)*4)/4;s=.07}
   else if(x.kind==='spiral'){r=1.3-k;y=n*2.8;s=.08}
-  else{r=.3+n*1.4;y=Math.max(.1,3.4-t*(2+n*1.5)+Math.abs(Math.sin(t*6+i))*.25);s=.09}
+  else{r=.3+n*1.4;y=Math.max(.12,3.4-t*(2+n*1.5)+Math.abs(Math.sin(t*6+i))*.25);s=.17}
   const spin=x.kind==='spiral'?t*7:x.kind==='siren'?t*3:t*.8;
   if(x.kind!=='siren')m.visible=true;m.position.set(x.at.x+Math.cos(a*(x.kind==='spiral'?3:1)+spin)*r,x.at.y+y,x.at.z+Math.sin(a*(x.kind==='spiral'?3:1)+spin)*r);
   m.scale.setScalar(s*(m.userData.html?6.5:1)*(1-k*k));m.rotation.set(t*3+i,t*2,0);if(m.userData.html)m.quaternion.copy(cam.quaternion)});return true}
