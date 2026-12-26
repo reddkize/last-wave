@@ -182,7 +182,9 @@ function stepPlayer(dt){
 const muzzleFlash=new THREE.Mesh(new THREE.OctahedronGeometry(.085),new THREE.MeshBasicMaterial({color:0xffc46a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
 muzzleFlash.scale.set(1,1,2.3);muzzleFlash.visible=false;me.gun.add(muzzleFlash);
 const TIPS=CHARS.kit.HOLD.map((h,i)=>{const[u,y]=[[.74,.05],[.38,.052],[0,0],[.36,.055],[.67,.058],[.92,.046]][i];return[h.at[0],h.at[1]+y*h.size,h.at[2]-u*h.size]});
-function setCharacter(){scene.remove(me.g);me=newMe();RIG.setup(me);me.gun.add(muzzleFlash);showWeapon(me,P.weapon)}
+// SMG skins: swap the gun (and its reload magazine) on any soldier
+function setSmgSkin(o,sk){sk=SMG_SKINS[sk]?sk:'';o.sk=sk;const m=o.models&&o.models[3];if(!m)return;const w=m.children[1],r=o.rig&&o.rig[3];if(r){w.geometry=WEAPON_GEO[3](true,sk||undefined);if(r.mag)r.mag.geometry=magGeoFor(3,sk)}else w.geometry=CHARS.kit.skinGeo(3,sk)}
+function setCharacter(){scene.remove(me.g);me=newMe();RIG.setup(me);setSmgSkin(me,cfg.smgSkin);me.gun.add(muzzleFlash);showWeapon(me,P.weapon)}
 // ---------- what can hit you ----------
 // Standing, crouched and rolling use a plain box. Sliding folds the body into a shape no box fits, so shots are tested against
 // the body exactly as drawn: head, torso, arms and legs. Not the gun in your hands, and not cape cloth.
@@ -214,7 +216,7 @@ function spinRevolver(dt){const w=me.models[1].children[1];if(!w||P.reload>0&&P.
  P.twirl=Math.max(0,(P.twirl||0)-dt);const k=P.twirl?1-P.twirl/.55:0,a=-k*k*(3-2*k)*Math.PI*4;
  w.rotation.x=a;PV.copy(PIVOT).multiplyScalar(w.scale.x);w.position.copy(w.userData.home);if(me.extend>.03&&me.rig)w.position.lerp(RIG.aimHold(1),me.extend);w.position.add(PV);PV.applyAxisAngle(AXIS_X,a);w.position.sub(PV)}
 const AXIS_X=new THREE.Vector3(1,0,0);
-RIG.setup(me);
+RIG.setup(me);setSmgSkin(me,cfg.smgSkin);
 // ---------- shooting ----------
 const aim=V();let blocked=false,hitT=0,hurt=0;
 function muzzle(){const back=P.slide&&P.slideBack,h=back?.63:P.slide?.8:P.crouch?1.15:1.65,x=(back?.1:.36)*shoulder;return V().set(P.p.x+Math.cos(yaw)*x,P.p.y+h,P.p.z-Math.sin(yaw)*x)}

@@ -1,9 +1,9 @@
 // Detailed weapon models, one merged mesh each. u = distance forward, y = up, x = across. Origin is the grip.
 const GUNMETAL=0x3d3f43,EDGE=0x7d7c79,BLACK=0x19181a,POLY=0x302f30,GLASS=0x3f7f9c,GOLD=0xd99a2b,STEELW=0xb4b3b0,WOOD=0x6b4024,WOODHI=0x8a5631,BRASS=0xb08a3c;
-let LITE=false;const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
+let LITE=false,SKIN=null;const hash=n=>{const x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x)};
 function Kit(){let _wn=0;const pos=[],nor=[],col=[],c=new THREE.Color(),w=new THREE.Color(0xd9d3c6);
  // mode: 'x' bevel faces have a sideways normal (extruded profiles), 'any' two strong components (chamfered boxes), 0 none
- const put=(g,hex,mode=0,tone=1)=>{if(g.index)g=g.toNonIndexed();g.computeVertexNormals();const p=g.attributes.position.array,n=g.attributes.normal.array;const t=tone*(1+(hash(++_wn)-.5)*.07);
+ const put=(g,hex,mode=0,tone=1)=>{if(SKIN&&SKIN.map[hex]!==undefined)hex=SKIN.map[hex];if(g.index)g=g.toNonIndexed();g.computeVertexNormals();const p=g.attributes.position.array,n=g.attributes.normal.array;const t=tone*(1+(hash(++_wn)-.5)*.07);
   for(let i=0;i<p.length;i+=9){const nx=n[i],ny=n[i+1],nz=n[i+2],ax=Math.abs(nx),ay=Math.abs(ny),az=Math.abs(nz);
    let bev=false;if(mode==='x')bev=ax>.2&&ax<.93;else if(mode==='any'){const m=(ax>.25)+(ay>.25)+(az>.25);bev=m>=2}
    c.setHex(hex).multiplyScalar(t*(1-.16*Math.max(0,-ny)));if(bev)c.lerp(w,.2);
@@ -106,9 +106,29 @@ function knifeGeo(){const k=Kit();
  k.box(GUNMETAL,.036,.056,.012,.012,.024).box(GUNMETAL,.036,-.058,.012,.012,.024)
   .box(0x2c2d2f,.11,.012,.14,.006,.0135).tube(EDGE,-.178,-.17,0,.016,0,10).pin(BLACK,-.12,0,.0065,.05,0,8).box(BLACK,.035,.012,.02,.006,.012);
  return k.geo()}
-function smgMag(k){k.side(BLACK,[[.098,.022],[.146,.022],[.158,-.2],[.108,-.205]],.038).box(EDGE,.133,-.21,.06,.014,.044).box(GUNMETAL,.122,.018,.07,.012,.046);
- for(const y of[-.05,-.09,-.13,-.17])k.box(0x2b2a2c,.124+(-.05-y)*.18+.008,y,.008,.012,.04,0);k.dots(EDGE,[[.127,-.1],[.139,-.16]],.004,.02,.003).dots(EDGE,[[.127,-.1],[.139,-.16]],.004,-.02,.003);return k}
-function smgGeo(noMag){const k=Kit();if(!noMag)smgMag(k);
+
+// ---- SMG skins: a colour swap (map) plus a few cheap decorations (extra), same shape, same hit boxes, same one draw call ----
+const BONE=0xe6dcc6,INK=0x14110f;
+const SMG_SKINS={
+ goldrush:{name:'Gold Rush',map:{[GUNMETAL]:0xc4932a,[EDGE]:0xf1d37c,[POLY]:0x2c241a,[BLACK]:0x1d1812,[0x2b2a2c]:0x8a6a1e},
+  extra(k){for(const s of[-1,1]){const x=s*.0322;
+   k.box(0xf1d37c,.05,.07,.15,.004,.004,x).box(0xf1d37c,.05,.03,.15,.004,.004,x).box(0x8a6a1e,.14,.052,.012,.05,.004,x).box(0xf1d37c,-.04,.052,.012,.05,.004,x)
+    .box(0xb3202a,.05,.052,.014,.014,.005,x).box(0xf1d37c,.05,.052,.03,.004,.006,x).box(0xf1d37c,.05,.052,.004,.03,.006,x);
+   for(let u=.2;u<.265;u+=.02)k.box(0xf1d37c,u,.055,.008,.03,.004,s*.0275)}
+   k.box(0xf1d37c,-.27,.082,.02,.006,.036).box(0xb3202a,.0,.1,.02,.01,.02)}},
+ sugarskull:{name:'Sugar Skull',map:{[GUNMETAL]:0xe6dcc6,[EDGE]:0xf8f2e4,[POLY]:0x231d1a,[BLACK]:0x171210,[0x2b2a2c]:0xb7ab94},
+  extra(k){for(const s of[-1,1]){const x=s*.0322,x2=s*.0328;
+   k.box(INK,.07,.054,.1,.052,.004,x).box(BONE,.07,.064,.056,.034,.005,x2).box(BONE,.07,.04,.036,.014,.005,x2)
+    .box(INK,.056,.065,.012,.014,.006,x2).box(INK,.084,.065,.012,.014,.006,x2).box(INK,.07,.056,.006,.008,.006,x2);
+   for(const u of[.058,.066,.074,.082])k.box(INK,u,.04,.003,.012,.006,x2);
+   k.box(0xe07a1f,.12,.072,.012,.012,.005,x2).box(0xe07a1f,.02,.072,.012,.012,.005,x2).box(0xb3202a,.12,.036,.012,.012,.005,x2).box(0xb3202a,.02,.036,.012,.012,.005,x2);
+   for(let u=.215;u<.27;u+=.018)k.box(INK,u,.055,.008,.03,.004,s*.0275)}
+   k.box(0xb3202a,-.0,.1,.014,.012,.012)}}
+};
+function smgMag(k,sk){k.side(BLACK,[[.098,.022],[.146,.022],[.158,-.2],[.108,-.205]],.038).box(EDGE,.133,-.21,.06,.014,.044).box(GUNMETAL,.122,.018,.07,.012,.046);
+ for(const y of[-.05,-.09,-.13,-.17])k.box(0x2b2a2c,.124+(-.05-y)*.18+.008,y,.008,.012,.04,0);k.dots(EDGE,[[.127,-.1],[.139,-.16]],.004,.02,.003).dots(EDGE,[[.127,-.1],[.139,-.16]],.004,-.02,.003);if(sk&&sk.mag)sk.mag(k);return k}
+function smgGeo(noMag,skin){const sk=skin?SMG_SKINS[skin]:null;SKIN=sk;try{const g=smgBuild(noMag,sk);return g}finally{SKIN=null}}
+function smgBuild(noMag,sk){const k=Kit();if(!noMag)smgMag(k,sk);
  k.side(GUNMETAL,[[-.09,.02],[.19,.02],[.19,.085],[-.07,.085],[-.09,.065]],.062).side(GUNMETAL,[[.19,.025],[.27,.032],[.27,.078],[.19,.085]],.054)
   .tube(BLACK,.27,.33,.055,.017).tube(GUNMETAL,.3,.335,.055,.023)
   .side(POLY,[[-.05,.022],[.01,.022],[-.012,-.04],[-.035,-.13],[-.095,-.124],[-.072,-.06]],.048)
@@ -126,6 +146,7 @@ function smgGeo(noMag){const k=Kit();if(!noMag)smgMag(k);
  for(const s of[-1,1]){const d=[];for(let r=0;r<5;r++){const y=-.045-r*.018,uc=-.05-(r*.018)*.3;for(let q=-1;q<=1;q++)d.push([uc+q*.012,y])}k.dots(BLACK,d,.0038,s*.0245,.005)}
  for(const s of[-1,1])for(let y=-.03;y>-.08;y-=.012)k.box(BLACK,.2+(-.03-y)*-.2,y,.03,.004,.003,s*.0205);
  k.box(GUNMETAL,.135,-.002,.03,.014,.058);
+ if(sk&&sk.extra)sk.extra(k);
  return k.geo()}
 function shotgunGeo(){const k=Kit();
  k.side(GUNMETAL,[[-.1,-.01],[.17,-.01],[.17,.08],[-.07,.084],[-.1,.06]],.066)
@@ -168,7 +189,8 @@ function sniperGeo(){const k=Kit();
   .box(GUNMETAL,.56,.042,.01,.02,.04).tube(EDGE,.77,.79,.046,.019).tube(EDGE,.5,.52,.046,.0195);
  for(const y of[-.01,.02,.05])k.box(0x383a2a,-.32,y,.1,.004,.003,.0285);
  return k.geo()}
-const magGeos={};const magGeoFor=i=>magGeos[i]||(magGeos[i]=(i===0?rifleMag:smgMag)(Kit()).geo());
+const magGeos={};const magGeoFor=(i,sk='')=>magGeos[i+sk]||(magGeos[i+sk]=i===0?rifleMag(Kit()).geo():smgMagSkin(sk));
+function smgMagSkin(sk){const d=SMG_SKINS[sk]||null;SKIN=d;try{return smgMag(Kit(),d).geo()}finally{SKIN=null}}
 const WEAPON_GEO=[rifleGeo,revolverGeo,knifeGeo,smgGeo,shotgunGeo,sniperGeo];
 // cheaper build of the same gun for the raider crowd
 function WEAPON_LITE(i){LITE=true;try{return WEAPON_GEO[i]()}finally{LITE=false}}

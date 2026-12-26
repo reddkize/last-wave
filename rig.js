@@ -7,7 +7,7 @@ const RIG=(()=>{const{HOLD}=CHARS.kit;
   o.rig=o.models.map((m,i)=>{if(i===2)return null;const arm=m.children[0],w=m.children[1],h=HOLD[i];
    const live=new THREE.Group();live.visible=false;m.add(live);
    const bone=()=>new THREE.Object3D(),palm=bone; // never drawn: the skeleton reads the hands from here
-   let mag=null;if(i===0||i===3){w.geometry=WEAPON_GEO[i](true);mag=new THREE.Mesh(magGeoFor(i),w.material);mag.castShadow=true;w.add(mag)}
+   let mag=null;if(i===0||i===3){const sk=i===3?cfg.smgSkin||'':'';w.geometry=WEAPON_GEO[i](true,sk||undefined);mag=new THREE.Mesh(magGeoFor(i,sk),w.material);mag.castShadow=true;w.add(mag)}
    const shell=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,.11,8),shellMat_);shell.visible=false;live.add(shell);
    return{arm,w,live,upperR:bone(.095,.072),foreR:bone(.075,.055),upperL:bone(.095,.072),foreL:bone(.075,.055),handR:palm(),handL:palm(),mag,shell,
     home:V3(...h.at),size:h.size,grip:BODY.GRIP[i][0].clone(),rest:BODY.GRIP[i][1].clone(),

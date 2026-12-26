@@ -50,7 +50,7 @@ function syncNet(dt){if(!net.lobby||!net.match||state!=='play')return;stepDuel(d
   if(!q){m.alive=false;m.gone=true;m.o.g.visible=false;continue}
   if(s.mm!==net.match)continue;
   if(Array.isArray(s.p)){m.to.set(+s.p[0]||0,+s.p[1]||0,+s.p[2]||0);m.yaw=+s.p[3]||0;if(m.fresh){m.p.copy(m.to);m.fresh=false}}
-  const who=SKINS.names[s.c]?s.c:'potsticker';if(who!==m.o.char){scene.remove(m.o.g);m.o=mateModel(m.slot,who)}
+  const who=SKINS.names[s.c]?s.c:'potsticker';if(who!==m.o.char){scene.remove(m.o.g);m.o=mateModel(m.slot,who)}if((s.sk||'')!==(m.o.sk||''))setSmgSkin(m.o,s.sk||'');
   const was=m.alive;m.alive=!!s.al;m.time=+s.tm||0;if(!was&&m.alive&&net.mode==='ffa')m.p.copy(m.to);
   if(m.duel){m.hp=+s.hp||0;m.rn=+s.rn||0;m.shield=+s.sh||0;m.lv=s.lv===undefined?DUEL_LIVES:+s.lv;m.prot=!!s.pr;m.hy=Math.max(.4,((+s.hh||2.1)+.1)/2.2);
    const nb=shieldBarsOf(m.shield,m.smax);if(m.alive&&nb<m.lastBars)for(let i=0,k=m.lastBars-nb;i<k;i++){const last=nb===0&&i===k-1;setTimeout(()=>{shieldBreak(last);breakFx(m,last)},210*i)}m.lastBars=nb;
@@ -70,7 +70,7 @@ function syncNet(dt){if(!net.lobby||!net.match||state!=='play')return;stepDuel(d
  if(net.mode==='duel'||net.mode==='ffa'){duelT.length=0;for(const m of net.mates.values())if(m.alive&&!m.prot)duelT.push(m)}
  if(net.mode==='ffa')kills=ffaScores().find(r=>r.me)?.k||0;
  sendT-=dt;if(sendT<=0){sendT=.05;
-  const mine={p:[r1(P.p.x),r1(P.p.y),r1(P.p.z),Math.round(yaw*100)/100],a:[P.anim,P.down?r1(1-P.down/TACKLE.down):P.roll?r1(1-P.roll/P.rollLen):P.slide?r1(1-P.slide/.75):0,P.anim===9?P.slideSide:P.flip,shoulder,shotsFired,P.weapon],al:P.alive?1:0,tm:r1(matchTime),mm:net.match,c:cfg.character,ac:Math.round(accuracy())};
+  const mine={p:[r1(P.p.x),r1(P.p.y),r1(P.p.z),Math.round(yaw*100)/100],a:[P.anim,P.down?r1(1-P.down/TACKLE.down):P.roll?r1(1-P.roll/P.rollLen):P.slide?r1(1-P.slide/.75):0,P.anim===9?P.slideSide:P.flip,shoulder,shotsFired,P.weapon],al:P.alive?1:0,tm:r1(matchTime),mm:net.match,c:cfg.character,sk:cfg.smgSkin||'',ac:Math.round(accuracy())};
   if(net.mode==='ffa'){mine.KB={...net.kbOut};if(net.role==='host')mine.el=r1((Date.now()-net.match)/1000)}if(net.mode==='duel'||net.mode==='ffa')Object.assign(mine,{hp:Math.ceil(P.hp),sh:Math.ceil(P.shield),lv:P.lives,rn:net.rn,pr:P.prot>0?1:0,hh:r1(height()),X:{...net.pvp}});if(net.role==='host'&&net.rd)Object.assign(mine,{rd:net.rd});
   if(net.role==='client'){const live=new Set(foes.map(f=>f.id));for(const k in net.damage)if(!live.has(+k))delete net.damage[k];mine.D={...net.damage};for(const k in net.leech)if(!live.has(+k))delete net.leech[k];mine.J={...net.leech}}
   else Object.assign(mine,{w:wave,rs:raiderStyle,F:foes.map(f=>f.boss?[f.id,r1(f.p.x),r1(f.p.y),r1(f.p.z),r1(f.face),1,f.anim,r1(f.prog),Math.ceil(f.hp),f.kind,f.evolved?1:0,Math.ceil(f.shield)]:[f.id,r1(f.p.x),r1(f.p.y),r1(f.p.z),r1(f.face)]),bd:bossDone?1:0,B:shots.slice(-40).map(s=>[s.id,r1(s.m.position.x),r1(s.m.position.y),r1(s.m.position.z),r1(s.v.x),r1(s.v.y),r1(s.v.z),r1(s.dmg),s.own]),K:{...net.credit,[myself()?.peer]:kills},L:lassoLog.map(l=>[l.id,r1(l.from.x),r1(l.from.y),r1(l.from.z),Math.round(l.dir.x*1000)/1000,Math.round(l.dir.y*1000)/1000,Math.round(l.dir.z*1000)/1000,r1(l.turn),l.boss])});
