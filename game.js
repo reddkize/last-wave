@@ -13,7 +13,7 @@ let heard=0,bossDone=true,bossWait=2,evoMode=false; // evoMode: solo, Evolved bo
 // Evolved difficulty (boss health and shield), the finishing time of a completed run, and this match's accuracy
 const EVO={normal:['Normal',1],hard:['Hard',1.25],hardcore:['Hardcore',1.5]};let evoTier='normal',evoDone=0;const tally={shots:0,hits:0};
 // Duel: rounds of one life each, first to 3 round wins; every round starts with 150 health (a boss's) plus the boss shield (250 as two bars of 125)
-const DUEL_WINS=3,DUEL_HP=150,DUEL_LIVES=1,DUEL_SHIELD=250,duelT=[],duelOn=()=>net.mode==='duel'&&!!net.match;
+let FFA_TIME=360;const DUEL_WINS=3,DUEL_HP=150,DUEL_LIVES=1,DUEL_SHIELD=250,duelT=[],duelOn=()=>(net.mode==='duel'||net.mode==='ffa')&&!!net.match,ffaOn=()=>net.mode==='ffa'&&!!net.match,FFA_RESPAWN=3;
 const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,tough=()=>EVO[evoTier][1];
 const score=(k,t)=>k*1.35*t;
 const NUM=new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),fmt=n=>NUM.format(n); // one formatter, not a new one every frame
@@ -700,12 +700,20 @@ function duelDamage(n,from){if(!P.alive||P.prot>0||!(n>0))return;
  const after=shieldBarsOf(P.shield,DUEL_SHIELD);
  if(after<before){const last=after===0;shieldBreak(last);breakFx({p:P.p},last);myBreak(last?'YOUR SHIELD BROKE':'OUTER SHIELD BROKE')}
  else if(s>0){shieldSound();buzz('hzShield')}else{buzz('hzHurt');beep(90,.2,'sawtooth',.1)}
- if(P.hp<=0){P.hp=0;P.alive=false;P.lives=Math.max(0,P.lives-1);P.respawn=3;P.shield=0;stopReload();P.reload=0;P.tapped=false;P.strike=null;scoped=false;clearInput();buzz('hzHurt');beep(70,.5,'sawtooth',.14)}}
+ if(P.hp<=0){P.hp=0;P.alive=false;P.lives=Math.max(0,P.lives-1);P.respawn=FFA_RESPAWN;P.shield=0;if(ffaOn())ffaDied(from);stopReload();P.reload=0;P.tapped=false;P.strike=null;scoped=false;clearInput();buzz('hzHurt');beep(70,.5,'sawtooth',.14)}}
 function myBreak(text){const e=$('mybroke');if(!e)return;e.textContent=text;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
 // a new round: both players start from fresh, a different pair of tiles each round (the same on both machines)
 function duelRound(a,b){P.p.set(a.x,a.y,a.z);P.vel.set(0,0);Object.assign(P,freshP(),{hp:DUEL_HP,shield:DUEL_SHIELD,lives:DUEL_LIVES,prot:3,respawn:0});
  showWeapon(me,P.weapon);yaw=Math.atan2(-(b.x-a.x),-(b.z-a.z));pitch=0;lastYaw=yaw;shoulder=shoulderPos=1;clearInput();scoped=false}
-function stepDuel(dt){if(!duelOn())return;if(P.prot>0)P.prot=Math.max(0,P.prot-dt)}
+function stepDuel(dt){if(!duelOn())return;if(P.prot>0)P.prot=Math.max(0,P.prot-dt);if(ffaOn()&&!P.alive&&P.respawn>0){P.respawn-=dt;if(P.respawn<=0)ffaRespawn()}}
+// free for all: I record who eliminated me (my own running totals go out as KB), then come back after 3 s on the tile farthest from everyone
+function ffaDied(by){net.killer=by||null;if(by){net.kbOut[by]=(net.kbOut[by]||0)+1;ffaFeed(by,myself()?.peer)}}
+function ffaRespawn(){const others=[...net.mates.values()].filter(m=>m.alive),list=[];
+ for(const q of spawnNodes){let d=1e9;for(const m of others)d=Math.min(d,Math.hypot(q.x-m.p.x,q.z-m.p.z));list.push([d,q])}
+ list.sort((a,b)=>b[0]-a[0]);const q=list[Math.random()*Math.min(6,list.length)|0][1];
+ P.p.set(q.x,q.y,q.z);P.vel.set(0,0);Object.assign(P,freshP(),{hp:DUEL_HP,shield:DUEL_SHIELD,lives:1,prot:2.5,respawn:0});
+ let o=null,od=1e9;for(const m of others){const d=Math.hypot(m.p.x-q.x,m.p.z-q.z);if(d<od){od=d;o=m}}
+ yaw=o?Math.atan2(-(o.p.x-q.x),-(o.p.z-q.z)):Math.random()*6.28;pitch=0;lastYaw=yaw;showWeapon(me,P.weapon);shoulder=shoulderPos=1;clearInput();scoped=false;hurt=0;net.killer=null}
 
 // co-op: whoever fell during a wave returns, beside a teammate, when the team starts the next one
 function reviveMe(){const m=[...net.mates.values()].find(m=>m.alive);let at=null;

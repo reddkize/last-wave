@@ -1,6 +1,6 @@
 // Player-to-player lobbies for the copy hosted outside Claude. Same shape as the Claude room: join, presence, peers.
 // PeerJS only introduces the two browsers; game data then goes straight between players, through the host.
-(()=>{const PRE='lastwave-game-',MAX_GUESTS=2;
+(()=>{const PRE='lastwave-game-',MAX_GUESTS=7;
 // ---- the Last Wave server (Cloudflare): a drop-in replacement for PeerJS that relays everything through one always-on server.
 // Used when the page is served from *.workers.dev, or when window.LW_SERVER is set to wss://.../ws
 const serverUrl=()=>window.LW_SERVER||(/\.workers\.dev$/.test(location.hostname)?'wss://'+location.host+'/ws':null);
@@ -58,7 +58,7 @@ function join(name,{host}={}){return new Promise((resolve,reject)=>{
  function drop(id){const c=links.get(id);if(!c)return;links.delete(id);seen.delete(id);states.delete(id);try{c.close()}catch(e){}if(host)relay({t:'gone',id});changed()}
  function tick(){const now=Date.now();relay({t:'hb'});for(const[id]of links)if(now-seen.get(id)>10000)drop(id)}
  function wire(c,id){
-  c.on('data',m=>{if(left||!m||!links.has(id))return;if(m.t==='full')return give('full','That lobby is full (3 players).');seen.set(id,Date.now());
+  c.on('data',m=>{if(left||!m||!links.has(id))return;if(m.t==='full')return give('full','That lobby is full.');seen.set(id,Date.now());
    if(m.t==='p'){const who=host?id:m.id;if(who===me)return;merge(who,m.s);if(host)relay({t:'p',id:who,s:m.s},id);changed()}
    else if(m.t==='all'){for(const[k,s]of m.peers)if(k!==me)states.set(k,s);changed();finish()}
    else if(m.t==='gone'){states.delete(m.id);changed()}
