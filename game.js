@@ -1,7 +1,7 @@
 const V=()=>new THREE.Vector3();
 // ---------- characters ----------
 function part(g,c,w,h,d,x,y,z){const m=new THREE.Mesh(cube,c);m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m}
-const showWeapon=(o,w)=>{o.models.forEach((m,i)=>m.visible=i===w);if(o.slung)o.slung.visible=w!==0&&(o!==me||loadout().includes(0))};
+const showWeapon=(o,w)=>{o.wi=w;o.models.forEach((m,i)=>m.visible=i===w);if(o.slung)o.slung.visible=w!==0&&(o!==me||loadout().includes(0))};
 function legPose(o,h0,k0,h1,k1){o.legs[0].rotation.x=h0;o.knees[0].rotation.x=k0;o.legs[1].rotation.x=h1;o.knees[1].rotation.x=k1}
 // ---------- state ----------
 const newMe=()=>soldier(0x5f8799,0xffb340,0x22e6ff,undefined,cfg.character);
@@ -201,7 +201,7 @@ function poseMe(dt){me.moved=true;const turned=(P.roll&&!P.flip)||(P.slide&&!P.s
  me.g.rotation.y=face+me.swing;
  const armed=P.weapon!==KNIFE&&!P.down,kick=armed?Math.max(0,Math.min(1,(flashSpread-.45)/.55)):0;
  me.knife=P.weapon===KNIFE&&!P.down;me.strike=me.knife&&P.strike?Math.max(.01,Math.min(1,P.strike.t/MELEE.time)):0;
- showWeapon(me,P.weapon);animate(me,P.anim,P.down?1-P.down/TACKLE.down:P.roll?1-P.roll/P.rollLen:P.slide?1-P.slide/.75:0,P.vel.length(),P.anim===9?P.slideSide:P.flip,shoulder,dt,{ads:armed&&playing()&&held('aim'),firing:armed&&playing()&&held('fire'),pitch,kick});
+ showWeapon(me,P.weapon);animate(me,P.anim,P.down?1-P.down/TACKLE.down:P.roll?1-P.roll/P.rollLen:P.slide?1-P.slide/.75:0,P.vel.length(),P.anim===9?P.slideSide:P.flip,shoulder,dt,{ads:armed&&playing()&&held('aim'),firing:armed&&playing()&&held('fire'),reload:P.reload>0,pitch,kick});
  RIG.step(me,dt,P.weapon);
  spinRevolver(dt);
  BODY.pose(me,dt,P.anim,{pitch,hands:BODY.hands(me,P.weapon),square:armed&&(held('aim')||held('fire'))?.48:.4});

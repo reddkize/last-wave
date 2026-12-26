@@ -334,7 +334,7 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
  const bq=b.quaternion,bp=b.position;
  // --- hips and spine: lean into speed changes, shoulders counter the hips, chest hinges up in the belly slide ---
  r.pos[0].set(0,-.1,0).applyQuaternion(bq).add(bp);r.pos[0].x+=Math.sin(ph)*.016*run*w;
- const side=o.gun.scale.x<0?-1:1,lift=(o.bent||0)*.75,lean=clamp(-p.az*.009,-.22,.22)*w,bank=clamp(-p.ax*.008,-.2,.2)*w,twist=Math.sin(ph)*.16*run*w*(1-.4*sprint),breath=Math.sin(p.t*1.9)*.014*(1-run),tumble=st===1||st===2||st===7||dead>0,square=x.dual?0:-side*(o.knife&&!tumble?strikeAt(SWING.square,o.strike):tumble?.12:x.square===undefined?.4:x.square)*(1-dead);
+ const side=o.gun.scale.x<0?-1:1,lift=(o.bent||0)*.75,lean=clamp(-p.az*.009,-.22,.22)*w,bank=clamp(-p.ax*.008,-.2,.2)*w,twist=Math.sin(ph)*.16*run*w*(1-.4*sprint),breath=Math.sin(p.t*1.9)*.014*(1-run),tumble=st===1||st===2||st===7||dead>0,square=x.dual?0:-side*(1-.6*((o.tac||0)))*(o.knife&&!tumble?strikeAt(SWING.square,o.strike):tumble?.12:x.square===undefined?.4:x.square)*(1-dead);
  r.q[0].copy(bq).multiply(rot(0,twist*.8,-Math.sin(ph)*.045*run));place(r,1);
  r.q[1].copy(bq).multiply(rot(lift*.4+lean*.5+fl*.05,square*.4,bank*.5));place(r,2);
  r.q[2].copy(bq).multiply(rot(lift+lean+breath+fl*.11,square-twist*.7+fl*fs*.16,bank+fl*fs*.05));place(r,3);
@@ -357,21 +357,25 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
   va.set(0,-.12,-1).applyQuaternion(r.q[K]);vb.set(sx*.08,0,-1).normalize().applyAxisAngle(X_,toe*run);va.lerp(vb,w).normalize();vc.copy(vk).negate().normalize().lerp(UP,w).normalize();aim(r,F,va,vc)}
  // --- arms: the middle of each fist goes exactly where it holds the gun. With the gun on the other shoulder the arms trade jobs ---
  const gun=o.gun,H=x.hands||GRIP[0],act=x.act,swap=!act&&!x.dual&&gun.scale.x<0;
+ // one hand on the gun (tactical sprint, pistol outside aim): the other arm hangs and pumps with the stride
+ const own=GRIP.includes(H)&&!dead&&!x.crowd,tacK=own?o.tac||0:0,freeK=own?Math.max(tacK,o.oh||0):0,pump=run*w*(tacK?1:.35+.65*sprint),cs=Math.cos(ph);
  for(let k=0;k<2;k++){const S=k?'L':'R',sx=k?-1:1,C=I['clav'+S],U=I['uarm'+S],F=I['farm'+S],D=I['hand'+S],job=swap?1-k:k,h=H[job];
   r.q[C].copy(r.q[2]);place(r,C);place(r,U);
   va.copy(h);if(act)va.applyQuaternion(act.quaternion).add(act.position);else{va.x*=gun.scale.x;va.applyQuaternion(gun.quaternion).add(gun.position)}va.applyQuaternion(bq).add(bp); // goal, seen from the feet
+  if(freeK>.002&&job===1){const f=sx*cs*pump;vb.set(sx*(.1+.07*(1-pump)),-.4+.2*Math.max(0,f)*pump-.04*pump,-.03-.3*f).applyQuaternion(r.q[2]).add(r.pos[U]);va.lerp(vb,freeK)}
   vm.set(0,0,-1);if(!act)vm.applyQuaternion(gun.quaternion);vm.applyQuaternion(bq);
   if(dead){vb.set(sx*(.55+.12*fs*sx),.25,.12*sx*fs).applyQuaternion(r.q[2]).add(r.pos[2]);va.lerp(vb,smooth(dead*1.4))}
   va.sub(r.pos[0]);if(p.fresh)p.hand[k].copy(va);else p.hand[k].lerp(va,ease(tumble?60:swap!==p.swap?20:70));
   // the elbow: out to the side for the arm behind a stock, down for the arm under the barrel
-  if(H.long&&!act&&!dead)job?vc.set(sx*.42,-1,.1):vc.set(sx*(H.wing||1),-.42,.12);else vc.set(sx*(x.crowd||x.act?.2:.45),-.8,.35);vc.applyQuaternion(r.q[2]);
+  if(H.long&&!act&&!dead)job?vc.set(sx*.42,-1,.1):vc.set(sx*(H.wing||1),-.42,.12);else vc.set(sx*(x.crowd||x.act?.2:.45),-.8,.35);
+  if(freeK>.002){if(job===1)vd.set(sx*.5,-.3,.9);else vd.set(sx*.55,-.8,.3);vc.lerp(vd,freeK)}vc.applyQuaternion(r.q[2]);
   if(o.knife&&!job&&o.strike){const k=clamp(1-Math.abs(o.strike-.2)/.2,0,1);vc.lerp(vd.set(sx*1.1,.35,-.5).applyQuaternion(r.q[2]),k)}
   vk.copy(vm);for(let n=0;n<(x.crowd?2:3);n++){vb.copy(p.hand[k]).add(r.pos[0]).addScaledVector(vk,-FIST*(1-dead));
    if(!n){const far=vb.distanceTo(r.pos[U])-.665;if(far>0){vd.copy(vb).sub(r.pos[U]).setLength(Math.min(far,.11));vh.copy(r.pos[U]).sub(r.pos[C]);vd.add(vh);q1.setFromUnitVectors(vh.normalize(),vd.normalize());r.q[C].premultiply(q1);place(r,U)}}
    ik(r.pos[U],vb,vc,UPPER,FORE);vk.copy(endOut).sub(kneeOut).normalize().lerp(vm,(o.knife&&!job?.12:.45)*(1-dead)).normalize()}
   vd.copy(sideOut);ve.copy(kneeOut);vf.copy(endOut);
   aim(r,U,va.copy(ve).sub(r.pos[U]),vd);r.pos[F].copy(ve);vg.copy(vf).sub(ve);aim(r,F,vg,vd);r.pos[D].copy(vf);
-  aim(r,D,vk,va.set(-sx,.2,0))}
+  if(freeK>.002&&job===1){vm.set(0,0,-1).applyQuaternion(r.q[2]);vk.lerp(vm,freeK).normalize()}aim(r,D,vk,va.set(-sx,.2,0))}
  p.swap=swap;if(o.knife)wield(o,swap?'L':'R');
  const fresh=p.fresh;p.fresh=false;r.bake();if(p.cloth){if(fresh)for(const c of p.cloth)c.on=false;drapeStep(o,dt,st)}const sc=b.scale.x;p.mesh.scale.setScalar(sc);p.line.scale.setScalar(sc);if(p.decal)p.decal.scale.setScalar(sc);
  if(p.hook.children.length){m0.makeRotationFromQuaternion(r.q[2]).setPosition(r.pos[2]);p.hook.matrix.copy(m0).multiply(m1.makeTranslation(0,1.14-J.chest[1],0));p.hook.matrixWorldNeedsUpdate=true}}

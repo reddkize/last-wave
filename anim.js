@@ -15,7 +15,7 @@ function proneLeg(i,body,kick){const L=PRONE[i];PQ.copy(body).invert();PD.set(..
 const HINGE={chest:.3,lift:.75,neck:.66,head:.65};
 // ---------- survivor animation (you and teammates). Visual only: movement and hit boxes never read any of this ----------
 // st: 0 run, 1 roll, 2 side flip, 3 slide, 4 crouch, 5 air, 6 sprint, 9 side slide, 10 backward slide
-const KEYS=['bx','by','bz','py','h0','h1','k0','k1','z0','z1','hy','gx','gy','gz','ox','oy','oz','ads','y0','y1'];
+const KEYS=['bx','by','bz','py','h0','h1','k0','k1','z0','z1','hy','gx','gy','gz','ox','oy','oz','ads','y0','y1','tc','oh'];
 function animate(o,st,prog,speed,dir,side,dt,ex){
  const g=o.g,b=o.b;dt=Math.max(dt,1e-4);
  const smooth=v=>{const k=Math.max(0,Math.min(1,v));return k*k*(3-2*k)};
@@ -29,8 +29,10 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
  if(a.air&&!air){a.land=st===1||st===3||st===9||st===10?0:Math.min(1,.25-a.fall/11);a.fall=0}a.air=air;a.land*=Math.exp(-9*dt);
  const ads=!!(ex&&ex.ads)&&st!==1&&st!==2&&st!==9,aimUp=ads||!!(ex&&ex.firing),pitch=ex?ex.pitch:0,kick=ex?ex.kick:0;
  const moving=speed>.5,sprint=st===6,amp=moving?Math.min(1,speed/7.3):0;
+ // tactical sprint (visual only): gun up in the strong hand, the other arm pumping. Any aim, fire, reload, knife or other move drops it
+ const tac=sprint&&moving&&!o.knife&&!ads&&!(ex&&(ex.firing||ex.reload)),pw=o.wi===1,oneHand=pw&&!ads&&!o.knife&&(st===0||st===4||st===5||st===6);
  if(moving&&(st===0||sprint||st===4))o.phase+=dt*(5+speed*.7);a.idle+=dt;
- const ph=o.phase,s=Math.sin(ph),T={bx:0,by:0,bz:0,py:1.14,h0:0,h1:0,k0:-.06,k1:-.06,z0:0,z1:0,hy:0,gx:0,gy:0,gz:0,ox:0,oy:0,oz:0,ads:ads?1:0,y0:0,y1:0};
+ const ph=o.phase,s=Math.sin(ph),T={bx:0,by:0,bz:0,py:1.14,h0:0,h1:0,k0:-.06,k1:-.06,z0:0,z1:0,hy:0,gx:0,gy:0,gz:0,ox:0,oy:0,oz:0,ads:ads?1:0,y0:0,y1:0,tc:tac?1:0,oh:oneHand?1:0};
  let brace=0,seat=0,prone=0;
  let rate=20;
  if(st===7){rate=28;const k=prog<.22?prog/.22:prog<.55?1:Math.max(0,1-(prog-.55)/.45); // tackled: down on his back, then up
@@ -66,10 +68,11 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
   T.hy=moving?clamp(back?Math.atan2(vr,-vf):Math.atan2(-vr,Math.max(vf,.01)),.95):0;
   T.h0=Math.sin(ph)*A*way-T.bx;T.h1=-Math.sin(ph)*A*way-T.bx;
   T.k0=-.1-Math.max(0,Math.cos(ph)*way)*knee*amp;T.k1=-.1-Math.max(0,-Math.cos(ph)*way)*knee*amp;
-  if(sprint){T.gx=-.42;T.gy=.55*side;T.ox=.03*side;T.oz=-.13;T.oy=.03+Math.sin(ph*2)*.035;T.gz=s*.08}
+  if(sprint&&tac){const c2=Math.cos(ph*2);T.gx=TAC.gx+.05*c2;T.gy=TAC.gy*side;T.gz=TAC.gz*side+s*.05;T.ox=TAC.ox*side;T.oy=TAC.oy+Math.sin(ph*2)*.03;T.oz=TAC.oz;T.bx-=.05;T.by*=.6}
+  else if(sprint){T.gx=-.42;T.gy=.55*side;T.ox=.03*side;T.oz=-.13;T.oy=.03+Math.sin(ph*2)*.035;T.gz=s*.08}
   else{T.oy=Math.sin(ph*2)*.018*amp+(moving?0:Math.sin(a.idle*2)*.006);T.gy=-T.by}}
  if(ads){ // weapon up to the shoulder, following the crosshair, shoulders squared in
-  rate=Math.max(rate,22);const low=st===3,flat=st===10;T.ox=flat?0:-.08*side;T.oy=flat?0:low?.14:.2;T.oz=flat?0:low?-.04:-.13;T.gx=pitch-T.bx*(low||flat?1:.9);T.gy=-T.by*.6;T.gz=0;
+  rate=Math.max(rate,22);const low=st===3,flat=st===10;T.ox=flat?0:-.08*side;T.oy=flat?0:low?.14:.2;T.oz=flat?0:low?-.04:-.13;if(pw&&!flat&&!low){T.ox=-.19*side;T.oy=.11;T.oz=-.2}T.gx=pitch-T.bx*(low||flat?1:.9);T.gy=-T.by*.6;T.gz=0;
   if(st===0||sprint){T.bx=Math.max(T.bx,-.2)-.07;T.by+=.1*side;if(!moving){T.py=1.08;T.h0=.3;T.h1=-.16;T.k0=-.34;T.k1=-.22}}}
  else if(aimUp&&st!==1&&st!==2){T.gx=pitch-T.bx*.9;T.gy=-T.by}
  // knife out: low, bladed stance, and the lunge drives off the back leg
@@ -97,8 +100,9 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
  o.bent=a.prone;
  if(a.prone)for(let i=0;i<2;i++){const k=proneLeg(i,b.quaternion,Math.sin(a.idle*9+i*2.6)*.09);o.legs[i].quaternion.slerp(PQ,a.prone);o.knees[i].rotation.x+=(k-o.knees[i].rotation.x)*a.prone}
  // the weapon and arms turn about the shoulders, not the hips
- const gun=o.gun;gun.scale.x=side;gun.rotation.set(c.gx+kick*.07,c.gy,c.gz,'YXZ');
+ o.tac=c.tc;o.oh=c.oh;const gun=o.gun;gun.scale.x=side;gun.rotation.set(c.gx+kick*.07,c.gy,c.gz,'YXZ');
  _P.set(0,.45,0).applyEuler(gun.rotation);gun.position.set(c.ox-_P.x,c.oy+.45-_P.y,c.oz+kick*.06-_P.z);
  // the shoulders ride up and back with the hinged chest
  if(o.bent){const u=HINGE.lift*o.bent,r=.45-HINGE.chest;gun.position.y+=HINGE.chest+r*Math.cos(u)-.45;gun.position.z+=r*Math.sin(u)}}
+const TAC={gx:1.1,gy:.1,gz:-.18,ox:.26,oy:-.03,oz:.06};
 const _Q=new THREE.Quaternion(),_E=new THREE.Euler(),_P=new THREE.Vector3();
