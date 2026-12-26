@@ -11,10 +11,11 @@ const moveAmount=()=>{const{f,s}=axes();return Math.hypot(f,s)};
 const wantsSprint=()=>usingPad()?sprintLatch&&moveAmount()>.38:held('sprint')&&moveAmount()>0;
 function act(a){if(a==='pause')return pause();if(!playing())return;
  if(a==='jump')jump();else if(a==='crouch')crouchPress();else if(a==='roll')roll();else if(a==='reload')reload();else if(a==='shoulder')swapShoulder();else if(a==='sprint'&&usingPad())sprintLatch=true;else if(a==='fire')P.tapped=true;else if(a==='weapon'&&!usingPad())switchWeapon(1)}
-let lastCrouchTap=0,lastWheel=0;
-// controller only: a second tap of the crouch button becomes a dodge roll
+let lastCrouchTap=0,lastWheel=0,tapSnap=null;
+// controller only: a second tap of the crouch button becomes a dodge roll.
+// The first tap already crouched or started a slide (and paid its stamina); the second tap undoes that first, so the roll starts clean and can't be refused for lack of stamina
 function padButton(i){for(const[a]of ACTIONS)if(cfg.pad[a]===i){const now=performance.now();
- if(a==='crouch'&&now-lastCrouchTap<300){lastCrouchTap=0;act('roll')}else{if(a==='crouch')lastCrouchTap=now;act(a)}}}
+ if(a==='crouch'&&now-lastCrouchTap<350){lastCrouchTap=0;if(tapSnap&&playing()){if(P.slide){P.slide=0;P.st=Math.max(P.st,tapSnap.st)}P.crouch=tapSnap.crouch;P.queued=0}tapSnap=null;act('roll')}else{if(a==='crouch'){lastCrouchTap=now;tapSnap={st:P.st,crouch:P.crouch}}act(a)}}}
 addEventListener('wheel',e=>{const now=performance.now();if(!e.deltaY)return;
  if(waiting){if(waiting.dev==='kb'){e.preventDefault();lastWheel=now;finishBind('Wheel')}return}
  if(state!=='play'||overlay||usingPad()||cfg.kb.weapon!=='Wheel')return;e.preventDefault();lastDevice='kb';
