@@ -65,8 +65,8 @@ function pause(){if(state!=='play'||overlay)return resume();clearInput();if(net.
 function resume(){if(screen_!=='pause')return;play()}
 function died(){clearInput();if(!net.match){finish([{name:'You',k:kills,t:matchTime,s:score(kills,matchTime),acc:accuracy()}],'solo')}}
 // all eight Evolved bosses down: score the run (seconds x accuracy %) and log it
-function completed(){clearInput();const t=evoDone,acc=accuracy();finish([{name:'You',k:kills,t,s:t*acc/100,acc}],'solo',{done:true})}
-function runLog(){try{const l=JSON.parse(localStorage.getItem('lastwave-runs'));return Array.isArray(l)?l:[]}catch(e){return[]}}
+function completed(){clearInput();const t=evoDone,acc=accuracy();finish([{name:'You',k:kills,t,s:t*100/Math.max(acc,1),acc}],'solo',{done:true})}
+function runLog(){try{const l=JSON.parse(localStorage.getItem('lastwave-runs'));return Array.isArray(l)?l.map(r=>({...r,s:r.t*100/Math.max(r.acc||0,1)})):[]}catch(e){return[]}}
 function finish(rows,mode,res){net.ended=mode==='duel'&&res!==null;if(net.ended){net.rq=false;send({rq:0})}state='dead';overlay=false;clearInput();if(document.pointerLockElement)document.exitPointerLock();
  const evo=evoMode&&mode==='solo',done=!!res?.done,line=r=>`<tr><td>${r.name}${r.win?' 🏆':''}</td><td>${r.k} kills</td><td>${fmt(r.t)} s</td><td>${Math.round(r.acc||0)}%</td>${evo?'':`<td><b>${fmt(r.s)}</b></td>`}</tr>`;
  const me_=rows.find(r=>/you/i.test(r.name))||rows[0],total=rows.reduce((a,r)=>a+r.s,0),final=mode==='coop'?total:me_.s;
@@ -76,7 +76,7 @@ function finish(rows,mode,res){net.ended=mode==='duel'&&res!==null;if(net.ended)
   let log=runLog();if(done){log=[...log,{d:evoTier,t:me_.t,acc:me_.acc,s:final,at:Date.now()}].slice(-60);try{localStorage.setItem('lastwave-runs',JSON.stringify(log))}catch(e){}}
   const top=log.filter(r=>r.d===evoTier).sort((a,b)=>a.s-b.s).slice(0,5);
   body=(done?`<div class="note">Final score${top[0]&&final<=top[0].s?' · NEW BEST':''}</div><div class="code" style="letter-spacing:1px">${fmt(final)}</div>`:`<p>${Math.max(0,wave-1)} of 8 bosses down. A score is logged only when all 8 fall.</p>`)+acc+head+
-   `<p class="note">Golf rules: lowest score wins. Score = seconds to clear × accuracy %.</p>`+(top.length?`<h2>${tier} run log</h2><table>${top.map((r,i)=>`<tr><td>${i+1}.</td><td><b>${fmt(r.s)}</b></td><td>${fmt(r.t)} s</td><td>${Math.round(r.acc)}%</td><td>${new Date(r.at).toLocaleDateString()}</td></tr>`).join('')}</table>`:'')}
+   `<p class="note">Golf rules: lowest score wins. Score = seconds to clear × 100 ÷ accuracy %, so a faster, more accurate run scores lower (100% accuracy = your time).</p>`+(top.length?`<h2>${tier} run log</h2><table>${top.map((r,i)=>`<tr><td>${i+1}.</td><td><b>${fmt(r.s)}</b></td><td>${fmt(r.t)} s</td><td>${Math.round(r.acc)}%</td><td>${new Date(r.at).toLocaleDateString()}</td></tr>`).join('')}</table>`:'')}
  else{const bk=evoTier==='normal'?'lastwave-best':'lastwave-best-'+evoTier;let best=0;try{best=+localStorage.getItem(bk)||(evoTier==='normal'?+localStorage.getItem('nucd-best'):0)||0}catch(e){}
   if(mode==='solo'&&final>best){try{localStorage.setItem(bk,final)}catch(e){}}
   title=mode==='solo'?(evoTier==='normal'?'DOWN':'DOWN · '+EVO[evoTier][0].toUpperCase()):mode==='coop'?'SQUAD WIPED':mode==='ffa'?(me_.win?(rows.filter(r=>r.win).length>1?'TIED FOR FIRST':'VICTORY'):'#'+me_.rank+' OF '+rows.length):mode==='duel'?(me_.win?'VICTORY':rows.some(r=>r.win)?'DEFEAT':res===null?'MATCH OVER':'DRAW'):me_.win?'YOU WIN':'MATCH OVER';
