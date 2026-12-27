@@ -17,6 +17,7 @@ const HINGE={chest:.3,lift:.75,neck:.66,head:.65};
 // st: 0 run, 1 roll, 2 side flip, 3 slide, 4 crouch, 5 air, 6 sprint, 9 side slide, 10 backward slide
 const KEYS=['bx','by','bz','py','h0','h1','k0','k1','z0','z1','hy','gx','gy','gz','ox','oy','oz','ads','y0','y1','tc','oh'];
 function animate(o,st,prog,speed,dir,side,dt,ex){
+ if(st===11){st=10;prog=.5;o.crawl=true}else o.crawl=false; // knocked and crawling: the backward-slide belly pose held mid-ride
  const g=o.g,b=o.b;dt=Math.max(dt,1e-4);
  const smooth=v=>{const k=Math.max(0,Math.min(1,v));return k*k*(3-2*k)};
  let a=o.a;if(!a){a=o.a={x:g.position.x,y:g.position.y,z:g.position.z,vx:0,vy:0,vz:0,land:0,fall:0,air:false,idle:0,c:Object.fromEntries(KEYS.map(k=>[k,0]))};a.c.py=1.14;for(const l of o.legs)l.rotation.order='YXZ'}
@@ -31,7 +32,7 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
  const moving=speed>.5,sprint=st===6,amp=moving?Math.min(1,speed/7.3):0;
  // tactical sprint (visual only): gun up in the strong hand, the other arm pumping. Any aim, fire, reload, knife or other move drops it
  const tac=sprint&&moving&&!o.knife&&!ads&&!(ex&&(ex.firing||ex.reload)),pw=o.wi===1,oneHand=pw&&!ads&&!o.knife&&(st===0||st===4||st===5||st===6);
- if(moving&&(st===0||sprint||st===4))o.phase+=dt*(5+speed*.7);a.idle+=dt;
+ if(moving&&(st===0||sprint||st===4||o.crawl))o.phase+=dt*(5+speed*.7);a.idle+=dt;
  const ph=o.phase,s=Math.sin(ph),T={bx:0,by:0,bz:0,py:1.14,h0:0,h1:0,k0:-.06,k1:-.06,z0:0,z1:0,hy:0,gx:0,gy:0,gz:0,ox:0,oy:0,oz:0,ads:ads?1:0,y0:0,y1:0,tc:tac?1:0,oh:oneHand?1:0};
  let brace=0,seat=0,prone=0;
  let rate=20;
@@ -52,7 +53,7 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
    T.gz=-sd*.34*ride;T.gy=-T.by;T.gx=pitch-T.bx;T.oy=.04*ride}
   else if(st===10){ // backward slide: down on your front with the chest held up, weapon out in both hands, feet kicked up behind
    brace=0;prone=ride;
-   T.bx=-1.52*ride;T.py=1.14-(.9+.01*settle)*ride+scrape;T.gy=0;T.gz=0;T.gx=pitch-T.bx}
+   T.bx=-1.52*ride;T.py=1.14-(.9+.01*settle)*ride+scrape;T.gy=0;T.gz=0;T.gx=pitch-T.bx;if(o.crawl){T.by=s*.14*amp;T.k0=-.2+s*.5*amp;T.k1=-.2-s*.5*amp}}
   else{ // forward slide: sat on one hip, chest up, rifle ready, lead boot out front, the other leg folded flat beside it
    brace=0;seat=ride;
    T.bx=(.22+.05*settle)*ride-.4*up*(1-up)*2;T.by=-side*.3*ride;T.bz=side*.08*ride;T.py=1.14-(.66+.02*settle)*ride+scrape+1.2*up*(1-up); // the lift keeps the folded leg clear while getting up

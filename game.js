@@ -26,7 +26,7 @@ function tracer(a,b){const l=new THREE.Line(new THREE.BufferGeometry().setFromPo
 // everybody gets built in the background from the moment the page opens: the first raiders first
 function warmAll(){RAIDERS.warm(-1,bandana);for(let i=0;i<8;i++)BM.warm(i);for(let i=0;i<8;i++)RAIDERS.warm(i,bandana)}
 // every per-life field of the player in one place: a new match and a duel respawn both start from it
-const freshP=()=>({weapon:loadout()[0],mag:WEAPONS.map(w=>w.size),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,anim:0,tased:null,down:0,caught:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
+const freshP=()=>({weapon:loadout()[0],mag:WEAPONS.map(w=>w.size),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,kn:false,rv:0,anim:0,tased:null,down:0,caught:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
 function resetMatch(spawnAt){whirl(null,false);sirenStop();foes.splice(0).forEach(f=>{scene.remove(f.g);BODY.free(f)});shots.splice(0).forEach(s=>scene.remove(s.m));
  P.p.copy(spawnAt||startAt());P.vel.set(0,0);Object.assign(P,freshP());
  showWeapon(me,P.weapon);clearCorpses();heard=0;hkills=hheard=0;bossDone=true;bossWait=2;bossLeft=0;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;clearAbilities();lastYaw=0;wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
@@ -38,7 +38,7 @@ const AIR=2*7.6/22,EARLY=.16,LATE=.14,DEAD_EARLY=.40,DEAD_LATE=.35;
 let T=0,lastYaw=0;
 function inputDir(){const{f,s}=axes(),v=new THREE.Vector2(-Math.sin(yaw)*f+Math.cos(yaw)*s,-Math.cos(yaw)*f-Math.sin(yaw)*s);return v.length()>1?v.normalize():v}
 function intentDir(){const{f,s}=intentAxes(),v=new THREE.Vector2(-Math.sin(yaw)*f+Math.cos(yaw)*s,-Math.cos(yaw)*f-Math.sin(yaw)*s);return v.length()>1?v.normalize():v}
-const height=()=>P.slide||P.roll||P.down?1.1:P.crouch?1.45:2.1;
+const height=()=>P.slide||P.roll||P.down||P.kn?1.1:P.crouch?1.45:2.1;
 const canStand=()=>!hits(P.p.x,P.p.y,P.p.z,.4,2.1).some(b=>b.y1>P.p.y+.4);
 function stand(){if(P.crouch&&canStand())P.crouch=false;return!P.crouch}
 const STAM=.98; // every move that costs stamina costs 2% less
@@ -97,12 +97,12 @@ const carried=()=>loadout(); // the knife is not in the rotation: it has its own
 // full damage up to `near` metres, sliding down to `min` times that at `far`
 const falloff=(d,near,far,min)=>d<=near?1:d>=far?min:1-(1-min)*(d-near)/(far-near);
 const power=(w,d,head,legs)=>w.dmg*(head?w.head:legs?w.legs||1:1)*falloff(d,w.near,w.far,w.min);
-function reload(){const w=WEAPONS[P.weapon];if(!P.down&&!P.tased&&w.size&&!P.reload&&P.mag[P.weapon]<w.size){P.reload=w.reload;P.twirl=0;reloadStart(P.weapon)}}
+function reload(){const w=WEAPONS[P.weapon];if(!P.down&&!P.rev&&!P.tased&&w.size&&!P.reload&&P.mag[P.weapon]<w.size){P.reload=w.reload;P.twirl=0;reloadStart(P.weapon)}}
 function pickWeapon(i){if(i===P.weapon)return;if(P.weapon!==KNIFE)P.lastGun=P.weapon;P.strike=null;P.weapon=i;P.reload=0;P.tapped=false;P.cool=Math.max(.25,(P.ready[i]||0)-T);// swapping never skips a gun's delay
  stopReload();P.twirl=0;beep(700,.05,'triangle',.05,300);if(i===1)twirl();if(i!==KNIFE&&!P.mag[i])reload()}
 function switchWeapon(step){const o=carried();if(P.weapon===KNIFE)return pickWeapon(o.includes(P.lastGun)?P.lastGun:o[0]);pickWeapon(o[(o.indexOf(P.weapon)+step+o.length)%o.length])}
 // automatic weapons fire while held; the others once per press
-function useWeapon(){if(P.caught||P.down||P.tased){P.tapped=false;return}const w=WEAPONS[P.weapon],want=P.tapped||(w.auto&&held('fire'));
+function useWeapon(){if(P.caught||P.down||P.tased||P.rev){P.tapped=false;return}const w=WEAPONS[P.weapon],want=P.tapped||(w.auto&&held('fire'));
  if(want&&P.reload&&w.each&&P.mag[P.weapon]&&P.cool<=0){P.reload=0;stopReload()} // a half-loaded sniper can still fire
  if(!want||P.reload||(P.roll&&!P.flip)){if(P.cool<=0)P.tapped=false;return}
  if(P.cool>0)return;P.tapped=false;
@@ -208,7 +208,7 @@ function poseMe(dt){me.moved=true;const turned=(P.roll&&!P.flip)||(P.slide&&!P.s
  me.g.rotation.y=face+me.swing;
  const armed=P.weapon!==KNIFE&&!P.down,kick=armed?Math.max(0,Math.min(1,(flashSpread-.45)/.55)):0;
  me.knife=P.weapon===KNIFE&&!P.down;me.strike=me.knife&&P.strike?Math.max(.01,Math.min(1,P.strike.t/MELEE.time)):0;
- showWeapon(me,P.weapon);animate(me,P.anim,P.down?1-P.down/TACKLE.down:P.roll?1-P.roll/P.rollLen:P.slide?1-P.slide/.75:0,P.vel.length(),P.anim===9?P.slideSide:P.flip,shoulder,dt,{ads:armed&&playing()&&held('aim'),firing:armed&&playing()&&held('fire'),reload:P.reload>0,pitch,kick});
+ showWeapon(me,P.weapon);animate(me,P.anim,P.kn?.5:P.down?1-P.down/TACKLE.down:P.roll?1-P.roll/P.rollLen:P.slide?1-P.slide/.75:0,P.vel.length(),P.anim===9?P.slideSide:P.flip,shoulder,dt,{ads:armed&&playing()&&held('aim'),firing:armed&&playing()&&held('fire'),reload:P.reload>0,pitch,kick});
  RIG.step(me,dt,P.weapon);
  spinRevolver(dt);
  BODY.pose(me,dt,P.anim,{pitch,hands:BODY.hands(me,P.weapon),square:armed&&(held('aim')||held('fire'))?.48:.4});
@@ -453,7 +453,13 @@ function stepShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i],d=s.v
  const w=rayWorld(s.m.position,d,len),b=P.alive&&!s.done?hitMe(s.m.position,d,len):Infinity;
  if(b<=len&&b<w&&P.roll<=.08){if(s.own)leech(s.own,Math.min(s.dmg,P.hp));damage(s.dmg);s.done=true;s.m.visible=false}else if(w<len){s.done=true;s.m.visible=false;if(net.role!=='client')s.t=0}
  s.m.position.addScaledVector(d,len);if(s.t<=0){scene.remove(s.m);shots.splice(i,1)}}}
-function damage(n){if(duelOn())return duelDamage(n);if(!P.alive||evoDone)return;P.hp-=n;P.hurtAt=0;hurt=.8;buzz('hzHurt');beep(90,.2,'sawtooth',.1);if(P.hp<=0){P.hp=0;P.alive=false;died()}}
+function damage(n){if(duelOn())return duelDamage(n);if(!P.alive||evoDone||T<(P.grace||0))return;P.hp-=n;P.hurtAt=0;hurt=.8;buzz('hzHurt');beep(90,.2,'sawtooth',.1);if(P.hp<=0){P.hp=0;P.alive=false;if(net.match&&net.mode==='coop')knockMe();else died()}}
+// co-op: at 0 health you are knocked, not out. You crawl, enemies ignore you, and a teammate can bring you back (see REV).
+const REV={speed:2.4,time:3,range:2.2,hp:50,prot:2}; // crawl speed m/s, seconds to revive, reach in metres, health on getting up, seconds of protection
+function knockMe(){knockSound();buzz('hzHurt');P.kn=true;P.rv=0;P.caught=null;P.tased=null;P.slide=P.roll=0;P.crouch=false;P.tapped=false;P.strike=null;stopReload();P.reload=0;scoped=false;clearInput();P.vel.set(0,0);hurt=1}
+function crawl(dt){const want=inputDir();P.vel.lerp(want.multiplyScalar(REV.speed),1-Math.exp(-14*dt));move(P,P.vel.x*dt,P.vel.y*dt,.4,.7);
+ P.vy-=22*dt;const oy=P.p.y;P.p.y+=P.vy*dt;const floor=floorAt({x:P.p.x,z:P.p.z,y:Math.max(oy,P.p.y)},.4);if(P.p.y<=floor||(P.vy<=0&&P.p.y-floor<.45)){P.p.y=floor;P.vy=0;P.ground=true}else P.ground=false;
+ P.anim=11}
 
 // ---------- aim assist (controller only) ----------
 const ASSIST=.35;
@@ -477,7 +483,7 @@ function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overla
  const t=scoped?Math.tan(14*Math.PI/180):Math.tan(cfg.fov*Math.PI/360)*zoom; // FOV setting is horizontal, measured at 16:9
  cam.fov=2*Math.atan(t*9/16)*180/Math.PI;cam.updateProjectionMatrix();cam.rotation.set(pitch,yaw,0);
   if(scoped){cam.position.set(p.x,p.y+(P.slide?.95:P.crouch?1.35:1.9),p.z);me.g.visible=false;cam.updateMatrixWorld();ART.tick();return}
- eye+=(((!focus&&(P.slide||P.down))?1.45:(!focus&&P.crouch)?1.75:2.2)-eye)*(1-Math.exp(-18*dt));
+ eye+=(((!focus&&P.kn)?1.2:(!focus&&(P.slide||P.down))?1.45:(!focus&&P.crouch)?1.75:2.2)-eye)*(1-Math.exp(-18*dt));
  shoulderPos+=(shoulder-shoulderPos)*(1-Math.exp(-24*dt));
  const pivot=V().set(p.x,p.y+eye,p.z),d=V().set(0,0,-1).applyEuler(cam.rotation),dist=ads?2.2:cfg.closeCam?3:4.3;
  // the swap never moves your character more than a quarter of the screen
@@ -485,7 +491,7 @@ function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overla
  const want=V().set(Math.cos(yaw),0,-Math.sin(yaw)).multiplyScalar(side).addScaledVector(d,-dist),len=want.length();want.normalize();
  const c=Math.max(.3,rayWorld(pivot,want,len+.3)-.3);cam.position.copy(pivot).addScaledVector(want,Math.min(c,len));
  if(punch>.01){punch*=Math.exp(-16*dt);cam.position.addScaledVector(d,punch*.16);cam.position.y-=punch*.05;cam.rotation.z=shoulder*punch*.012}else punch=0;
- if(!focus)me.g.visible=P.alive&&c>1.1;cam.updateMatrixWorld();ART.tick()}
+ if(!focus)me.g.visible=(P.alive||P.kn)&&c>1.1;cam.updateMatrixWorld();ART.tick()}
 
 // character select: the camera faces you, standing to the right of the menu
 function showroom(){const p=P.p;me.g.visible=true;poseMe(.016);me.g.rotation.y=Math.sin(performance.now()/2200)*.9;

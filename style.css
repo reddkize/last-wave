@@ -256,3 +256,9 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 #hskill b{display:block;font:400 34px/1 'Black Ops One',Anton,Impact,sans-serif;letter-spacing:.06em;color:#ffd24a;text-shadow:2px 0 #d8281c,-2px 0 #1fb8b0,0 3px 6px #000;transform:skewX(-8deg)}
 #hskill i{display:block;margin-top:3px;font:700 13px system-ui;letter-spacing:.3em;font-style:normal;color:#fff2c4;text-shadow:0 1px 3px #000}
 #hskill.go{animation:hsk 1.1s ease-out both}@keyframes hsk{0%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}10%{opacity:1;transform:translate(-50%,-50%) scale(1)}70%{opacity:1;transform:translate(-50%,-62%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%) scale(.95)}}
+
+#clutch{left:50%;top:17%;transform:translate(-50%,-50%);text-align:center;opacity:0;white-space:nowrap;pointer-events:none}
+#clutch b{display:block;font:400 64px/1 'Black Ops One',Anton,Impact,sans-serif;letter-spacing:.08em;color:#ffd24a;text-shadow:4px 0 #d8281c,-4px 0 #1fb8b0,0 5px 10px #000;transform:skewX(-8deg)}
+#clutch i{display:block;margin-top:6px;font:700 16px system-ui;letter-spacing:.32em;font-style:normal;color:#fff2c4;text-shadow:0 1px 4px #000}
+#clutch.lost b{color:#e8dcc0}
+#clutch.go{animation:clu 3.4s ease-out both}@keyframes clu{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4)}8%{opacity:1;transform:translate(-50%,-50%) scale(1)}12%{transform:translate(-49%,-50%) scale(1.03)}16%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-58%) scale(.97)}}

@@ -33,7 +33,7 @@ function minimap(){const t=performance.now();if(t-last<33)return;last=t;if(!off|
  for(const f of foes){if(!(f.hp>0))continue;const p=f.g.position,x=X(p.x),z=Z(p.z);if(x<4||z<4||x>CS-4||z>CS-4)continue;
   if(f.boss){c.strokeStyle='#ffc23a';c.lineWidth=3;c.beginPath();c.arc(x,z,12,0,6.3);c.stroke();c.fillStyle='#ffc23a';c.beginPath();c.arc(x,z,6,0,6.3);c.fill()}
   else{c.fillStyle='#e0503c';c.beginPath();c.arc(x,z,5,0,6.3);c.fill()}}
- for(const m of net.mates.values()){if(!m.p||m.alive===false)continue;const x=X(m.p.x),z=Z(m.p.z);if(x<4||z<4||x>CS-4||z>CS-4)continue;c.fillStyle='#3fb0a8';c.beginPath();c.arc(x,z,5,0,6.3);c.fill()}
+ for(const m of net.mates.values()){if(!m.p||(m.alive===false&&!m.kn))continue;const x=X(m.p.x),z=Z(m.p.z);if(x<4||z<4||x>CS-4||z>CS-4)continue;if(m.kn){const q=Math.sin(performance.now()/180)*2;c.strokeStyle='#e0a030';c.lineWidth=4;c.beginPath();c.moveTo(x-6-q,z);c.lineTo(x+6+q,z);c.moveTo(x,z-6-q);c.lineTo(x,z+6+q);c.stroke();continue}c.fillStyle='#3fb0a8';c.beginPath();c.arc(x,z,5,0,6.3);c.fill()}
  c.save();c.translate(CS/2,CS/2);c.rotate(Math.atan2(fx,-fz));c.fillStyle='#fff1d0';c.strokeStyle='rgba(0,0,0,.7)';c.lineWidth=2.5;c.beginPath();c.moveTo(0,-11);c.lineTo(8,10);c.lineTo(0,6);c.lineTo(-8,10);c.closePath();c.stroke();c.fill();c.restore();
  c.globalCompositeOperation='destination-in';const g=c.createRadialGradient(CS/2,CS/2,CS*.30,CS/2,CS/2,CS*.5);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,CS,CS)}
 // ---- numbers

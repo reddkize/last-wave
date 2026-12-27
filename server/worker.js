@@ -160,9 +160,9 @@ export class Board{
    if(u.coins<it.price)return J({err:'poor'});own.push(m.item);this.sql.exec('UPDATE u SET coins=coins-?,owned=? WHERE did=? AND coins>=?',it.price,own.join(','),u.did,it.price);return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
   if(p==='/api/equip'&&req.method==='POST'){const sk=String(m.skin||'');if(sk&&!(STORE[sk]&&(u.owned||'').split(',').includes(sk)))return J({err:'bad'},400);this.sql.exec('UPDATE u SET equip=? WHERE did=?',sk,u.did);return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
   if(p==='/api/earn'&&req.method==='POST'){
-   const mode=String(m.mode||''),tier=String(m.tier||'normal'),mid=String(m.mid||'').slice(0,48),t=+m.t,k=Math.round(+m.k),bo=Math.round(+m.bosses||0),hk=Math.max(0,Math.round(+m.hk||0)),pl=Math.round(+m.players||1),win=!!m.win;
+   const mode=String(m.mode||''),tier=String(m.tier||'normal'),mid=String(m.mid||'').slice(0,48),t=+m.t,k=Math.round(+m.k),bo=Math.round(+m.bosses||0),hk=Math.max(0,Math.round(+m.hk||0)),rv=Math.max(0,Math.round(+m.rv||0)),c1=Math.max(0,Math.round(+m.c1||0)),c2=Math.max(0,Math.round(+m.c2||0)),pl=Math.round(+m.players||1),win=!!m.win;
    if(!EARN_MODES.includes(mode)||!mid||!num(t,10,14400)||!num(k,0,5000)||!num(bo,0,60))return J({err:'bad'},400);
-   if(k>t*.9+20||bo>k+2||hk>k)return J({err:'bad'},400);
+   if(k>t*.9+20||bo>k+2||hk>k||rv>2*(bo+2)||c1+c2>bo+1)return J({err:'bad'},400);
    if(this.one('SELECT mid FROM ea WHERE did=? AND mid=?',u.did,mid))return J({err:'dup'});
    const solo=mode==='orig'||mode==='evo',online=!solo;if(online&&pl<2)return J({err:'solo-online'});
    const kc=10*k+10*hk; // a headshot kill pays 20 instead of 10
@@ -170,7 +170,8 @@ export class Board{
    else if(mode==='duel')c=t+100*Math.min(k,5)+(win?300:0);
    else if(mode==='ffa')c=t+35*k+(win?300:0);
    else c=kc+t+60*bo+(win?300:0);
-   const cap=(t/60*480+400)*(solo?.25*1.5:1);c=Math.floor(Math.min(c,cap));
+   let extra=0,mul=1;if(!solo&&mode!=='duel'&&mode!=='ffa'){mul=1+.1*Math.min(rv,5);extra=150*c1+400*c2} // revives add 10% each (up to 50%); a clutch pays a flat bonus
+   c=c*mul+extra;const cap=((t/60*480+400)*(solo?.25*1.5:mul))+extra;c=Math.floor(Math.min(c,cap));
    const now=Date.now(),hr=this.one('SELECT COALESCE(SUM(n),0) s FROM ea WHERE did=? AND at>?',u.did,now-36e5).s,dy=this.one('SELECT COALESCE(SUM(n),0) s FROM ea WHERE did=? AND at>?',u.did,now-864e5).s;
    c=Math.max(0,Math.min(c,HOUR_CAP-hr,DAY_CAP-dy));
    this.sql.exec('INSERT INTO ea(did,mid,at,n) VALUES(?,?,?,?)',u.did,mid,now,c);this.sql.exec('UPDATE u SET coins=coins+? WHERE did=?',c,u.did);this.sql.exec('DELETE FROM ea WHERE at<?',now-2*864e5);
