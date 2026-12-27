@@ -223,3 +223,24 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 #hud .bar{height:calc(5*var(--u))!important;border:0!important;background:#fff1d022!important;box-shadow:calc(2*var(--u)) calc(2*var(--u)) 0 #0008;margin:0 0 calc(4*var(--u))!important}
 #hud .bar.sh{height:calc(5*var(--u))!important}
 #hud #amw>.amd{display:flex}
+
+/* ---------- victory recap (#menu.vic): big gold title, stats strip, squad list, stamp ---------- */
+#menu.vic{background:linear-gradient(90deg,#0a0709f2 0 30%,#0a070999 52%,#0a070900 78%),linear-gradient(0deg,#0a0709e6 0,#0a070900 32%),#201010 url(victory-bg.jpg) 62% center/cover no-repeat}
+#menu.vic #card{margin:auto auto auto clamp(16px,5vw,90px);max-width:none;width:min(560px,92vw);padding:2vh 0;position:relative}
+#menu.vic h1{font:400 min(15vw,17vh)/.9 'Black Ops One',Impact,system-ui;letter-spacing:.01em;color:#f6c45c;transform:rotate(-3deg) skewX(-6deg);transform-origin:left bottom;text-shadow:.04em 0 0 #c8342c,-.04em 0 0 #46bcbc,.05em .07em .1em #000a;margin:0 0 1vh;white-space:nowrap;font-size:min(13vw,16vh)}
+#menu.vic .vsub{font:400 clamp(15px,2.6vh,24px) 'Black Ops One',Impact,system-ui;letter-spacing:.08em;color:#efe4cc;margin:0 0 2vh 4px}
+#menu.vic .vsub::before{content:'';display:inline-block;width:.6em;height:.6em;background:#c8342c;margin-right:.6em}
+#menu.vic .vstats{display:flex;gap:clamp(14px,3vw,36px);margin:0 0 2vh 4px;flex-wrap:wrap}
+#menu.vic .vstats div{display:flex;flex-direction:column}
+#menu.vic .vstats b{font:400 clamp(30px,6vh,56px)/1 'Black Ops One',Impact,system-ui;color:#f0e4cc;text-shadow:.05em .06em 0 #000a}
+#menu.vic .vstats i{font:700 clamp(10px,1.6vh,14px) system-ui;letter-spacing:.14em;color:#c8aa78;font-style:normal}
+#menu.vic .vstamp{position:fixed;right:clamp(16px,5vw,90px);top:clamp(16px,5vh,70px);width:clamp(110px,22vh,190px);aspect-ratio:1;border:.5vh solid #c8342cd9;border-radius:50%;box-shadow:inset 0 0 0 .6vh #0000,inset 0 0 0 1vh #0000;display:flex;flex-direction:column;align-items:center;justify-content:center;transform:rotate(12deg);color:#c8342cdd;pointer-events:none}
+#menu.vic .vstamp b{font:400 clamp(38px,9vh,84px)/1 'Black Ops One',Impact,system-ui}
+#menu.vic .vstamp i{font:400 clamp(9px,1.8vh,16px) 'Black Ops One',Impact,system-ui;letter-spacing:.12em;font-style:normal}
+#menu.vic table{width:100%;max-width:520px;margin:0 0 1.5vh}
+#menu.vic tr:nth-child(2) td{background:#f6c45c3d}#menu.vic tr+tr td{background:#ffffff16}
+#menu.vic td{padding:.8vh 12px;font-weight:700}
+#menu.vic .code,#menu.vic .acc,#menu.vic div.note:has(+.code){display:none}
+#menu.vic p button{font:400 clamp(15px,2.6vh,22px) 'Black Ops One',Impact,system-ui;letter-spacing:.05em;padding:1.1vh 26px}
+#menu.vic p button:not(.alt){background:#f6c45c}
+@media(max-width:700px){#menu.vic .vstamp{top:auto;bottom:14px;width:90px}}
