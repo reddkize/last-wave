@@ -263,3 +263,8 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 #clutch.lost b{color:#e8dcc0}
 #clutch.go{animation:clu 3.4s ease-out both}@keyframes clu{0%{opacity:0;transform:translate(-50%,-50%) scale(2.4)}8%{opacity:1;transform:translate(-50%,-50%) scale(1)}12%{transform:translate(-49%,-50%) scale(1.03)}16%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-58%) scale(.97)}}
 #broke.rb{background:linear-gradient(90deg,#ff3b3b,#ffc83b,#7dff3b,#3bffd9,#3b7dff,#c93bff);-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none;filter:drop-shadow(0 1px 2px #000)}
+#bank{position:fixed;top:16px;right:20px;z-index:5;display:flex;align-items:center;gap:9px;padding:7px 16px 7px 10px;background:#140f0acc;border:1px solid #d8a63c66;border-radius:999px;color:#ffe27a;font:900 22px/1 'Black Ops One',Anton,Impact,sans-serif;letter-spacing:.06em;cursor:pointer;text-shadow:0 2px 3px #000}
+#bank:hover,#bank:focus-visible{border-color:#ffd24a;background:#241a0ee6;outline:none}
+#bank svg{width:30px;height:30px;flex:none;filter:drop-shadow(0 2px 2px #000)}
+#bank small{font:700 12px system-ui;letter-spacing:.2em;color:#e8d8b0}
+#bank.pop{animation:bankpop .6s ease-out}@keyframes bankpop{0%{transform:scale(1)}30%{transform:scale(1.18)}100%{transform:scale(1)}}
