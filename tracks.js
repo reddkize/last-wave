@@ -39,9 +39,9 @@ const CUT=33.37,START_AT=3;
    ps.classList.toggle('on',t>=START_AT);
    if(t>=CUT||(TR.t1.ended))return end();
    requestAnimationFrame(tick)})()}
- function press(e){if(done)return;if(e&&e.stopPropagation)e.stopPropagation();
+ function cinePress(e){if(done)return;if(e&&e.stopPropagation)e.stopPropagation();
   if(!began)begin();else if(TR.t1.currentTime>=START_AT)end()}
- ['keydown','mousedown','touchstart'].forEach(k=>addEventListener(k,e=>{if(!done){e.preventDefault&&k!=='keydown'&&e.preventDefault();press(e)}},true));
+ ['keydown','mousedown','touchstart'].forEach(k=>addEventListener(k,e=>{if(!done){e.preventDefault&&k!=='keydown'&&e.preventDefault();cinePress(e)}},true));
  addEventListener('keyup',e=>{if(!done)e.stopPropagation()},true);
  (function padPoll(){if(done)return;const g=(navigator.getGamepads?navigator.getGamepads():[])||[];let any=false;for(const p of g)if(p&&p.buttons.some(b=>b.pressed))any=true;
-  if(any&&!pad0)press();pad0=any;requestAnimationFrame(padPoll)})()}
+  if(any&&!pad0)cinePress();pad0=any;requestAnimationFrame(padPoll)})()}
