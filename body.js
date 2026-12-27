@@ -239,8 +239,9 @@ function face(d){const o=(c,rx,ry,rz,x,y,z,rot,far,glow)=>({c,at:[x,y,z],rot,siz
   if(d.brow!==null)out.push(o(d.brow||0x241811,.041,.0105,.014,s*.057,.873-Math.abs(t)*.012,-.146,[0,s*-.25,s*t],1))}
  if(d.mouth!==null)out.push(o(d.mouth||0x7d3f36,.034,.0062,.012,0,.759,-.131),o(d.lip||d.skin,.03,.0085,.013,0,.747,-.1285));return out}
 // ---------- the one material: flat bold colour, soft shadow in the creases, a warm rim ----------
-function finish(m,paint){m.onBeforeCompile=s=>{s.vertexShader='attribute vec3 aux;varying vec3 vAux;varying vec3 vBind;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBind=position;vAux=aux;');
-  s.fragmentShader='varying vec3 vAux;varying vec3 vBind;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(paint?'float pid=floor(vAux.z*32.0+.5);\n'+paint:'')+'\ndiffuseColor.rgb*=mix(.5,1.06,vAux.x);')
+const UT={value:0};
+function finish(m,paint){m.onBeforeCompile=s=>{s.uniforms.uT=UT;s.vertexShader='attribute vec3 aux;varying vec3 vAux;varying vec3 vBind;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBind=position;vAux=aux;');
+  s.fragmentShader='uniform float uT;varying vec3 vAux;varying vec3 vBind;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(paint?'float pid=floor(vAux.z*32.0+.5);\n'+paint:'')+'\ndiffuseColor.rgb*=mix(.5,1.06,vAux.x);')
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*(.13+vAux.y*1.6);')
    .replace('#include <fog_fragment>','float rim=pow(1.0-clamp(abs(dot(normalize(vViewPosition),normal)),0.0,1.0),3.0);gl_FragColor.rgb+=vec3(1.0,.64,.42)*rim*.3*(.35+gl_FragColor.rgb);\n#include <fog_fragment>')};
  m.customProgramCacheKey=()=>'body'+(paint||'');m.clone=function(){return finish(new THREE.MeshPhongMaterial().copy(this),paint)};return m}
@@ -473,4 +474,4 @@ function hands(o,w,cool){const r=o.rig&&o.rig[w];if(r&&r.live.visible){KN[0].cop
  return GRIP[w]}
 // the same soft edges for hand-held props
 const soften=list=>list.map(p=>({...p,geo:n=>{const g=p.geo(12);return g.type==='BoxGeometry'?softBox(g.parameters.width,g.parameters.height,g.parameters.depth):g}}));
-return{SWING,strikeAt,panelsOf,swayW,capeW,HOLDS,gripAt,gripsAt,sheet,strap,drape,vest,disc,glasses,paint,prepare,work,jobs,human,face,build,actor,soften,hands,GRIP,pose,setLod,geometry,ray,skinned,point,J,ID,NAMES,sdf:{cone,oval,block,join,cut,carve,turned,wrinkle,mid},HEAD_DROP,materials:mats,shapes,near,free:o=>{if(o.body)o.body.rig.dispose()}}})();
+return{UT,SWING,strikeAt,panelsOf,swayW,capeW,HOLDS,gripAt,gripsAt,sheet,strap,drape,vest,disc,glasses,paint,prepare,work,jobs,human,face,build,actor,soften,hands,GRIP,pose,setLod,geometry,ray,skinned,point,J,ID,NAMES,sdf:{cone,oval,block,join,cut,carve,turned,wrinkle,mid},HEAD_DROP,materials:mats,shapes,near,free:o=>{if(o.body)o.body.rig.dispose()}}})();

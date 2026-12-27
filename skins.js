@@ -216,13 +216,39 @@ function pjSpec(name){const o=FIT[name],{cone:C,oval:O,block:B,join:U,cut:X,wrin
  let dm=null;const decalMat=()=>{if(dm)return dm;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.font='900 210px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=22;x.strokeStyle=o.ring;x.strokeText('8',128,138);x.fillStyle=o.num;x.fillText('8',128,138);
   return dm=new THREE.MeshPhongMaterial({map:new THREE.CanvasTexture(c),transparent:true,alphaTest:.4,skinning:true,polygonOffset:true,polygonOffsetFactor:-2,emissive:0x202020,shininess:8})};
  return{tag:-1,skin,body:BODY.face({skin:SKIN,iris:0x3a2417,brow:HAIR,scowl:.12}),paint,decal,decalMat}}
-const CAST={potsticker,robo:norobo,nomad,redskies};
+const potstickerG=(()=>{
+const SKIN=0x30221a,HAIR=0x20150f,BOOT=0x0a0b10,SOLE=0x17120e,LEATHER=0xd8a63c,BRASS=0xd8a63c,STEEL=0x9a9ea0,TAG=0xf0c85a,BLK=0x141214;
+const beard=0x0a0a0e,face=()=>[box(beard,.15,.03,.03,0,.776,-.135),ball(beard,.1,.06,.085,0,.725,-.055),box(beard,.035,.08,.06,-.1,.755,-.075),box(beard,.035,.08,.06,.1,.755,-.075)];
+const belt=()=>[ring(LEATHER,.21,.034,0,-.05,0,.68),box(BRASS,.08,.06,.025,0,-.05,-.175)];
+const boot=(o,wrap)=>[...[-.3,-.36,-.42].map(y=>box(0xf0c85a,.085,.013,.014,0,y,-.088)),ring(wrap,.094,.015,0,-.24,0)];
+const pantLeg=(c,pocket,o,r=.14)=>[box(pocket,.07,.17,.15,o*(r-.02),-.26,0),box(0xd8a63c,.08,.035,.16,o*(r-.016),-.17,0),stud(BRASS,o*(r+.026),-.175,0)];
+// B — Ghillie Stalker: leaf cloak and hood, vine wraps
+const POTSTICKER={paint:'float gd=step(.55,diffuseColor.r)*step(diffuseColor.g,.8)*step(diffuseColor.b,.5)*step(.38,diffuseColor.g);\n if(gd>.5){float cx=abs(vBind.x)>.06?sign(vBind.x)*.125:0.0;float ph=atan(vBind.z,vBind.x-cx)*.15915+vBind.y*1.7+pid*.173;\n  float hd=fract(uT*.42);float d=fract(hd-ph);float g=pow(1.0-d,7.0)*smoothstep(.0,.02,d);\n  float hd2=fract(uT*.27+.5);float d2=fract(hd2-ph*1.0-.31);float g2=pow(1.0-d2,9.0)*smoothstep(.0,.02,d2);\n  float gl=clamp(g+g2*.8,0.0,1.0);diffuseColor.rgb=diffuseColor.rgb*(.62+.1*sin(uT*2.0+ph*6.2831))+vec3(1.0,.8,.34)*gl*1.5;}',tag:0xf0c85a,base:{skin:SKIN,top:0x11131a,glove:0x0b0c11,pants:0x0f1016,shoe:BOOT,sole:SOLE,wide:1.08,loose:.034,arm:1.1,leg:1.06,iris:0xf0c85a,brow:HAIR,scowl:.26},
+ thigh:o=>[...pantLeg(0x11131a,0xd8a63c,o,.135),...tube(0xd8a63c,[[.14,-.02,-.02],[.02,-.14,-.14],[-.13,-.24,-.02],[0,-.34,.13],[.12,-.42,.02]],.012),...Array.from({length:14},(_,i)=>{const a=rnd()*6.28;return leaf([0x161824,0xd8a63c,0xf0c85a][i%3],Math.cos(a)*.14,-.05-rnd()*.3,Math.sin(a)*.14,.3,-a,(rnd()-.5)*1.2,.9)})],
+ shin:o=>[ball(0x181a24,.1,.11,.08,0,-.02,-.08),...[-.08,-.15,-.22,-.29].map(y=>ring(0xd8a63c,.1,.014,0,y,0)),...boot(o,0xd8a63c),...Array.from({length:7},(_,i)=>leaf(0x161824,(rnd()-.5)*.18,.02-rnd()*.08,-.13,-.3,0,(rnd()-.5),.75))],
+ body:()=>{const p=[...belt(),strap(LEATHER,[[-.2,.55],[-.12,.4],[0,.2],[.13,.0]],.05),
+   box(0xe6b84a,.11,.15,.08,-.2,-.09,-.1),box(0xe6b84a,.11,.15,.08,.2,-.09,-.1),box(0xd8a63c,.14,.16,.07,-.09,.2,-.225),box(0xd8a63c,.14,.16,.07,.09,.2,-.225),
+   cyl(0xe6b84a,.05,.05,.15,.27,.0,.12),cyl(BRASS,.02,.02,.03,.27,.09,.12),
+   torusV(TAG,.105,.036,0,.65,0,[Math.PI/2,0,0]),
+   // hood
+   ball(0x0f1118,.19,.15,.19,0,.925,.035),ball(0x0f1118,.185,.2,.1,0,.82,.115),ball(0x0f1118,.06,.14,.11,-.155,.8,.02),ball(0x0f1118,.06,.14,.11,.155,.8,.02),...Array.from({length:9},(_,i)=>leaf(i%2?0x161824:0xf0c85a,(i-4)*.032,.965,-.14,-1.1,0,(i-4)*.2,.6)),
+   // cloak
+   drape(0x151720,[[.56,.17,.8],[.5,.25,.76],[.36,.29,.76],[.12,.315,.78],[-.14,.345,.8],[-.4,.38,.82]],3.14-1.5,3.14+1.5,{fold:9,torn:.02,cols:20,net:[5,[.36,.17,-.02,-.21,-.4]]})];
+  const G=[0x161824,0x1a1c28,0xf0c85a,0xf0c85a,0x161824];
+  for(let i=0;i<150;i++){const a=(rnd()-.5)*3.0,y=.52-rnd()*.9,r=.27+(.56-y)*.115,q=.79/Math.hypot(Math.sin(a)*.79,Math.cos(a));p.push({...leaf(G[i%5],Math.sin(a)*r*q,y,Math.cos(a)*r*q,.25+rnd()*.5,a,(rnd()-.5)*1.4,.8+rnd()*.6),sway:0})}
+  for(let i=0;i<60;i++){const s=i%2?1:-1;p.push(leaf(G[i%5],s*(.24+rnd()*.17),.48+rnd()*.13,(rnd()-.55)*.32,(rnd()-.5)*1.6,rnd()*6,s*(.6+rnd()*.8),.85))}
+  for(let i=0;i<44;i++){const a=rnd()*6.28,u=rnd()*.9;if(Math.cos(a)<-.55&&u<.55){continue}p.push(leaf(G[i%5],Math.sin(a)*.18*Math.sin(.4+u),.9+Math.cos(.4+u*1.3)*.13,.035+Math.cos(a)*.19*Math.sin(.4+u),.6,a,(rnd()-.5)*1.5,.7))}
+  return p},
+ skin:()=>[...face(),...[-1,1].flatMap(s=>[paint(0xf0c85a,[[s*.05,.8],[s*.115,.83]],.03),paint(0x0a0a0e,[[s*.045,.775],[s*.11,.795]],.014)]),paint(0xd8a63c,[[-.05,.905],[.05,.905]],.026)],
+ arm:(a,e,h)=>{const f=(u,v,t)=>u.map((x,i)=>x+(v[i]-x)*t);return[...[.25,.45,.65].map(t=>torusV(0xd8a63c,.07-t*.016,.011,...f(e,h,t),[1.2,0,.5])),...Array.from({length:18},(_,i)=>{const q=f(a,e,rnd());return leaf([0x161824,0x1a1c28,0xf0c85a][i%3],q[0]+(rnd()-.5)*.16,q[1]+(rnd()-.3)*.12,(rnd()-.5)*.18,rnd()*2,rnd()*6,rnd()*2,.8)})]}};
+return POTSTICKER})();
+const CAST={potsticker,potstickerG,robo:norobo,nomad,redskies};
 const C=new THREE.Color(),specs={};
 const dyed=hex=>{const h={};C.setHex(hex).getHSL(h);return C.setHSL(h.h,h.s*.55,h.l*.62).getHex()};
 function spec(name){return specs[name]||(specs[name]=FIT[name]?pjSpec(name):(S=>{const skin=BODY.human(S.base);seed=11;const once=f=>{const m={};return(...a)=>{const k=JSON.stringify(a);return m[k]||(m[k]=f(...a))}};
- return{tag:S.tag,cape:S.cape,skin,wear:skin,hard:S.plates,thigh:once(S.thigh),shin:once(S.shin),arm:S.arm&&once(S.arm),body:[...S.body(),...(S.skin?S.skin():[]),...(S.base.head===false?[]:BODY.face(S.base)),...(S.glow?S.glow().map(p=>({...p,glow:1,on:'head',far:true,size:.2,y:p.at[1]})).map(p=>p.ride?{...p,on:p.ride}:p.y<.7?{...p,on:'chest'}:p):[])]}})(CAST[name]))}
+ return{paint:S.paint,tag:S.tag,cape:S.cape,skin,wear:skin,hard:S.plates,thigh:once(S.thigh),shin:once(S.shin),arm:S.arm&&once(S.arm),body:[...S.body(),...(S.skin?S.skin():[]),...(S.base.head===false?[]:BODY.face(S.base)),...(S.glow?S.glow().map(p=>({...p,glow:1,on:'head',far:true,size:.2,y:p.at[1]})).map(p=>p.ride?{...p,on:p.ride}:p.y<.7?{...p,on:'chest'}:p):[])]}})(CAST[name]))}
 function make(name,colour){if(!CAST[name]&&!FIT[name])name='potsticker';const S=CAST[name]||{},tag=colour&&colour!==0x22e6ff?dyed(colour):0,o=BODY.actor(name,()=>spec(name),tag,[0,1,2,3,4,5]);
  // the bots carry the rifle on their back when it isn't in their hands
  if(S.slung){const s=o.slung=new THREE.Mesh(gunGeo(0),gunMat);s.castShadow=true;s.scale.setScalar(.85);s.position.set(-.14,.25,S.slung);s.rotation.order='ZYX';s.rotation.set(0,Math.PI/2,.95);s.visible=false;o.body.hook.add(s)}
  o.char=name;if(S.extra)S.extra(o);BODY.pose(o,.016,0,{hands:BODY.GRIP[0]});return o}
-return{make,spec,names:{potsticker:'Potsticker',robo:'No Robo',nomad:'Dune Nomad',redskies:'Red Skies',pj:'PJ',pjB:'PJ',pjC:'PJ'}}})();
+return{make,spec,names:{potsticker:'Potsticker',potstickerG:'Potsticker',robo:'No Robo',nomad:'Dune Nomad',redskies:'Red Skies',pj:'PJ',pjB:'PJ',pjC:'PJ'}}})();
