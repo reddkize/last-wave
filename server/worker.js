@@ -170,7 +170,7 @@ export class Board{
    else if(mode==='duel')c=t+100*Math.min(k,5)+(win?300:0);
    else if(mode==='ffa')c=t+35*k+(win?300:0);
    else c=kc+t+60*bo+(win?300:0);
-   let extra=0,mul=1;if(!solo&&mode!=='duel'&&mode!=='ffa'){mul=1+.1*Math.min(rv,5);extra=150*c1+400*c2} // revives add 10% each (up to 50%); a clutch pays a flat bonus
+   let extra=0,mul=1;if(!solo&&mode!=='duel'&&mode!=='ffa'){mul=1+.1*Math.min(rv,5);extra=150*c1+400*c2;if(mode==='coop')mul*=TIER[tier]||1} // Co-op Evolved sends its tier (plain co-op always sends normal) // revives add 10% each (up to 50%); a clutch pays a flat bonus
    c=c*mul+extra;const cap=((t/60*480+400)*(solo?.25*1.5:mul))+extra;c=Math.floor(Math.min(c,cap));
    const now=Date.now(),hr=this.one('SELECT COALESCE(SUM(n),0) s FROM ea WHERE did=? AND at>?',u.did,now-36e5).s,dy=this.one('SELECT COALESCE(SUM(n),0) s FROM ea WHERE did=? AND at>?',u.did,now-864e5).s;
    c=Math.max(0,Math.min(c,HOUR_CAP-hr,DAY_CAP-dy));

@@ -14,7 +14,7 @@ let heard=0,hkills=0,hheard=0,bossDone=true,bossWait=2,evoMode=false; // evoMode
 const EVO={normal:['Normal',1],hard:['Hard',1.25],hardcore:['Hardcore',1.5]};let evoTier='normal',evoDone=0;const tally={shots:0,hits:0};
 // Duel: rounds of one life each, first to 3 round wins; every round starts with 150 health (a boss's) plus the boss shield (250 as two bars of 125)
 let FFA_TIME=360;const DUEL_WINS=3,DUEL_HP=150,DUEL_LIVES=1,DUEL_SHIELD=250,duelT=[],duelOn=()=>(net.mode==='duel'||net.mode==='ffa')&&!!net.match,ffaOn=()=>net.mode==='ffa'&&!!net.match,FFA_RESPAWN=3;
-const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,tough=()=>EVO[evoTier][1];
+const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,tough=()=>EVO[evoTier][1]*(evoMode&&net.match?1+.5*(party-1):1);
 const score=(k,t)=>k*1.35*t;
 const NUM=new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),fmt=n=>NUM.format(n); // one formatter, not a new one every frame
 const SHOT_SPEED=26.4;
@@ -291,7 +291,7 @@ function hurtFoe(f,n,head){if(f.duel)return net.hitMate(f,n);if(net.role==='clie
  soak(f,n);if(f.hp<=0){removeFoe(f);kills++;if(head)hkills++}} // hkills: kills whose last hit was a headshot (pays double coins)
 function removeFoe(f){const i=foes.indexOf(f);if(i<0)return;foes.splice(i,1);die(f);if(f.boss){bossDown();if(!evoMode)RAIDERS.warm(f.kind,bandana,true);
  // the eighth Evolved boss ends the run: stop the clock here and make the player safe while he falls
- if(evoMode&&wave>=8&&P.alive){evoDone=matchTime;waveWait=2.5;P.caught=null;for(const s of shots.splice(0))scene.remove(s.m);clearAbilities()}}}
+ if(evoMode&&wave>=8&&net.role!=='client'&&(P.alive||net.match)){evoDone=matchTime;waveWait=2.5;P.caught=null;for(const s of shots.splice(0))scene.remove(s.m);clearAbilities()}}}
 // dead raiders are out of the game at once (no hit box, no shooting); what is left only plays out on screen
 function die(f){if(f.kind===EXPELL)whirl(f,false);if(f.kind===1)sirenStop();if(f.boss)deathFx(f);const g=f.g,back=V().set(Math.sin(g.rotation.y),0,Math.cos(g.rotation.y)),room=rayWorld(V().set(f.p.x,f.p.y+1,f.p.z),back,2.4);
  g.rotation.order='YXZ';f.base=g.scale.clone();f.b.scale.setScalar(1);f.b.position.set(0,1.14,0);f.b.rotation.set(0,0,0);
@@ -396,7 +396,7 @@ function stepRaiders(dt,targets){
  // each wave ends with its boss; the next wave starts only when he is down
  if(!foes.length&&!pending&&!bossLeft){
   if(wave&&!bossDone){bossWait-=dt;if(bossWait<=0){bossDone=true;spawnBoss(targets);if(dbl()){bossLeft=1;bossGap=5.5}}}
-  else{waveWait-=dt;if(waveWait<=0){if(evoDone)return completed();wave++;raiderStyle=lastKind; // the boss just beaten, never the next one
+  else{waveWait-=dt;if(waveWait<=0){if(evoDone){if(net.match)net.evoWin=true;else completed();return}wave++;raiderStyle=lastKind; // the boss just beaten, never the next one
    (dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>BM.warm(k,true));waveWait=3;bossDone=false;bossWait=2;pending=evoMode?0:Math.min(3+wave,12)*party*(dbl()?2:1)}}}
  if(bossLeft){bossGap-=dt;if(bossGap<=0){bossLeft=0;spawnBoss(targets,1)}}
  while(pending&&foes.length<36){spawn(targets);pending--}
