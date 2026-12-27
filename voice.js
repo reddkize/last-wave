@@ -7,7 +7,7 @@ function vPlay(k,force){if(!k)return;const a=vLoad(k);if(vNow&&!vNow.paused&&!vN
 function voiceSpawn(f){const V=VOICE[f.kind];if(!V||!f.boss)return;for(const k of[V.spawn,V.die,V.kill,...Object.values(V.hit)])if(k)vLoad(k);f.vh=0;vPlay(V.spawn,true)}
 function voiceHit(f){const V=VOICE[f.kind];if(!V||!f.boss)return;const t=performance.now();if(t-(f.vt||0)<100)return;f.vt=t;f.vh=(f.vh||0)+1;const k=V.hit[f.vh];if(k)vPlay(k)}
 function voiceDie(f){const V=VOICE[f.kind];if(V&&f.boss)vPlay(V.die,true)}
-function voiceHurt(f){vHurtBy=f;vHurtAt=performance.now();voiceHit(f)}
+function voiceHurt(id){const f=typeof id==='object'?id:foes.find(g=>g.id===id);if(!f)return;vHurtBy=f;vHurtAt=performance.now();voiceHit(f)}
 // the boss that finished you: the last one whose bullet hit, else the nearest living Johnny or Doug
 function voiceKill(){let f=vHurtBy&&performance.now()-vHurtAt<3000&&foes.includes(vHurtBy)?vHurtBy:null;
  if(!f){let d=45;for(const g of foes)if(g.boss&&VOICE[g.kind]&&g.hp>0){const e=Math.hypot(g.p.x-P.p.x,g.p.z-P.p.z);if(e<d){d=e;f=g}}}
