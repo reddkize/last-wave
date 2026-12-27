@@ -11,12 +11,12 @@ const ACCT=(()=>{
  const api=async(path,body)=>{const r=await fetch(base()+path+(body?'':(path.includes('?')?'&':'?')+'tok='+tok),body?{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({tok,...body})}:undefined);return r.json()};
  const COIN='<svg viewBox="0 0 32 32"><defs><radialGradient id="cg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff2a0"/><stop offset=".55" stop-color="#f2b81c"/><stop offset="1" stop-color="#b87a10"/></radialGradient></defs><circle cx="16" cy="16" r="14.5" fill="url(#cg)" stroke="#8a5a0a" stroke-width="2"/><circle cx="16" cy="16" r="10.5" fill="none" stroke="#ffe27a" stroke-width="1.4"/><text x="16" y="22" text-anchor="middle" font-size="16" font-weight="bold" font-family="Georgia,serif" fill="#8a5a0a">$</text></svg>';
  let shown=0;
- function bank(name){const e=document.getElementById('bank');if(!e)return;const n=name||screen_;if(n!=='main'||!on()||cfgOn!==true||!loaded){e.style.display='none';return}e.style.display='flex';
-  const html=user?COIN+'<span>'+fmtc(user.coins)+'</span>':COIN+'<small>SIGN IN</small>';if(e.dataset.h!==html){const up=user&&e.dataset.h&&user.coins>shown;e.innerHTML=html;e.dataset.h=html;if(up){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}}shown=user?user.coins:0}
+ function bank(name){const e=document.getElementById('bank');if(!e)return;const n=name||screen_;if(n!=='main'||!on()||cfgOn!==true||!loaded||!user){e.style.display='none';return}e.style.display='flex';
+  const html=COIN+'<span>'+fmtc(user.coins)+'</span>';if(e.dataset.h!==html){const up=user&&e.dataset.h&&user.coins>shown;e.innerHTML=html;e.dataset.h=html;if(up){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}}shown=user?user.coins:0}
  const apply=u=>{user=u;bank();try{cfg.rifleSkin=u&&u.equip&&STORE[u.equip]?u.equip:''}catch(e){}if(typeof setRifleSkin==='function'&&typeof me!=='undefined')setRifleSkin(me,cfg.rifleSkin||'')};
  const refresh=()=>{if(screen_==='store')show('store')};
  async function load(){if(!on())return;try{if(cfgOn===null)cfgOn=!!(await api('/api/auth/cfg')).on;
-   if(tok){const r=await api('/api/acct');if(r.err){tok='';try{localStorage.removeItem(K)}catch(e){}apply(null)}else apply(r)}}catch(e){}loaded=true;refresh();bank()}
+   if(tok){const r=await api('/api/acct');if(r.err){tok='';try{localStorage.removeItem(K)}catch(e){}apply(null)}else apply(r)}}catch(e){}const first=!loaded;loaded=true;refresh();bank();if(first&&screen_==='main')show('main')}
  const signIn=()=>{location.href=base()+'/api/auth/discord?ret='+encodeURIComponent(location.href.split('#')[0])};
  async function signOut(){try{await api('/api/auth/logout',{})}catch(e){}tok='';try{localStorage.removeItem(K)}catch(e){}apply(null);msg='';refresh()}
  async function buy(id){if(busy)return;busy=true;msg='';try{const r=await api('/api/buy',{item:id});if(r.ok){apply(r);msg=STORE[id].name+' is yours. Equip it to use it.'}else msg=r.err==='poor'?'Not enough coins yet.':r.err==='owned'?'You already own it.':'Could not buy that.'}catch(e){msg='Could not reach the server.'}busy=false;refresh()}
@@ -38,4 +38,4 @@ const ACCT=(()=>{
   try{const r=await api('/api/earn',{mode:m,tier:evoTier||'normal',k:s.k,hk:s.hk||0,rv:s.rv||0,c1:s.c1||0,c2:s.c2||0,t:s.t,bosses:s.bosses,players:s.players,win:!!s.win,mid:Date.now().toString(36)+Math.random().toString(36).slice(2,8)});
    if(r.ok){apply(r);if(box())box().innerHTML=`<div class="coins">+${fmtc(r.earned)} coins${r.earned?'':' (limit reached for now)'} <span class="note">· total ${fmtc(r.coins)}${s.hk?` · ${s.hk} headshot kill${s.hk>1?'s':''} paid double`:''}${s.rv?` · +${Math.min(s.rv,5)*10}% for ${s.rv} revive${s.rv>1?'s':''}`:''}${s.c1+s.c2?` · ${s.c1+s.c2} clutch${s.c1+s.c2>1?'es':''}`:''}</span></div>`}
    else if(box())box().innerHTML=`<div class="note">${r.err==='dup'?'':'No coins for this run ('+(r.err==='solo-online'?'needs 2 or more players':'not counted')+').'}</div>`}catch(e){}}
- return{bank,on,load,html,signIn,signOut,buy,equip,afterRun,get user(){return user},get signed(){return !!user},enabled:()=>on()&&cfgOn!==false}})();
+ return{bank,on,load,html,signIn,signOut,buy,equip,afterRun,get ready(){return loaded},get user(){return user},get signed(){return !!user},enabled:()=>on()&&cfgOn!==false}})();
