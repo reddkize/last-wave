@@ -114,7 +114,7 @@ const BM=(()=>{const{ball,box,cone,lathe,ring,limb,HOLD}=CHARS.kit,{sheet,strap,
 let themeBus=null;const themeLog=[];
 const hz=n=>440*Math.pow(2,(n-69)/12);
 function stopTheme(){hideIntro();if(themeBus){themeBus.disconnect();themeBus=null}}
-function bossTheme(i){themeLog.push(i);if(!kit())return;stopTheme();const bus=themeBus=ac.createGain();bus.gain.value=cfg.bossMusic;bus.connect(ac.destination);
+function bossTheme(i){themeLog.push(i);if(!kit())return;stopTheme();const bus=themeBus=ac.createGain();bus.gain.value=cfg.bossMusic;bus.connect(mOut());
  const t0=ac.currentTime+.05,at=(b,bpm)=>t0+b*60/bpm;
  const note=(n,t,d,type,v,end)=>tone(bus,hz(n),t,d,type,v,end?hz(end):hz(n)*.998);
  const hiss=(t,d,v,f,type='highpass',q=.8,f1)=>burst_(bus,t,d,v,type,f,f1,q);

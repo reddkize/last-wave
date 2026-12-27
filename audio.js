@@ -1,3 +1,5 @@
+// one master level over everything that reaches the speakers (sfx, atmosphere, synth music, boss themes); the music files get the same factor in tracks.js
+let masterG=null;const MASTER=.75,mOut=()=>masterG||(masterG=(()=>{const g=ac.createGain();g.gain.value=MASTER;g.connect(ac.destination);return g})());
 // Sound effects plus the menu track: a beat muffled as if from a parked car down an alley.
 let ac,sfxGain,musicGain,musicIn,noiseBuf,beat=0,nextAt=0,musicOn=false;
 function startAudio(){try{if(ac){ac.resume();return}
@@ -7,14 +9,14 @@ function startAudio(){try{if(ac){ac.resume();return}
  const verb=ac.createConvolver(),len=ac.sampleRate*2.2,ir=ac.createBuffer(2,len,ac.sampleRate);
  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3)}verb.buffer=ir;
  const wet=ac.createGain();wet.gain.value=.35;const pan=ac.createStereoPanner();pan.pan.value=-.55;musicGain=ac.createGain();
- musicIn.connect(low);low.connect(pan);low.connect(verb);verb.connect(wet);wet.connect(pan);pan.connect(musicGain);musicGain.connect(ac.destination);
+ musicIn.connect(low);low.connect(pan);low.connect(verb);verb.connect(wet);wet.connect(pan);pan.connect(musicGain);musicGain.connect(mOut());
  setVolumes();setInterval(schedule,60)}catch(e){}}
 // two lanes. Everything ordinary goes through duckGain; kills and shield breaks have their own lane
 // on top, and everything else steps back while they play
 let duckGain,prioIn,prioOut;
-function wireMix(){duckGain=ac.createGain();sfxGain.connect(duckGain);duckGain.connect(ac.destination);
+function wireMix(){duckGain=ac.createGain();sfxGain.connect(duckGain);duckGain.connect(mOut());
  prioIn=ac.createGain();const clip=ac.createWaveShaper(),c=new Float32Array(512);for(let i=0;i<512;i++){const x=i/255.5-1;c[i]=Math.tanh(x*1.7)*.95}clip.curve=c;
- prioOut=ac.createGain();prioOut.gain.value=cfg.sfx;prioIn.connect(clip);clip.connect(prioOut);prioOut.connect(ac.destination)}
+ prioOut=ac.createGain();prioOut.gain.value=cfg.sfx;prioIn.connect(clip);clip.connect(prioOut);prioOut.connect(mOut())}
 function spotlight(dur){const g=duckGain.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(.32,t+.03,.015);g.setTargetAtTime(1,t+dur,.12)}
 function setVolumes(){if(!ac)return;sfxGain.gain.value=cfg.sfx;prioOut.gain.value=cfg.sfx;musicGain.gain.value=musicOn?cfg.music*.55:0}
 function setMusic(on){musicOn=on;setVolumes()}
@@ -38,7 +40,7 @@ function kit(){if(!ac)return false;if(fxBus)return true;
  const drive=ac.createWaveShaper(),curve=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;curve[i]=Math.tanh(x*2.4)}drive.curve=curve;
  const comp=ac.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=6;comp.attack.value=.002;comp.release.value=.12;
  fxBus=ac.createGain();fxBus.gain.value=.8;fxBus.connect(drive);drive.connect(comp);comp.connect(sfxGain);
- ambBus=ac.createGain();ambBus.gain.value=0;ambBus.connect(ac.destination);
+ ambBus=ac.createGain();ambBus.gain.value=0;ambBus.connect(mOut());
  brown=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);const d=brown.getChannelData(0);let v=0;for(let i=0;i<d.length;i++){v=(v+.02*(Math.random()*2-1))/1.02;d[i]=v*3.2}
  const wind=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),lfo=ac.createOscillator(),depth=ac.createGain();wind.buffer=brown;wind.loop=true;f.type='lowpass';f.frequency.value=420;g.gain.value=.3;lfo.frequency.value=.07;depth.gain.value=260;lfo.connect(depth);depth.connect(f.frequency);wind.connect(f);f.connect(g);g.connect(ambBus);wind.start();lfo.start();
  return true}
