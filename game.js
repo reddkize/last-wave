@@ -131,7 +131,7 @@ function stab(){P.cool=MELEE.again;knifeSound();buzz('hzMove');const f=meleeTarg
 function stepStrike(dt){const s=P.strike;if(!s)return;const t0=s.t;s.t+=dt;
  s.go=s.v*Math.max(0,Math.min(s.t,MELEE.land)-Math.max(t0,MELEE.wind))/dt; // the same distance at any frame rate
  if(!s.hit&&s.t>=MELEE.land){s.hit=true;const f=s.f&&(foes.includes(s.f)||duelT.includes(s.f))&&Math.hypot(s.f.p.x-P.p.x,s.f.p.z-P.p.z)<=MELEE.reach&&Math.abs(s.f.p.y-P.p.y)<1.6&&openTo(s.f)?s.f:meleeTarget(MELEE.reach);
-  if(f){hitT=.14;hitFeedback(f,false);stabSound();buzz('hzFlesh');punch=1;f.flash=.09;hurtFoe(f,WEAPONS[KNIFE].dmg)}}
+  if(f){hitT=.14;hitFeedback(f,false);stabSound();buzz('hzFlesh');punch=1;f.flash=.09;hurtFoe(f,WEAPONS[KNIFE].dmg,false,KNIFE)}}
  if(s.t>=MELEE.time)P.strike=null}
 let punch=0; // the camera takes the impact
 const turn=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);v.set(v.x*c+v.y*s,-v.x*s+v.y*c)}; // same sense as yaw
@@ -294,8 +294,8 @@ function fire(){const i=P.weapon,w=WEAPONS[i],r=trace(i===SNIPER&&!scoped);P.mag
 function soak(f,n){const s=Math.min(f.shield||0,n);if(s)f.shield-=s;f.hp-=n-s}
 function hitFeedback(foe,head){if(!foe.boss){buzz('hzHit');head?tokenSound():hitSound();$('hit').style.color=head?'#ff5040':'#fff';return}
  if(foe.shield>0){shieldSound();buzz('hzShield');$('hit').style.color='#46d6ff'}else{fleshSound();if(head)tokenSound();buzz('hzFlesh');$('hit').style.color=head?'#ff5040':'#ffb060'}}
-function hurtFoe(f,n,head){if(f.duel)return net.hitMate(f,n);if(net.role==='client')return net.report(f.id,n,head);
- soak(f,n);if(f.hp<=0){removeFoe(f);kills++;if(head)hkills++}} // hkills: kills whose last hit was a headshot (pays double coins)
+function hurtFoe(f,n,head,w){if(f.duel)return net.hitMate(f,n,head,w);if(net.role==='client')return net.report(f.id,n,head);
+ soak(f,n);if(f.hp<=0){removeFoe(f);kills++;if(head)hkills++;feedKill('You',f,w===undefined?P.weapon:w,head,true,net.role==='host'?myself()?.peer:null)}} // hkills: kills whose last hit was a headshot (pays double coins)
 function removeFoe(f){const i=foes.indexOf(f);if(i<0)return;foes.splice(i,1);die(f);if(f.boss){bossDown();if(!evoMode)RAIDERS.warm(f.kind,bandana,true);
  // the eighth Evolved boss ends the run: stop the clock here and make the player safe while he falls
  if(evoMode&&wave>=8&&net.role!=='client'&&(P.alive||net.match)){evoDone=matchTime;waveWait=2.5;P.caught=null;for(const s of shots.splice(0))scene.remove(s.m);clearAbilities()}}}

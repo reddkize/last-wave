@@ -198,7 +198,12 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 #hud #wvl{position:absolute;left:0;top:0}#hud #wvn{position:absolute;left:0;top:calc(18*var(--u));font-size:calc(86*var(--u))}
 #hud .wvs{position:absolute;left:calc(112*var(--u));top:calc(8*var(--u));display:grid;grid-template-columns:auto 1fr;gap:calc(9*var(--u)) calc(14*var(--u));align-items:baseline;width:calc(140*var(--u))}
 #hud #info{left:calc(44*var(--u) + var(--hx));top:calc(350*var(--u) + var(--hy));font:calc(11*var(--u)) 'Press Start 2P',monospace;line-height:1.8;color:#fff1d0;text-shadow:calc(2*var(--u)) calc(2*var(--u)) 0 #000c}
-#hud #feed{top:calc(350*var(--u) + var(--hy));left:calc(44*var(--u) + var(--hx))}
+#hud #feed{left:auto;right:calc(26*var(--u) + var(--hx));top:calc(60*var(--u) + var(--hy));text-align:right;font:calc(9*var(--u)) 'Press Start 2P',monospace;line-height:1;color:#fff1d0;text-shadow:calc(2*var(--u)) calc(2*var(--u)) 0 #000c}
+#hud #feed.ffa{top:calc(290*var(--u) + var(--hy))}
+#hud #feed .kf{display:flex;justify-content:flex-end;align-items:center;gap:calc(8*var(--u));padding:calc(4*var(--u)) 0;animation:kfin .18s ease-out}
+#hud #feed .kf b{font-weight:400}#hud #feed .kf.mine b:first-child{color:#ffc23a}#hud #feed .kf.mine2 b:last-child{color:#e0503c}
+#hud #feed .wp{color:#fff1d0a8;font-size:calc(7*var(--u))}#hud #feed svg.hs{width:calc(13*var(--u));height:calc(13*var(--u));filter:drop-shadow(calc(1.5*var(--u)) calc(1.5*var(--u)) 0 #000c)}
+@keyframes kfin{from{opacity:0;transform:translateX(calc(14*var(--u)))}to{opacity:1;transform:none}}
 #hud #fps{font:calc(9*var(--u)) 'Press Start 2P',monospace;color:#fff8;top:calc(22*var(--u) + var(--hy));right:calc(26*var(--u) + var(--hx))}
 #hud #hpw{left:calc(44*var(--u) + var(--hx));bottom:calc(34*var(--u) + var(--hy));width:calc(520*var(--u));height:calc(150*var(--u))}
 #hud #hpw>.px.red{position:absolute;left:0;top:0}#hud #hpn{position:absolute;left:0;top:calc(22*var(--u));font-size:calc(96*var(--u))}

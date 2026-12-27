@@ -1,7 +1,7 @@
 // Lobbies run on the page's live room. Everything travels as "presence": absolute state, safe if a message drops.
 // The host simulates the raiders; each player owns their own movement, health and hits.
 const net={headLast:{},hcredit:{},role:null,code:'',lobby:null,match:0,mode:'coop',evo:'',mates:new Map(),damage:{},applied:{},credit:{},leech:{},error:'',
- report(id,n,head){this.damage[id]=(this.damage[id]||0)+n;this.headLast[id]=head?1:0}};
+ report(id,n,head){this.damage[id]=(this.damage[id]||0)+n;this.headLast[id]=head?1:0;(this.wLast||(this.wLast={}))[id]=P.weapon}};
 const ABC='ABCDEFGHJKLMNPQRSTUVWXYZ',MODES={coop:'Cooperative',survival:'Survival',duel:'Duel',ffa:'Free For All'},cap=mode=>mode==='duel'?2:mode==='ffa'?8:3;
 const r1=v=>Math.round(v*10)/10;
 let roomApi;
@@ -33,14 +33,14 @@ async function hostMap(id){cfg.map=id;saveCfg();send({map:id});await pickMap(id)
 async function startNet(){let list=members().slice(0,cap(net.mode));if(list.length<2||busy)return;if(net.mode==='duel'&&members().length!==2){net.error='A duel is exactly two players.';return show('lobby')}if(!await pickMap(cfg.map))return;list=members().slice(0,cap(net.mode));if(list.length<2||net.match)return;
  const m=Date.now(),col=Math.random()<.5?0:1,ids=list.map(p=>p.peer);
  send({m,col,party:ids,mode:net.mode,evo:net.mode==='coop'?net.evo||'':'',map:mapId,over:null,F:[],B:[],K:{},w:0,rd:null,rq:0});beginMatch(m,col,ids,net.mode,net.mode==='coop'?net.evo||'':'')}
-function beginMatch(m,col,ids,mode,evo){evoMode=mode==='coop'&&!!EVO[evo];evoTier=evoMode?evo:'normal';net.waveSeen=0;clearMates();Object.assign(net,{match:m,mode,party:ids,rvx:rvNew(),rx:null,upSeen:0,clutch:0,evoWin:false,damage:{},headLast:{},hcredit:{},applied:{},credit:{},leech:{},pvp:{},lassoSeen:0,over:null});
+function beginMatch(m,col,ids,mode,evo){evoMode=mode==='coop'&&!!EVO[evo];evoTier=evoMode?evo:'normal';net.waveSeen=0;clearMates();Object.assign(net,{kfOut:[],kfSeq:0,kfSeen:0,lh:{},lhSeen:{},wLast:{},match:m,mode,party:ids,rvx:rvNew(),rx:null,upSeen:0,clutch:0,evoWin:false,damage:{},headLast:{},hcredit:{},applied:{},credit:{},leech:{},pvp:{},lassoSeen:0,over:null});
  party=ids.length;duelT.length=0;bandana=col?0x2f7bff:0xff2a3a;const slot=Math.max(0,ids.indexOf(myself()?.peer));
  const pvp=mode==='duel'||mode==='ffa';if(!pvp)for(let i=7;i>=-1;i--)RAIDERS.warm(i,bandana,i<0);const duelAt=mode==='duel'?duelSpots(m):mode==='ffa'?ffaSpots(m,ids.length):null,at=i=>duelAt?V().set(duelAt[i].x,duelAt[i].y,duelAt[i].z):startAt((i-(party-1)/2)*3),p0=at(slot);resetMatch(p0);
  if(duelAt){Object.assign(P,{hp:DUEL_HP,shield:DUEL_SHIELD,lives:DUEL_LIVES,prot:3,respawn:0});net.slot=slot;net.rn=1;net.rd={n:1,ph:'fight',w:[0,0],res:-2};net.roundAt=T;net.rq=false;net.ended=false;const o=at(mode==='ffa'?(slot+1)%ids.length:1-slot);yaw=Math.atan2(-(o.x-p0.x),-(o.z-p0.z));lastYaw=yaw;Object.assign(net,{kbOut:{},kbSeen:{},feed:[],el0:0,elAt:performance.now(),killer:null});net.kbSeen[myself()?.peer]=net.kbOut}ids.forEach((id,i)=>{if(i!==slot)net.mates.set(id,{slot:i,o:mateModel(i,'potsticker'),p:at(i),to:V(),name:'Player '+(i+1),alive:true,time:0,a:[0,0,0,0,1],yaw:0,fresh:true,id,duel:pvp,boss:mode==='duel',hp:DUEL_HP,max:DUEL_HP,shield:DUEL_SHIELD,smax:DUEL_SHIELD,lv:DUEL_LIVES,rn:1,hy:1,lastBars:2})});
  foeId=shotId=pending=0;send({rq:0,mm:m,p:[r1(p0.x),r1(p0.y),r1(p0.z),0],al:1,tm:0,D:{}});play()}
 // two tiles about 45 m apart, the same on both machines (chosen from the match number)
 function duelSpots(m){const k=spawnNodes.length,a=spawnNodes[(m%k+k)%k];let b=a,bd=1e9;for(const q of spawnNodes){const d=Math.abs(Math.hypot(q.x-a.x,q.z-a.z)-45);if(d<bd){bd=d;b=q}}return[a,b]}
-net.hitMate=(m,n)=>{net.pvp[m.id]=(net.pvp[m.id]||0)+n;m.myHitT=performance.now()};
+net.hitMate=(m,n,head,w)=>{net.pvp[m.id]=(net.pvp[m.id]||0)+n;m.myHitT=performance.now();(net.lh||(net.lh={}))[m.id]=[w===undefined?P.weapon:w,head?1:0]};
 // a shield pop only makes sound and rumble when I am in the fight: I hit them lately, or they are close to me
 const awayPop=m=>!(m.duel&&net.mode==='duel')&&!(performance.now()-(m.myHitT||0)<4000)&&m.p.distanceTo(P.p)>15;
 const SCARF=[0x22e6ff,0xff2bd6,0xb6ff3b,0xffa21f,0xff3b3b,0x3b6bff,0xf5e63b,0xffffff],mateModel=(i,who)=>soldier([0x5f8799,0x7a5f99,0x5f9970,0x997a5f,0x99605f,0x5f6b99,0x8f9959,0x8a8a8a][i],0xffb340,SCARF[i],undefined,who);
@@ -59,14 +59,14 @@ function syncNet(dt){if(!net.lobby||!net.match||state!=='play')return;stepDuel(d
    const nb=shieldBarsOf(m.shield,m.smax);if(m.alive&&nb<m.lastBars)for(let i=0,k=m.lastBars-nb;i<k;i++){const last=nb===0&&i===k-1;{const aw=awayPop(m);setTimeout(()=>{shieldBreak(last,aw);breakFx(m,last)},210*i)}}m.lastBars=nb;
    if(was&&!m.alive)for(let i=0;i<4;i++)burst(V().set(m.p.x+(Math.random()-.5),m.p.y+.6+i*.4,m.p.z+(Math.random()-.5)));
    const dealt=+(s.X&&s.X[myself()?.peer])||0,add=dealt-(net.applied['x'+id]||0);if(add>0){net.applied['x'+id]=dealt;duelDamage(add,id)}
-   if(net.mode==='duel')kills=net.rd?.w?net.rd.w[net.slot]||0:0;if(net.mode==='ffa')ffaRead(id,s)}m.acc=Math.max(0,Math.min(100,+s.ac||0));if(Array.isArray(s.a))m.a=s.a;
+   if(net.mode==='duel')kills=net.rd?.w?net.rd.w[net.slot]||0:0;if(net.mode==='ffa')ffaRead(id,s)}if(s.LH)net.lhSeen[id]=s.LH;if(s.KF&&net.role==='client')kfRead(s.KF);m.acc=Math.max(0,Math.min(100,+s.ac||0));if(Array.isArray(s.a))m.a=s.a;
   const moved=m.p.distanceTo(m.to);m.p.lerp(m.to,1-Math.exp(-16*dt));m.o.g.position.copy(m.p);m.o.g.rotation.y=m.yaw;m.o.g.visible=(m.alive||m.kn)&&!(m.prot&&Math.floor(T*10)%2);
   m.o.knife=m.a[5]===KNIFE&&m.a[0]!==7;m.o.strike=m.o.knife&&m.stab>0?Math.max(.01,1-m.stab/MELEE.time):0;
   showWeapon(m.o,m.a[5]||0);animate(m.o,m.a[0],m.a[1],moved>.05?Math.min(12,moved*12):0,m.a[2],m.a[3],dt);if(m.o.extend>.03&&!m.o.rig)RIG.setup(m.o);if(m.o.rig)RIG.step(m.o,dt,m.a[5]||0);
   if(m.shots0!==m.a[4]){if(m.shots0!==undefined&&m.a[5]===KNIFE)m.stab=MELEE.time;m.shots0=m.a[4]}m.stab=Math.max(0,(m.stab||0)-dt);detail(m.o,m.p.distanceTo(cam.position));BODY.pose(m.o,dt,m.a[0],{hands:BODY.hands(m.o,m.a[5]||0)});
   if(m.a[4])for(let t=m.a[4];m.seen!==undefined&&m.seen<t;m.seen++)if(m.a[5]!==KNIFE)gunSound(m.a[5]||0,.25),tracer(V().set(m.p.x,m.p.y+1.6,m.p.z),V().set(m.p.x-Math.sin(m.yaw)*30,m.p.y+1.6,m.p.z-Math.cos(m.yaw)*30));m.seen=m.a[4];
   if(net.role==='host'&&s.J)for(const k in s.J){const key=id+':j'+k,add=(+s.J[k]||0)-(net.applied[key]||0);if(add>0){net.applied[key]=+s.J[k];leech(+k,add)}}
-  if(net.role==='host'&&s.D)for(const k in s.D){const key=id+':'+k,add=(+s.D[k]||0)-(net.applied[key]||0);if(add>0){net.applied[key]=+s.D[k];const f=foes.find(f=>f.id==k);if(f){soak(f,add);f.flash=.06;if(f.hp<=0){removeFoe(f);net.credit[id]=(net.credit[id]||0)+1;if(s.Hh&&s.Hh[k])net.hcredit[id]=(net.hcredit[id]||0)+1}}}}}
+  if(net.role==='host'&&s.D)for(const k in s.D){const key=id+':'+k,add=(+s.D[k]||0)-(net.applied[key]||0);if(add>0){net.applied[key]=+s.D[k];const f=foes.find(f=>f.id==k);if(f){soak(f,add);f.flash=.06;if(f.hp<=0){const w=s.Hw?+s.Hw[k]:-1,hd=s.Hh&&s.Hh[k]?1:0;removeFoe(f);net.credit[id]=(net.credit[id]||0)+1;if(hd)net.hcredit[id]=(net.hcredit[id]||0)+1;feedKill(pname(id),f,w,hd,false,id)}}}}}
  if(net.role==='client'){const h=hostPeer();
   if(!h){if(net.mode==='ffa')return endMatch(ffaFinal());net.error='The host left the match.';return endMatch(null)}
   const s=h.presence;if(s.m===net.match)applyHost(s)}
@@ -74,8 +74,8 @@ function syncNet(dt){if(!net.lobby||!net.match||state!=='play')return;stepDuel(d
  if(net.mode==='ffa')kills=ffaScores().find(r=>r.me)?.k||0;
  sendT-=dt;if(sendT<=0){sendT=.05;
   const mine={p:[r1(P.p.x),r1(P.p.y),r1(P.p.z),Math.round(yaw*100)/100],a:[P.anim,P.down?r1(1-P.down/TACKLE.down):P.roll?r1(1-P.roll/P.rollLen):P.slide?r1(1-P.slide/.75):0,P.anim===9?P.slideSide:P.flip,shoulder,shotsFired,P.weapon],al:P.alive?1:0,kn:P.kn?1:0,RV:P.rev||0,tm:r1(matchTime),mm:net.match,c:cfg.character,sk:cfg.smgSkin||'',rk:cfg.rifleSkin||'',ac:Math.round(accuracy())};
-  if(net.mode==='ffa'){mine.KB={...net.kbOut};if(net.role==='host')mine.el=r1((Date.now()-net.match)/1000)}if(net.mode==='duel'||net.mode==='ffa')Object.assign(mine,{hp:Math.ceil(P.hp),sh:Math.ceil(P.shield),lv:P.lives,rn:net.rn,pr:P.prot>0?1:0,hh:r1(height()),X:{...net.pvp}});if(net.role==='host'&&net.rd)Object.assign(mine,{rd:net.rd});
-  if(net.role==='client'){const live=new Set(foes.map(f=>f.id));for(const k in net.damage)if(!live.has(+k))delete net.damage[k];mine.D={...net.damage};mine.Hh={...net.headLast};for(const k in net.leech)if(!live.has(+k))delete net.leech[k];mine.J={...net.leech}}
+  if(net.role==='host'&&net.mode==='coop'||net.role==='host'&&net.mode==='survival')mine.KF=net.kfOut;if(net.mode==='duel'||net.mode==='ffa')mine.LH=net.lh;if(net.mode==='ffa'){mine.KB={...net.kbOut};if(net.role==='host')mine.el=r1((Date.now()-net.match)/1000)}if(net.mode==='duel'||net.mode==='ffa')Object.assign(mine,{hp:Math.ceil(P.hp),sh:Math.ceil(P.shield),lv:P.lives,rn:net.rn,pr:P.prot>0?1:0,hh:r1(height()),X:{...net.pvp}});if(net.role==='host'&&net.rd)Object.assign(mine,{rd:net.rd});
+  if(net.role==='client'){const live=new Set(foes.map(f=>f.id));for(const k in net.damage)if(!live.has(+k))delete net.damage[k];mine.D={...net.damage};mine.Hh={...net.headLast};mine.Hw={...net.wLast};for(const k in net.leech)if(!live.has(+k))delete net.leech[k];mine.J={...net.leech}}
   else Object.assign(mine,{w:wave,rs:raiderStyle,F:foes.map(f=>f.boss?[f.id,r1(f.p.x),r1(f.p.y),r1(f.p.z),r1(f.face),1,f.anim,r1(f.prog),Math.ceil(f.hp),f.kind,f.evolved?1:0,Math.ceil(f.shield)]:[f.id,r1(f.p.x),r1(f.p.y),r1(f.p.z),r1(f.face)]),bd:bossDone?1:0,B:shots.slice(-40).map(s=>[s.id,r1(s.m.position.x),r1(s.m.position.y),r1(s.m.position.z),r1(s.v.x),r1(s.v.y),r1(s.v.z),r1(s.dmg),s.own]),RX:net.rvx,CL:net.clutch||0,K:{...net.credit,[myself()?.peer]:kills},HK:{...net.hcredit,[myself()?.peer]:hkills},L:lassoLog.map(l=>[l.id,r1(l.from.x),r1(l.from.y),r1(l.from.z),Math.round(l.dir.x*1000)/1000,Math.round(l.dir.y*1000)/1000,Math.round(l.dir.z*1000)/1000,r1(l.turn),l.boss])});
   send(mine)}
 if(net.role==='host'&&net.mode==='duel'){const o=[...net.mates].find(([,m])=>m),rdd=net.rd;
@@ -123,7 +123,10 @@ function ffaSpots(m,count){const k=spawnNodes.length,out=[spawnNodes[(m%k+k)%k]]
 // every player publishes KB (how many times he was eliminated by each other player); eliminations and deaths of everyone are sums of those, so each machine reaches the same table
 function ffaRead(id,s){if(!s.KB)return;const c=net.kbSeen[id]||(net.kbSeen[id]={});for(const k in s.KB){const v=+s.KB[k]||0,old=c[k]||0;if(v>old){c[k]=v;for(let i=old;i<v;i++)ffaFeed(k,id)}}}
 const pname=id=>id===myself()?.peer?'You':'Player '+((net.party||[]).indexOf(id)+1);
-function ffaFeed(killer,victim){if(!net.feed)net.feed=[];net.feed.push({k:killer,v:victim,t:T});if(net.feed.length>6)net.feed.shift()}
+// kill feed: who, with what, headshot or not. Duel/Free For All kills read the killer's last hit on that victim; co-op kills come from the host.
+function ffaFeed(killer,victim){const me_=myself()?.peer,lh=(killer===me_?net.lh:net.lhSeen&&net.lhSeen[killer])?.[victim];feedAdd(pname(killer),pname(victim),lh?lh[0]:-1,lh&&lh[1],killer===me_,victim===me_)}
+function kfPush(k,label,w,h){(net.kfOut||(net.kfOut=[])).push([++net.kfSeq,k,label,w,h?1:0]);if(net.kfOut.length>8)net.kfOut.shift()}
+function kfRead(list){const me_=myself()?.peer;for(const e of list){if(e[0]<=net.kfSeen)continue;net.kfSeen=e[0];feedAdd(e[1]===me_?'You':pname(e[1]),e[2],e[3],e[4],e[1]===me_,false)}}
 function ffaScores(){const me_=myself()?.peer,rows=(net.party||[]).map((id,i)=>{let k=0,d=0;for(const v in net.kbSeen||{}){const c=net.kbSeen[v];if(c&&c[id])k+=c[id]}for(const q in(net.kbSeen||{})[id]||{})d+=net.kbSeen[id][q];const m=net.mates.get(id);
   return{id,slot:i,name:'Player '+(i+1),k,d,me:id===me_,alive:id===me_?P.alive:!!m?.alive,gone:!!m?.gone}});
  return rows.sort((a,b)=>b.k-a.k||a.d-b.d||a.slot-b.slot)}

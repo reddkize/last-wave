@@ -184,7 +184,7 @@ function say(id,text){const e=$(id);if(e.textContent!==text)e.textContent=text}
 function hud(dt){ambience(state==='play');
  const boss=state==='play'&&(ffaOn()?null:duelOn()?duelT.length?duelT[0]:[...net.mates.values()][0]:foes.find(f=>f.boss));$('boss').style.display=boss?'block':'none';if(boss)$('bossf').style.width=Math.max(0,Math.min(100,boss.hp/boss.max*100))+'%',$('bosss').style.width=Math.max(0,Math.min(100,(boss.shield-boss.smax/2)/(boss.smax/2)*100))+'%',$('bosss2').style.width=Math.max(0,Math.min(100,boss.shield/(boss.smax/2)*100))+'%',$('bossn').textContent=boss.duel?boss.name+' · '+(net.rd?.w?net.rd.w[1-net.slot]:0)+(net.rd?.w&&net.rd.w[1-net.slot]===1?' round won':' rounds won'):bossTitle(boss);bossBarStyle('boss','bossn',boss||null);
 const b2=state==='play'&&!duelOn()?foes.find(f=>f.boss&&f!==boss):null;$('boss2').style.display=b2?'block':'none';if(b2)$('bossf_2').style.width=Math.max(0,Math.min(100,b2.hp/b2.max*100))+'%',$('bosss_2').style.width=Math.max(0,Math.min(100,(b2.shield-b2.smax/2)/(b2.smax/2)*100))+'%',$('bosss2_2').style.width=Math.max(0,Math.min(100,b2.shield/(b2.smax/2)*100))+'%',$('bossn_2').textContent=bossTitle(b2);bossBarStyle('boss2','bossn_2',b2||null);
-ffaHud();hitT-=dt;hurt=Math.max(0,hurt-dt*2);flashSpread=Math.max(0,flashSpread-dt*7);
+ffaHud();feedHud();hitT-=dt;hurt=Math.max(0,hurt-dt*2);flashSpread=Math.max(0,flashSpread-dt*7);
  $('hud').style.display=state==='menu'?'none':'';
  $('hit').style.opacity=hitT>0?1:0;$('hurt').style.opacity=hurt;
  $('scope').style.display=scoped?'block':'none';$('cross').style.visibility=scoped?'hidden':'';
@@ -208,12 +208,20 @@ const ffaLeft=()=>Math.max(0,FFA_TIME-(net.role==='host'?(Date.now()-net.match)/
 const ffaTime=()=>{const s=Math.ceil(ffaLeft());return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let ffaCache='',feedCache='';
 const dot=slot=>'#'+SCARF[slot].toString(16).padStart(6,'0');
-function ffaHud(){const el=$('ffa'),fd=$('feed'),on=ffaOn()&&state==='play';el.style.display=fd.style.display=on?'block':'none';if(!on)return;
+function ffaHud(){const el=$('ffa'),on=ffaOn()&&state==='play';el.style.display=on?'block':'none';if(!on)return;
  const rows=ffaScores(),mi=rows.findIndex(r=>r.me),list=rows.slice(0,5);if(mi>=5)list.push(rows[mi]);
  const h=`<div class="ffat${ffaLeft()<30?' low':''}">${ffaTime()}</div><div class="ffah"><span></span><span></span><span></span><span>ELIMS</span><span>DEATHS</span></div>`+list.map(r=>`<div class="ffar${r.me?' me':''}${r.gone?' gone':''}"><b>${rows.indexOf(r)+1}</b><i style="background:${dot(r.slot)}"></i><span>${r.me?'You':r.name}</span><em>${r.k}</em><small>${r.d}</small></div>`).join('');
  if(h!==ffaCache){ffaCache=h;el.innerHTML=h}
- const f=(net.feed||[]).filter(x=>T-x.t<6).map(x=>`<div class="${x.k===myself()?.peer?'mine':x.v===myself()?.peer?'mine2':''}"><b>${pname(x.k)}</b> ▸ ${pname(x.v)}</div>`).join('');
+}
+// ---------- kill feed (every mode): killer, weapon, headshot marker, victim ----------
+const HSM='<svg class="hs" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.2" fill="none" stroke="#e0503c" stroke-width="1.6"/><path d="M6 0v3.4M6 8.6V12M0 6h3.4M8.6 6H12" stroke="#e0503c" stroke-width="1.6"/><circle cx="6" cy="6" r="1.2" fill="#e0503c"/></svg>';
+function feedAdd(k,v,w,head,mk,mv){if(!net.feed)net.feed=[];net.feed.push({k,v,w,h:head?1:0,mk,mv,t:T});if(net.feed.length>5)net.feed.shift()}
+function foeLabel(f){return f.boss?(BOSSES[f.kind]?.name||'Boss').replace(/"/g,''):'Raider'}
+function feedKill(k,f,w,head,mk,killerPeer){feedAdd(k,foeLabel(f),w,head,mk,false);if(net.role==='host'&&(net.mode==='coop'||net.mode==='survival'))kfPush(killerPeer||myself()?.peer,foeLabel(f),w,head)}
+function feedHud(){const fd=$('feed'),on=state==='play'&&!!(net.feed&&net.feed.length);fd.style.display=on?'block':'none';fd.classList.toggle('ffa',ffaOn());if(!on){feedCache='';return}
+ const f=net.feed.filter(x=>T-x.t<5).map(x=>`<div class="kf${x.mk?' mine':x.mv?' mine2':''}"><b>${esc_(x.k)}</b><span class="wp">${WEAPONS[x.w]?WEAPONS[x.w].name:''}</span>${x.h?HSM:''}<b>${esc_(x.v)}</b></div>`).join('');
  if(f!==feedCache){feedCache=f;fd.innerHTML=f}}
+const esc_=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function ffaBody(rows){return`<table><tr><th></th><th></th><th>Eliminations</th><th>Deaths</th><th>Accuracy</th></tr>${rows.map(r=>`<tr><td>${r.rank}.</td><td>${r.name}${r.win?' 🏆':''}${r.gone?' (left)':''}</td><td><b>${r.k}</b></td><td>${r.d}</td><td>${Math.round(r.acc||0)}%</td></tr>`).join('')}</table><p class="note">Most eliminations wins; fewer deaths breaks a tie.</p>`}
 // headshot kill: its own sound, a double rumble and a HEADSHOT ×2 COINS tag above the crosshair
 function headKill(){headKillSound();buzz('hzHead');setTimeout(()=>buzz('hzHead'),110);const e=$('hskill');e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
