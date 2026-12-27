@@ -40,7 +40,9 @@ function beginMatch(m,col,ids,mode,evo){evoMode=mode==='coop'&&!!EVO[evo];evoTie
  foeId=shotId=pending=0;send({rq:0,mm:m,p:[r1(p0.x),r1(p0.y),r1(p0.z),0],al:1,tm:0,D:{}});play()}
 // two tiles about 45 m apart, the same on both machines (chosen from the match number)
 function duelSpots(m){const k=spawnNodes.length,a=spawnNodes[(m%k+k)%k];let b=a,bd=1e9;for(const q of spawnNodes){const d=Math.abs(Math.hypot(q.x-a.x,q.z-a.z)-45);if(d<bd){bd=d;b=q}}return[a,b]}
-net.hitMate=(m,n)=>{net.pvp[m.id]=(net.pvp[m.id]||0)+n};
+net.hitMate=(m,n)=>{net.pvp[m.id]=(net.pvp[m.id]||0)+n;m.myHitT=performance.now()};
+// a shield pop only makes sound and rumble when I am in the fight: I hit them lately, or they are close to me
+const awayPop=m=>!(m.duel&&net.mode==='duel')&&!(performance.now()-(m.myHitT||0)<4000)&&m.p.distanceTo(P.p)>15;
 const SCARF=[0x22e6ff,0xff2bd6,0xb6ff3b,0xffa21f,0xff3b3b,0x3b6bff,0xf5e63b,0xffffff],mateModel=(i,who)=>soldier([0x5f8799,0x7a5f99,0x5f9970,0x997a5f,0x99605f,0x5f6b99,0x8f9959,0x8a8a8a][i],0xffb340,SCARF[i],undefined,who);
 
 let sendT=0;
@@ -54,7 +56,7 @@ function syncNet(dt){if(!net.lobby||!net.match||state!=='play')return;stepDuel(d
   const who=SKINS.names[s.c]?s.c:'potsticker';if(who!==m.o.char){scene.remove(m.o.g);m.o=mateModel(m.slot,who)}if((s.sk||'')!==(m.o.sk||''))setSmgSkin(m.o,s.sk||'');if((s.rk||'')!==(m.o.rk||''))setRifleSkin(m.o,s.rk||'');
   const was=m.alive;m.alive=!!s.al;m.kn=!!s.kn;m.time=+s.tm||0;if(!was&&m.alive&&net.mode==='ffa')m.p.copy(m.to);
   if(m.duel){m.hp=+s.hp||0;m.rn=+s.rn||0;m.shield=+s.sh||0;m.lv=s.lv===undefined?DUEL_LIVES:+s.lv;m.prot=!!s.pr;m.hy=Math.max(.4,((+s.hh||2.1)+.1)/2.2);
-   const nb=shieldBarsOf(m.shield,m.smax);if(m.alive&&nb<m.lastBars)for(let i=0,k=m.lastBars-nb;i<k;i++){const last=nb===0&&i===k-1;setTimeout(()=>{shieldBreak(last);breakFx(m,last)},210*i)}m.lastBars=nb;
+   const nb=shieldBarsOf(m.shield,m.smax);if(m.alive&&nb<m.lastBars)for(let i=0,k=m.lastBars-nb;i<k;i++){const last=nb===0&&i===k-1;{const aw=awayPop(m);setTimeout(()=>{shieldBreak(last,aw);breakFx(m,last)},210*i)}}m.lastBars=nb;
    if(was&&!m.alive)for(let i=0;i<4;i++)burst(V().set(m.p.x+(Math.random()-.5),m.p.y+.6+i*.4,m.p.z+(Math.random()-.5)));
    const dealt=+(s.X&&s.X[myself()?.peer])||0,add=dealt-(net.applied['x'+id]||0);if(add>0){net.applied['x'+id]=dealt;duelDamage(add,id)}
    if(net.mode==='duel')kills=net.rd?.w?net.rd.w[net.slot]||0:0;if(net.mode==='ffa')ffaRead(id,s)}m.acc=Math.max(0,Math.min(100,+s.ac||0));if(Array.isArray(s.a))m.a=s.a;

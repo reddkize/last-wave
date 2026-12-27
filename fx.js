@@ -63,11 +63,13 @@ function buzz(kind,test){const level=cfg[kind]||0;if(!level||(!test&&!usingPad()
 const hitLog=[];
 function shieldSound(){hitLog.push('shield');if(!kit())return;const t=ac.currentTime;tone(sfxGain,1700,t,.09,'triangle',.13,2900);tone(sfxGain,3450,t,.14,'sine',.07,3300);burst_(sfxGain,t,.05,.14,'highpass',6000)}
 function fleshSound(){hitLog.push('flesh');if(!kit())return;const t=ac.currentTime;tone(sfxGain,210,t,.09,'square',.13,62);burst_(sfxGain,t,.07,.28,'lowpass',900,220)}
-function shieldBreak(last=true){hitLog.push('break');buzz('hzBreak');if(last)setTimeout(()=>buzz('hzBreak'),140); // felt even with sound muted; the last bar kicks twice
- if(!kit())return;const t=ac.currentTime;spotlight(.55);
- tone(prioIn,last?95:140,t,last?.5:.32,'sine',last?.7:.5,36);burst_(prioIn,t,.5,.7,'lowpass',2200,300);
- tone(prioIn,2400,t,.4,'sawtooth',.34,180);burst_(prioIn,t,.35,.9,'highpass',3000);tone(prioIn,330,t,.18,'square',.45,70);burst_(prioIn,t,.12,.7,'bandpass',1300,600,1.2);
- for(let i=0;i<14;i++){const f=2500+Math.random()*3500;tone(prioIn,f,t+i*.022,.12,'triangle',.22,f*.9)}}
+let awayIn;
+function shieldBreak(last=true,away=false){ // away = someone else's fight: no rumble, sound at half volume, no ducking of other sounds
+ if(!away){hitLog.push('break');buzz('hzBreak');if(last)setTimeout(()=>buzz('hzBreak'),140)} // felt even with sound muted; the last bar kicks twice
+ if(!kit())return;const t=ac.currentTime;let o=prioIn;if(away){if(!awayIn){awayIn=ac.createGain();awayIn.gain.value=.5;awayIn.connect(prioIn)}o=awayIn}else spotlight(.55);
+ tone(o,last?95:140,t,last?.5:.32,'sine',last?.7:.5,36);burst_(o,t,.5,.7,'lowpass',2200,300);
+ tone(o,2400,t,.4,'sawtooth',.34,180);burst_(o,t,.35,.9,'highpass',3000);tone(o,330,t,.18,'square',.45,70);burst_(o,t,.12,.7,'bandpass',1300,600,1.2);
+ for(let i=0;i<14;i++){const f=2500+Math.random()*3500;tone(o,f,t+i*.022,.12,'triangle',.22,f*.9)}}
 
 // ---------- boss attack sounds: Doug's siren, taser and baton, Niner's steam, Expell's staff ----------
 const near_=f=>f?Math.max(.12,1-f.p.distanceTo(P.p)/55):1;

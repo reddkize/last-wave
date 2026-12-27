@@ -27,6 +27,8 @@ function buildMap(){const S=solids;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const b
 let last=0;
 function minimap(){const t=performance.now();if(t-last<33)return;last=t;if(!off||key!==mapId+':'+solids.length)buildMap();
  const c=mm.getContext('2d'),px=P.p.x,pz=P.p.z;c.globalCompositeOperation='source-over';c.clearRect(0,0,CS,CS);c.fillStyle='rgba(14,10,7,.55)';c.fillRect(0,0,CS,CS);
+ const rot=cfg.mmRot!==0,fx0=-Math.sin(yaw),fz0=-Math.cos(yaw);c.save();if(rot){c.translate(CS/2,CS/2);c.rotate(-Math.atan2(fx0,-fz0));c.translate(-CS/2,-CS/2)}
+ {const N=mmw.lastChild,th=rot?-Math.atan2(fx0,-fz0):0;if(rot){N.style.left=50+54*Math.sin(th)+'%';N.style.top=50-54*Math.cos(th)+'%';N.style.transform='translate(-50%,-50%)'}else{N.style.left='';N.style.top='';N.style.transform=''}} // the N follows north around the rim // forward is up unless the map is locked
  c.drawImage(off,(px-ox)*PM-CS/2,(pz-oz)*PM-CS/2,CS,CS,0,0,CS,CS);
  const X=x=>(x-px)*PM+CS/2,Z=z=>(z-pz)*PM+CS/2,fx=-Math.sin(yaw),fz=-Math.cos(yaw);
  c.fillStyle='rgba(255,241,208,.13)';c.beginPath();c.moveTo(CS/2,CS/2);const a0=Math.atan2(fz,fx);c.arc(CS/2,CS/2,CS*.46,a0-.55,a0+.55);c.closePath();c.fill();
@@ -34,7 +36,7 @@ function minimap(){const t=performance.now();if(t-last<33)return;last=t;if(!off|
   if(f.boss){c.strokeStyle='#ffc23a';c.lineWidth=3;c.beginPath();c.arc(x,z,12,0,6.3);c.stroke();c.fillStyle='#ffc23a';c.beginPath();c.arc(x,z,6,0,6.3);c.fill()}
   else{c.fillStyle='#e0503c';c.beginPath();c.arc(x,z,5,0,6.3);c.fill()}}
  for(const m of net.mates.values()){if(!m.p||(m.alive===false&&!m.kn))continue;const x=X(m.p.x),z=Z(m.p.z);if(x<4||z<4||x>CS-4||z>CS-4)continue;if(m.kn){const q=Math.sin(performance.now()/180)*2;c.strokeStyle='#e0a030';c.lineWidth=4;c.beginPath();c.moveTo(x-6-q,z);c.lineTo(x+6+q,z);c.moveTo(x,z-6-q);c.lineTo(x,z+6+q);c.stroke();continue}c.fillStyle='#3fb0a8';c.beginPath();c.arc(x,z,5,0,6.3);c.fill()}
- c.save();c.translate(CS/2,CS/2);c.rotate(Math.atan2(fx,-fz));c.fillStyle='#fff1d0';c.strokeStyle='rgba(0,0,0,.7)';c.lineWidth=2.5;c.beginPath();c.moveTo(0,-11);c.lineTo(8,10);c.lineTo(0,6);c.lineTo(-8,10);c.closePath();c.stroke();c.fill();c.restore();
+ c.restore();c.save();c.translate(CS/2,CS/2);c.rotate(rot?0:Math.atan2(fx,-fz));c.fillStyle='#fff1d0';c.strokeStyle='rgba(0,0,0,.7)';c.lineWidth=2.5;c.beginPath();c.moveTo(0,-11);c.lineTo(8,10);c.lineTo(0,6);c.lineTo(-8,10);c.closePath();c.stroke();c.fill();c.restore();
  c.globalCompositeOperation='destination-in';const g=c.createRadialGradient(CS/2,CS/2,CS*.30,CS/2,CS/2,CS*.5);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,CS,CS)}
 // ---- numbers
 const two=n=>String(n).padStart(2,'0');

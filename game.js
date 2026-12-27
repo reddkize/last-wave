@@ -33,8 +33,8 @@ function resetMatch(spawnAt){whirl(null,false);sirenStop();foes.splice(0).forEac
 
 // ---------- movement ----------
 // PACE scales everything a player does on foot. HOP is on top of that, for bunny hop strafing only. Bosses and raiders have their own speeds
-const PACE=.9507,HOP=PACE*.983,SPEED={walk:7.26*PACE,sprint:12.7*PACE,aim:3.85*PACE,crouch:3.3*PACE,roll:14.3*PACE,sprintRoll:21.2*PACE,slide:9.7*PACE,slideKick:10.9*PACE,wallKick:6.5*PACE,hopMin:8.5*HOP,hopGain:1.2*HOP,hopTurn:.9*HOP,hopMax:17.5*HOP};
-const AIR=2*7.6/22,EARLY=.16,LATE=.14,DEAD_EARLY=.40,DEAD_LATE=.35;
+const PACE=.9507*.98,HOP=PACE*.983,SPEED={walk:7.26*PACE,sprint:12.7*PACE,aim:3.85*PACE,crouch:3.3*PACE,roll:14.3*PACE,sprintRoll:21.2*PACE,slide:9.7*PACE,slideKick:10.9*PACE,wallKick:6.5*PACE,hopMin:8.5*HOP,hopGain:1.2*HOP,hopTurn:.9*HOP,hopMax:17.5*HOP};
+const AIR=2*7.6/22,EARLY=.16*.9,LATE=.14*.9,DEAD_EARLY=.40,DEAD_LATE=.35;
 let T=0,lastYaw=0;
 function inputDir(){const{f,s}=axes(),v=new THREE.Vector2(-Math.sin(yaw)*f+Math.cos(yaw)*s,-Math.cos(yaw)*f-Math.sin(yaw)*s);return v.length()>1?v.normalize():v}
 function intentDir(){const{f,s}=intentAxes(),v=new THREE.Vector2(-Math.sin(yaw)*f+Math.cos(yaw)*s,-Math.cos(yaw)*f-Math.sin(yaw)*s);return v.length()>1?v.normalize():v}
@@ -149,7 +149,7 @@ function stepPlayer(dt){
  const slowAim=held('aim')&&cfg.adsMove!=='unaffected';
  const sprint=wantsSprint()&&!P.tired&&!held('fire')&&!slowAim&&!P.slide&&!P.roll&&!P.crouch;
  if(sprint&&P.ground)spend(15.12*STAM*dt);
- if(P.rest>1.2)P.st=Math.min(100,P.st+40*dt);
+ if(P.rest>.6)P.st=Math.min(100,P.st+40*dt);
  if(P.st>=22.5)P.tired=false;
  if(P.hurtAt>4)P.hp=Math.min(duelOn()?DUEL_HP:100,P.hp+15*dt);
  if(P.roll){P.roll=Math.max(0,P.roll-dt);P.vel.copy(P.dir).multiplyScalar(P.sprintRoll?SPEED.sprintRoll:SPEED.roll)}
@@ -163,7 +163,9 @@ function stepPlayer(dt){
    else{const keep=Math.max(P.vel.length(),SPEED.walk);P.vel.lerp(want.clone().setLength(keep),1-Math.exp(-5*dt))}}
   if(P.chain)P.vel.setLength(P.hopSpeed)}
  else{const sp=sprint?SPEED.sprint:P.crouch?SPEED.crouch:slowAim?SPEED.aim:SPEED.walk;
-  if(!(P.chain&&T-P.landed<=LATE*AIR))P.vel.lerp(want.multiplyScalar(sp),1-Math.exp(-(usingPad()?30:18)*dt))}
+  // sideways input: 15% slower, and the build-up to it 10% slower (a diagonal gets its share of both)
+  const mg=Math.hypot(f,s)||1,sk=Math.hypot(f,s*.85)/mg,sa=Math.abs(s)/mg;
+  if(!(P.chain&&T-P.landed<=LATE*AIR))P.vel.lerp(want.multiplyScalar(sp*sk),1-Math.exp(-(usingPad()?30:18)*(1-.1*sa)*dt))}
  if(P.ground&&T-P.landed>DEAD_LATE*AIR)P.chain=0;
  const h=height(),was=P.ground;
  stepStrike(dt);
