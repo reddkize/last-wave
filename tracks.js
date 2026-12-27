@@ -1,22 +1,33 @@
 // ---------- music and opening cinematic ----------
-// Track 1 (the mashup) opens with the cinematic and carries on into the main menu; after it ends Track 1 and Track 2 rotate there.
-// In-game menus (pause) play Track 2 only. The death recap plays the lose song from its "Last Wave" drop.
-const TR={t1:new Audio('track1.mp3'),t2:new Audio('track2.mp3'),lose:new Audio('lose.mp3'),win:new Audio('win.mp3')};
-Object.values(TR).forEach(a=>{a.preload='auto'});
-let trMode='',rotCur='t1';const cine={on:false,go:false};
-function trVol(){const v=.75*.75*Math.min(1,(cfg.music||0)*2);Object.values(TR).forEach(a=>{a.volume=v})}
+// Track 1 (the mashup) belongs to the opening cinematic only: it fades out as the main menu appears.
+// Main menu rotation (shuffled, no repeats until all have played): Track 2 and Menu 1-5. Pause menus play Track 2 only.
+// Defeat recap: one of the end songs, even odds (lose.mp3, death1.mp3). Victory recap: win.mp3.
+const TR={t1:new Audio('track1.mp3'),t2:new Audio('track2.mp3'),lose:new Audio('lose.mp3'),win:new Audio('win.mp3'),d1:new Audio('death1.mp3')};
+for(let n=1;n<=5;n++)TR['m'+n]=new Audio('menu'+n+'.mp3');
+const TR_MENU=['t2','m1','m2','m3','m4','m5'],TR_DEATH=['lose','d1'],TR_ENDS=['lose','d1','win'];
+Object.entries(TR).forEach(([k,a])=>{a.preload=k==='t1'||k==='t2'?'auto':'none'});
+let trMode='',rotCur='t2',deathCur='lose',mBag=[];const cine={on:false,go:false};
+function trVol(){const v=.75*.75*Math.min(1,(cfg.music||0)*2);Object.values(TR).forEach(a=>{a.volume=Math.max(0,Math.min(1,v*(a._f===undefined?1:a._f)))})}
 function trPlay(a){trVol();const p=a.play();if(p&&p.catch)p.catch(()=>{})}
-function trStop(){Object.values(TR).forEach(a=>a.pause())}
-TR.t1.onended=()=>{if(trMode==='rot'){rotCur='t2';TR.t2.currentTime=0;trPlay(TR.t2)}};
-TR.t2.onended=()=>{if(trMode==='rot'){rotCur='t1';TR.t1.currentTime=0;trPlay(TR.t1)}};
+function trStop(){Object.values(TR).forEach(a=>{a.pause();clearInterval(a._fi);a._f=1})}
+// a short volume ramp; setInterval, so it still finishes in a background tab
+function trFade(a,to,secs,done){clearInterval(a._fi);const f0=a._f===undefined?1:a._f,t0=performance.now();a._fi=setInterval(()=>{const k=Math.min(1,(performance.now()-t0)/(secs*1000));a._f=f0+(to-f0)*k;trVol();if(k>=1){clearInterval(a._fi);if(done)done()}},40)}
+// next main menu song: a shuffled mBag, never the same one twice in a row
+function nextMenu(){if(!mBag.length){mBag=TR_MENU.slice().sort(()=>Math.random()-.5);if(mBag[0]===rotCur&&mBag.length>1)mBag.push(mBag.shift())}return rotCur=mBag.shift()}
+function playNext(){const k=nextMenu(),a=TR[k];a.loop=false;a.currentTime=0;a._f=1;trPlay(a)}
+TR_MENU.forEach(k=>{TR[k].onended=()=>{if(trMode==='rot'&&rotCur===k)playNext()}});
 let fromDead=false;
-['lose','win'].forEach(k=>{TR[k].onended=()=>{if(trMode===k){TR[k].currentTime=0;trPlay(TR[k])}else if(trMode==='rot'){TR[rotCur].currentTime=0;trPlay(TR[rotCur])}}});
+TR_ENDS.forEach(k=>{TR[k].onended=()=>{if((trMode==='win'&&k==='win')||(trMode==='lose'&&k===deathCur)){TR[k].currentTime=0;trPlay(TR[k])}else if(trMode==='rot')playNext()}});
+const endKey=()=>trMode==='win'?'win':deathCur;
+const endBusy=()=>TR_ENDS.some(k=>!TR[k].paused&&!TR[k].ended);
 function trSet(m){
- if(m===trMode){if(m==='rot'){if((TR.lose.paused||TR.lose.ended)&&(TR.win.paused||TR.win.ended))trPlay(TR[rotCur])}else if(m==='game')trPlay(TR.t2);else if(m==='lose'||m==='win')trPlay(TR[m]);return}
- if(m==='rot'&&fromDead&&(trMode==='lose'||trMode==='win')){ // end-game song carries on into the main menu, then the next main menu track follows
-  TR[trMode].loop=false;rotCur=rotCur==='t1'?'t2':'t1';trMode='rot';return}
- trStop();trMode=m;TR.t2.loop=m==='game';TR.lose.loop=TR.win.loop=false;
- if(m==='rot')trPlay(TR[rotCur]);else if(m==='game')trPlay(TR.t2);else if(m==='lose'||m==='win'){TR[m].currentTime=0;trPlay(TR[m])}}
+ if(m===trMode){if(m==='rot'){if(!endBusy())trPlay(TR[rotCur])}else if(m==='game')trPlay(TR.t2);else if(m==='lose'||m==='win')trPlay(TR[endKey()]);return}
+ if(m==='rot'&&fromDead&&(trMode==='lose'||trMode==='win')){ // the end song carries on into the main menu, then the next menu song follows
+  TR[endKey()].loop=false;trMode='rot';return}
+ trStop();trMode=m;TR.t2.loop=m==='game';TR_ENDS.forEach(k=>TR[k].loop=false);
+ if(m==='rot')playNext();
+ else if(m==='game')trPlay(TR.t2);
+ else if(m==='lose'||m==='win'){if(m==='lose')deathCur=TR_DEATH[Math.random()*TR_DEATH.length|0];const a=TR[endKey()];a.currentTime=0;trPlay(a)}}
 {const sv=setVolumes;setVolumes=function(){sv();trVol()};
  setMusic=function(on){musicOn=false;setVolumes()}}
 {const sh=show;show=function(n){const was=screen_;sh.apply(this,arguments);if(cine.on)return;fromDead=was==='dead';
@@ -29,10 +40,13 @@ const CUT=33.37,START_AT=3;
  document.body.appendChild(el);
  const v=el.querySelector('video'),gate=el.querySelector('#cgate'),ps=el.querySelector('#cps');
  let began=false,done=false,pad0=false;
- function end(){if(done)return;done=true;cine.on=false;v.pause();trMode='rot';rotCur='t1';
+ function end(){if(done)return;done=true;cine.on=false;v.pause();trMode='rot';
+  // the intro song does not follow you into the menu: it fades out while the first menu song fades in
+  {const t1=TR.t1;trFade(t1,0,1.8,()=>{t1.pause();t1._f=1});const k=nextMenu(),a=TR[k];a.loop=false;a.currentTime=0;a._f=0;trPlay(a);trFade(a,1,2.6)}
+ 
   el.style.opacity=0;setTimeout(()=>el.remove(),700);screen_='';show('main')}
  function begin(){if(began)return;began=true;cine.on=true;gate.style.display='none';try{startAudio()}catch(e){}
-  TR.t1.currentTime=0;trVol();TR.t1.play().catch(()=>{});v.currentTime=0;v.play().catch(()=>{});
+  TR.t1.currentTime=0;TR.t1._f=1;trVol();TR.t1.play().catch(()=>{});TR_MENU.forEach(k=>{if(TR[k].preload==='none'){TR[k].preload='auto';TR[k].load()}});v.currentTime=0;v.play().catch(()=>{});
   v.addEventListener('error',end);
   (function tick(){if(done)return;const t=TR.t1.currentTime;
    if(!TR.t1.paused&&Math.abs(v.currentTime-t)>.2&&t<CUT)v.currentTime=t;
