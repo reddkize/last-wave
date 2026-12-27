@@ -52,7 +52,7 @@ input[type=text]{font:900 28px monospace;width:5.5em;text-transform:uppercase;ba
 @keyframes broke{0%{opacity:0}12%,60%{opacity:.85}100%{opacity:0}}
 @keyframes crack{0%{background:#bff0ff;box-shadow:0 0 6px 1px #8fe8ff}100%{box-shadow:none}}
 #bossf{background:#e0782c}#bosss,#bosss2{background:#46d6ff}.bar.sh{height:6px!important;margin-bottom:2px}
-#bflash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#0000 35%,#46d6ff66 100%)}#bflash.on{animation:bflash .45s ease-out}@keyframes bflash{0%{opacity:1}100%{opacity:0}}
+#bflash{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,#0000 35%,var(--bf,#46d6ff66) 100%)}#bflash.on{animation:bflash .45s ease-out}@keyframes bflash{0%{opacity:1}100%{opacity:0}}
 #broke{font-size:calc(17px*var(--brk))!important;font-weight:900!important}#boss.broke #broke{animation:broke2 1s ease-out both}@keyframes broke2{0%{opacity:0;transform:scale(1.9)}10%{opacity:1;transform:scale(1)}65%{opacity:1}100%{opacity:0}}
 :root{--hx:2vw;--hy:2vh}
 

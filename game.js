@@ -253,7 +253,10 @@ const shardMat=new THREE.MeshBasicMaterial({color:0x8fe8ff,transparent:true,opac
 const shards=[...Array(16)].map(()=>{const m=new THREE.Mesh(shardGeo,shardMat);m.visible=false;scene.add(m);return{m,v:V()}});
 const halo=new THREE.Mesh(new THREE.RingGeometry(.9,1,24),shardMat.clone());halo.visible=false;scene.add(halo);
 let breakT=0;
-function breakFx(f,last=true){const size=cfg.brkFx;breakT=size?.6:0;const at=V().set(f.p.x,f.p.y+1.3,f.p.z);halo.position.copy(at);halo.visible=!!size;
+// each boss pops its two shield bars in its own colours (outer bar first): the same pair as its entrance card, with Doug blue and red, Expell green and purple, Eugene two greens, DeBandit two golds
+const BREAK_COL=[[0xc8955a,0xd8332a],[0x2f6bff,0xff3030],[0xff7ac8,0xffd1ec],[0x9a9a9a,0xff6a20],[0x6bff8a,0x2fb85a],[0x58d86a,0xa070ff],[0x58e08a,0xffb347],[0xf2b81c,0xffe27a]];
+const hex6=n=>'#'+n.toString(16).padStart(6,'0');
+function breakFx(f,last=true){const size=cfg.brkFx;const bc=f.boss&&BREAK_COL[f.kind]?BREAK_COL[f.kind][last?1:0]:0x8fe8ff;shardMat.color.setHex(bc);halo.material.color.setHex(bc);$('bflash').style.setProperty('--bf',hex6(bc)+'66');$('broke').style.color=hex6(bc);breakT=size?.6:0;const at=V().set(f.p.x,f.p.y+1.3,f.p.z);halo.position.copy(at);halo.visible=!!size;
  shards.forEach((s,i)=>{const a=i/shards.length*6.283,u=Math.random()*6-1.5;s.v.set(Math.cos(a)*(3+Math.random()*3),u,Math.sin(a)*(3+Math.random()*3));s.m.position.copy(at);s.m.visible=!!size});punch=Math.max(punch,last?1:.6);
  if(size){const e=$('bflash');e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
  const bar=$('boss');bar.classList.remove('broke');$('broke').textContent=last?'SHIELD BROKEN':'OUTER SHIELD BROKEN';if(cfg.brkText){void bar.offsetWidth;bar.classList.add('broke')}}
