@@ -127,6 +127,7 @@ $('card').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)
   case'store':net.error='';ACCT.load();show('store');break;
   case'signin':ACCT.signIn();break;
   case'signout':ACCT.signOut();break;
+  case'dnsave':ACCT.setDisplay(($('dname')||{}).value||'');break;
   case'buy':ACCT.buy(d.item);break;
   case'equip':ACCT.equip(d.item);break;
   case'unequip':ACCT.equip('');break;

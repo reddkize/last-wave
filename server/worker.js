@@ -77,7 +77,7 @@ const BOARDS={'orig-normal':1,'orig-hard':1,'orig-hardcore':1,'evo-normal':-1,'e
 const BAD=['fuck','shit','cunt','bitch','dick','cock','pussy','nigg','fagg','rape','nazi','hitler','whore','slut','retard','kkk'];
 const LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s'};
 const STORE={magma:{name:'Magma Vein',price:10000,gun:0}},EARN_MODES=['orig','evo','coop','survival','duel','ffa'],TIER={normal:1,hard:1.25,hardcore:1.5},HOUR_CAP=14000,DAY_CAP=90000;
-const ACCT_API=new Set(['/api/acct','/api/buy','/api/equip','/api/earn']);
+const ACCT_API=new Set(['/api/acct','/api/buy','/api/equip','/api/earn','/api/dname']);
 const clean=n=>n.toLowerCase().replace(/[01345 7@$]/g,c=>LEET[c]||'').replace(/[^a-z]/g,'');
 const num=(v,lo,hi)=>typeof v==='number'&&isFinite(v)&&v>=lo&&v<=hi;
 const J=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'content-type':'application/json'}});
@@ -93,7 +93,9 @@ export class Board{
   this.sql.exec('CREATE TABLE IF NOT EXISTS ss(h TEXT PRIMARY KEY,did TEXT,at INTEGER)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS st(s TEXT PRIMARY KEY,ret TEXT,at INTEGER)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS ea(did TEXT,mid TEXT,at INTEGER,n INTEGER,PRIMARY KEY(did,mid))');
-  this.sql.exec('CREATE INDEX IF NOT EXISTS eat ON ea(did,at)')}
+  this.sql.exec('CREATE INDEX IF NOT EXISTS eat ON ea(did,at)');
+  // display name: shown on leaderboards for signed-in players, changeable once every 24 hours
+  for(const q of ['ALTER TABLE u ADD COLUMN dn TEXT','ALTER TABLE u ADD COLUMN dnc INTEGER','ALTER TABLE p ADD COLUMN did TEXT','ALTER TABLE p ADD COLUMN dn TEXT']){try{this.sql.exec(q)}catch(e){}}}
  one(q,...a){const r=[...this.sql.exec(q,...a)];return r[0]||null}
  async fetch(req){
   const url=new URL(req.url),ip=req.headers.get('CF-Connecting-IP')||'x';let m={};
@@ -111,7 +113,8 @@ export class Board{
    this.sql.exec('INSERT INTO p(id,name,lname,at,nc) VALUES(?,?,?,?,?)',id,n,ln,now,now);return J({ok:1,name:n})}
   if(url.pathname==='/api/score'&&req.method==='POST'){
    const b=m.b,dir=BOARDS[b];if(!id||!dir)return J({err:'bad'},400);
-   if(!this.one('SELECT id FROM p WHERE id=?',id))return J({err:'noname'});
+   if(!this.one('SELECT id FROM p WHERE id=?',id)){const ln='player-'+id,now0=Date.now();this.sql.exec('INSERT INTO p(id,name,lname,at,nc) VALUES(?,?,?,?,?)',id,'Player',ln,now0,now0)}
+   {const au=m.stok?await this.who(m.stok):null;this.sql.exec('UPDATE p SET did=?,dn=? WHERE id=?',au?au.did:null,au&&au.dn?au.dn:null,id)}
    const now=Date.now(),lt=this.last.get(id)||0;if(now-lt<2000)return J({err:'slow'});this.last.set(id,now);
    const v=+m.v,k=Math.round(+m.k||0),t=+m.t,acc=+m.acc;
    // plausibility: the numbers must agree with the formulas the game uses
@@ -128,7 +131,7 @@ export class Board{
  rand(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(b=>b.toString(16).padStart(2,'0')).join('')}
  async who(tok){if(typeof tok!=='string'||!/^[a-f0-9]{48}$/.test(tok))return null;const h=await pid('S'+tok+'x'.repeat(0)),r=this.one('SELECT did,at FROM ss WHERE h=?',h);if(!r)return null;
   if(Date.now()-r.at>90*864e5){this.sql.exec('DELETE FROM ss WHERE h=?',h);return null}return this.one('SELECT * FROM u WHERE did=?',r.did)}
- view2(u){return{name:u.name,coins:u.coins,owned:u.owned?u.owned.split(','):[],equip:u.equip}}
+ view2(u){const w=u.dnc?Math.max(0,u.dnc+864e5-Date.now()):0;return{name:u.name,dn:u.dn||'',dnWait:w,coins:u.coins,owned:u.owned?u.owned.split(','):[],equip:u.equip}}
  async acct(req,url,m,tok){
   const p=url.pathname,E=this.env,api=E.DISCORD_API||'https://discord.com/api',back=url.origin+'/api/auth/callback';
   if(p==='/api/auth/cfg')return J({on:!!(E.DISCORD_CLIENT_ID&&E.DISCORD_CLIENT_SECRET)});
@@ -156,6 +159,13 @@ export class Board{
   if(p==='/api/auth/logout'){if(u)this.sql.exec('DELETE FROM ss WHERE h=?',await pid('S'+tok));return J({ok:1})}
   if(p==='/api/acct')return u?J(this.view2(u)):J({err:'auth'});
   if(!u)return J({err:'auth'},401);
+  if(p==='/api/dname'&&req.method==='POST'){
+   let n=String(m.name||'').trim().replace(/\s+/g,' ');const now=Date.now();
+   if(!/^[A-Za-z0-9][A-Za-z0-9 ._-]{1,14}[A-Za-z0-9]$/.test(n)||BAD.some(w=>clean(n).includes(w)))return J({err:'badname'});
+   if(n===u.dn)return J({ok:1,...this.view2(u)});
+   if(u.dnc&&now-u.dnc<864e5)return J({err:'wait',wait:u.dnc+864e5-now});
+   this.sql.exec('UPDATE u SET dn=?,dnc=? WHERE did=?',n,now,u.did);this.sql.exec('UPDATE p SET dn=? WHERE did=?',n,u.did);
+   return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
   if(p==='/api/buy'&&req.method==='POST'){const it=STORE[m.item];if(!it)return J({err:'bad'},400);const own=u.owned?u.owned.split(','):[];if(own.includes(m.item))return J({err:'owned'});
    if(u.coins<it.price)return J({err:'poor'});own.push(m.item);this.sql.exec('UPDATE u SET coins=coins-?,owned=? WHERE did=? AND coins>=?',it.price,own.join(','),u.did,it.price);return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
   if(p==='/api/equip'&&req.method==='POST'){const sk=String(m.skin||'');if(sk&&!(STORE[sk]&&(u.owned||'').split(',').includes(sk)))return J({err:'bad'},400);this.sql.exec('UPDATE u SET equip=? WHERE did=?',sk,u.did);return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
@@ -180,5 +190,5 @@ export class Board{
  view(b,id,top){const dir=BOARDS[b],cmp=dir>0?'>':'<',ord=dir>0?'DESC':'ASC';
   const total=this.one('SELECT COUNT(*) c FROM s WHERE b=?',b).c,mine=id&&this.one('SELECT v,k,t,acc,at FROM s WHERE b=? AND id=?',b,id);
   const out={b,dir,total,me:mine?{...mine,r:this.one(`SELECT COUNT(*) c FROM s WHERE b=? AND (v ${cmp} ? OR (v=? AND at<?))`,b,mine.v,mine.v,mine.at).c+1}:null};
-  if(top)out.top=[...this.sql.exec(`SELECT p.name,s.v,s.k,s.t,s.acc,s.at FROM s JOIN p ON p.id=s.id WHERE s.b=? ORDER BY s.v ${ord},s.at ASC LIMIT 50`,b)].map((r,i)=>({...r,r:i+1}));
+  if(top)out.top=[...this.sql.exec(`SELECT p.dn,(s.id=?) AS you,s.v,s.k,s.t,s.acc,s.at FROM s JOIN p ON p.id=s.id WHERE s.b=? ORDER BY s.v ${ord},s.at ASC LIMIT 50`,id||'',b)].map((r,i)=>({...r,r:i+1}));
   return out}}

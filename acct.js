@@ -21,12 +21,16 @@ const ACCT=(()=>{
  async function signOut(){try{await api('/api/auth/logout',{})}catch(e){}tok='';try{localStorage.removeItem(K)}catch(e){}apply(null);msg='';refresh()}
  async function buy(id){if(busy)return;busy=true;msg='';try{const r=await api('/api/buy',{item:id});if(r.ok){apply(r);msg=STORE[id].name+' is yours. Equip it to use it.'}else msg=r.err==='poor'?'Not enough coins yet.':r.err==='owned'?'You already own it.':'Could not buy that.'}catch(e){msg='Could not reach the server.'}busy=false;refresh()}
  async function equip(id){if(busy)return;busy=true;msg='';try{const r=await api('/api/equip',{skin:id});if(r.ok)apply(r);else msg='Could not equip that.'}catch(e){msg='Could not reach the server.'}busy=false;refresh()}
+ async function setDisplay(v){if(busy)return;busy=true;try{const r=await api('/api/dname',{name:v});if(r.ok){apply(r);msg='Display name saved.'}else msg=r.err==='wait'?'You can change it again in '+waitTxt(r.wait)+'.':r.err==='badname'?'Use 3 to 16 letters, numbers, spaces, dots, dashes or underscores, and keep it clean.':'Could not save that name.'}catch(e){msg='Could not reach the server.'}busy=false;refresh()}
+ const waitTxt=ms=>{const h=Math.ceil(ms/36e5);return h>1?h+' hours':'under an hour'};
  const fmtc=n=>Number(n).toLocaleString('en-US');
  function html(){
   if(!on()||cfgOn===false)return`<p class="top">${btn('main','BACK')}</p><h1>STORE</h1><p class="note">The store works on the online version, once Discord sign-in is set up.</p>`;
   let h=`<p class="top">${btn('main','BACK')}</p><h1>STORE</h1>`;
   if(!tok||!user)h+=`<div class="note">${loaded?'Sign in with Discord to earn coins in online and solo games and to keep what you buy.':'Loading…'}</div><p>${loaded?btn('signin','SIGN IN WITH DISCORD'):''}</p>`;
-  else h+=`<div class="coinbar"><b>${fmtc(user.coins)}</b> COINS <span class="note">· ${user.name.replace(/[<>&"]/g,'')}</span> ${btn('signout','Sign out',1)}</div>`;
+  else h+=`<div class="coinbar"><b>${fmtc(user.coins)}</b> COINS <span class="note">· ${(user.dn||user.name).replace(/[<>&"]/g,'')}</span> ${btn('signout','Sign out',1)}</div>
+   <h2>Display name</h2><div class="note">Shown on leaderboards. Everyone else appears as Player 1, 2, 3… You can change it once every 24 hours.${user.dnWait?' Next change in '+waitTxt(user.dnWait)+'.':''}</div>
+   <input type="text" id="dname" maxlength="16" value="${(user.dn||'').replace(/[<>&"]/g,'')}" placeholder="Pick a display name" autocomplete="off" aria-label="Display name" style="width:min(18em,70%)"> ${btn('dnsave','SAVE',1)}`;
   h+=Object.entries(STORE).map(([id,it])=>{const own=user&&user.owned.includes(id),eq=user&&user.equip===id,can=user&&user.coins>=it.price;
    return`<div class="item"><img src="${it.img}" alt="${it.name}"><div><h2>${it.name}</h2><div class="note">${it.kind}. Cracks of molten metal drift along the rifle. Teammates see it too.</div><div class="price">${own?'OWNED':fmtc(it.price)+' coins'}</div>${!user?'':own?`<button data-go="${eq?'unequip':'equip'}" data-item="${id}"${eq?' class="alt"':''}>${eq?'UNEQUIP':'EQUIP'}</button>`:`<button data-go="buy" data-item="${id}"${can?'':' class="alt"'}>BUY${can?'':' · '+fmtc(it.price-user.coins)+' more'}</button>`}</div></div>`}).join('');
   if(user)h+=`<p class="note">Earn coins at the end of every online match, and a quarter of that in solo runs. Headshot kills pay double. You must be signed in.</p>`;
@@ -38,4 +42,4 @@ const ACCT=(()=>{
   try{const r=await api('/api/earn',{mode:m,tier:evoTier||'normal',k:s.k,hk:s.hk||0,rv:s.rv||0,c1:s.c1||0,c2:s.c2||0,t:s.t,bosses:s.bosses,players:s.players,win:!!s.win,mid:Date.now().toString(36)+Math.random().toString(36).slice(2,8)});
    if(r.ok){apply(r);if(box())box().innerHTML=`<div class="coins">+${fmtc(r.earned)} coins${r.earned?'':' (limit reached for now)'} <span class="note">· total ${fmtc(r.coins)}${s.hk?` · ${s.hk} headshot kill${s.hk>1?'s':''} paid double`:''}${s.rv?` · +${Math.min(s.rv,5)*10}% for ${s.rv} revive${s.rv>1?'s':''}`:''}${s.c1+s.c2?` · ${s.c1+s.c2} clutch${s.c1+s.c2>1?'es':''}`:''}</span></div>`}
    else if(box())box().innerHTML=`<div class="note">${r.err==='dup'?'':'No coins for this run ('+(r.err==='solo-online'?'needs 2 or more players':'not counted')+').'}</div>`}catch(e){}}
- return{bank,on,load,html,signIn,signOut,buy,equip,afterRun,get ready(){return loaded},get user(){return user},get signed(){return !!user},enabled:()=>on()&&cfgOn!==false}})();
+ return{bank,on,load,html,signIn,signOut,buy,equip,afterRun,setDisplay,get tok(){return tok},get ready(){return loaded},get user(){return user},get signed(){return !!user},enabled:()=>on()&&cfgOn!==false}})();
