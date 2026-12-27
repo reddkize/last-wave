@@ -65,6 +65,9 @@ function killSound(){if(!kit())return;const t=ac.currentTime;streak=t-streakAt<4
  tone(prioIn,150,t,.22,'sine',.9,45);burst_(prioIn,t,.09,.45,'highpass',3000);
  [880,1109,1319,1760].forEach((f,i)=>tone(prioIn,f*up,t+i*.045,.15,'square',.3,f*up));
  for(let i=0;i<7+streak*2;i++){const f=(2400+Math.random()*2200)*Math.min(up,1.5);tone(prioIn,f,t+.14+i*.028+Math.random()*.02,.09,'triangle',.2,f*.97)}}
+// headshot kill: a hard crack, a low knock and a rising two-note bell with coin ticks, so it never sounds like a body kill
+function headKillSound(){if(!kit())return;const t=ac.currentTime;burst_(prioIn,t,.05,.6,'highpass',5200);tone(prioIn,95,t,.18,'sine',.8,38);
+ [[1568,.05,.5],[2349,.12,.7]].forEach(([f,d,l])=>tone(prioIn,f,t+d,l,'sine',.34,f));[[3136,.1],[4186,.15],[3136,.2],[4186,.25]].forEach(([f,d])=>tone(prioIn,f,t+d,.05,'square',.12,f))}
 function bossDown(){if(!kit())return;const t=ac.currentTime;spotlight(1.2);[523,659,784,1047,1319,1568,2093].forEach((f,i)=>tone(prioIn,f,t+.1+i*.07,.3,'square',.24,f));for(let i=0;i<30;i++){const f=2200+Math.random()*3000;tone(prioIn,f,t+.55+i*.025,.1,'triangle',.14,f*.96)}tone(prioIn,90,t,.6,'sine',.9,30);burst_(prioIn,t,.5,.4,'lowpass',1800,100)}
 // atmosphere: wind all the time, with fires, far-off blasts and gunfire, a siren and groaning metal
 function ambience(on){if(!ac||!kit())return;const t=ac.currentTime,vol=on?(cfg.ambient??.6):0;

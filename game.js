@@ -9,7 +9,7 @@ let me=newMe(),scoped=false;
 const P={p:V(),vel:new THREE.Vector2(),dir:new THREE.Vector2()};
 let yaw=0,pitch=0,wave=0,waveWait=2,state='menu',overlay=false,party=1,matchTime=0,kills=0,shoulder=1,shoulderPos=1,bandana=0xff2a3a,foeId=0,shotId=0,flowT=0,flashSpread=0,raiderStyle=-1; // raiderStyle: whose look this wave's raiders copy (-1 = generic)
 const foes=[],shots=[],tracers=[],corpses=[];
-let heard=0,bossDone=true,bossWait=2,evoMode=false; // evoMode: solo, Evolved bosses only, from wave 1
+let heard=0,hkills=0,hheard=0,bossDone=true,bossWait=2,evoMode=false; // evoMode: solo, Evolved bosses only, from wave 1
 // Evolved difficulty (boss health and shield), the finishing time of a completed run, and this match's accuracy
 const EVO={normal:['Normal',1],hard:['Hard',1.25],hardcore:['Hardcore',1.5]};let evoTier='normal',evoDone=0;const tally={shots:0,hits:0};
 // Duel: rounds of one life each, first to 3 round wins; every round starts with 150 health (a boss's) plus the boss shield (250 as two bars of 125)
@@ -29,7 +29,7 @@ function warmAll(){RAIDERS.warm(-1,bandana);for(let i=0;i<8;i++)BM.warm(i);for(l
 const freshP=()=>({weapon:loadout()[0],mag:WEAPONS.map(w=>w.size),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,anim:0,tased:null,down:0,caught:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
 function resetMatch(spawnAt){whirl(null,false);sirenStop();foes.splice(0).forEach(f=>{scene.remove(f.g);BODY.free(f)});shots.splice(0).forEach(s=>scene.remove(s.m));
  P.p.copy(spawnAt||startAt());P.vel.set(0,0);Object.assign(P,freshP());
- showWeapon(me,P.weapon);clearCorpses();heard=0;bossDone=true;bossWait=2;bossLeft=0;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;clearAbilities();lastYaw=0;wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
+ showWeapon(me,P.weapon);clearCorpses();heard=0;hkills=hheard=0;bossDone=true;bossWait=2;bossLeft=0;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;clearAbilities();lastYaw=0;wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
 
 // ---------- movement ----------
 // PACE scales everything a player does on foot. HOP is on top of that, for bunny hop strafing only. Bosses and raiders have their own speeds
@@ -260,7 +260,7 @@ function stepBreak(dt){if(breakT<=0)return;breakT-=dt;const k=Math.max(0,breakT/
  for(const s of shards){s.v.y-=9*dt;s.m.position.addScaledVector(s.v,dt);s.m.scale.setScalar(.14*k*cfg.brkFx);s.m.rotation.x+=dt*14;s.m.rotation.y+=dt*11;s.m.visible=k>0}
  halo.quaternion.copy(cam.quaternion);halo.scale.setScalar((.5+(1-k)*1.8)*cfg.brkFx);halo.material.opacity=k*.8;halo.visible=k>0}
 function stepBursts(dt){stepBreak(dt);for(const b of bursts)if(b.m.visible){b.t-=dt;b.m.scale.setScalar(.05+(.14-b.t)*1.3);if(b.t<=0)b.m.visible=false}}
-function landed(foe,dmg,head){hitT=.12;hitFeedback(foe,head);foe.flash=.06;hurtFoe(foe,dmg)}
+function landed(foe,dmg,head){hitT=.12;hitFeedback(foe,head);foe.flash=.06;hurtFoe(foe,dmg,head)}
 // ten pellets: one dead centre, three close round it, six wide
 // ten rays: one dead centre, three close round it, six wide. The shotgun and Johnny's lasso both use it
 function pellets(dir,spread,turn){const right=V().crossVectors(dir,V().set(0,1,0)).normalize(),up=V().crossVectors(right,dir),out=[];
@@ -286,8 +286,8 @@ function fire(){const i=P.weapon,w=WEAPONS[i],r=trace(i===SNIPER&&!scoped);P.mag
 function soak(f,n){const s=Math.min(f.shield||0,n);if(s)f.shield-=s;f.hp-=n-s}
 function hitFeedback(foe,head){if(!foe.boss){buzz('hzHit');head?tokenSound():hitSound();$('hit').style.color=head?'#ff5040':'#fff';return}
  if(foe.shield>0){shieldSound();buzz('hzShield');$('hit').style.color='#46d6ff'}else{fleshSound();if(head)tokenSound();buzz('hzFlesh');$('hit').style.color=head?'#ff5040':'#ffb060'}}
-function hurtFoe(f,n){if(f.duel)return net.hitMate(f,n);if(net.role==='client')return net.report(f.id,n);
- soak(f,n);if(f.hp<=0){removeFoe(f);kills++}}
+function hurtFoe(f,n,head){if(f.duel)return net.hitMate(f,n);if(net.role==='client')return net.report(f.id,n,head);
+ soak(f,n);if(f.hp<=0){removeFoe(f);kills++;if(head)hkills++}} // hkills: kills whose last hit was a headshot (pays double coins)
 function removeFoe(f){const i=foes.indexOf(f);if(i<0)return;foes.splice(i,1);die(f);if(f.boss){bossDown();if(!evoMode)RAIDERS.warm(f.kind,bandana,true);
  // the eighth Evolved boss ends the run: stop the clock here and make the player safe while he falls
  if(evoMode&&wave>=8&&P.alive){evoDone=matchTime;waveWait=2.5;P.caught=null;for(const s of shots.splice(0))scene.remove(s.m);clearAbilities()}}}

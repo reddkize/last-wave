@@ -25,13 +25,13 @@ const ACCT=(()=>{
   else h+=`<div class="coinbar"><b>${fmtc(user.coins)}</b> COINS <span class="note">· ${user.name.replace(/[<>&"]/g,'')}</span> ${btn('signout','Sign out',1)}</div>`;
   h+=Object.entries(STORE).map(([id,it])=>{const own=user&&user.owned.includes(id),eq=user&&user.equip===id,can=user&&user.coins>=it.price;
    return`<div class="item"><img src="${it.img}" alt="${it.name}"><div><h2>${it.name}</h2><div class="note">${it.kind}. Cracks of molten metal drift along the rifle. Teammates see it too.</div><div class="price">${own?'OWNED':fmtc(it.price)+' coins'}</div>${!user?'':own?`<button data-go="${eq?'unequip':'equip'}" data-item="${id}"${eq?' class="alt"':''}>${eq?'UNEQUIP':'EQUIP'}</button>`:`<button data-go="buy" data-item="${id}"${can?'':' class="alt"'}>BUY${can?'':' · '+fmtc(it.price-user.coins)+' more'}</button>`}</div></div>`}).join('');
-  if(user)h+=`<p class="note">Earn coins at the end of every online match, and a quarter of that in solo runs. You must be signed in.</p>`;
+  if(user)h+=`<p class="note">Earn coins at the end of every online match, and a quarter of that in solo runs. Headshot kills pay double. You must be signed in.</p>`;
   return h+(msg?`<p class="note">${msg}</p>`:'')}
  // end of a run: ask the server to pay out, show the result under the score
  async function afterRun(mode,evo,tier,done,s){if(!on()||cfgOn===false)return;await (loaded?0:load());const box=()=>$('coinbox');
   if(!tok||!user){if(box())box().innerHTML='<div class="note">Sign in with Discord (Store) to earn coins for runs like this.</div>';return}
   const m=mode==='solo'?(evo?'evo':'orig'):mode==='coop'||mode==='duel'||mode==='ffa'?mode:'survival';
-  try{const r=await api('/api/earn',{mode:m,tier:evoTier||'normal',k:s.k,t:s.t,bosses:s.bosses,players:s.players,win:!!s.win,mid:Date.now().toString(36)+Math.random().toString(36).slice(2,8)});
-   if(r.ok){apply(r);if(box())box().innerHTML=`<div class="coins">+${fmtc(r.earned)} coins${r.earned?'':' (limit reached for now)'} <span class="note">· total ${fmtc(r.coins)}</span></div>`}
+  try{const r=await api('/api/earn',{mode:m,tier:evoTier||'normal',k:s.k,hk:s.hk||0,t:s.t,bosses:s.bosses,players:s.players,win:!!s.win,mid:Date.now().toString(36)+Math.random().toString(36).slice(2,8)});
+   if(r.ok){apply(r);if(box())box().innerHTML=`<div class="coins">+${fmtc(r.earned)} coins${r.earned?'':' (limit reached for now)'} <span class="note">· total ${fmtc(r.coins)}${s.hk?` · ${s.hk} headshot kill${s.hk>1?'s':''} paid double`:''}</span></div>`}
    else if(box())box().innerHTML=`<div class="note">${r.err==='dup'?'':'No coins for this run ('+(r.err==='solo-online'?'needs 2 or more players':'not counted')+').'}</div>`}catch(e){}}
  return{on,load,html,signIn,signOut,buy,equip,afterRun,get user(){return user},get signed(){return !!user},enabled:()=>on()&&cfgOn!==false}})();
