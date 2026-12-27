@@ -296,7 +296,7 @@ function fire(){const i=P.weapon,w=WEAPONS[i],r=trace(i===SNIPER&&!scoped);P.mag
 function soak(f,n){const s=Math.min(f.shield||0,n);if(s)f.shield-=s;f.hp-=n-s}
 function hitFeedback(foe,head){if(!foe.boss){buzz('hzHit');head?tokenSound():hitSound();$('hit').style.color=head?'#ff5040':'#fff';return}
  if(foe.shield>0){shieldSound();buzz('hzShield');$('hit').style.color='#46d6ff'}else{fleshSound();if(head)tokenSound();buzz('hzFlesh');$('hit').style.color=head?'#ff5040':'#ffb060'}}
-function hurtFoe(f,n,head,w){if(f.boss)voiceHit(f);if(f.duel)return net.hitMate(f,n,head,w);if(net.role==='client')return net.report(f.id,n,head);
+function hurtFoe(f,n,head,w){if(f.duel)return net.hitMate(f,n,head,w);if(net.role==='client')return net.report(f.id,n,head);
  soak(f,n);if(f.hp<=0){removeFoe(f);kills++;if(head)hkills++;feedKill('You',f,w===undefined?P.weapon:w,head,true,net.role==='host'?myself()?.peer:null)}} // hkills: kills whose last hit was a headshot (pays double coins)
 function removeFoe(f){const i=foes.indexOf(f);if(i<0)return;foes.splice(i,1);die(f);if(f.boss){bossDown();if(!evoMode)RAIDERS.warm(f.kind,bandana,true);
  // the eighth Evolved boss ends the run: stop the clock here and make the player safe while he falls
