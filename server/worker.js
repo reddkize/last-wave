@@ -19,7 +19,7 @@ export default{
    if(!ok)return new Response('origin not allowed',{status:403});
    const cors=o?{'Access-Control-Allow-Origin':o,'Access-Control-Allow-Headers':'content-type','Access-Control-Allow-Methods':'GET,POST,OPTIONS','Vary':'Origin'}:{};
    if(req.method==='OPTIONS')return new Response(null,{status:204,headers:cors});
-   const r=await env.BOARD.get(env.BOARD.idFromName('board')).fetch(new Request(req.url,{method:req.method,headers:{'CF-Connecting-IP':req.headers.get('CF-Connecting-IP')||'x'},body:req.method==='POST'?await req.text():undefined}));
+   const r=await env.BOARD.get(env.BOARD.idFromName('board')).fetch(new Request(req.url,{redirect:'manual',method:req.method,headers:{'CF-Connecting-IP':req.headers.get('CF-Connecting-IP')||'x'},body:req.method==='POST'?await req.text():undefined}));
    const h=new Headers(r.headers);for(const k in cors)h.set(k,cors[k]);h.set('Cache-Control','no-store');return new Response(r.body,{status:r.status,headers:h})}
   if(env.ASSETS)return env.ASSETS.fetch(req);
   return new Response('Last Wave server is running.')}};
@@ -76,16 +76,24 @@ export class Hub{
 const BOARDS={'orig-normal':1,'orig-hard':1,'orig-hardcore':1,'evo-normal':-1,'evo-hard':-1,'evo-hardcore':-1,'coop':1,'survival':1};
 const BAD=['fuck','shit','cunt','bitch','dick','cock','pussy','nigg','fagg','rape','nazi','hitler','whore','slut','retard','kkk'];
 const LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s'};
+const STORE={magma:{name:'Magma Vein',price:10000,gun:0}},EARN_MODES=['orig','evo','coop','survival','duel','ffa'],TIER={normal:1,hard:1.25,hardcore:1.5},HOUR_CAP=14000,DAY_CAP=90000;
+const ACCT_API=new Set(['/api/acct','/api/buy','/api/equip','/api/earn']);
 const clean=n=>n.toLowerCase().replace(/[01345 7@$]/g,c=>LEET[c]||'').replace(/[^a-z]/g,'');
 const num=(v,lo,hi)=>typeof v==='number'&&isFinite(v)&&v>=lo&&v<=hi;
 const J=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'content-type':'application/json'}});
 async function pid(tok){if(typeof tok!=='string'||!/^[A-Za-z0-9]{24,64}$/.test(tok))return null;
  const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('lastwave:'+tok));return[...new Uint8Array(d)].slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('')}
 export class Board{
- constructor(ctx){this.sql=ctx.storage.sql;this.last=new Map();this.fresh=new Map();
+ constructor(ctx,env){this.env=env||{};this.sql=ctx.storage.sql;this.last=new Map();this.fresh=new Map();
   this.sql.exec('CREATE TABLE IF NOT EXISTS p(id TEXT PRIMARY KEY,name TEXT NOT NULL,lname TEXT UNIQUE NOT NULL,at INTEGER,nc INTEGER)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS s(b TEXT,id TEXT,v REAL,k INTEGER,t REAL,acc REAL,at INTEGER,PRIMARY KEY(b,id))');
-  this.sql.exec('CREATE INDEX IF NOT EXISTS sv ON s(b,v)')}
+  this.sql.exec('CREATE INDEX IF NOT EXISTS sv ON s(b,v)');
+  // accounts (Discord sign-in): u = account, ss = sessions (hashed), st = sign-in states, ea = coin awards
+  this.sql.exec('CREATE TABLE IF NOT EXISTS u(did TEXT PRIMARY KEY,name TEXT,coins INTEGER NOT NULL DEFAULT 0,owned TEXT NOT NULL DEFAULT \'\',equip TEXT NOT NULL DEFAULT \'\',at INTEGER)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS ss(h TEXT PRIMARY KEY,did TEXT,at INTEGER)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS st(s TEXT PRIMARY KEY,ret TEXT,at INTEGER)');
+  this.sql.exec('CREATE TABLE IF NOT EXISTS ea(did TEXT,mid TEXT,at INTEGER,n INTEGER,PRIMARY KEY(did,mid))');
+  this.sql.exec('CREATE INDEX IF NOT EXISTS eat ON ea(did,at)')}
  one(q,...a){const r=[...this.sql.exec(q,...a)];return r[0]||null}
  async fetch(req){
   const url=new URL(req.url),ip=req.headers.get('CF-Connecting-IP')||'x';let m={};
@@ -114,7 +122,59 @@ export class Board{
    if(better)this.sql.exec('INSERT INTO s(b,id,v,k,t,acc,at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(b,id) DO UPDATE SET v=excluded.v,k=excluded.k,t=excluded.t,acc=excluded.acc,at=excluded.at',b,id,v,k,t,acc,now);
    return J(Object.assign({ok:1,improved:!!better},this.view(b,id)))}
   if(url.pathname==='/api/board'){const b=url.searchParams.get('b');if(!BOARDS[b])return J({err:'bad'},400);return J(this.view(b,id,true))}
+  if(url.pathname.startsWith('/api/auth/')||ACCT_API.has(url.pathname)){const r=await this.acct(req,url,m,tok);if(r)return r}
   return J({err:'none'},404)}
+ // ---------- Discord accounts, coins, store ----------
+ rand(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(b=>b.toString(16).padStart(2,'0')).join('')}
+ async who(tok){if(typeof tok!=='string'||!/^[a-f0-9]{48}$/.test(tok))return null;const h=await pid('S'+tok+'x'.repeat(0)),r=this.one('SELECT did,at FROM ss WHERE h=?',h);if(!r)return null;
+  if(Date.now()-r.at>90*864e5){this.sql.exec('DELETE FROM ss WHERE h=?',h);return null}return this.one('SELECT * FROM u WHERE did=?',r.did)}
+ view2(u){return{name:u.name,coins:u.coins,owned:u.owned?u.owned.split(','):[],equip:u.equip}}
+ async acct(req,url,m,tok){
+  const p=url.pathname,E=this.env,api=E.DISCORD_API||'https://discord.com/api',back=url.origin+'/api/auth/callback';
+  if(p==='/api/auth/cfg')return J({on:!!(E.DISCORD_CLIENT_ID&&E.DISCORD_CLIENT_SECRET)});
+  if(p==='/api/auth/discord'){
+   if(!E.DISCORD_CLIENT_ID||!E.DISCORD_CLIENT_SECRET)return J({err:'unconfigured'},503);
+   let ret=url.searchParams.get('ret')||'';try{const u=new URL(ret);if(!(u.hostname===url.hostname||OK_HOSTS.includes(u.hostname)))ret=''}catch(e){ret=''}if(!ret)ret=url.origin+'/';
+   const now=Date.now();this.sql.exec('DELETE FROM st WHERE at<?',now-6e5);const s=this.rand(16);this.sql.exec('INSERT INTO st(s,ret,at) VALUES(?,?,?)',s,ret,now);
+   const a=new URL(E.DISCORD_AUTH||'https://discord.com/oauth2/authorize');a.search=new URLSearchParams({client_id:E.DISCORD_CLIENT_ID,redirect_uri:back,response_type:'code',scope:'identify',state:s,prompt:'none'});
+   return new Response(null,{status:302,headers:{Location:a.toString()}})}
+  if(p==='/api/auth/callback'){
+   const st=url.searchParams.get('state'),row=st&&this.one('SELECT ret,at FROM st WHERE s=?',st);if(!row||Date.now()-row.at>6e5)return new Response('Sign-in expired. Go back to the game and try again.',{status:400});
+   this.sql.exec('DELETE FROM st WHERE s=?',st);const code=url.searchParams.get('code');
+   const fail=why=>new Response(null,{status:302,headers:{Location:row.ret.split('#')[0]+'#lwerr='+why}});
+   if(!code)return fail('denied');
+   try{const t=await fetch(api+'/oauth2/token',{method:'POST',headers:{'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:E.DISCORD_CLIENT_ID,client_secret:E.DISCORD_CLIENT_SECRET,grant_type:'authorization_code',code,redirect_uri:back})});
+    if(!t.ok)return fail('token');const tj=await t.json();
+    const r=await fetch(api+'/users/@me',{headers:{Authorization:'Bearer '+tj.access_token}});if(!r.ok)return fail('user');const d=await r.json();
+    if(!d||!/^\d{5,25}$/.test(String(d.id)))return fail('user');
+    const name=String(d.global_name||d.username||'Player').slice(0,32),now=Date.now();
+    if(this.one('SELECT did FROM u WHERE did=?',d.id))this.sql.exec('UPDATE u SET name=? WHERE did=?',name,d.id);else this.sql.exec('INSERT INTO u(did,name,coins,owned,equip,at) VALUES(?,?,0,\'\',\'\',?)',d.id,name,now);
+    const sess=this.rand(24);this.sql.exec('INSERT INTO ss(h,did,at) VALUES(?,?,?)',await pid('S'+sess+''),d.id,now);
+    return new Response(null,{status:302,headers:{Location:row.ret.split('#')[0]+'#lwsess='+sess}})}
+   catch(e){return fail('net')}}
+  const u=await this.who(tok);
+  if(p==='/api/auth/logout'){if(u)this.sql.exec('DELETE FROM ss WHERE h=?',await pid('S'+tok));return J({ok:1})}
+  if(p==='/api/acct')return u?J(this.view2(u)):J({err:'auth'});
+  if(!u)return J({err:'auth'},401);
+  if(p==='/api/buy'&&req.method==='POST'){const it=STORE[m.item];if(!it)return J({err:'bad'},400);const own=u.owned?u.owned.split(','):[];if(own.includes(m.item))return J({err:'owned'});
+   if(u.coins<it.price)return J({err:'poor'});own.push(m.item);this.sql.exec('UPDATE u SET coins=coins-?,owned=? WHERE did=? AND coins>=?',it.price,own.join(','),u.did,it.price);return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
+  if(p==='/api/equip'&&req.method==='POST'){const sk=String(m.skin||'');if(sk&&!(STORE[sk]&&(u.owned||'').split(',').includes(sk)))return J({err:'bad'},400);this.sql.exec('UPDATE u SET equip=? WHERE did=?',sk,u.did);return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
+  if(p==='/api/earn'&&req.method==='POST'){
+   const mode=String(m.mode||''),tier=String(m.tier||'normal'),mid=String(m.mid||'').slice(0,48),t=+m.t,k=Math.round(+m.k),bo=Math.round(+m.bosses||0),pl=Math.round(+m.players||1),win=!!m.win;
+   if(!EARN_MODES.includes(mode)||!mid||!num(t,10,14400)||!num(k,0,5000)||!num(bo,0,60))return J({err:'bad'},400);
+   if(k>t*.9+20||bo>k+2)return J({err:'bad'},400);
+   if(this.one('SELECT mid FROM ea WHERE did=? AND mid=?',u.did,mid))return J({err:'dup'});
+   const solo=mode==='orig'||mode==='evo',online=!solo;if(online&&pl<2)return J({err:'solo-online'});
+   let c;if(solo)c=(10*k+t+60*bo+(win?300:0))*.25*(TIER[tier]||1);
+   else if(mode==='duel')c=t+100*Math.min(k,5)+(win?300:0);
+   else if(mode==='ffa')c=t+35*k+(win?300:0);
+   else c=10*k+t+60*bo+(win?300:0);
+   const cap=(t/60*340+400)*(solo?.25*1.5:1);c=Math.floor(Math.min(c,cap));
+   const now=Date.now(),hr=this.one('SELECT COALESCE(SUM(n),0) s FROM ea WHERE did=? AND at>?',u.did,now-36e5).s,dy=this.one('SELECT COALESCE(SUM(n),0) s FROM ea WHERE did=? AND at>?',u.did,now-864e5).s;
+   c=Math.max(0,Math.min(c,HOUR_CAP-hr,DAY_CAP-dy));
+   this.sql.exec('INSERT INTO ea(did,mid,at,n) VALUES(?,?,?,?)',u.did,mid,now,c);this.sql.exec('UPDATE u SET coins=coins+? WHERE did=?',c,u.did);this.sql.exec('DELETE FROM ea WHERE at<?',now-2*864e5);
+   return J({ok:1,earned:c,capped:c===0,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
+  return null}
  view(b,id,top){const dir=BOARDS[b],cmp=dir>0?'>':'<',ord=dir>0?'DESC':'ASC';
   const total=this.one('SELECT COUNT(*) c FROM s WHERE b=?',b).c,mine=id&&this.one('SELECT v,k,t,acc,at FROM s WHERE b=? AND id=?',b,id);
   const out={b,dir,total,me:mine?{...mine,r:this.one(`SELECT COUNT(*) c FROM s WHERE b=? AND (v ${cmp} ? OR (v=? AND at<?))`,b,mine.v,mine.v,mine.at).c+1}:null};

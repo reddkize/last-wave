@@ -1,0 +1,37 @@
+// Accounts, coins and the store. Sign-in is Discord (done by the server); the server keeps coins and owned skins.
+// Only available where the game is served with the relay server, like leaderboards and Free For All.
+const ACCT=(()=>{
+ const base=()=>{const s=window.LW_SERVER;if(s)return s.replace(/^wss:/,'https:').replace(/^ws:/,'http:').replace(/\/ws$/,'');return/\.workers\.dev$/.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&location.port?location.origin:null};
+ const on=()=>!!base()&&!!(window.P2P&&P2P.server&&P2P.server());
+ const STORE={magma:{name:'Magma Vein',kind:'Animated rifle skin',price:10000,img:'skin-magma.jpg',gun:0}};
+ const K='lastwave-sess';let tok='',user=null,cfgOn=null,msg='',busy=false,loaded=false;
+ try{tok=localStorage.getItem(K)||''}catch(e){}
+ // coming back from Discord: the server put the session in the address after #
+ try{const h=location.hash;if(/lwsess=|lwerr=/.test(h)){const q=new URLSearchParams(h.slice(1));if(q.get('lwsess')){tok=q.get('lwsess');try{localStorage.setItem(K,tok)}catch(e){}}if(q.get('lwerr'))msg='Discord sign-in did not finish ('+q.get('lwerr')+'). Try again.';history.replaceState(null,'',location.pathname+location.search)}}catch(e){}
+ const api=async(path,body)=>{const r=await fetch(base()+path+(body?'':(path.includes('?')?'&':'?')+'tok='+tok),body?{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({tok,...body})}:undefined);return r.json()};
+ const apply=u=>{user=u;try{cfg.rifleSkin=u&&u.equip&&STORE[u.equip]?u.equip:''}catch(e){}if(typeof setRifleSkin==='function'&&typeof me!=='undefined')setRifleSkin(me,cfg.rifleSkin||'')};
+ const refresh=()=>{if(screen_==='store')show('store')};
+ async function load(){if(!on())return;try{if(cfgOn===null)cfgOn=!!(await api('/api/auth/cfg')).on;
+   if(tok){const r=await api('/api/acct');if(r.err){tok='';try{localStorage.removeItem(K)}catch(e){}apply(null)}else apply(r)}}catch(e){}loaded=true;refresh()}
+ const signIn=()=>{location.href=base()+'/api/auth/discord?ret='+encodeURIComponent(location.href.split('#')[0])};
+ async function signOut(){try{await api('/api/auth/logout',{})}catch(e){}tok='';try{localStorage.removeItem(K)}catch(e){}apply(null);msg='';refresh()}
+ async function buy(id){if(busy)return;busy=true;msg='';try{const r=await api('/api/buy',{item:id});if(r.ok){apply(r);msg=STORE[id].name+' is yours. Equip it to use it.'}else msg=r.err==='poor'?'Not enough coins yet.':r.err==='owned'?'You already own it.':'Could not buy that.'}catch(e){msg='Could not reach the server.'}busy=false;refresh()}
+ async function equip(id){if(busy)return;busy=true;msg='';try{const r=await api('/api/equip',{skin:id});if(r.ok)apply(r);else msg='Could not equip that.'}catch(e){msg='Could not reach the server.'}busy=false;refresh()}
+ const fmtc=n=>Number(n).toLocaleString('en-US');
+ function html(){
+  if(!on()||cfgOn===false)return`<p class="top">${btn('main','BACK')}</p><h1>STORE</h1><p class="note">The store works on the online version, once Discord sign-in is set up.</p>`;
+  let h=`<p class="top">${btn('main','BACK')}</p><h1>STORE</h1>`;
+  if(!tok||!user)h+=`<div class="note">${loaded?'Sign in with Discord to earn coins in online and solo games and to keep what you buy.':'Loading…'}</div><p>${loaded?btn('signin','SIGN IN WITH DISCORD'):''}</p>`;
+  else h+=`<div class="coinbar"><b>${fmtc(user.coins)}</b> COINS <span class="note">· ${user.name.replace(/[<>&"]/g,'')}</span> ${btn('signout','Sign out',1)}</div>`;
+  h+=Object.entries(STORE).map(([id,it])=>{const own=user&&user.owned.includes(id),eq=user&&user.equip===id,can=user&&user.coins>=it.price;
+   return`<div class="item"><img src="${it.img}" alt="${it.name}"><div><h2>${it.name}</h2><div class="note">${it.kind}. Cracks of molten metal drift along the rifle. Teammates see it too.</div><div class="price">${own?'OWNED':fmtc(it.price)+' coins'}</div>${!user?'':own?`<button data-go="${eq?'unequip':'equip'}" data-item="${id}"${eq?' class="alt"':''}>${eq?'UNEQUIP':'EQUIP'}</button>`:`<button data-go="buy" data-item="${id}"${can?'':' class="alt"'}>BUY${can?'':' · '+fmtc(it.price-user.coins)+' more'}</button>`}</div></div>`}).join('');
+  if(user)h+=`<p class="note">Earn coins at the end of every online match, and a quarter of that in solo runs. You must be signed in.</p>`;
+  return h+(msg?`<p class="note">${msg}</p>`:'')}
+ // end of a run: ask the server to pay out, show the result under the score
+ async function afterRun(mode,evo,tier,done,s){if(!on()||cfgOn===false)return;await (loaded?0:load());const box=()=>$('coinbox');
+  if(!tok||!user){if(box())box().innerHTML='<div class="note">Sign in with Discord (Store) to earn coins for runs like this.</div>';return}
+  const m=mode==='solo'?(evo?'evo':'orig'):mode==='coop'||mode==='duel'||mode==='ffa'?mode:'survival';
+  try{const r=await api('/api/earn',{mode:m,tier:evoTier||'normal',k:s.k,t:s.t,bosses:s.bosses,players:s.players,win:!!s.win,mid:Date.now().toString(36)+Math.random().toString(36).slice(2,8)});
+   if(r.ok){apply(r);if(box())box().innerHTML=`<div class="coins">+${fmtc(r.earned)} coins${r.earned?'':' (limit reached for now)'} <span class="note">· total ${fmtc(r.coins)}</span></div>`}
+   else if(box())box().innerHTML=`<div class="note">${r.err==='dup'?'':'No coins for this run ('+(r.err==='solo-online'?'needs 2 or more players':'not counted')+').'}</div>`}catch(e){}}
+ return{on,load,html,signIn,signOut,buy,equip,afterRun,get user(){return user},get signed(){return !!user},enabled:()=>on()&&cfgOn!==false}})();
