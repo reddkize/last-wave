@@ -33,7 +33,7 @@ function resetMatch(spawnAt){whirl(null,false);sirenStop();foes.splice(0).forEac
 
 // ---------- movement ----------
 // PACE scales everything a player does on foot. HOP is on top of that, for bunny hop strafing only. Bosses and raiders have their own speeds
-const PACE=.9555,HOP=PACE*.983,SPEED={walk:7.26*PACE,sprint:12.7*PACE,aim:3.85*PACE,crouch:3.3*PACE,roll:14.3*PACE,sprintRoll:21.2*PACE,slide:9.7*PACE,slideKick:10.9*PACE,wallKick:6.5*PACE,hopMin:8.5*HOP,hopGain:1.2*HOP,hopTurn:.9*HOP,hopMax:17.5*HOP};
+const PACE=.9507,HOP=PACE*.983,SPEED={walk:7.26*PACE,sprint:12.7*PACE,aim:3.85*PACE,crouch:3.3*PACE,roll:14.3*PACE,sprintRoll:21.2*PACE,slide:9.7*PACE,slideKick:10.9*PACE,wallKick:6.5*PACE,hopMin:8.5*HOP,hopGain:1.2*HOP,hopTurn:.9*HOP,hopMax:17.5*HOP};
 const AIR=2*7.6/22,EARLY=.16,LATE=.14,DEAD_EARLY=.40,DEAD_LATE=.35;
 let T=0,lastYaw=0;
 function inputDir(){const{f,s}=axes(),v=new THREE.Vector2(-Math.sin(yaw)*f+Math.cos(yaw)*s,-Math.cos(yaw)*f-Math.sin(yaw)*s);return v.length()>1?v.normalize():v}
@@ -42,12 +42,13 @@ const height=()=>P.slide||P.roll||P.down?1.1:P.crouch?1.45:2.1;
 const canStand=()=>!hits(P.p.x,P.p.y,P.p.z,.4,2.1).some(b=>b.y1>P.p.y+.4);
 function stand(){if(P.crouch&&canStand())P.crouch=false;return!P.crouch}
 const STAM=.98; // every move that costs stamina costs 2% less
+const SLR=.65; // dodge rolls and slides cost another 35% less (sprinting unchanged)
 function spend(n){P.st=Math.max(0,P.st-n);P.rest=0;if(!P.st)P.tired=true}
 function crouchPress(){if(P.down||P.tased)return;if(P.slide)return;
  // pressed in the air or mid-roll: remember it and slide the moment you can
  if(!P.ground||P.roll){if(wantsSprint()||P.vel.length()>8)P.queued=T;return}
  if(wantsSprint()){if(!P.tired)slide()}else if(cfg.crouchMode==='toggle'&&P.crouch)stand();else P.crouch=true}
-function slide(){if(P.tased)return;if(P.st>=18*STAM){spend(18*STAM);P.crouch=false;P.slide=.75;P.queued=0;const id=usingPad()?intentDir():null,d=id&&id.length()>.3?id:P.vel.length()>1?P.vel:inputDir();P.dir.copy(d).normalize();
+function slide(){if(P.tased)return;if(P.st>=18*STAM*SLR){spend(18*STAM*SLR);P.crouch=false;P.slide=.75;P.queued=0;const id=usingPad()?intentDir():null,d=id&&id.length()>.3?id:P.vel.length()>1?P.vel:inputDir();P.dir.copy(d).normalize();
  // which way the slide goes compared with where you look: forward, backward or out to one side
  const ahead=-Math.sin(yaw)*P.dir.x-Math.cos(yaw)*P.dir.y,across=Math.cos(yaw)*P.dir.x-Math.sin(yaw)*P.dir.y;
  P.slideSide=Math.abs(across)>Math.abs(ahead)+.05?Math.sign(across):0;P.slideBack=!P.slideSide&&ahead<0;beep(120,.3,'sawtooth',.03);buzz('hzMove')}}
@@ -76,8 +77,8 @@ function deadJump(){P.chain=0;P.vel.multiplyScalar(.45);leap(4.5);beep(90,.12,'s
 function land(){P.landed=T;P.landSpeed=P.vel.length();P.airRolled=false;
  if(P.press===null||P.roll)return;const ago=T-P.press;P.press=null;
  if(ago<=EARLY*AIR)hop();else if(ago<=DEAD_EARLY*AIR)deadJump()}
-function roll(){if(P.down||P.tased||P.roll||P.st<27*STAM||(!P.ground&&P.airRolled))return;
- const{f,s}=intentAxes(),sprinting=wantsSprint()&&!P.tired;spend(27*STAM);P.crouch=false;P.slide=0;P.queued=0;if(!P.ground){P.airRolled=true;P.vy=Math.max(P.vy,2)}
+function roll(){if(P.down||P.tased||P.roll||P.st<27*STAM*SLR||(!P.ground&&P.airRolled))return;
+ const{f,s}=intentAxes(),sprinting=wantsSprint()&&!P.tired;spend(27*STAM*SLR);P.crouch=false;P.slide=0;P.queued=0;if(!P.ground){P.airRolled=true;P.vy=Math.max(P.vy,2)}
  P.flip=Math.abs(s)>Math.abs(f)+.05?Math.sign(s):0;P.sprintRoll=sprinting&&!P.flip;
  if(P.flip)P.dir.set(Math.cos(yaw)*P.flip,-Math.sin(yaw)*P.flip);
  else{const d=intentDir();if(!d.lengthSq())d.copy(inputDir());if(!d.lengthSq())d.set(-Math.sin(yaw),-Math.cos(yaw));P.dir.copy(d.normalize())}
