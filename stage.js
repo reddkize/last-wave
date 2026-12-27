@@ -1,0 +1,60 @@
+// The menu stage: a second small 3D view that sits behind the menu card and shows rotating characters.
+// Main menu: the character you played last. Select Character: all of them in a row. Lobby: everyone in the lobby.
+// It has its own scene and renderer, and only draws while a menu that wants it is open, so the game itself is never slowed.
+const STAGE=(()=>{
+ let R,sc,cam,cv,pad,labels,raf=0,items=[],key='',mode='',t0=0,last=0,W=0,H=0;
+ const ring=(c)=>{const m=new THREE.Mesh(new THREE.RingGeometry(.52,.6,48),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.0,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.02;return m};
+ function init(){if(R)return true;
+  try{cv=document.createElement('canvas');cv.id='stage';R=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true,powerPreference:'low-power'});}catch(e){R=null;return false}
+  R.setClearColor(0,0);
+  sc=new THREE.Scene();cam=new THREE.PerspectiveCamera(28,1,.1,60);
+  sc.add(new THREE.HemisphereLight(0xffe2c0,0x241810,.95));
+  const key_=new THREE.DirectionalLight(0xfff0dc,1.15);key_.position.set(-3,5,6);sc.add(key_);
+  const rim=new THREE.DirectionalLight(0xff8a44,.9);rim.position.set(4,3,-5);sc.add(rim);
+  const floor=new THREE.Mesh(new THREE.CircleGeometry(40,40),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0}));floor.rotation.x=-Math.PI/2;sc.add(floor);
+  pad=document.createElement('div');pad.id='stagepad';labels=document.createElement('div');labels.id='stagel';labels.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.char)return;const v=b.dataset.char;startAudio();cfg.character=v;if(PJ_FITS[v])cfg.pjFit=v;saveCfg();setCharacter();show('char')});
+  const m=document.getElementById('menu');m.insertBefore(pad,m.firstChild);m.insertBefore(cv,pad.nextSibling);m.insertBefore(labels,cv.nextSibling);
+  addEventListener('resize',()=>{if(raf)fit()});return true}
+ function fit(){const w=Math.max(2,innerWidth),h=Math.max(2,innerHeight);if(w===W&&h===H)return;W=w;H=h;R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+ const mkRig=(who,glow,weapon)=>{const o=soldier(0x5f8799,0xffb340,glow,undefined,who);try{RIG.setup(o)}catch(e){}try{showWeapon(o,weapon)}catch(e){}o.sw=weapon;return o};
+ function build(list){for(const it of items){sc.remove(it.o.g);sc.remove(it.ring)}items=[];labels.innerHTML='';
+  list.forEach((d,i)=>{const o=mkRig(d.who,d.glow,d.weapon===undefined?0:d.weapon);if(d.skin!==undefined&&o.sw===3){try{setSmgSkin(o,d.skin)}catch(e){}}const r=ring(d.glow||0xffc23a);o.g.visible=true;sc.add(o.g);sc.add(r);
+   const el=document.createElement(d.pick?'button':'div');el.className='sl'+(d.sel?' on':'');el.innerHTML='<b>'+d.label+'</b>'+(d.sub?'<small>'+d.sub+'</small>':'');if(d.pick)el.dataset.char=d.pick;labels.appendChild(el);
+   items.push({o,ring:r,d,el,ph:i*1.3+.4})})}
+ // lay out: n models in a row across the right part of the screen
+ function layout(){const n=items.length,sp=n===1?0:mode==='lobby'&&n>4?1.25:1.45,spread=(n-1)*sp,share=n===1?.5:mode==='lobby'?.54:.64,asp=W/H,t=Math.tan(14*Math.PI/180);
+  const need=Math.max(3.2,spread+1.7),dist=Math.max(5.2,need/(share*2*t*asp)),cx=n===1?.74:mode==='char'?.64:.70;
+  cam.position.set(0,1.45,dist);cam.lookAt(0,1.0+Math.min(.3,dist*.01),0);cam.updateMatrixWorld();
+  cam.setViewOffset(W,H,-(cx-.5)*W,0,W,H);
+  items.forEach((it,i)=>{it.x=-spread/2+i*sp;it.o.g.position.set(it.x,0,0);it.ring.position.x=it.x})}
+ function frame(now){raf=requestAnimationFrame(frame);if(!items.length)return;const dt=Math.min(.05,Math.max(.001,(now-last)/1000||.016));last=now;fit();
+  if(typeof BODY!=='undefined'&&BODY.UT)BODY.UT.value=performance.now()/1000%600;
+  const tt=(now-t0)/1000;
+  items.forEach((it,i)=>{const o=it.o,sel=it.d.sel||items.length===1;
+   o.g.rotation.y=tt*(sel?.7:.45)+it.ph;o.g.scale.setScalar(sel&&items.length>1?1.1:1);
+   try{animate(o,0,0,0,0,1,dt);RIG.step(o,dt,o.sw||0)}catch(e){}
+   it.ring.material.opacity=sel&&items.length>1?.55+.2*Math.sin(tt*3):items.length===1?.35:0;it.ring.scale.setScalar(sel?1.25:1);
+   const v=new THREE.Vector3(it.x,0,0).project(cam);it.el.style.left=((v.x*.5+.5)*W)+'px';it.el.style.top=((-v.y*.5+.5)*H+8)+'px'});
+  R.render(sc,cam)}
+ function show(list,k,m){if(!init())return;mode=m;cv.style.display=labels.style.display='block';pad.style.display=m==='main'?'block':'none';
+  if(k!==key){key=k;build(list);W=0;fit();layout()}else{W=0;fit();layout()}
+  if(!raf){t0=performance.now();last=t0;raf=requestAnimationFrame(frame)}}
+ function hide(){if(!R)return;if(raf){cancelAnimationFrame(raf);raf=0}cv.style.display=labels.style.display=pad.style.display='none';key=''}
+ // which menu wants what
+ const SCARFS=()=>typeof SCARF!=='undefined'?SCARF:[0x22e6ff,0xff2bd6,0xb6ff3b,0xffa21f,0xff3b3b,0x3b6bff,0xf5e63b,0xffffff];
+ const LINEUP=[['potsticker','Potsticker'],['robo','No Robo'],['nomad','Dune Nomad'],['redskies','Red Skies'],['pj','PJ']];
+ function sync(name){
+  try{
+   if(name==='main'){const w=SKINS.names[cfg.character]?cfg.character:'potsticker';const wp=loadout()[0];show([{who:w,glow:0x22e6ff,weapon:wp,skin:cfg.smgSkin||'',label:SKINS.names[w],sub:'Your survivor'}],'m:'+w+wp+(cfg.smgSkin||''),'main');return}
+   if(name==='char'){const cur=cfg.character,fit=PJ_FITS[cur]?cur:(PJ_FITS[cfg.pjFit]?cfg.pjFit:'pj');
+    const list=LINEUP.map(([v,n])=>{const who=v==='pj'?fit:v==='potsticker'&&cur==='potstickerG'?'potstickerG':v,on=v==='pj'?!!PJ_FITS[cur]:v==='potsticker'?(cur==='potsticker'||cur==='potstickerG'):cur===v;return{who,glow:0x22e6ff,weapon:loadout()[0],skin:cfg.smgSkin||'',label:n,pick:who,sel:on}});
+    show(list,'c:'+list.map(d=>d.who+d.sel).join()+loadout()[0]+(cfg.smgSkin||''),'char');return}
+   if(name==='lobby'&&typeof members==='function'){
+    const me_=myself()?.peer,mem=members().slice(0,8);
+    if(myself()&&myself().presence&&myself().presence.c!==cfg.character)send({c:cfg.character});
+    const list=mem.map((p,i)=>{const w=SKINS.names[p.peer===me_?cfg.character:p.presence.c]?(p.peer===me_?cfg.character:p.presence.c):'potsticker';return{who:w,glow:SCARFS()[i],label:'Player '+(i+1)+(p.peer===me_?' (you)':''),sub:p.presence.h?'Host':'',sel:false}});
+    if(!list.length){hide();return}
+    show(list,'l:'+list.map(d=>d.who+d.label).join(),'lobby');return}
+  }catch(e){console.warn('stage',e)}
+  hide()}
+ return{sync,hide}})();

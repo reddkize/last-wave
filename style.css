@@ -273,3 +273,22 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 #bank svg{width:30px;height:30px;flex:none;filter:drop-shadow(0 2px 2px #000)}
 #bank small{font:700 12px system-ui;letter-spacing:.2em;color:#e8d8b0}
 #bank.pop{animation:bankpop .6s ease-out}@keyframes bankpop{0%{transform:scale(1)}30%{transform:scale(1.18)}100%{transform:scale(1)}}
+
+/* ---------- menu stage: rotating characters behind the card ---------- */
+#stage{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:0;display:none}
+#stagel{position:fixed;inset:0;pointer-events:none;z-index:2;display:none}
+#menu #card{position:relative;z-index:3}
+#stagel .sl{position:absolute;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 14px;margin:0;background:none;border:0;border-bottom:2px solid transparent;color:#fff1d0b0;font:700 clamp(11px,1.3vw,16px) system-ui;letter-spacing:.12em;text-transform:uppercase;text-shadow:2px 2px 0 #000c;white-space:nowrap;box-shadow:none;width:auto}
+#stagel .sl small{font:600 .72em system-ui;letter-spacing:.08em;color:#ffc23a;text-transform:none}
+#stagel button.sl{pointer-events:auto;cursor:pointer}
+#stagel .sl.on{color:#fff1d0;border-bottom-color:#ffc23a}
+#stagel button.sl:hover{color:#fff;background:#ffffff14}
+#menu.side{background:linear-gradient(90deg,#100c0af4 0 24%,#100c0a8c 44%,#100c0a30 100%)}
+#menu.side #card{max-width:330px;margin:auto auto auto 3vw;padding:18px 20px;background:#0f0b08c8;border-left:4px solid #c88a3a}
+#menu.side h1{font-size:clamp(22px,2.4vw,32px);line-height:1.05;margin:0 0 4px}
+.sws{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0}
+.sws .sw{width:34px;height:34px;min-width:0;padding:0;border-radius:50%;border:3px solid #0008;box-shadow:0 0 0 2px #fff3;cursor:pointer}
+.sws .sw.on{box-shadow:0 0 0 3px #ffc23a;transform:scale(1.12)}
+#stagepad{position:fixed;inset:0;pointer-events:none;z-index:0;display:none;background:radial-gradient(ellipse 25% 62% at 74% 54%,#080504f5 0,#080504ee 60%,#08050400 100%)}
+#menu.lob #card{margin:auto auto auto 3vw;max-width:min(520px,40vw)}
+#menu.lob{background:linear-gradient(90deg,#100c0af0 0 34%,#100c0a90 52%,#100c0a40 100%)}

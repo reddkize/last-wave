@@ -41,7 +41,7 @@ function intentDir(){const{f,s}=intentAxes(),v=new THREE.Vector2(-Math.sin(yaw)*
 const height=()=>P.slide||P.roll||P.down||P.kn?1.1:P.crouch?1.45:2.1;
 const canStand=()=>!hits(P.p.x,P.p.y,P.p.z,.4,2.1).some(b=>b.y1>P.p.y+.4);
 function stand(){if(P.crouch&&canStand())P.crouch=false;return!P.crouch}
-const STAM=.98; // every move that costs stamina costs 2% less
+const STAM=.98*.75; // every move that costs stamina: 2% less, then another 25% less (sprint, slide, roll)
 const SLR=.65; // dodge rolls and slides cost another 35% less (sprinting unchanged)
 function spend(n){P.st=Math.max(0,P.st-n);P.rest=0;if(!P.st)P.tired=true}
 function crouchPress(){if(P.down||P.tased)return;if(P.slide)return;
@@ -260,7 +260,9 @@ const BREAK_COL=[[0xc8955a,0xd8332a],[0x2f6bff,0xff3030],[0xff7ac8,0xffd1ec],[0x
 const hex6=n=>'#'+n.toString(16).padStart(6,'0');
 // Shroom Shaman's shields pop in every colour: a rainbow of shards, a ring that cycles hue, a rainbow flash and label
 const rbMats=[...Array(16)].map((_,i)=>shardMat.clone()),rb=rbMats.forEach((m,i)=>m.color.setHSL(i/16,1,.6));let rainbow=false;
-function breakFx(f,last=true){const size=cfg.brkFx;rainbow=!!f.boss&&f.kind===SHAMAN;const bc=f.boss&&BREAK_COL[f.kind]?BREAK_COL[f.kind][last?1:0]:0x8fe8ff;shardMat.color.setHex(bc);halo.material.color.setHex(bc);shards.forEach((s,i)=>{s.m.material=rainbow?rbMats[i]:shardMat});$('bflash').classList.toggle('rb',rainbow);$('broke').classList.toggle('rb',rainbow);$('bflash').style.setProperty('--bf',hex6(bc)+'66');$('broke').style.color=rainbow?'':hex6(bc);breakT=size?.6:0;const at=V().set(f.p.x,f.p.y+1.3,f.p.z);halo.position.copy(at);halo.visible=!!size;
+// players choose their own shield colour from the same set (Select Character); cyan is the default
+const SHIELD_KEY={johnny:0,doug:1,phylis:2,niner:3,eugene:4,expell:5,shaman:6,bandit:7},SHIELD_OPTS=[['cyan','Cyan'],['johnny','Tan and red'],['doug','Blue and red'],['phylis','Pinks'],['niner','Grey and orange'],['eugene','Greens'],['expell','Green and purple'],['shaman','Rainbow'],['bandit','Gold']];
+function breakFx(f,last=true){const size=cfg.brkFx,bi=f.boss?f.kind:SHIELD_KEY[f.sc]===undefined?-1:SHIELD_KEY[f.sc];rainbow=bi===SHAMAN;const bc=BREAK_COL[bi]?BREAK_COL[bi][last?1:0]:0x8fe8ff;shardMat.color.setHex(bc);halo.material.color.setHex(bc);shards.forEach((s,i)=>{s.m.material=rainbow?rbMats[i]:shardMat});$('bflash').classList.toggle('rb',rainbow);$('broke').classList.toggle('rb',rainbow);$('bflash').style.setProperty('--bf',hex6(bc)+'66');$('broke').style.color=rainbow?'':hex6(bc);breakT=size?.6:0;const at=V().set(f.p.x,f.p.y+1.3,f.p.z);halo.position.copy(at);halo.visible=!!size;
  shards.forEach((s,i)=>{const a=i/shards.length*6.283,u=Math.random()*6-1.5;s.v.set(Math.cos(a)*(3+Math.random()*3),u,Math.sin(a)*(3+Math.random()*3));s.m.position.copy(at);s.m.visible=!!size});punch=Math.max(punch,last?1:.6);
  if(size){const e=$('bflash');e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
  const bar=$('boss');bar.classList.remove('broke');$('broke').textContent=last?'SHIELD BROKEN':'OUTER SHIELD BROKEN';if(cfg.brkText){void bar.offsetWidth;bar.classList.add('broke')}}
@@ -501,7 +503,8 @@ function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overla
  if(!focus)me.g.visible=(P.alive||P.kn)&&c>1.1;cam.updateMatrixWorld();ART.tick()}
 
 // character select: the camera faces you, standing to the right of the menu
-function showroom(){const p=P.p;me.g.visible=true;poseMe(.016);me.g.rotation.y=Math.sin(performance.now()/2200)*.9;
+function showroom(){const p=P.p;me.g.visible=false; // the characters on show are drawn by the menu stage (stage.js)
+ 
  cam.fov=40;cam.updateProjectionMatrix();if(mapId==='ciao')cam.position.set(p.x+3,p.y+1.45,p.z-4.4);else cam.position.set(p.x+.9,p.y+1.7,p.z-4.6);cam.lookAt(p.x+.9,p.y+1.15,p.z);cam.updateMatrixWorld();ART.tick()}
 
 // ---------- Granny Dash and the lasso ----------
@@ -727,7 +730,7 @@ const shieldBarsOf=(sh,max)=>sh<=0?0:sh>max/2?2:1;
 function duelDamage(n,from){if(!P.alive||P.prot>0||!(n>0))return;
  const before=shieldBarsOf(P.shield,DUEL_SHIELD),s=Math.min(P.shield,n);P.shield-=s;P.hp-=n-s;P.hurtAt=0;hurt=.8;
  const after=shieldBarsOf(P.shield,DUEL_SHIELD);
- if(after<before){const last=after===0;shieldBreak(last);breakFx({p:P.p},last);myBreak(last?'YOUR SHIELD BROKE':'OUTER SHIELD BROKE')}
+ if(after<before){const last=after===0;shieldBreak(last);breakFx({p:P.p,sc:cfg.shieldCol},last);myBreak(last?'YOUR SHIELD BROKE':'OUTER SHIELD BROKE')}
  else if(s>0){shieldSound();buzz('hzShield')}else{buzz('hzHurt');beep(90,.2,'sawtooth',.1)}
  if(P.hp<=0){P.hp=0;P.alive=false;P.lives=Math.max(0,P.lives-1);P.respawn=FFA_RESPAWN;P.shield=0;if(ffaOn())ffaDied(from);stopReload();P.reload=0;P.tapped=false;P.strike=null;scoped=false;clearInput();buzz('hzHurt');beep(70,.5,'sawtooth',.14)}}
 function myBreak(text){const e=$('mybroke');if(!e)return;e.textContent=text;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
