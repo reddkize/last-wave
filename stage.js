@@ -51,14 +51,14 @@ const STAGE=(()=>{
  const LINEUP=[['potsticker','Potsticker'],['robo','No Robo'],['nomad','Dune Nomad'],['redskies','Red Skies'],['pj','PJ']];
  function sync(name){
   try{
-   if(name==='main'){const w=SKINS.names[cfg.character]?cfg.character:'potsticker';const wp=loadout()[0];show([{who:w,glow:0x22e6ff,weapon:wp,skin:cfg.smgSkin||'',label:SKINS.names[w],sub:'Your survivor'}],'m:'+w+wp+(cfg.smgSkin||''),'main');return}
+   if(name==='main'){const w=SKINS.names[cfg.character]?cfg.character:'potsticker';const wp=loadout()[0];show([{who:w,glow:0x22e6ff,weapon:wp,skin:cfg.smgSkin||'',label:(()=>{try{const u=ACCT.user;return u?cleanDn(u.dn||u.name):''}catch(e){return''}})()||SKINS.names[w]}],'m:'+w+wp+(cfg.smgSkin||'')+((typeof ACCT!=='undefined'&&ACCT.user&&(ACCT.user.dn||ACCT.user.name))||''),'main');return}
    if(name==='char'){const cur=cfg.character,fit=PJ_FITS[cur]?cur:(PJ_FITS[cfg.pjFit]?cfg.pjFit:'pj');
     const list=LINEUP.map(([v,n])=>{const who=v==='pj'?fit:v==='potsticker'&&cur==='potstickerG'?'potstickerG':v,on=v==='pj'?!!PJ_FITS[cur]:v==='potsticker'?(cur==='potsticker'||cur==='potstickerG'):cur===v;return{who,glow:0x22e6ff,weapon:loadout()[0],skin:cfg.smgSkin||'',label:n,pick:who,sel:on}});
     show(list,'c:'+list.map(d=>d.who+d.sel).join()+loadout()[0]+(cfg.smgSkin||''),'char');return}
    if(name==='lobby'&&typeof members==='function'){
     const me_=myself()?.peer,mem=members().slice(0,8);
     if(myself()&&myself().presence&&myself().presence.c!==cfg.character)send({c:cfg.character});
-    const list=mem.map((p,i)=>{const w=SKINS.names[p.peer===me_?cfg.character:p.presence.c]?(p.peer===me_?cfg.character:p.presence.c):'potsticker';return{who:w,glow:SCARFS()[i],label:'Player '+(i+1)+(p.peer===me_?' (you)':''),sub:p.presence.h?'Host':'',sel:false}});
+    const list=mem.map((p,i)=>{const w=SKINS.names[p.peer===me_?cfg.character:p.presence.c]?(p.peer===me_?cfg.character:p.presence.c):'potsticker';return{who:w,glow:SCARFS()[i],label:nameOf(p.peer,i,true),sel:false}});
     if(!list.length){hide();return}
     show(list,'l:'+list.map(d=>d.who+d.label).join(),'lobby');return}
   }catch(e){console.warn('stage',e)}

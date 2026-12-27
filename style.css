@@ -304,3 +304,6 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 #hud .mrow.kn .mh{color:#e0a030;font-size:calc(30*var(--u));top:calc(24*var(--u))}#hud .mrow.kn .mb b{background:#e0a030}
 @keyframes rezflash{0%,100%{background-color:#fff1d033;box-shadow:none}15%,55%{background-color:#3ddc6a;box-shadow:0 0 calc(14*var(--u)) #3ddc6a}35%,75%{background-color:#fff1d033;box-shadow:none}}
 #hud .rez{animation:rezflash 1.3s ease-out}#hud .rez b{background:#3ddc6a!important}
+
+/* signed-in display name, left of the coin pill */
+#dnbadge{position:fixed;top:16px;right:200px;z-index:5;display:none;height:46px;line-height:46px;max-width:34vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:900 28px/46px 'Black Ops One',Anton,Impact,sans-serif;font-style:italic;letter-spacing:.07em;text-transform:uppercase;color:#ffe9a8;text-shadow:2px 0 #e0503c99,-2px 0 #28c8c899,0 3px 6px #000;pointer-events:none}
