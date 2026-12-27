@@ -4,7 +4,7 @@
 const TR={t1:new Audio('track1.mp3'),t2:new Audio('track2.mp3'),lose:new Audio('lose.mp3'),win:new Audio('win.mp3')};
 Object.values(TR).forEach(a=>{a.preload='auto'});
 let trMode='',rotCur='t1';const cine={on:false,go:false};
-function trVol(){const v=Math.min(1,(cfg.music||0)*2);Object.values(TR).forEach(a=>{a.volume=v})}
+function trVol(){const v=.75*Math.min(1,(cfg.music||0)*2);Object.values(TR).forEach(a=>{a.volume=v})}
 function trPlay(a){trVol();const p=a.play();if(p&&p.catch)p.catch(()=>{})}
 function trStop(){Object.values(TR).forEach(a=>a.pause())}
 TR.t1.onended=()=>{if(trMode==='rot'){rotCur='t2';TR.t2.currentTime=0;trPlay(TR.t2)}};
