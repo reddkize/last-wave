@@ -471,14 +471,17 @@ function crawl(dt){const want=inputDir();P.vel.lerp(want.multiplyScalar(REV.spee
  P.anim=11}
 
 // ---------- aim assist (controller only) ----------
-const ASSIST=.35;
-function assist(dt){if(!usingPad())return 1;let best=null,bd=1e9;const fwd=V();cam.getWorldDirection(fwd);
+const ASSIST=.375;
+function assist(dt){if(!usingPad())return 1;let best=null,bd=1e9,bf=null;const fwd=V();cam.getWorldDirection(fwd);
  for(const f of foes){const to=V().set(f.p.x,f.p.y+(isLow(f)?.7:1.3),f.p.z).sub(cam.position),len=to.length();to.divideScalar(len);const off=fwd.angleTo(to);
-  if(len<55&&off<Math.atan(1/len)+.035&&off<bd&&rayWorld(cam.position,to,len)>=len-.01){best=to;bd=off}}
+  if(len<55&&off<Math.atan(1/len)+.035&&off<bd&&rayWorld(cam.position,to,len)>=len-.01){best=to;bd=off;bf=f}}
  if(!best)return 1;
- if(Math.hypot(stick.lx,stick.ly,stick.mx,stick.my)>0||held('fire')){const step=ASSIST*(held('aim')?1.1:.75)*dt,a=Math.atan2(-best.x,-best.z)-yaw,dy=Math.atan2(Math.sin(a),Math.cos(a)),dp=Math.asin(best.y)-pitch;
-  yaw+=Math.max(-step,Math.min(step,dy));pitch+=Math.max(-step/2,Math.min(step/2,dp))}
- return 1-.55*ASSIST}
+ // already on the target (the crosshair's line passes through one of its hit volumes): stop dragging it back to the chest. On the head, almost no pull and no slow-down; on the body, follow sideways only
+ let onHead=false,onBody=false;if(bf&&bf.vol)for(const v of bf.vol){if(rayBox(cam.position,fwd,v,70)<70){if(v.head)onHead=true;else onBody=true}}
+ const pullK=onHead?.12:onBody?.4:1,pitchK=onHead||onBody?0:1;
+ if(Math.hypot(stick.lx,stick.ly,stick.mx,stick.my)>0||held('fire')){const step=ASSIST*(held('aim')?1.1:.75)*dt*pullK,a=Math.atan2(-best.x,-best.z)-yaw,dy=Math.atan2(Math.sin(a),Math.cos(a)),dp=Math.asin(best.y)-pitch;
+  yaw+=Math.max(-step,Math.min(step,dy));pitch+=pitchK*Math.max(-step/2,Math.min(step/2,dp))}
+ return 1-.55*ASSIST*(onHead?.15:onBody?.5:1)}
 function padLook(dt){if(!usingPad())return;const k=assist(dt)*(held('aim')?cfg.padAim:cfg.padLook)*(scoped?.4:1),curve=v=>v*Math.abs(v)**.6;
  yaw-=curve(stick.lx)*3.4*k*dt;pitch=Math.max(-1.1,Math.min(1.1,pitch-curve(stick.ly)*2.3*k*dt))}
 
