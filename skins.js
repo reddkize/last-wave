@@ -68,25 +68,50 @@ const rivets=(c,pts,r=.012)=>pts.map(([x,y,z])=>stud(c,x,y,z,r));
 const hipBlock=c=>[box(c,.34,.14,.22,0,-.07,0),cyl(STEEL,.07,.07,.42,0,-.1,0,[0,0,1.5708])];
 const spine=(n=6)=>Array.from({length:n},(_,i)=>[cyl(STEEL,.055,.055,.04,0,i*.06,.02),cyl(DARK,.035,.035,.03,0,i*.06+.033,.02)]).flat();
 const piston=(a,b,r=.022)=>{const m=a.map((x,i)=>x+(b[i]-x)*.55);return[limb(DARK,a,m,r*1.5,r*1.5),limb(0xc8c4bc,m,b,r*.75,r*.75),ball(STEEL,r*1.7,r*1.7,r*1.7,...a),ball(STEEL,r*1.4,r*1.4,r*1.4,...b)]};
+// ---- Wild Side dreadlocks (concept): each lock is a few tapered pieces from the scalp to shoulder length, all riding the head
+const HAIR_DARK=0x1c130e,HAIR_TIP=0x7a5a34,GOLD=0xd8a63c,WRAP=0x9a4e22;
+const dread=(c,pts,r0,r1,extra={})=>pts.slice(1).map((p,i)=>({...limb(c,pts[i],p,r0+(r1-r0)*i/(pts.length-1),r0+(r1-r0)*(i+1)/(pts.length-1)),on:'head',...extra}));
+const hair=V=>{let sd=7;const R=()=>(sd=sd*16807%2147483647)/2147483647,out=[],cx=0,cy=.865,cz=.012,HR=.118;
+ const root=(az,el)=>[cx+Math.sin(az)*Math.cos(el)*HR,cy+Math.sin(el)*HR*1.02,cz+Math.cos(az)*Math.cos(el)*HR*.95]; // az 0 = back of head (+z), PI = face
+ const lock=(az,el,len,r,opt={})=>{const p0=root(az,el),dir=[Math.sin(az),0,Math.cos(az)],n=5,pts=[p0],hang=opt.hang||0;let y=p0[1],o=0;
+  for(let i=1;i<=n;i++){const t=i/n;o=opt.out!==undefined?opt.out:.07;pts.push([p0[0]+dir[0]*o*(1-Math.pow(1-t,2))*1.4+(R()-.5)*.02,p0[1]+(opt.up||0)*(1-t)-len*t,p0[2]+dir[2]*o*(1-Math.pow(1-t,2))*1.4+(R()-.5)*.02+hang*t])}
+  const col=opt.col||HAIR_DARK,L=opt.lg?{lg:opt.lg}:{};const parts=dread(col,pts,r,r*.62,L);
+  if(opt.tip){parts.push(...dread(opt.tip,[pts[n-1],pts[n]],r*.7,r*.6,L))}
+  if(opt.bead){const q=pts[opt.bead];parts.push({...torusV(opt.beadCol||GOLD,r*1.3,r*.32,q[0],q[1],q[2],[1.57,0,0]),on:'head',...L})}
+  return parts};
+ // Wild Side locks sway on their own small nets, each group with its own spring, damping, wave speed and phase, so the hair never swings in step with the cape
+ const LGS=[[-1.55,34,3.2,9,.75,1.7,0],[-.66,48,4.2,11.5,.5,2.3,1.7],[0,40,3.6,10,.65,1.9,3.1],[.66,52,4.4,12.5,.55,2.6,4.6],[1.55,38,3.0,8.5,.75,2.1,5.9]].map(([az,k,damp,fr,a,gf,ph],i)=>({id:'s'+i,at:[Math.sin(az)*.13,cz+Math.cos(az)*.13],ys:[2.1,1.9,1.68],k,damp,g:11+i%3,fr,a,gf,ph})),
+  TAIL={id:'t',at:[0,.215],ys:[2.1,2.0,1.89,1.77,1.63],k:30,damp:2.6,g:11,fr:7.5,a:.9,gf:1.5,ph:2.2},
+  grp=az=>{const a=az%6.28319,n=a>3.14159?a-6.28319:a;return LGS[n<-1?0:n<-.33?1:n<.33?2:n<1?3:4]};
+ const cap=(rx,ry,rz,y,z)=>out.push({...ball(HAIR_DARK,rx,ry,rz,0,y,z),on:'head'});
+ {cap(.122,.085,.126,.95,.04); // half-up: crown locks gathered into one tail through a gold ring, sides and nape hang free, cloth headband
+  const knot=[cx,.985,cz+.125];
+  for(let i=0;i<22;i++){const az=(i/22)*6.283,el=.9+R()*.25;if(Math.cos(az+3.14159)>.3)continue;const p0=root(az,el),sx=(R()-.5)*.05;const end=[knot[0]+sx,knot[1]-.03-(i%5)*.05,knot[2]+.06+R()*.04];
+   out.push(...dread(HAIR_DARK,[p0,[p0[0]*.4+knot[0]*.6,p0[1]+.03,p0[2]*.4+knot[2]*.6],[knot[0]+sx*.5,knot[1]+.01,knot[2]+.01],[end[0],end[1]-.1,end[2]+.05],[end[0]+(R()-.5)*.05,end[1]-.26-R()*.1,end[2]+.09]],.02,.012,{lg:TAIL}))}
+  out.push({...torusV(GOLD,.055,.014,knot[0],knot[1]-.005,knot[2]+.025,[1.9,0,0]),on:'head'},{...torusV(WRAP,.058,.016,knot[0],knot[1]-.15,knot[2]+.09,[1.9,0,0]),on:'head',lg:TAIL});
+  for(let ring=0;ring<4;ring++){const el=[.62,.42,.2,-.1][ring],n=[20,22,24,22][ring];for(let i=0;i<n;i++){const az=i/n*6.283+(R()-.5)*.14;if(Math.cos(az+3.14159)>(ring>1?-.15:.12))continue;out.push(...lock(az,el,.17+R()*.12,.017,{out:.04+ring*.004,bead:R()<.25?3:undefined,lg:grp(az)}))}}
+  for(let i=0;i<90;i++){const t=i/90*6.2832,x=Math.sin(t)*.127,z=-.004-Math.cos(t)*.156,y=.918+Math.max(0,Math.cos(t))*.004;out.push({...ball(0xeadfc4,.016,.019,.016,x,y,z),on:'head'});out.push({...ball(0x3f86f0,.0165,.005,.0165,x,y+.003,z),on:'head'})}}
+ return out};
 // A — Dune Nomad: sand-blasted plating, hooded poncho, one big optic
 const NOMAD={tag:0x3f86f0,slung:.5,plates:true,base:{head:false,skin:DARK,top:DARK,glove:0x4a423c,pants:0x3a332e,shoe:TAN,sole:0x241f1c,wide:.95,waist:.7,arm:.66,leg:.66,folds:0},
  thigh:o=>[rbox(SAND,.19,.34,.2,0,-.23,0),rbox(TAN,.195,.05,.205,0,-.09,0),...piston([o*.11,-.04,.06],[o*.09,-.48,.03]),ball(STEEL,.08,.08,.08,0,-.52,0),...rivets(DARK,[[-.06,-.14,-.11],[.06,-.14,-.11],[0,-.34,-.11]]),torusV(CLOTH,.11,.022,0,-.4,0,[1.45,0,.15])],
  shin:o=>[rbox(SAND,.18,.3,.18,0,-.25,-.01),rbox(TAN,.13,.13,.08,0,-.01,-.09,-.2),...piston([0,-.04,.11],[0,-.44,.07]),...[-.36,-.4,-.44].map(y=>torusV(CLOTH,.085,.018,0,y,0,[1.57,.2,0]))],
- body:()=>{const p=[...hipBlock(TAN),...spine(4),rbox(SAND,.4,.3,.26,0,.34,0),rbox(TAN,.3,.11,.04,0,.28,-.145),...[.22,.19,.16].map(y=>box(DARK,.2,.012,.02,0,y,-.135)),...rivets(DARK,[[-.16,.44,-.135],[.16,.44,-.135],[-.16,.23,-.135],[.16,.23,-.135]]),
+ body:(W)=>{const p=[...hipBlock(TAN),...spine(4),rbox(SAND,.4,.3,.26,0,.34,0),rbox(TAN,.3,.11,.04,0,.28,-.145),...[.22,.19,.16].map(y=>box(DARK,.2,.012,.02,0,y,-.135)),...rivets(DARK,[[-.16,.44,-.135],[.16,.44,-.135],[-.16,.23,-.135],[.16,.23,-.135]]),
    box(RUST,.09,.12,.03,-.12,.36,-.15),...piston([-.13,.0,-.06],[-.15,.22,-.08]),...piston([.13,.0,-.06],[.15,.22,-.08]),
-   // neck and head
-   cyl(DARK,.06,.06,.14,0,.66,0),torusV(STEEL,.065,.012,0,.66,0,[1.57,0,0]),lathe(SAND,[[.001,.7],[.12,.71],[.15,.8],[.15,.9],[.11,.98],[.001,1.01]],0,0,0),
-   torusV(DARK,.062,.022,0,.85,-.148),box(TAN,.06,.05,.06,-.155,.84,0),box(TAN,.06,.05,.06,.155,.84,0),box(DARK,.11,.035,.03,0,.755,-.135),
+   // neck and head (W = Wild Side: helmet off, bare head and dreadlocks)
+   cyl(DARK,.06,.06,.14,0,.66,0),torusV(STEEL,.065,.012,0,.66,0,[1.57,0,0]),
+   ...(W?[]:[lathe(SAND,[[.001,.7],[.12,.71],[.15,.8],[.15,.9],[.11,.98],[.001,1.01]],0,0,0),
+   torusV(DARK,.062,.022,0,.85,-.148),box(TAN,.06,.05,.06,-.155,.84,0),box(TAN,.06,.05,.06,.155,.84,0),box(DARK,.11,.035,.03,0,.755,-.135)]),
    // hood and poncho, torn at the hem
-   ball(CLOTH,.19,.14,.19,0,.93,.045),ball(CLOTH,.18,.19,.1,0,.81,.12),ball(CLOTH,.055,.14,.1,-.165,.81,.03),ball(CLOTH,.055,.14,.1,.165,.81,.03),
+   ...(W?[]:[ball(CLOTH,.19,.14,.19,0,.93,.045),ball(CLOTH,.18,.19,.1,0,.81,.12),ball(CLOTH,.055,.14,.1,-.165,.81,.03),ball(CLOTH,.055,.14,.1,.165,.81,.03)]),
    {c:CLOTH,at:[0,.5,0],size:1,scale:[1,1,.72],geo:n=>new THREE.CylinderGeometry(.13,.37,.22,16,1,true)},
    drape(0x75593a,[[.52,.24,.74],[.4,.3,.72],[.2,.32,.7],[0,.345,.7],[-.32,.39,.7]],3.14-1.5,3.14+1.5,{fold:8,torn:.03,cols:20,free:9,net:[5,[.28,.13,-.02,-.17,-.32]]}),
    torusV(BLUE,.13,.028,0,.625,0,[1.57,0,0]),rbox(BLUE,.075,.2,.016,.09,.5,-.245,-.25,0,.12),
    // gear on the back: canteen, bedroll, whip antenna
    {...cyl(0x6a7a5a,.11,.11,.07,.1,.1,.262,[1.5708,0,0]),sway:0},...[limb(CLOTH,[-.24,.41,.27],[.24,.41,.27],.075,.075),torusV(DARK,.078,.013,-.13,.41,.27,[0,1.57,0]),torusV(DARK,.078,.013,.13,.41,.27,[0,1.57,0])].map(q=>({...q,on:'chest'})),
-   cyl(DARK,.012,.008,.36,-.14,.98,.14),stud(RUST,-.14,1.14,.14,.022)];
+   ...(W?[]:[cyl(DARK,.012,.008,.36,-.14,.98,.14),stud(RUST,-.14,1.14,.14,.022)]),...(W?hair(W):[])];
   return p},
- glow:()=>[cyl(EYE,.046,.046,.02,0,.85,-.155,[1.5708,0,0]),stud(AMBER,.14,.36,-.15,.016)],
+ glow:(W)=>[...(W?[]:[cyl(EYE,.046,.046,.02,0,.85,-.155,[1.5708,0,0])]),stud(AMBER,.14,.36,-.15,.016)],
  arm:(a,e,h,o)=>{const f=(u,v,t)=>u.map((x,i)=>x+(v[i]-x)*t);return[{...ball(o<0?RUST:TAN,.13,.08,.13,a[0]+.02*o,a[1]+.06,0),on:o<0?'clavL':'clavR'},limb(SAND,f(a,e,.32),f(a,e,.82),.074,.068),ball(STEEL,.064,.064,.064,...e),limb(SAND,f(e,h,.15),f(e,h,.78),.077,.058),...[.82,.9].map(t=>torusV(CLOTH,.05,.015,...f(e,h,t),[1.57,-.9*o,0])),...piston([a[0]+.03*o,a[1]-.08,.07],[f(a,e,.92)[0],f(a,e,.92)[1]-.03,.075],.013)]}};
 return NOMAD})();
 // ----- the cape: its own painted design, curved round the back, and it lifts when you run -----
@@ -242,7 +267,9 @@ const POTSTICKER={paint:'float gd=step(.55,diffuseColor.r)*step(diffuseColor.g,.
  skin:()=>[...face(),...[-1,1].flatMap(s=>[paint(0xf0c85a,[[s*.05,.8],[s*.115,.83]],.03),paint(0x0a0a0e,[[s*.045,.775],[s*.11,.795]],.014)]),paint(0xd8a63c,[[-.05,.905],[.05,.905]],.026)],
  arm:(a,e,h)=>{const f=(u,v,t)=>u.map((x,i)=>x+(v[i]-x)*t);return[...[.25,.45,.65].map(t=>torusV(0xd8a63c,.07-t*.016,.011,...f(e,h,t),[1.2,0,.5])),...Array.from({length:18},(_,i)=>{const q=f(a,e,rnd());return leaf([0x161824,0x1a1c28,0xf0c85a][i%3],q[0]+(rnd()-.5)*.16,q[1]+(rnd()-.3)*.12,(rnd()-.5)*.18,rnd()*2,rnd()*6,rnd()*2,.8)})]}};
 return POTSTICKER})();
-const CAST={potsticker,potstickerG,robo:norobo,nomad,redskies};
+const WILD_PAINT='float tn=step(.38,diffuseColor.r)*step(diffuseColor.g,diffuseColor.r*.9)*step(.65,diffuseColor.g/max(diffuseColor.r,.01))*step(diffuseColor.b/max(diffuseColor.r,.01),.75)*step(.44,diffuseColor.b/max(diffuseColor.r,.01));\n if(tn>.5){vec3 q=vBind;float lum=.82+diffuseColor.r*.35;vec3 cc;\n  vec3 c1=floor(q*11.0);float h1=fract(sin(dot(c1,vec3(12.9898,78.233,37.719)))*43758.5453);float v=h1+sin(uT*.4+q.y*3.0+q.x*2.0)*.07;\n  cc=v<.4?vec3(.04,.07,.13):v<.7?vec3(.08,.15,.27):vec3(.13,.25,.42);\n  vec3 g=abs(fract(q*22.0)-.5);float ln=step(.455,max(max(g.x,g.y),g.z));float pulse=smoothstep(.55,1.0,sin(uT*1.1-q.y*9.0+h1*3.0)*.5+.5);\n  cc=mix(cc,vec3(.22,.46,.74)*(.45+.9*pulse),ln*.85);\n  diffuseColor.rgb=cc*lum;}';
+const wildW=V=>({...nomad,paint:WILD_PAINT,base:{...nomad.base,head:true,skin:0x7b4a2f,lid:0x6e4029,brow:0x1c130e,iris:0x2a1a10,scowl:.12},body:()=>[...nomad.body(V),{...ball(0x2a110d,.036,.008,.012,0,.757,-.152),on:'head'},{...ball(0x9a5a3a,.03,.01,.012,0,.742,-.148),on:'head'}],glow:()=>nomad.glow(V)});
+const CAST={potsticker,potstickerG,robo:norobo,nomad,redskies,nomadW:wildW('B')};
 const C=new THREE.Color(),specs={};
 const dyed=hex=>{const h={};C.setHex(hex).getHSL(h);return C.setHSL(h.h,h.s*.55,h.l*.62).getHex()};
 function spec(name){return specs[name]||(specs[name]=FIT[name]?pjSpec(name):(S=>{const skin=BODY.human(S.base);seed=11;const once=f=>{const m={};return(...a)=>{const k=JSON.stringify(a);return m[k]||(m[k]=f(...a))}};
@@ -251,4 +278,4 @@ function make(name,colour){if(!CAST[name]&&!FIT[name])name='potsticker';const S=
  // the bots carry the rifle on their back when it isn't in their hands
  if(S.slung){const s=o.slung=new THREE.Mesh(gunGeo(0),gunMat);s.castShadow=true;s.scale.setScalar(.85);s.position.set(-.14,.25,S.slung);s.rotation.order='ZYX';s.rotation.set(0,Math.PI/2,.95);s.visible=false;o.body.hook.add(s)}
  o.char=name;if(S.extra)S.extra(o);BODY.pose(o,.016,0,{hands:BODY.GRIP[0]});return o}
-return{make,spec,names:{potsticker:'Potsticker',potstickerG:'Potsticker',robo:'No Robo',nomad:'Dune Nomad',redskies:'Red Skies',pj:'PJ',pjB:'PJ',pjC:'PJ'}}})();
+return{make,spec,names:{potsticker:'Potsticker',potstickerG:'Potsticker',robo:'No Robo',nomad:'Dune Nomad',nomadW:'Dune Nomad',redskies:'Red Skies',pj:'PJ',pjB:'PJ',pjC:'PJ'}}})();

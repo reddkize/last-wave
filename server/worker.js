@@ -76,7 +76,7 @@ export class Hub{
 const BOARDS={'orig-normal':1,'orig-hard':1,'orig-hardcore':1,'evo-normal':-1,'evo-hard':-1,'evo-hardcore':-1,'coop':1,'survival':1};
 const BAD=['fuck','shit','cunt','bitch','dick','cock','pussy','nigg','fagg','rape','nazi','hitler','whore','slut','retard','kkk'];
 const LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s'};
-const STORE={magma:{name:'Magma Vein',price:10000,gun:0}},EARN_MODES=['orig','evo','coop','survival','duel','ffa'],TIER={normal:1,hard:1.25,hardcore:1.5},HOUR_CAP=14000,DAY_CAP=90000;
+const STORE={magma:{name:'Magma Vein',price:10000,gun:0},wild:{name:'Wild Side',price:3500,char:'nomadW'}},EARN_MODES=['orig','evo','coop','survival','duel','ffa'],TIER={normal:1,hard:1.25,hardcore:1.5},HOUR_CAP=14000,DAY_CAP=90000;
 const ACCT_API=new Set(['/api/acct','/api/buy','/api/equip','/api/earn','/api/dname']);
 const clean=n=>n.toLowerCase().replace(/[01345 7@$]/g,c=>LEET[c]||'').replace(/[^a-z]/g,'');
 const num=(v,lo,hi)=>typeof v==='number'&&isFinite(v)&&v>=lo&&v<=hi;
@@ -168,7 +168,7 @@ export class Board{
    return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
   if(p==='/api/buy'&&req.method==='POST'){const it=STORE[m.item];if(!it)return J({err:'bad'},400);const own=u.owned?u.owned.split(','):[];if(own.includes(m.item))return J({err:'owned'});
    if(u.coins<it.price)return J({err:'poor'});own.push(m.item);this.sql.exec('UPDATE u SET coins=coins-?,owned=? WHERE did=? AND coins>=?',it.price,own.join(','),u.did,it.price);return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
-  if(p==='/api/equip'&&req.method==='POST'){const sk=String(m.skin||'');if(sk&&!(STORE[sk]&&(u.owned||'').split(',').includes(sk)))return J({err:'bad'},400);this.sql.exec('UPDATE u SET equip=? WHERE did=?',sk,u.did);return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
+  if(p==='/api/equip'&&req.method==='POST'){const sk=String(m.skin||'');if(sk&&!(STORE[sk]&&STORE[sk].gun!==undefined&&(u.owned||'').split(',').includes(sk)))return J({err:'bad'},400);this.sql.exec('UPDATE u SET equip=? WHERE did=?',sk,u.did);return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
   if(p==='/api/earn'&&req.method==='POST'){
    const mode=String(m.mode||''),tier=String(m.tier||'normal'),mid=String(m.mid||'').slice(0,48),t=+m.t,k=Math.round(+m.k),bo=Math.round(+m.bosses||0),hk=Math.max(0,Math.round(+m.hk||0)),rv=Math.max(0,Math.round(+m.rv||0)),c1=Math.max(0,Math.round(+m.c1||0)),c2=Math.max(0,Math.round(+m.c2||0)),pl=Math.round(+m.players||1),win=!!m.win;
    if(!EARN_MODES.includes(mode)||!mid||!num(t,10,14400)||!num(k,0,5000)||!num(bo,0,60))return J({err:'bad'},400);
