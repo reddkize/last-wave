@@ -160,7 +160,7 @@ function loop(now){requestAnimationFrame(loop);
  hud(dt);R.render(scene,cam);BODY.work(state==='play'?1.2:9)}
 function tick(dt){T+=dt;
  if(P.alive){matchTime+=dt;padLook(dt);stepPlayer(dt);poseMe(dt)}else me.g.visible=false;
- if(net.role!=='client'&&net.mode!=='duel'){const targets=[];if(P.alive)targets.push(Object.assign(P.p.clone(),{low:!!(P.slide||P.crouch),vx:P.vel.x,vz:P.vel.y}));for(const m of net.mates.values())if(m.alive)targets.push(Object.assign(m.p.clone(),{low:m.a[0]===3||m.a[0]===4||m.a[0]===9||m.a[0]===10}));stepRaiders(dt,targets)}
+ if(net.role!=='client'&&net.mode!=='duel'&&net.mode!=='ffa'){const targets=[];if(P.alive)targets.push(Object.assign(P.p.clone(),{low:!!(P.slide||P.crouch),vx:P.vel.x,vz:P.vel.y}));for(const m of net.mates.values())if(m.alive)targets.push(Object.assign(m.p.clone(),{low:m.a[0]===3||m.a[0]===4||m.a[0]===9||m.a[0]===10}));stepRaiders(dt,targets)}
  stepShots(dt);drawRaiders(dt);
  const watch=P.alive?null:[...net.mates.values()].find(m=>m.alive);camera(dt,watch?watch.p:null);
  // only the side flip lets you attack mid-roll
