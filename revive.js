@@ -3,13 +3,14 @@
 // The host runs the clock and keeps the counts, the same way it keeps kills: net.rvx = {z: revives given, b: revives received, u: times each player was brought up, p: progress 0-1}
 const rvNew=()=>({z:{},b:{},u:{},p:{},c1:{},c2:{}});
 // my side: who am I close enough to revive, and am I doing it? P.rev is the peer I am reviving (sent to the host as RV)
-function stepRevive(dt){reviveFx();P.rev=null;net.rvNear=null;
+function stepRevive(dt){const was=P.autoCr;stepRevive0(dt);P.autoCr=!!P.rev;if(P.rev)P.crouch=true;else if(was&&!(cfg.crouchMode==='hold'&&held('crouch')))stand()}
+function stepRevive0(dt){reviveFx();P.rev=null;net.rvNear=null;
  if(!(net.match&&net.mode==='coop')||!P.alive||P.tased||P.caught||P.down)return;
  let best=null,bd=REV.range;for(const[id,m]of net.mates){if(!m.kn||m.gone)continue;const d=Math.hypot(m.p.x-P.p.x,m.p.z-P.p.z);if(d<bd&&Math.abs(m.p.y-P.p.y)<1.4){bd=d;best=id}}
- net.rvNear=best;if(best&&P.crouch&&held('revive')&&P.hurtAt>.35&&!P.slide&&!P.roll)P.rev=best}
+ net.rvNear=best;if(best&&held('revive')&&P.hurtAt>.35&&!P.slide&&!P.roll)P.rev=best}
 // back on my feet: half health, no shield, full ammo, a couple of seconds nobody can hurt me
 function getUp(by){P.alive=true;P.kn=false;P.rv=0;P.hp=REV.hp;P.shield=0;P.mag=WEAPONS.map(w=>w.size);P.reload=0;P.st=100;P.tired=false;P.rest=9;P.hurtAt=0;P.anim=0;P.vel.set(0,0);P.vy=0;P.grace=T+REV.prot;
- P.crouch=false;clearInput();me.g.visible=true;hurt=0;buzz('hzRev');setTimeout(()=>buzz('hzRev'),130);net.upMsg=by?'REVIVED BY '+pname(by).toUpperCase():'';net.upMsgT=T+2.5;reviveSound()}
+ P.crouch=false;clearInput();me.g.visible=true;hurt=0;buzz('hzRev');setTimeout(()=>buzz('hzRev'),130);net.upMsg=by?'REVIVED BY '+pname(by).toUpperCase():'';net.upMsgT=T+2.5}
 // host: one pass a frame. A reviver counts only while within reach of a knocked player and not knocked themselves
 // host: the moment a wave is cleared with someone still down and someone still up is a clutch. Everyone alive is credited (c1: one down, c2: two or more down)
 let wasLive=false;
@@ -31,14 +32,14 @@ function hostRevive(dt){hostClutch();const x=net.rvx||(net.rvx=rvNew()),me_=myse
  const knocked=id=>id===me_?P.kn:!!net.mates.get(id)?.kn,posOf=id=>id===me_?P.p:net.mates.get(id)?.p;
  for(const[id,tgt,pos]of who){if(act[tgt]||id===tgt||!knocked(tgt))continue;const tp=posOf(tgt);if(tp&&Math.hypot(tp.x-pos.x,tp.z-pos.z)<=REV.range+1.1)act[tgt]=id}
  for(const t in x.p)if(!knocked(t))delete x.p[t];
- for(const t in act){x.p[t]=(x.p[t]||0)+dt/REV.time;if(x.p[t]>=1){const by=act[t];delete x.p[t];x.z[by]=(x.z[by]||0)+1;x.b[t]=(x.b[t]||0)+1;x.u[t]=(x.u[t]||0)+1;if(t===me_)getUp(by)}}
+ for(const t in act){x.p[t]=(x.p[t]||0)+dt/REV.time;if(x.p[t]>=1){const by=act[t];delete x.p[t];x.up={id:t,n:(x.up?.n||0)+1};rezDone(x.up);x.z[by]=(x.z[by]||0)+1;x.b[t]=(x.b[t]||0)+1;x.u[t]=(x.u[t]||0)+1;if(t===me_)getUp(by)}}
  net.rx=x}
 // what the guests see of that: the ring over a knocked teammate and my own progress bar
 const rvProgress=id=>(net.rx&&net.rx.p&&net.rx.p[id])||0;
 function revMsg(){if(P.kn){const p=rvProgress(myself()?.peer);return p>0?'BEING REVIVED · '+Math.round(p*100)+'%':''}
  if(net.upMsg&&T<net.upMsgT)return net.upMsg;
  if(P.rev)return'REVIVING '+pname(P.rev).toUpperCase()+' · '+Math.round(rvProgress(P.rev)*100)+'%';
- if(net.rvNear)return(P.crouch?'':'CROUCH AND ')+'HOLD '+keyName(usingPad()?null:cfg.kb.revive).toUpperCase()+(usingPad()?' ('+padName(cfg.pad.revive)+')':'')+' TO REVIVE '+pname(net.rvNear).toUpperCase();return''}
+ if(net.rvNear)return'HOLD '+keyName(usingPad()?null:cfg.kb.revive).toUpperCase()+(usingPad()?' ('+padName(cfg.pad.revive)+')':'')+' TO REVIVE '+pname(net.rvNear).toUpperCase();return''}
 // ring on the floor under a knocked teammate: dim amber base that pulses, and a solid disc that grows with the revive progress
 const ringBase=new THREE.Mesh(new THREE.RingGeometry(.95,1.1,40),new THREE.MeshBasicMaterial({color:0xe0a030,transparent:true,opacity:.7,depthWrite:false,side:THREE.DoubleSide})),
  ringFill=new THREE.Mesh(new THREE.CircleGeometry(.95,32),new THREE.MeshBasicMaterial({color:0xe0a030,transparent:true,opacity:.35,depthWrite:false,side:THREE.DoubleSide}));
@@ -49,3 +50,6 @@ function reviveFx(){let i=0;if(net.match&&net.mode==='coop'&&state==='play')for(
   r.b.material.opacity=.45+.3*Math.sin(T*5);r.f.scale.setScalar(Math.max(.001,p));r.f.material.opacity=.15+.4*p}
  for(;i<3;i++)rings[i].b.visible=rings[i].f.visible=false;
  if(P.kn&&T>hbAt){hbAt=T+1.15;heartSound()}}
+
+// a revive finished: everyone hears the same chime and the revived player's health bar flashes green (host calls it directly, guests when RX changes)
+function rezDone(up){if(!up)return;if(net.rezM!==net.match){net.rezM=net.match;net.rezN=0}if(!(up.n>net.rezN))return;net.rezN=up.n;rezDoneSound();H2.flash(up.id)}

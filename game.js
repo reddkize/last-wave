@@ -179,7 +179,7 @@ function stepPlayer(dt){
  if(P.p.y<=floor||(was&&P.vy<=0&&P.p.y-floor<.45)){P.p.y=floor;P.vy=0;P.ground=true;if(!was)land()}else P.ground=false;
  stepWall();
  if(P.ground&&!P.roll&&P.queued){if(T-P.queued<1.2&&!P.tired)slide();P.queued=0}
- if(cfg.crouchMode==='hold'){if(!held('crouch'))stand();else if(P.ground&&!P.roll&&!P.slide&&!wantsSprint())P.crouch=true}
+ if(cfg.crouchMode==='hold'&&!P.autoCr){if(!held('crouch'))stand();else if(P.ground&&!P.roll&&!P.slide&&!wantsSprint())P.crouch=true}
  P.anim=P.roll?(P.flip?2:1):P.slide?(P.slideSide?9:P.slideBack?10:3):P.crouch?4:!P.ground?5:sprint?6:0;
 }
 const muzzleFlash=new THREE.Mesh(new THREE.OctahedronGeometry(.085),new THREE.MeshBasicMaterial({color:0xffc46a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));

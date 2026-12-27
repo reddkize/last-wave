@@ -8,7 +8,7 @@ const mmw=mk('div','mmw'),mm=mk('canvas','mm');mm.width=mm.height=312;mmw.append
 const wv=mk('div','wv','',`<span class="px dim" id="wvl">WAVE</span><span class="g" id="wvn" data-t="01">01</span><span class="wvs"><span class="px dim">KILLS</span><span class="px r" id="wvk">0</span><span class="px dim">TIME</span><span class="px r" id="wvt">0:00</span><span class="px dim">SCORE</span><span class="px r am" id="wvs">0</span></span>`);
 const hw=mk('div','hpw','',`<span class="px red">HEALTH</span><span class="g" id="hpn" data-t="100">100</span><span class="hpr"><span class="hpb"><b id="hpd"></b></span><span class="px dim sl">STAMINA</span><span class="stl"><b id="stb"></b></span></span>`);
 const aw=mk('div','amw','',`<span class="px dim" id="amL"></span><span class="amrow"><span class="g" id="amn" data-t="0">0</span><span id="amz"></span></span><span class="amd" id="amd"></span>`);
-hud_.append(mmw,wv,hw,aw);
+const mt=mk('div','mates');hud_.append(mmw,wv,hw,aw,mt);
 const ms=$('myshield');if(ms)hw.appendChild(ms);
 for(const id of['bars','ammo'])$(id).style.display='none';
 const hp=$('hpn'),hd=$('hpd'),stb=$('stb'),amn=$('amn'),amz=$('amz'),amd=$('amd'),amL=$('amL'),wvn=$('wvn');
@@ -38,6 +38,16 @@ function minimap(){const t=performance.now();if(t-last<33)return;last=t;if(!off|
  for(const m of net.mates.values()){if(!m.p||(m.alive===false&&!m.kn))continue;const x=X(m.p.x),z=Z(m.p.z);if(x<4||z<4||x>CS-4||z>CS-4)continue;if(m.kn){const q=Math.sin(performance.now()/180)*2;c.strokeStyle='#e0a030';c.lineWidth=4;c.beginPath();c.moveTo(x-6-q,z);c.lineTo(x+6+q,z);c.moveTo(x,z-6-q);c.lineTo(x,z+6+q);c.stroke();continue}c.fillStyle='#3fb0a8';c.beginPath();c.arc(x,z,5,0,6.3);c.fill()}
  c.restore();c.save();c.translate(CS/2,CS/2);c.rotate(rot?0:Math.atan2(fx,-fz));c.fillStyle='#fff1d0';c.strokeStyle='rgba(0,0,0,.7)';c.lineWidth=2.5;c.beginPath();c.moveTo(0,-11);c.lineTo(8,10);c.lineTo(0,6);c.lineTo(-8,10);c.closePath();c.stroke();c.fill();c.restore();
  c.globalCompositeOperation='destination-in';const g=c.createRadialGradient(CS/2,CS/2,CS*.30,CS/2,CS/2,CS*.5);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,CS,CS)}
+// ---- teammates (co-op with revive): a small copy of the health block for each teammate, stacked above mine
+const rows={};let rowKey='';
+function mateHud(){const on=state==='play'&&net.match&&net.mode==='coop'&&!duelOn(),me_=myself()?.peer,ids=on?(net.party||[]).filter(id=>id!==me_&&net.mates.get(id)&&!net.mates.get(id).gone):[],k=ids.join();
+ if(k!==rowKey){rowKey=k;mt.innerHTML='';for(const q in rows)delete rows[q];ids.forEach((id,i)=>{const e=mk('div',null,'mrow',`<span class="px mn"></span><span class="g mh" data-t="100">100</span><span class="mb"><b></b></span>`);e.style.bottom='calc('+(i*70)+'*var(--u))';mt.append(e);rows[id]={e,n:e.children[0],h:e.children[1],b:e.children[2].firstChild}})}
+ for(const id of ids){const r=rows[id],m=net.mates.get(id),kn=!!m.kn,hv=kn?0:Math.max(0,Math.min(100,Math.ceil(m.H===undefined?100:m.H))),nm=pname(id),q=id+':';
+  if(cache[q+'n']!==nm){cache[q+'n']=nm;r.n.textContent=nm}
+  const t=kn?'DOWN':String(hv);if(cache[q+'h']!==t){cache[q+'h']=t;r.h.textContent=t;r.h.dataset.t=t}
+  const w=Math.round(hv/4)*4;if(cache[q+'b']!==w){cache[q+'b']=w;r.b.style.width=w+'%'}
+  r.e.classList.toggle('kn',kn);r.e.classList.toggle('low',!kn&&hv<30)}}
+function flash(id){const e=id===myself()?.peer?hw.querySelector('.hpb'):rows[id]&&rows[id].b.parentNode;if(!e)return;e.classList.remove('rez');void e.offsetWidth;e.classList.add('rez');e.addEventListener('animationend',()=>e.classList.remove('rez'),{once:true})}
 // ---- numbers
 const two=n=>String(n).padStart(2,'0');
 function update(){const play=state==='play';if(state==='menu')return;
@@ -57,6 +67,6 @@ function update(){const play=state==='play';if(state==='menu')return;
  txt(amz,'az',kn||!w.size?'':(rl&&!w.each?'RELOADING':'/'+w.size));amz.className=rl&&!w.each?'px':'';
  const n=kn||!w.size?0:Math.min(40,w.size),m=kn||!w.size?0:rl&&!w.each?0:Math.min(P.mag[P.weapon],n),dk=n+':'+m;
  if(cache.dk!==dk){cache.dk=dk;let h='';for(let i=0;i<n;i++)h+=i<m?'<i></i>':'<i class="o"></i>';amd.innerHTML=h}
- minimap()}
+ mateHud();minimap()}
 const prev=hud;hud=function(dt){prev(dt);update()};
-return{update}})();
+return{update,flash}})();

@@ -292,3 +292,15 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 #stagepad{position:fixed;inset:0;pointer-events:none;z-index:0;display:none;background:radial-gradient(ellipse 25% 62% at 74% 54%,#080504f5 0,#080504ee 60%,#08050400 100%)}
 #menu.lob #card{margin:auto auto auto 3vw;max-width:min(520px,40vw)}
 #menu.lob{background:linear-gradient(90deg,#100c0af0 0 34%,#100c0a90 52%,#100c0a40 100%)}
+
+/* co-op teammate health, stacked above mine */
+#hud #mates{position:absolute;left:calc(44*var(--u) + var(--hx));bottom:calc(196*var(--u) + var(--hy));width:calc(300*var(--u));height:0;pointer-events:none}
+#hud .mrow{position:absolute;left:0;width:calc(300*var(--u));height:calc(62*var(--u))}
+#hud .mrow .mn{position:absolute;left:0;top:0;font-size:calc(9*var(--u));color:#fff1d0cc}
+#hud .mrow .mh{position:absolute;left:0;top:calc(14*var(--u));font-size:calc(46*var(--u))}
+#hud .mrow .mb{position:absolute;left:calc(128*var(--u));top:calc(36*var(--u));display:block;width:calc(170*var(--u));height:calc(8*var(--u));background:#fff1d033;box-shadow:calc(2*var(--u)) calc(2*var(--u)) 0 #0008}
+#hud .mrow .mb b{display:block;height:100%;background:#ffc23a}
+#hud .mrow.low .mh{color:#ff7a5c}#hud .mrow.low .mb b{background:#e0503c}
+#hud .mrow.kn .mh{color:#e0a030;font-size:calc(30*var(--u));top:calc(24*var(--u))}#hud .mrow.kn .mb b{background:#e0a030}
+@keyframes rezflash{0%,100%{background-color:#fff1d033;box-shadow:none}15%,55%{background-color:#3ddc6a;box-shadow:0 0 calc(14*var(--u)) #3ddc6a}35%,75%{background-color:#fff1d033;box-shadow:none}}
+#hud .rez{animation:rezflash 1.3s ease-out}#hud .rez b{background:#3ddc6a!important}
