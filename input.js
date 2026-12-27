@@ -35,7 +35,11 @@ function press(code,e){startAudio();
 addEventListener('keydown',e=>{if(!e.repeat)press(e.code,e);else if(state==='play'&&!overlay)e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('mousedown',e=>press('Mouse'+e.button,e));
-addEventListener('mouseup',e=>keys['Mouse'+e.button]=false);
+addEventListener('mouseup',e=>{keys['Mouse'+e.button]=false;if(e.button>0&&grabMouse())e.preventDefault()});
+// Side buttons (3, 4), middle (1) and the rest belong to the game's binds while playing or while a bind is being set: stop the browser's Back, Forward and autoscroll.
+function grabMouse(){return waiting||(state==='play'&&!overlay)}
+['mousedown','pointerdown','pointerup','auxclick'].forEach(t=>addEventListener(t,e=>{if(e.button>0&&grabMouse()){e.preventDefault();if(t==='auxclick')e.stopPropagation()}},{capture:true,passive:false}));
+try{history.pushState({lw:1},'');addEventListener('popstate',()=>{if(grabMouse())history.pushState({lw:1},'')})}catch(e){}
 addEventListener('click',e=>{if(swallow){swallow=false;e.stopPropagation();e.preventDefault()}},true);
 addEventListener('contextmenu',e=>{e.preventDefault();swallow=false});
 addEventListener('mousemove',e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>2)lastDevice='kb';
