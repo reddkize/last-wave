@@ -9,13 +9,18 @@ function trPlay(a){trVol();const p=a.play();if(p&&p.catch)p.catch(()=>{})}
 function trStop(){Object.values(TR).forEach(a=>a.pause())}
 TR.t1.onended=()=>{if(trMode==='rot'){rotCur='t2';TR.t2.currentTime=0;trPlay(TR.t2)}};
 TR.t2.onended=()=>{if(trMode==='rot'){rotCur='t1';TR.t1.currentTime=0;trPlay(TR.t1)}};
+let fromDead=false;
+TR.lose.onended=()=>{if(trMode==='lose'){TR.lose.currentTime=0;trPlay(TR.lose)}else if(trMode==='rot'){TR[rotCur].currentTime=0;trPlay(TR[rotCur])}};
 function trSet(m){
- if(m===trMode){if(m==='rot')trPlay(TR[rotCur]);else if(m==='game')trPlay(TR.t2);else if(m==='lose')trPlay(TR.lose);return}
- trStop();trMode=m;TR.t2.loop=m==='game';TR.lose.loop=true;
+ if(m===trMode){if(m==='rot'){if(TR.lose.paused||TR.lose.ended)trPlay(TR[rotCur])}else if(m==='game')trPlay(TR.t2);else if(m==='lose')trPlay(TR.lose);return}
+ if(m==='rot'&&fromDead&&(trMode==='lose'||trMode==='game')){ // end-game song carries on into the main menu, then the next main menu track follows
+  if(trMode==='game'){rotCur='t2';TR.t2.loop=false}else{TR.lose.loop=false;rotCur=rotCur==='t1'?'t2':'t1'}
+  trMode='rot';return}
+ trStop();trMode=m;TR.t2.loop=m==='game';TR.lose.loop=false;
  if(m==='rot')trPlay(TR[rotCur]);else if(m==='game')trPlay(TR.t2);else if(m==='lose'){TR.lose.currentTime=0;trPlay(TR.lose)}}
 {const sv=setVolumes;setVolumes=function(){sv();trVol()};
  setMusic=function(on){musicOn=false;setVolumes()}}
-{const sh=show;show=function(n){sh.apply(this,arguments);if(cine.on)return;
+{const sh=show;show=function(n){const was=screen_;sh.apply(this,arguments);if(cine.on)return;fromDead=was==='dead';
   const m=n==='dead'?(/YOU WIN|CLEARED/.test(result)?'game':'lose'):(n==='pause'||(n==='settings'&&returnTo==='pause'))?'game':'rot';trSet(m)}}
 {const hm=hideMenu;hideMenu=function(){hm();trStop();trMode=''}}
 // ---------- the cinematic ----------

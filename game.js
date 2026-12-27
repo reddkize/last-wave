@@ -451,7 +451,7 @@ function stepShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i],d=s.v
 function damage(n){if(duelOn())return duelDamage(n);if(!P.alive||evoDone)return;P.hp-=n;P.hurtAt=0;hurt=.8;buzz('hzHurt');beep(90,.2,'sawtooth',.1);if(P.hp<=0){P.hp=0;P.alive=false;died()}}
 
 // ---------- aim assist (controller only) ----------
-const ASSIST=.40;
+const ASSIST=.35;
 function assist(dt){if(!usingPad())return 1;let best=null,bd=1e9;const fwd=V();cam.getWorldDirection(fwd);
  for(const f of foes){const to=V().set(f.p.x,f.p.y+(isLow(f)?.7:1.3),f.p.z).sub(cam.position),len=to.length();to.divideScalar(len);const off=fwd.angleTo(to);
   if(len<55&&off<Math.atan(1/len)+.035&&off<bd&&rayWorld(cam.position,to,len)>=len-.01){best=to;bd=off}}
