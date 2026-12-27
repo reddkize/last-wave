@@ -52,7 +52,7 @@ function lava(m,i,n,t,at,life){const lag=i/n*life*.45,u=(t-lag)/(life-lag);if(u<
  const s=(.07+.055*((i*5)%4)/3)*(.35+.65*swell)*(u>.8?(1-u)*5:1);m.scale.set(s*(1-wob*.6),s*(1+wob),s*(1-wob*.6));
  m.rotation.set(Math.sin(t*1.7+i)*.35,t*.9+i,Math.cos(t*1.4+i)*.35);
  m.material.color.setHSL((i%3===0?.83:.36)+Math.sin(t*2.4+seed)*.14,.95,.62)}
-function showIntro(f){f.introUntil=performance.now()+4300;const D=INTRO[f.kind];hideIntro();void introEl.offsetWidth; // restarts the CSS animation
+function showIntro(f){voiceSpawn(f);f.introUntil=performance.now()+4300;const D=INTRO[f.kind];hideIntro();void introEl.offsetWidth; // restarts the CSS animation
  introEl.innerHTML=`${f.evolved?'<small>EVOLVED</small>':''}<b></b>`;introEl.querySelector('b').textContent=BOSSES[f.kind].name;introEl.className=D.cls;fitTitle(introEl);void introEl.offsetWidth;introEl.className=D.cls+' on';
  introTimer=5;spawnFx={t:0,kind:D.move,at:f.p.clone()};dressMotes(motes,D)}
 // the same burst again where he falls; it follows the body down

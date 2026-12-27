@@ -296,13 +296,13 @@ function fire(){const i=P.weapon,w=WEAPONS[i],r=trace(i===SNIPER&&!scoped);P.mag
 function soak(f,n){const s=Math.min(f.shield||0,n);if(s)f.shield-=s;f.hp-=n-s}
 function hitFeedback(foe,head){if(!foe.boss){buzz('hzHit');head?tokenSound():hitSound();$('hit').style.color=head?'#ff5040':'#fff';return}
  if(foe.shield>0){shieldSound();buzz('hzShield');$('hit').style.color='#46d6ff'}else{fleshSound();if(head)tokenSound();buzz('hzFlesh');$('hit').style.color=head?'#ff5040':'#ffb060'}}
-function hurtFoe(f,n,head,w){if(f.duel)return net.hitMate(f,n,head,w);if(net.role==='client')return net.report(f.id,n,head);
+function hurtFoe(f,n,head,w){if(f.boss)voiceHit(f);if(f.duel)return net.hitMate(f,n,head,w);if(net.role==='client')return net.report(f.id,n,head);
  soak(f,n);if(f.hp<=0){removeFoe(f);kills++;if(head)hkills++;feedKill('You',f,w===undefined?P.weapon:w,head,true,net.role==='host'?myself()?.peer:null)}} // hkills: kills whose last hit was a headshot (pays double coins)
 function removeFoe(f){const i=foes.indexOf(f);if(i<0)return;foes.splice(i,1);die(f);if(f.boss){bossDown();if(!evoMode)RAIDERS.warm(f.kind,bandana,true);
  // the eighth Evolved boss ends the run: stop the clock here and make the player safe while he falls
  if(evoMode&&wave>=8&&net.role!=='client'&&(P.alive||net.match)){evoDone=matchTime;waveWait=2.5;P.caught=null;for(const s of shots.splice(0))scene.remove(s.m);clearAbilities()}}}
 // dead raiders are out of the game at once (no hit box, no shooting); what is left only plays out on screen
-function die(f){if(f.kind===EXPELL)whirl(f,false);if(f.kind===1)sirenStop();if(f.boss)deathFx(f);const g=f.g,back=V().set(Math.sin(g.rotation.y),0,Math.cos(g.rotation.y)),room=rayWorld(V().set(f.p.x,f.p.y+1,f.p.z),back,2.4);
+function die(f){if(f.boss)voiceDie(f);if(f.kind===EXPELL)whirl(f,false);if(f.kind===1)sirenStop();if(f.boss)deathFx(f);const g=f.g,back=V().set(Math.sin(g.rotation.y),0,Math.cos(g.rotation.y)),room=rayWorld(V().set(f.p.x,f.p.y+1,f.p.z),back,2.4);
  g.rotation.order='YXZ';f.base=g.scale.clone();f.b.scale.setScalar(1);f.b.position.set(0,1.14,0);f.b.rotation.set(0,0,0);
  corpses.push({f,t:0,way:room>2?1:-1,twist:(Math.random()-.5)*.7,mats:null});if(corpses.length>14)bury(corpses.shift())}
 function bury(c){scene.remove(c.f.g);BODY.free(c.f);if(c.mats)c.mats.forEach(m=>m.dispose())}
@@ -460,9 +460,9 @@ const shotColour=()=>evoTier==='hard'?1:evoTier==='hardcore'?2:0; // green Norma
 function addShot(id,pos,v,dmg=12,own=0){const m=new THREE.Mesh(shotGeo,shotMats[shotColour(v)]);m.position.copy(pos);scene.add(m);shots.push({id,m,v,dmg,own,t:3});const d=pos.distanceTo(P.p);if(d<45)gunSound(0,.32*(1-d/50))}
 function stepShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i],d=s.v.clone().multiplyScalar(dt),len=d.length();d.normalize();s.t-=dt;
  const w=rayWorld(s.m.position,d,len),b=P.alive&&!s.done?hitMe(s.m.position,d,len):Infinity;
- if(b<=len&&b<w&&P.roll<=.08){if(s.own)leech(s.own,Math.min(s.dmg,P.hp));damage(s.dmg);s.done=true;s.m.visible=false}else if(w<len){s.done=true;s.m.visible=false;if(net.role!=='client')s.t=0}
+ if(b<=len&&b<w&&P.roll<=.08){if(s.own){voiceHurt(s.own);leech(s.own,Math.min(s.dmg,P.hp))}damage(s.dmg);s.done=true;s.m.visible=false}else if(w<len){s.done=true;s.m.visible=false;if(net.role!=='client')s.t=0}
  s.m.position.addScaledVector(d,len);if(s.t<=0){scene.remove(s.m);shots.splice(i,1)}}}
-function damage(n){if(duelOn())return duelDamage(n);if(!P.alive||evoDone||T<(P.grace||0))return;P.hp-=n;P.hurtAt=0;hurt=.8;buzz('hzHurt');beep(90,.2,'sawtooth',.1);if(P.hp<=0){P.hp=0;P.alive=false;if(net.match&&net.mode==='coop')knockMe();else died()}}
+function damage(n){if(duelOn())return duelDamage(n);if(!P.alive||evoDone||T<(P.grace||0))return;P.hp-=n;P.hurtAt=0;hurt=.8;buzz('hzHurt');beep(90,.2,'sawtooth',.1);if(P.hp<=0){P.hp=0;P.alive=false;voiceKill();if(net.match&&net.mode==='coop')knockMe();else died()}}
 // co-op: at 0 health you are knocked, not out. You crawl, enemies ignore you, and a teammate can bring you back (see REV).
 const REV={speed:2.4,time:3,range:2.2,hp:50,prot:2}; // crawl speed m/s, seconds to revive, reach in metres, health on getting up, seconds of protection
 function knockMe(){knockSound();buzz('hzHurt');P.kn=true;P.rv=0;P.caught=null;P.tased=null;P.slide=P.roll=0;P.crouch=false;P.tapped=false;P.strike=null;stopReload();P.reload=0;scoped=false;clearInput();P.vel.set(0,0);hurt=1}
