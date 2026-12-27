@@ -51,6 +51,7 @@ const CUT=33.37,START_AT=3;
   (function tick(){if(done)return;const t=TR.t1.currentTime;
    if(!TR.t1.paused&&Math.abs(v.currentTime-t)>.2&&t<CUT)v.currentTime=t;
    ps.classList.toggle('on',t>=START_AT);
+   if(t>CUT-2.5&&t<CUT){TR.t1._f=Math.max(.15,(CUT-t)/2.5);trVol()}
    if(t>=CUT||(TR.t1.ended))return end();
    requestAnimationFrame(tick)})()}
  function cinePress(e){if(done)return;if(e&&e.stopPropagation)e.stopPropagation();
