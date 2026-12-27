@@ -88,8 +88,8 @@ function poll(){const had=!!pad;pad=readPad();const note=document.getElementById
  if(sprintLatch&&moveAmount()<.2)sprintLatch=false;
  hit.forEach((v,i)=>{if(v&&state==='play'&&!overlay)padButton(i)})}
 let repeatAt=0;
-function menuPad(hit){if(screen_==='bosses'){const v=[pad.axes[1]||0,pad.axes[3]||0].find(v=>Math.abs(v)>.25)||0;$('menu').scrollTop+=v*16+(pad.buttons[13]?.pressed?12:pad.buttons[12]?.pressed?-12:0);if(hit[0]||hit[1]){startAudio();back()}return}
- const els=[...$('card').querySelectorAll('button,input')];if(!els.length)return;let i=els.indexOf(document.activeElement);
+function menuPad(hit){if(screen_==='bosses'&&!$('card').querySelector('button')){const v=[pad.axes[1]||0,pad.axes[3]||0].find(v=>Math.abs(v)>.25)||0;$('menu').scrollTop+=v*16+(pad.buttons[13]?.pressed?12:pad.buttons[12]?.pressed?-12:0);if(hit[0]||hit[1]){startAudio();back()}return}
+ const els=[...$('card').querySelectorAll('button,input')].filter(e=>!e.disabled&&e.type!=='hidden'&&e.getClientRects().length);if(!els.length)return;let i=els.indexOf(document.activeElement);
  const ly=pad.axes[1]||0,lx=pad.axes[0]||0,t=performance.now();let dy=hit[13]?1:hit[12]?-1:0,dx=hit[15]?1:hit[14]?-1:0;
  if(!dy&&!dx&&t>repeatAt){if(Math.abs(ly)>.6)dy=Math.sign(ly);else if(Math.abs(lx)>.6)dx=Math.sign(lx);if(dy||dx)repeatAt=t+180}
  const el=els[i];
