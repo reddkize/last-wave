@@ -2,7 +2,7 @@ const PADS=['A / Cross','B / Circle','X / Square','Y / Triangle','LB / L1','RB /
 const keyName=k=>!k?'—':({Mouse0:'Left click',Mouse1:'Middle click',Mouse2:'Right click',Space:'Space',ShiftLeft:'Left Shift',ShiftRight:'Right Shift',ControlLeft:'Left Ctrl',Wheel:'Mouse wheel',ControlRight:'Right Ctrl',AltLeft:'Left Alt'}[k]||k.replace(/^Key|^Digit/,''));
 const padName=i=>i==null?'—':PADS[i]||'Button '+i;
 const keys={},padHeld={},stick={mx:0,my:0,lx:0,ly:0};
-let pad=null,padPrev=[],padBlocked=false,sprintLatch=false,waiting=null,swallow=false;
+let bindT=0,pad=null,padPrev=[],padBlocked=false,sprintLatch=false,waiting=null,swallow=false;
 const playing=()=>state==='play'&&!overlay&&P.alive;
 const held=a=>overlay?false:usingPad()?!!padHeld[cfg.pad[a]]:!!keys[cfg.kb[a]];
 function axes(){if(overlay)return{f:0,s:0};if(usingPad())return{f:-stick.my,s:stick.mx};return{f:(held('forward')?1:0)-(held('back')?1:0),s:(held('right')?1:0)-(held('left')?1:0)}}
@@ -24,7 +24,7 @@ function clearInput(){stickLog.length=0;for(const k in keys)keys[k]=false;for(co
 function setBind(dev,a,v){const m=cfg[dev],other=Object.keys(m).find(k=>k!==a&&m[k]===v);if(other)m[other]=m[a];m[a]=v;saveCfg()}
 function finishBind(v){const w=waiting;waiting=null;if(v!==undefined)setBind(w.dev,w.a,v);show('settings');const b=document.querySelector(`[data-bind="${w.a}"]`);if(b)b.focus()}
 function press(code,e){startAudio();
- if(waiting){e.preventDefault();if(code==='Escape')finishBind();else if(waiting.dev==='kb'&&!/^(Meta|OS)/.test(code)){if(code.startsWith('Mouse'))swallow=true;finishBind(code)}return}
+ if(waiting){e.preventDefault();if(code==='Escape')finishBind();else if(waiting.dev==='kb'&&!/^(Meta|OS)/.test(code)){if(code.startsWith('Mouse')){swallow=true;bindT=performance.now()}finishBind(code)}return}
  lastDevice='kb';
  if(state!=='play'||overlay){if(code==='Escape')back();else if(screen_==='bosses'){const d={ArrowDown:120,ArrowUp:-120,PageDown:600,PageUp:-600}[code];if(d){e.preventDefault();$('menu').scrollBy(0,d)}}return}
  if(code==='Escape')return pause();
@@ -37,8 +37,8 @@ addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('mousedown',e=>press('Mouse'+e.button,e));
 addEventListener('mouseup',e=>{keys['Mouse'+e.button]=false;if(e.button>0&&grabMouse())e.preventDefault()});
 // Side buttons (3, 4), middle (1) and the rest belong to the game's binds while playing or while a bind is being set: stop the browser's Back, Forward and autoscroll.
-function grabMouse(){return waiting||(state==='play'&&!overlay)}
-['mousedown','pointerdown','pointerup','auxclick'].forEach(t=>addEventListener(t,e=>{if(e.button>0&&grabMouse()){e.preventDefault();if(t==='auxclick')e.stopPropagation()}},{capture:true,passive:false}));
+function grabMouse(){return waiting||performance.now()-bindT<600||(state==='play'&&!overlay)}
+['mousedown','auxclick'].forEach(t=>addEventListener(t,e=>{if(e.button>0&&grabMouse()){e.preventDefault();if(t==='auxclick')e.stopPropagation()}},{capture:true,passive:false}));
 try{history.pushState({lw:1},'');addEventListener('popstate',()=>{if(grabMouse())history.pushState({lw:1},'')})}catch(e){}
 addEventListener('click',e=>{if(swallow){swallow=false;e.stopPropagation();e.preventDefault()}},true);
 addEventListener('contextmenu',e=>{e.preventDefault();swallow=false});
