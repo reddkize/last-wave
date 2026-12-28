@@ -41,7 +41,7 @@ function intentDir(){const{f,s}=intentAxes(),v=new THREE.Vector2(-Math.sin(yaw)*
 const height=()=>P.slide||P.roll||P.down||P.kn?1.1:P.mantle?1.7:P.crouch?1.45:2.1;
 const canStand=()=>!hits(P.p.x,P.p.y,P.p.z,.4,2.1).some(b=>b.y1>P.p.y+.4);
 function stand(){if(P.crouch&&canStand())P.crouch=false;return!P.crouch}
-const STAM=.98*.75; // every move that costs stamina: 2% less, then another 25% less (sprint, slide, roll)
+const STAM=.98*.98*.75; // every move that costs stamina: 2% less, then another 25% less (sprint, slide, roll)
 const SLR=.65; // dodge rolls and slides cost another 35% less (sprinting unchanged)
 function spend(n){P.st=Math.max(0,P.st-n);P.rest=0;if(!P.st)P.tired=true}
 function crouchPress(){if(P.down||P.tased||P.mantle)return;if(P.slide)return;
@@ -108,10 +108,10 @@ function swapShoulder(){shoulder=-shoulder;beep(900,.04,'square',.04,500)}
 // Every number that decides how good a gun is, in one place. dmg = body damage; head and legs multiply it;
 // full damage to `near` metres, sliding to `min` times that at `far`. Shotgun: pellets, and how wide they spread aimed and from the hip
 const WEAPONS=[{name:'RIFLE',size:30,rate:.12,reload:1.5,auto:true,dmg:26,head:2.5,near:30,far:65,min:.65},
- {name:'REVOLVER',size:6,rate:.6,reload:.433,each:true,dmg:100,head:2,legs:.5,near:15,far:32,min:.5},{name:'KNIFE',size:0,rate:.4,dmg:50},
- {name:'SMG',size:40,rate:.075,reload:1.25,auto:true,dmg:21,head:1.9,near:9,far:21,min:.3},
- {name:'SHOTGUN',size:8,rate:.68,reload:.2375,each:true,dmg:13,head:1.5,near:17.5,far:43.5,min:.5,pellets:10,ads:.03,hip:.044},
- {name:'SNIPER',size:6,rate:1.15,reload:.9,each:true,dmg:1000,head:1,near:300,far:301,min:1,half:true},
+ {name:'REVOLVER',size:6,rate:.66,reload:.4763,each:true,dmg:100,head:2,legs:.5,near:15,far:32,min:.5},{name:'KNIFE',size:0,rate:.4,dmg:50},
+ {name:'SMG',size:35,rate:.075,reload:1.25,auto:true,dmg:21,head:1.9,near:9,far:21,min:.3},
+ {name:'SHOTGUN',size:8,rate:.748,reload:.26125,each:true,dmg:13,head:1.5,near:17.5,far:43.5,min:.5,pellets:10,ads:.03,hip:.044},
+ {name:'SNIPER',size:6,rate:1.265,reload:.99,each:true,dmg:1000,head:1,near:300,far:301,min:1,half:true},
  {name:'GIGGLE STICK',size:1,rate:.6,reload:0,dmg:0}]; // half: half a boss's full health and shield per hit
 const KNIFE=2,SMG=3,SHOTGUN=4,SNIPER=5,ROCKET=6,PICKABLE=[0,SMG,SHOTGUN,SNIPER,1];
 function loadout(){const l=[...new Set(Array.isArray(cfg.loadout)?cfg.loadout:[])].filter(i=>PICKABLE.includes(i));for(const i of[0,1])if(l.length<2&&!l.includes(i))l.push(i);return l.slice(0,2)}

@@ -3,7 +3,7 @@
 // presence record for every bot (BOTS), and peers() adds them to the list, so everyone's existing code sees a normal opponent.
 // Humans hit a bot like any player: the damage they report in X[botId] is applied here. The bot hits humans by adding to its own X[humanId],
 // which each victim already reads. A bot's accuracy is 50%: half of its shots add damage, half miss.
-const BOT_MAX=7,BOT_ACC=.5;
+const BOT_MAX=7,BOT_ACC=.4;
 net.bots=[];
 function botPeers(){const L=net.lobby?net.lobby.peers():[];
  if(net.role==='host')return net.bots.map(b=>({peer:b.id,sameTab:false,bot:true,presence:b.pres}));
@@ -49,15 +49,15 @@ function botsStep(dt){if(net.role!=='host'||net.mode!=='ffa'||!net.match||!net.b
    const T_=botTargets(b);let tgt=null,td=1e9,tsee=false;
    for(const t of T_){const d=b.p.distanceTo(t.p);if(d>70)continue;const eye=botEye(b.p),to=V().set(t.p.x,t.p.y+1.3,t.p.z).sub(eye),len=to.length();to.normalize();const see=rayWorld(eye,to,len)>=len-.01;
     if(see&&(!tsee||d<td)){tgt=t;td=d;tsee=true}else if(!tsee&&d<td){tgt=t;td=d}}
-   let mx=0,mz=0,sp=6.3*b.pace;
-   b.turnT-=dt;if(b.turnT<=0){b.turnT=.8+Math.random()*1.6;if(Math.random()<.6)b.side*=-1}
+   let mx=0,mz=0,sp=6.3*b.pace*.9;
+   b.turnT-=dt;if(b.turnT<=0){b.turnT=(.8+Math.random()*1.6)/1.1;if(Math.random()<.6)b.side*=-1}
    if(tgt&&tsee){const dx=tgt.p.x-b.p.x,dz=tgt.p.z-b.p.z,l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l,want=b.range;
     // aggressive: close in to about its own range, strafing the whole time
-    const push=td>want+2?1:td<want-3?-.6:.15;mx=nx*push-nz*b.side*.9;mz=nz*push+nx*b.side*.9;const m=Math.hypot(mx,mz)||1;mx/=m;mz/=m;if(td>25)sp*=1.5;
+    const push=td>want+2?.9:td<want-3?-.6:.15;mx=nx*push-nz*b.side*.99;mz=nz*push+nx*b.side*.99;const m=Math.hypot(mx,mz)||1;mx/=m;mz/=m;if(td>25)sp*=1.5;
     b.yaw=Math.atan2(-nx,-nz);
     if(b.cool<=0&&td<60){ // bursts of 4 to 8 rounds at the rifle's own rate
      if(b.burst<=0)b.burst=4+(Math.random()*5|0);
-     b.cool=WEAPONS[0].rate;b.burst--;if(b.burst<=0)b.cool=.3+Math.random()*.45;
+     b.cool=WEAPONS[0].rate/.9;b.burst--;if(b.burst<=0)b.cool=(.3+Math.random()*.45)/.9;
      b.shots++;pr.a[4]=b.shots;
      if(Math.random()<BOT_ACC){const head=Math.random()<.12,dmg=power(WEAPONS[0],td,head,false);pr.LH[tgt.id]=[0,head?1:0];
       if(tgt.human)pr.X[tgt.id]=(pr.X[tgt.id]||0)+dmg;else botHurt(tgt.bot,dmg,b.id,head,0)}}}
