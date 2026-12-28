@@ -53,10 +53,13 @@ addEventListener('blur',()=>{clearInput();if(state==='play'&&!overlay)pause()});
 function lock(){if(usingPad())return;const plain=()=>{try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
  try{const p=canvas.requestPointerLock({unadjustedMovement:true});if(p&&p.catch)p.catch(plain)}catch(e){plain()}}
 // a click anywhere on the game (not only the canvas) takes the mouse back; a refused lock shows a hint instead of failing silently
-addEventListener('mousedown',e=>{if(e.button===0&&state==='play'&&!overlay&&!locked&&!usingPad())lock()});
+addEventListener('mousedown',e=>{if(state==='play'&&!overlay&&!locked&&!usingPad())lock()});
+// any key also takes the mouse back (a key press counts as a user action for the browser), and the lock is retried quietly about once a second while it is missing
+addEventListener('keydown',()=>{if(state==='play'&&!overlay&&!locked&&!usingPad()&&document.hasFocus())lock()});
+let lockTry=0;
 document.addEventListener('pointerlockerror',()=>{lockFail=performance.now()});
 let lockFail=0;
-setInterval(()=>{const h=$('lockhint');if(!h)return;const on=state==='play'&&!overlay&&!locked&&!usingPad()&&document.hasFocus();if(h.classList.contains('on')!==on)h.classList.toggle('on',on)},250);
+setInterval(()=>{const h=$('lockhint');if(!h)return;const on=state==='play'&&!overlay&&!locked&&!usingPad()&&document.hasFocus();if(h.classList.contains('on')!==on)h.classList.toggle('on',on);if(on&&performance.now()-lockTry>1000){lockTry=performance.now();lock()}},250);
 
 // ---------- controller ----------
 // Radial dead zone with a short ramp (a worn stick rests off-centre, so the zone is not tiny), full speed before the stick hits the rim,
