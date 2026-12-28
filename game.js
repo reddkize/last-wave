@@ -531,7 +531,7 @@ function fpMesh(on,lvl=0){fpOn0=on;const ID=BODY.ID;for(const c of me.g.children
  if(!u.fpOrig){u.fpOrig=o;u.fpGeo=[null,null]}
  if(!u.fpGeo[lvl]){const si=o.attributes.skinIndex.array,sw=o.attributes.skinWeight.array,ix=o.index.array,out=[];
   const dom=v=>{let b=0,bw=-1;for(let k=0;k<4;k++){const w=sw[v*4+k];if(w>bw){bw=w;b=si[v*4+k]}}return b};
-  const keep=[ID.handR,ID.handL,ID.farmR,ID.farmL],hid=b=>!keep.includes(b);
+  const keep=[ID.handR,ID.handL],hid=b=>!keep.includes(b);
   for(let i=0;i<ix.length;i+=3)if(!(hid(dom(ix[i]))||hid(dom(ix[i+1]))||hid(dom(ix[i+2]))))out.push(ix[i],ix[i+1],ix[i+2]);
   const ng=new THREE.BufferGeometry();for(const k in o.attributes)ng.setAttribute(k,o.attributes[k]);ng.setIndex(new THREE.BufferAttribute(new o.index.array.constructor(out),1));ng.boundingSphere=o.boundingSphere;u.fpGeo[lvl]=ng}
  if(u.fpLvl!==lvl){c.geometry=u.fpGeo[lvl];u.fpLvl=lvl}}}
@@ -568,7 +568,7 @@ function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overla
     // sight point: middle of the gun's width, just under its highest point, 30% back from the muzzle. centre: middle of the gun
     sp_=fpSight[key]={s:V().set((mn.x+mx.x)/2,mx.y-.035,mn.z+(mx.z-mn.z)*.3),c:V().set((mn.x+mx.x)/2,(mn.y+mx.y)/2,(mn.z+mx.z)/2)}}
    // [screen x, screen y (down), distance in metres at 105 FOV, use the gun centre, follow strength, lag seconds]
-   const ST=fpAds>.5?[0,0,1.05,0,1,.07]:tac?[.64,.0,.95,1,1,.14]:rel?[.42,.3,.95,1,.55,.28]:[.26,.1,.98,0,1,.12];
+   const ST=fpAds>.5?[0,(P.weapon===SMG||P.weapon===SHOTGUN)?.16:.05,1.05,0,1,.07]:tac?[.64,.0,.95,1,1,.14]:rel?[.42,.3,.95,1,.55,.28]:[.26,.1,.98,0,1,.12];
    const tanV=Math.tan(cam.fov*Math.PI/360),tanH=tanV*cam.aspect,tanRef=Math.tan(52.5*Math.PI/180),k=(1/(cfg.fpw||1))*tanRef/tanH; // the gun keeps its on-screen size whatever the FOV is set to
    const d=ST[2]*k,cr=V().set(1,0,0).applyQuaternion(cam.quaternion),cu=V().set(0,1,0).applyQuaternion(cam.quaternion),cf=V().set(0,0,-1).applyQuaternion(cam.quaternion);
    const loc=ST[3]?sp_.c:sp_.s,at=loc.clone().applyQuaternion(fpQ).add(fpG);
