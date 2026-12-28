@@ -1,0 +1,70 @@
+// ---------- lobby bots (Free For All) ----------
+// The host adds up to 7. Each bot lives on the host's machine and is published as one more player: the host's presence carries a full
+// presence record for every bot (BOTS), and peers() adds them to the list, so everyone's existing code sees a normal opponent.
+// Humans hit a bot like any player: the damage they report in X[botId] is applied here. The bot hits humans by adding to its own X[humanId],
+// which each victim already reads. A bot's accuracy is 50%: half of its shots add damage, half miss.
+const BOT_MAX=7,BOT_ACC=.5;
+net.bots=[];
+function botPeers(){const L=net.lobby?net.lobby.peers():[];
+ if(net.role==='host')return net.bots.map(b=>({peer:b.id,sameTab:false,bot:true,presence:b.pres}));
+ const h=L.find(p=>p.presence&&p.presence.h),B=h&&h.presence.BOTS;
+ return Array.isArray(B)?B.filter(b=>b&&typeof b.id==='string'&&b.id.startsWith('bot:')).slice(0,BOT_MAX).map(b=>({peer:b.id,sameTab:false,bot:true,presence:b})):[]}
+const botRoom=()=>net.role==='host'&&(hostPeer()?.presence.mode||net.mode)==='ffa'&&!net.match;
+function botCharacters(){const k=['potsticker','robo','nomad','redskies','pj','pjB','pjC'].filter(c=>SKINS.names[c]);return k}
+function botNew(){const used=new Set(net.bots.map(b=>b.id));let n=1;while(used.has('bot:'+n))n++;const id='bot:'+n,cs=botCharacters(),b={id,n,p:V(),yaw:0,vy:0,alive:true,hp:DUEL_HP,sh:DUEL_SHIELD,prot:0,respawn:0,cool:0,burst:0,side:1,turnT:0,shots:0,applied:{},tm:0,pace:.92+Math.random()*.2,range:7+Math.random()*6,stuck:0,
+  pres:{id,t:Date.now()+n,dn:'Bot '+n,c:cs[Math.random()*cs.length|0],sk:'',rk:'',mm:0,p:[0,0,0,0],a:[0,0,0,1,0,0],al:1,kn:0,tm:0,ac:50,H:DUEL_HP,sc:'cyan',hp:DUEL_HP,sh:DUEL_SHIELD,lv:1,rn:1,pr:0,hh:2.1,X:{},KB:{},LH:{}}};return b}
+function botEdit(what){if(!botRoom())return;
+ if(what==='add'){const real=members().filter(p=>!p.bot).length;if(net.bots.length>=BOT_MAX||real+net.bots.length>=cap('ffa')){net.error='The lobby is full.';return show('lobby')}net.bots.push(botNew())}
+ else if(what==='del')net.bots.pop();else if(what==='clear')net.bots.length=0;
+ net.error='';botPublish();show('lobby')}
+function botPublish(){if(net.role==='host')send({BOTS:net.bots.map(b=>b.pres)})}
+// a real player arrived (or the mode changed): bots make room, newest first
+function botTrim(){if(net.role!=='host'||net.match)return;const mode=hostPeer()?.presence.mode||net.mode,real=members().filter(p=>!p.bot).length;let ch=false;
+ if(mode!=='ffa'&&net.bots.length){net.bots.length=0;ch=true}
+ while(net.bots.length&&real+net.bots.length>cap(mode)){net.bots.pop();ch=true}
+ if(ch){botPublish();if(screen_==='lobby')show('lobby')}}
+const botHere=()=>peers().some(p=>p.bot);
+// ----- match -----
+function botsBegin(m,ids,spots){if(net.role!=='host')return;for(const b of net.bots){const i=ids.indexOf(b.id),at=spots&&spots[Math.max(0,i)];if(at)b.p.set(at.x,at.y,at.z);Object.assign(b,{alive:true,hp:DUEL_HP,sh:DUEL_SHIELD,prot:3,respawn:0,cool:1,burst:0,vy:0,shots:0,applied:{},tm:0});
+  Object.assign(b.pres,{mm:m,X:{},KB:{},LH:{},al:1,hp:DUEL_HP,sh:DUEL_SHIELD,H:DUEL_HP,pr:1})}}
+const botEye=(p,h=1.7)=>V().set(p.x,p.y+h,p.z);
+function botTargets(me_){const L=[];
+ if(P.alive&&P.prot<=0)L.push({id:myself()?.peer,p:P.p,human:true});
+ for(const[id,m]of net.mates)if(!String(id).startsWith('bot:')&&m.alive&&!m.prot&&!m.gone)L.push({id,p:m.p,human:true});
+ for(const b of net.bots)if(b!==me_&&b.alive&&b.prot<=0)L.push({id:b.id,p:b.p,bot:b});
+ return L}
+function botHurt(b,n,by,head,w){if(!b.alive||b.prot>0||!(n>0))return;const s=Math.min(b.sh,n);b.sh-=s;b.hp-=n-s;
+ if(b.hp<=0){b.hp=0;b.sh=0;b.alive=false;b.respawn=3;b.pres.al=0;if(by)b.pres.KB[by]=(b.pres.KB[by]||0)+1}}
+function botsStep(dt){if(net.role!=='host'||net.mode!=='ffa'||!net.match||!net.bots.length)return;
+ const humans=[];if(P.alive)humans.push(P.p);for(const[id,m]of net.mates)if(!String(id).startsWith('bot:')&&m.alive&&!m.gone)humans.push(m.p);
+ net.botFlow=(net.botFlow||0)-dt;if(net.botFlow<=0){net.botFlow=.35;if(humans.length)flow(humans.map(p=>({x:p.x,y:p.y,z:p.z})))}
+ // damage the humans report against each bot
+ const real=peers().filter(p=>!p.bot&&p.presence&&p.presence.mm===net.match);
+ for(const b of net.bots){const take=(who,tot)=>{const k=who+'>'+b.id,add=(+tot||0)-(b.applied[k]||0);if(add>0){b.applied[k]=+tot;botHurt(b,add,who)}};
+  take(myself()?.peer,net.pvp[b.id]);for(const p of real)if(!p.sameTab)take(p.peer,p.presence.X&&p.presence.X[b.id])}
+ for(const b of net.bots){const pr=b.pres;b.tm+=dt;
+  if(!b.alive){b.respawn-=dt;if(b.respawn<=0){const everyone=[...humans,...net.bots.filter(o=>o!==b&&o.alive).map(o=>o.p)];const n=spawnPoint(everyone,30,65);b.p.set(n.x,n.y,n.z);Object.assign(b,{alive:true,hp:DUEL_HP,sh:DUEL_SHIELD,prot:2.5,cool:.8,burst:0});pr.al=1}
+   else{pr.al=0}}
+  else{b.prot=Math.max(0,b.prot-dt);b.cool-=dt;
+   const T_=botTargets(b);let tgt=null,td=1e9,tsee=false;
+   for(const t of T_){const d=b.p.distanceTo(t.p);if(d>70)continue;const eye=botEye(b.p),to=V().set(t.p.x,t.p.y+1.3,t.p.z).sub(eye),len=to.length();to.normalize();const see=rayWorld(eye,to,len)>=len-.01;
+    if(see&&(!tsee||d<td)){tgt=t;td=d;tsee=true}else if(!tsee&&d<td){tgt=t;td=d}}
+   let mx=0,mz=0,sp=6.3*b.pace;
+   b.turnT-=dt;if(b.turnT<=0){b.turnT=.8+Math.random()*1.6;if(Math.random()<.6)b.side*=-1}
+   if(tgt&&tsee){const dx=tgt.p.x-b.p.x,dz=tgt.p.z-b.p.z,l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l,want=b.range;
+    // aggressive: close in to about its own range, strafing the whole time
+    const push=td>want+2?1:td<want-3?-.6:.15;mx=nx*push-nz*b.side*.9;mz=nz*push+nx*b.side*.9;const m=Math.hypot(mx,mz)||1;mx/=m;mz/=m;if(td>25)sp*=1.5;
+    b.yaw=Math.atan2(-nx,-nz);
+    if(b.cool<=0&&td<60){ // bursts of 4 to 8 rounds at the rifle's own rate
+     if(b.burst<=0)b.burst=4+(Math.random()*5|0);
+     b.cool=WEAPONS[0].rate;b.burst--;if(b.burst<=0)b.cool=.3+Math.random()*.45;
+     b.shots++;pr.a[4]=b.shots;
+     if(Math.random()<BOT_ACC){const head=Math.random()<.12,dmg=power(WEAPONS[0],td,head,false);pr.LH[tgt.id]=[0,head?1:0];
+      if(tgt.human)pr.X[tgt.id]=(pr.X[tgt.id]||0)+dmg;else botHurt(tgt.bot,dmg,b.id,head,0)}}}
+   else{let n=null;if(humans.length)n=nextStep({p:b.p});if(n){const ax=n.x-b.p.x,az=n.z-b.p.z,l=Math.hypot(ax,az)||1;mx=ax/l;mz=az/l;b.yaw=Math.atan2(-ax,-az);sp*=1.45}
+    else{mx=-Math.sin(b.yaw);mz=-Math.cos(b.yaw)}}
+   const ox=b.p.x,oz=b.p.z;if(move(b,mx*sp*dt,mz*sp*dt,.4,2.1)&&Math.random()<dt*3)b.side*=-1;
+   b.stuck=(mx||mz)&&Math.hypot(b.p.x-ox,b.p.z-oz)<sp*dt*.3?b.stuck+dt:0;if(b.stuck>.5){b.stuck=0;b.side*=-1;b.turnT=0;if(!tsee)b.yaw+=Math.PI*(Math.random()-.5)}
+   b.p.y=Math.max(floorAt(b.p,.4),b.p.y-9*dt);unstick(b);
+   const mv=Math.hypot(mx,mz)>.01;b.anim=mv?(sp>8?6:0):0}
+  pr.p=[r1(b.p.x),r1(b.p.y),r1(b.p.z),Math.round(b.yaw*100)/100];pr.a[0]=b.alive?(b.anim||0):0;pr.a[1]=0;pr.a[2]=0;pr.tm=r1(b.tm);pr.mm=net.match;pr.hp=Math.ceil(b.hp);pr.sh=Math.ceil(b.sh);pr.H=Math.ceil(b.hp);pr.pr=b.prot>0?1:0}}

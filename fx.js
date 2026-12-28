@@ -14,7 +14,8 @@ const ratchet=(t,n,gap,f=900,v=.35)=>{for(let k=0;k<n;k++)clank(t+k*gap,f*(1+k*.
 const scrape=(t,d,f0,f1,v=.4)=>burst_(reloadBus,t,d,v,'bandpass',f0,f1,3.5);
 const ting=(t,f,v=.07)=>{tone(reloadBus,f,t,.12,'triangle',v*1.6,f*.97);tone(reloadBus,f*1.51,t,.07,'triangle',v,f*1.47)};
 const reloadLog=[];
-function reloadStart(i){stopReload();const w=WEAPONS[i],d=w.reload;reloadLog.push(i);P.shellsToLoad=i===4?Math.max(1,w.size-P.mag[4]):1;
+function reloadStart(i){stopReload();const w=WEAPONS[i],d=w.reload;reloadLog.push(i);if(i===1||i===4){duck(true);return}
+ P.shellsToLoad=i===4?Math.max(1,w.size-P.mag[4]):1;
  if(i===4)for(let k=0;k<P.shellsToLoad;k++)later(.08+k*.07,dropShell);
  if(i===0||i===3)later(d*(i===0?.36:.32),()=>dropMag(i));
  if(!rbus())return;duck(true);const t=ac.currentTime;
@@ -27,6 +28,7 @@ function reloadStart(i){stopReload();const w=WEAPONS[i],d=w.reload;reloadLog.pus
   scrape(t+d*.88,.11,500,1800,.6);clank(t+d*.9,390,.85,.14);scrape(t+d*.94,.07,1900,600,.6);thunk(t+d*.96,.8);clank(t+d*.96,560,.8,.13)}
  if(i===5){clank(t,840,.55,.07);scrape(t+.03,.18,600,1900,.45);thunk(t+.17,.4)}}
 function reloadRound(i,last){if(!rbus())return;duck(true);const t=ac.currentTime; // sniper: one round home
+ if(i!==5){scrape(t,.05,900,2200,.3);thunk(t+.03,.5);clank(t+.04,i===1?980:520,.45,.06);ting(t+.02,i===1?2800:1900,.04);if(last){if(i===1)twirl();else{scrape(t+.1,.09,500,1700,.5);clank(t+.17,390,.85,.12);thunk(t+.17,.7)}duck(false)}return}
  scrape(t,.06,1200,2600,.3);thunk(t+.04,.6);clank(t+.05,700,.55,.08);ting(t+.02,2100,.04);if(last){scrape(t+.18,.14,1900,500,.55);clank(t+.31,380,.95,.18);thunk(t+.31,.8)}}
 function reloadEnd(i){duck(false);if(!rbus())return;const t=ac.currentTime;clank(t,i===3?900:i===1?1150:680,.45,.07);if(i===1)twirl()}
 function twirl(){P.twirl=.55;if(rbus()){scrape(ac.currentTime,.45,600,2600,.22);clank(ac.currentTime+.5,1500,.35,.05)}}

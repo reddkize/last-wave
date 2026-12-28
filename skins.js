@@ -69,7 +69,7 @@ const hipBlock=c=>[box(c,.34,.14,.22,0,-.07,0),cyl(STEEL,.07,.07,.42,0,-.1,0,[0,
 const spine=(n=6)=>Array.from({length:n},(_,i)=>[cyl(STEEL,.055,.055,.04,0,i*.06,.02),cyl(DARK,.035,.035,.03,0,i*.06+.033,.02)]).flat();
 const piston=(a,b,r=.022)=>{const m=a.map((x,i)=>x+(b[i]-x)*.55);return[limb(DARK,a,m,r*1.5,r*1.5),limb(0xc8c4bc,m,b,r*.75,r*.75),ball(STEEL,r*1.7,r*1.7,r*1.7,...a),ball(STEEL,r*1.4,r*1.4,r*1.4,...b)]};
 // ---- Wild Side dreadlocks (concept): each lock is a few tapered pieces from the scalp to shoulder length, all riding the head
-const HAIR_DARK=0x1c130e,HAIR_TIP=0x7a5a34,GOLD=0xd8a63c,WRAP=0x9a4e22;
+const SHELL_DARK=0x0b0605,HAIR_DARK=0x1c130e,HAIR_TIP=0x7a5a34,GOLD=0xd8a63c,WRAP=0x9a4e22;
 const dread=(c,pts,r0,r1,extra={})=>pts.slice(1).map((p,i)=>({...limb(c,pts[i],p,r0+(r1-r0)*i/(pts.length-1),r0+(r1-r0)*(i+1)/(pts.length-1)),on:'head',...extra}));
 const hair=V=>{let sd=7;const R=()=>(sd=sd*16807%2147483647)/2147483647,out=[],cx=0,cy=.865,cz=.012,HR=.118;
  const root=(az,el)=>[cx+Math.sin(az)*Math.cos(el)*HR,cy+Math.sin(el)*HR*1.02,cz+Math.cos(az)*Math.cos(el)*HR*.95]; // az 0 = back of head (+z), PI = face
@@ -84,7 +84,7 @@ const hair=V=>{let sd=7;const R=()=>(sd=sd*16807%2147483647)/2147483647,out=[],c
   TAIL={id:'t',at:[0,.215],ys:[2.1,2.0,1.89,1.77,1.63],k:30,damp:2.6,g:11,fr:7.5,a:.9,gf:1.5,ph:2.2},
   grp=az=>{const a=az%6.28319,n=a>3.14159?a-6.28319:a;return LGS[n<-1?0:n<-.33?1:n<.33?2:n<1?3:4]};
  const cap=(rx,ry,rz,y,z)=>out.push({...ball(HAIR_DARK,rx,ry,rz,0,y,z),on:'head'});
- out.push({...ball(HAIR_DARK,.136,.15,.122,0,.845,.035),on:'head'},{...ball(HAIR_DARK,.105,.1,.085,0,.745,.07),on:'head'}); // dark scalp shell over the back, sides and top of the skull, so the bare head never shows through moving locks
+ out.push({...ball(SHELL_DARK,.136,.15,.122,0,.845,.035),on:'head'},{...ball(SHELL_DARK,.105,.1,.085,0,.745,.07),on:'head'}); // dark scalp shell over the back, sides and top of the skull, so the bare head never shows through moving locks
  {cap(.122,.085,.126,.95,.04); // half-up: crown locks gathered into one tail through a gold ring, sides and nape hang free, cloth headband
   const knot=[cx,.985,cz+.125];
   for(let i=0;i<22;i++){const az=(i/22)*6.283,el=.9+R()*.25;if(Math.cos(az+3.14159)>.3)continue;const p0=root(az,el),sx=(R()-.5)*.05;const end=[knot[0]+sx,knot[1]-.03-(i%5)*.05,knot[2]+.06+R()*.04];

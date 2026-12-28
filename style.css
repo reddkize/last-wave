@@ -3,7 +3,11 @@ canvas#view{display:block;width:100vw;height:100vh;height:100dvh}
 #hud div{position:fixed;pointer-events:none;text-shadow:0 1px 2px #000}
 #cross{position:fixed;left:50%;top:50%;margin:-80px;pointer-events:none}
 #hit{left:50%;top:50%;transform:translate(-50%,-50%);font:bold 30px/1 monospace;opacity:0}
-#blocked{left:50%;top:calc(50% + 26px);transform:translateX(-50%);color:#ffb340;font-weight:700;display:none}
+#blocked{display:none!important}
+/* muzzle blocked: a second crosshair, colours inverted against whatever is behind it, stays on the object in the way */
+#blockx{position:fixed;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;pointer-events:none;display:none;z-index:6;mix-blend-mode:difference}
+#blockx::before{content:'';position:absolute;inset:7px;border:3px solid #fff;border-radius:50%}
+#blockx i{position:absolute;background:#fff}#blockx .t,#blockx .b{left:16.5px;width:3px;height:8px}#blockx .t{top:0}#blockx .b{bottom:0}#blockx .l,#blockx .r{top:16.5px;height:3px;width:8px}#blockx .l{left:0}#blockx .r{right:0}
 #bars{left:calc(4px + var(--hx));bottom:calc(4px + var(--hy));width:240px}
 .bar{position:static!important;height:10px;background:#0008;border:1px solid #fff6;margin:2px 0 8px}
 .bar b{display:block;height:100%}
@@ -295,13 +299,14 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 
 /* co-op teammate health, stacked above mine */
 #hud #mates{position:absolute;left:calc(44*var(--u) + var(--hx));bottom:calc(196*var(--u) + var(--hy));width:calc(300*var(--u));height:0;pointer-events:none}
-#hud .mrow{position:absolute;left:0;width:calc(300*var(--u));height:calc(62*var(--u))}
-#hud .mrow .mn{position:absolute;left:0;top:0;font-size:calc(9*var(--u));color:#fff1d0cc}
-#hud .mrow .mh{position:absolute;left:0;top:calc(14*var(--u));font-size:calc(46*var(--u))}
-#hud .mrow .mb{position:absolute;left:calc(128*var(--u));top:calc(36*var(--u));display:block;width:calc(170*var(--u));height:calc(8*var(--u));background:#fff1d033;box-shadow:calc(2*var(--u)) calc(2*var(--u)) 0 #0008}
+#hud .mrow{position:absolute;left:0;width:calc(283.5*var(--u));height:calc(58.6*var(--u))}
+#hud .mrow .mn{position:absolute;left:0;top:0;font-size:calc(8.5*var(--u));color:#fff1d0cc}
+#hud .mrow .mh{position:absolute;left:0;top:calc(13*var(--u));font-size:calc(43.5*var(--u))}
+/* same dotted amber bar as my own health, so it cannot be taken for a stamina line */
+#hud .mrow .mb{position:absolute;left:calc(121*var(--u));top:calc(30*var(--u));display:block;width:calc(160.7*var(--u));height:calc(11.3*var(--u));background:#fff1d033;-webkit-mask:radial-gradient(circle at calc(5.65*var(--u)) calc(5.65*var(--u)),#000 calc(4.3*var(--u)),#0000 calc(5*var(--u))) 0 0/calc(11.3*var(--u)) calc(11.3*var(--u)) repeat-x;mask:radial-gradient(circle at calc(5.65*var(--u)) calc(5.65*var(--u)),#000 calc(4.3*var(--u)),#0000 calc(5*var(--u))) 0 0/calc(11.3*var(--u)) calc(11.3*var(--u)) repeat-x}
 #hud .mrow .mb b{display:block;height:100%;background:#ffc23a}
 #hud .mrow.low .mh{color:#ff7a5c}#hud .mrow.low .mb b{background:#e0503c}
-#hud .mrow.kn .mh{color:#e0a030;font-size:calc(30*var(--u));top:calc(24*var(--u))}#hud .mrow.kn .mb b{background:#e0a030}
+#hud .mrow.kn .mh{color:#e0a030;font-size:calc(28*var(--u));top:calc(22*var(--u))}#hud .mrow.kn .mb b{background:#e0a030}
 @keyframes rezflash{0%,100%{background-color:#fff1d033;box-shadow:none}15%,55%{background-color:#3ddc6a;box-shadow:0 0 calc(14*var(--u)) #3ddc6a}35%,75%{background-color:#fff1d033;box-shadow:none}}
 #hud .rez{animation:rezflash 1.3s ease-out}#hud .rez b{background:#3ddc6a!important}
 

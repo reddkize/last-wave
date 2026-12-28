@@ -20,8 +20,8 @@ const RIG=(()=>{const{HOLD}=CHARS.kit;
   const R={g:true,v:r.rest},POUCH=body(-.23,-.05,-.2),AWAY=body(-.04,.1,-.38);
   if(i===0)return[[0,R],[.14,gun(.17,-.2)],[.27,gun(.19,-.46),'mag'],[.36,AWAY],[.5,POUCH],[.53,POUCH,'mag'],[.68,gun(.18,-.46),'mag'],[.75,gun(.17,-.19),'mag'],[.8,gun(-.02,.13,-.08)],[.89,gun(-.2,.13,-.08)],[1,R]];
   if(i===3)return[[0,R],[.11,gun(.13,-.18)],[.21,gun(.13,-.38),'mag'],[.32,AWAY],[.44,POUCH],[.47,POUCH,'mag'],[.58,gun(.13,-.38),'mag'],[.65,gun(.13,-.17),'mag'],[.73,gun(.38,.24,-.14)],[.8,gun(.34,.09,-.02)],[.87,gun(.36,.27,-.12)],[1,R]];
-  if(i===4){const k=[[0,R]],n=Math.max(1,shells),each=.76/n;for(let s=0;s<n;s++){const t=.1+s*each;k.push([t,POUCH,'shell'],[t+each*.55,gun(.12,-.09),'shell'],[t+each*.75,gun(.14,-.01)])}k.push([.9,gun(.36,-.01)],[.95,gun(.22,-.01)],[1,R]);return k}
-  if(i===5)return[[0,R],[.22,POUCH,'shell'],[.62,gun(.06,.16,-.06),'shell'],[.78,gun(.04,.1,-.02)],[1,R]];
+  if(false){const k=[[0,R]],n=Math.max(1,shells),each=.76/n;for(let s=0;s<n;s++){const t=.1+s*each;k.push([t,POUCH,'shell'],[t+each*.55,gun(.12,-.09),'shell'],[t+each*.75,gun(.14,-.01)])}k.push([.9,gun(.36,-.01)],[.95,gun(.22,-.01)],[1,R]);return k}
+  if(i===5||i===4||i===1)return[[0,R],[.22,POUCH,'shell'],[.62,gun(.06,.16,-.06),'shell'],[.78,gun(.04,.1,-.02)],[1,R]];
   return[[0,R],[.14,gun(.03,.05,-.08)],[.3,POUCH],[.34,POUCH,'shell'],[.52,gun(0,.07,-.1),'shell'],[.62,gun(.02,.05,-.05)],[.76,gun(0,.03,-.12)],[1,R]]}
  function plant(o,r,k){const side=o.shoulder||1,sd=o.braceSide,yw=o.g.rotation.y,
    lx=sd?-sd*.8:-side*.62,lz=sd?-.12:.28,c=Math.cos(yw),s=Math.sin(yw);

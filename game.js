@@ -103,12 +103,13 @@ function roll(){if(P.down||P.tased||P.mantle||P.roll||P.st<27*STAM*SLR||(!P.grou
  else{const d=intentDir();if(!d.lengthSq())d.copy(inputDir());if(!d.lengthSq())d.set(-Math.sin(yaw),-Math.cos(yaw));P.dir.copy(d.normalize())}
  P.roll=P.rollLen=P.flip?.55:.5;beep(200,.2,'triangle',.06);buzz('hzMove')}
 function swapShoulder(){shoulder=-shoulder;beep(900,.04,'square',.04,500)}
+// Revolver, shotgun and sniper load one round at a time: `reload` is the time per round (old whole reload / rounds: revolver 2.6/6, shotgun 1.9/8), so stopping early keeps what is already in.
 // Every number that decides how good a gun is, in one place. dmg = body damage; head and legs multiply it;
 // full damage to `near` metres, sliding to `min` times that at `far`. Shotgun: pellets, and how wide they spread aimed and from the hip
 const WEAPONS=[{name:'RIFLE',size:30,rate:.12,reload:1.5,auto:true,dmg:26,head:2.5,near:30,far:65,min:.65},
- {name:'REVOLVER',size:6,rate:.6,reload:2.6,dmg:100,head:2,legs:.5,near:15,far:32,min:.5},{name:'KNIFE',size:0,rate:.4,dmg:50},
+ {name:'REVOLVER',size:6,rate:.6,reload:.433,each:true,dmg:100,head:2,legs:.5,near:15,far:32,min:.5},{name:'KNIFE',size:0,rate:.4,dmg:50},
  {name:'SMG',size:40,rate:.075,reload:1.25,auto:true,dmg:21,head:1.9,near:9,far:21,min:.3},
- {name:'SHOTGUN',size:8,rate:.68,reload:1.9,dmg:13,head:1.5,near:17.5,far:43.5,min:.5,pellets:10,ads:.03,hip:.044},
+ {name:'SHOTGUN',size:8,rate:.68,reload:.2375,each:true,dmg:13,head:1.5,near:17.5,far:43.5,min:.5,pellets:10,ads:.03,hip:.044},
  {name:'SNIPER',size:6,rate:1.15,reload:.9,each:true,dmg:1000,head:1,near:300,far:301,min:1,half:true},
  {name:'GIGGLE STICK',size:1,rate:.6,reload:0,dmg:0}]; // half: half a boss's full health and shield per hit
 const KNIFE=2,SMG=3,SHOTGUN=4,SNIPER=5,ROCKET=6,PICKABLE=[0,SMG,SHOTGUN,SNIPER,1];
@@ -122,7 +123,8 @@ function pickWeapon(i){if(i===P.weapon||i===undefined||i===ROCKET&&!P.rocket)ret
  stopReload();P.twirl=0;beep(700,.05,'triangle',.05,300);if(i===1)twirl();if(i!==KNIFE&&!P.mag[i])reload()}
 function switchWeapon(step){const o=carried();if(P.weapon===KNIFE)return pickWeapon(o.includes(P.lastGun)?P.lastGun:o[0]);pickWeapon(o[(o.indexOf(P.weapon)+step+o.length)%o.length])}
 // automatic weapons fire while held; the others once per press
-function useWeapon(){if(P.mantle||P.caught||P.down||P.tased||P.rev){P.tapped=false;return}const w=WEAPONS[P.weapon],want=P.tapped||(w.auto&&held('fire'));
+function useWeapon(){if(P.prot>0&&ffaOn()){P.tapped=false;return} // Free For All: no firing while you are spawn-protected
+ if(P.mantle||P.caught||P.down||P.tased||P.rev){P.tapped=false;return}const w=WEAPONS[P.weapon],want=P.tapped||(w.auto&&held('fire'));
  if(want&&P.reload&&w.each&&P.mag[P.weapon]&&P.cool<=0){P.reload=0;stopReload()} // a half-loaded sniper can still fire
  if(!want||P.reload||(P.roll&&!P.flip)){if(P.cool<=0)P.tapped=false;return}
  if(P.cool>0)return;P.tapped=false;
