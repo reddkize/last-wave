@@ -270,7 +270,37 @@ const POTSTICKER={paint:'float gd=step(.55,diffuseColor.r)*step(diffuseColor.g,.
 return POTSTICKER})();
 const WILD_PAINT='float tn=step(.38,diffuseColor.r)*step(diffuseColor.g,diffuseColor.r*.9)*step(.65,diffuseColor.g/max(diffuseColor.r,.01))*step(diffuseColor.b/max(diffuseColor.r,.01),.75)*step(.44,diffuseColor.b/max(diffuseColor.r,.01));\n if(tn>.5){vec3 q=vBind;float lum=.82+diffuseColor.r*.35;vec3 cc;\n  vec3 c1=floor(q*11.0);float h1=fract(sin(dot(c1,vec3(12.9898,78.233,37.719)))*43758.5453);float v=h1+sin(uT*.4+q.y*3.0+q.x*2.0)*.07;\n  cc=v<.4?vec3(.04,.07,.13):v<.7?vec3(.08,.15,.27):vec3(.13,.25,.42);\n  vec3 g=abs(fract(q*22.0)-.5);float ln=step(.455,max(max(g.x,g.y),g.z));float pulse=smoothstep(.55,1.0,sin(uT*1.1-q.y*9.0+h1*3.0)*.5+.5);\n  cc=mix(cc,vec3(.22,.46,.74)*(.45+.9*pulse),ln*.85);\n  diffuseColor.rgb=cc*lum;}';
 const wildW=V=>({...nomad,paint:WILD_PAINT,base:{...nomad.base,head:true,skin:0x7b4a2f,lid:0x6e4029,brow:0x1c130e,iris:0x2a1a10,scowl:.12},body:()=>[...nomad.body(V),{...ball(0x2a110d,.036,.008,.012,0,.757,-.152),on:'head'},{...ball(0x9a5a3a,.03,.01,.012,0,.742,-.148),on:'head'}],glow:()=>nomad.glow(V)});
-const CAST={potsticker,potstickerG,robo:norobo,nomad,redskies,nomadW:wildW('B')};
+// ---- Amethyst (Chief): black glossy bodysuit, cross-strap holsters, short wet-look bob that moves, black rectangular glasses
+const amethyst=(()=>{
+const SUIT=0x0c0c10,GLOVE=0x0a0a0d,LEATH=0x1a1613,BUCK=0x9a9ea8,HAIR=0x120d0c,HAIRHI=0x2a1e1c,SK=0x9a6944,PURP=0xb04cff;
+const dr=(c,pts,r0,r1,lg)=>pts.slice(1).map((p,i)=>({...limb(c,pts[i],p,r0+(r1-r0)*i/(pts.length-1),r0+(r1-r0)*(i+1)/(pts.length-1)),on:'head',...(lg?{lg}:{})}));
+const NET=[[-1.55,34,3.2,9,.5,1.7,0],[-.66,48,4.2,11.5,.4,2.3,1.7],[0,40,3.6,10,.45,1.9,3.1],[.66,52,4.4,12.5,.4,2.6,4.6],[1.55,38,3.0,8.5,.5,2.1,5.9]].map(([az,k,damp,fr,a,gf,ph],i)=>({id:'m'+i,at:[Math.sin(az)*.13,.012+Math.cos(az)*.13],ys:[1.9,1.78,1.66],k,damp,g:11+i%3,fr,a,gf,ph}));
+const grp=az=>{const a=az%6.28319,n=a>3.14159?a-6.28319:a;return NET[n<-1?0:n<-.33?1:n<.33?2:n<1?3:4]};
+const hair=()=>{let sd=11;const R=()=>(sd=sd*16807%2147483647)/2147483647,out=[],cx=0,cy=.865,cz=.012,HR=.118;
+ const root=(az,el)=>[cx+Math.sin(az)*Math.cos(el)*HR,cy+Math.sin(el)*HR*1.02,cz+Math.cos(az)*Math.cos(el)*HR*.95];
+ out.push({...ball(HAIR,.136,.15,.124,0,.848,.035),on:'head'},{...ball(HAIR,.108,.1,.088,0,.748,.07),on:'head'},{...ball(HAIRHI,.133,.1,.13,0,.945,.028),on:'head'},{...ball(HAIR,.128,.045,.1,0,.985,.0),on:'head'});
+ // centre part: a thin line of scalp down the middle, hair swept flat to both sides
+ out.push({...ball(0x6a4630,.006,.004,.09,0,.995,-.07),on:'head'});
+ // the bob: rings of short locks around the head, each group on its own little net so it swings with her
+ for(let ring=0;ring<4;ring++){const el=[.6,.38,.16,-.06][ring],n=[16,20,22,20][ring];for(let i=0;i<n;i++){const az=i/n*6.283+(R()-.5)*.06;if(Math.cos(az+3.14159)>(ring<2?.5:.66))continue;
+  const p0=root(az,el),len=(ring<2?.1:.17)+R()*.02,o=.03+ring*.004,rw=.052;
+  out.push({...ball(ring%2?HAIR:HAIRHI,rw,len*.62,.03,p0[0]+Math.sin(az)*o,p0[1]-len*.42,p0[2]+Math.cos(az)*o,[0,az,0]),on:'head',lg:grp(az)})}}
+ return out};
+const holster=o=>[box(LEATH,.07,.19,.14,o*.155,-.22,0),box(0x2a2a30,.06,.05,.12,o*.155,-.11,0),box(BUCK,.015,.03,.02,o*.195,-.12,-.07)];
+const shell=()=>[box(SUIT,.04,.01,.01,0,0,0)];
+const AMETHYST={tag:PURP,paint:'//GLOSS',base:{skin:SK,top:SUIT,glove:GLOVE,pants:SUIT,shoe:0x0a0a0c,sole:0x050506,boot:.42,wide:.98,waist:.8,arm:.9,leg:.98,iris:0x2a1a10,brow:0x120d0c,scowl:.2,jaw:.92,lid:0x84583a,folds:.002},
+ thigh:o=>[...holster(o),ring(LEATH,.115,.014,o*.0,-.34,0,.4)],
+ shin:o=>[...[-.1,-.18,-.26].map(y=>box(BUCK,.1,.012,.012,0,y,-.09)),ring(LEATH,.095,.014,0,-.32,0),box(0x161618,.1,.1,.04,0,-.02,-.095)],
+ body:()=>[ring(LEATH,.19,.03,0,-.05,0,.7),box(BUCK,.07,.05,.02,0,-.05,-.175),
+  strap(LEATH,[[-.38,.62],[-.2,.42],[.0,.22],[.2,.02]],.05),strap(LEATH,[[.38,.62],[.2,.42],[.0,.22],[-.2,.02]],.05),
+  box(BUCK,.045,.045,.02,0,.22,-.22),
+  ...[-1,1].flatMap(s=>[box(LEATH,.075,.2,.14,s*.235,.22,-.02),box(0x2a2a30,.06,.05,.12,s*.235,.33,-.02),box(BUCK,.014,.03,.02,s*.275,.31,-.04)]),
+  ring(SUIT,.092,.036,0,.66,0,.9),ring(SUIT,.088,.03,0,.7,0,.9),
+  ...hair(),...BODY.glasses(0x08080a,.032,true)],
+ skin:()=>[],
+};
+return AMETHYST})();
+const CAST={amethyst,potsticker,potstickerG,robo:norobo,nomad,redskies,nomadW:wildW('B')};
 const C=new THREE.Color(),specs={};
 const dyed=hex=>{const h={};C.setHex(hex).getHSL(h);return C.setHSL(h.h,h.s*.55,h.l*.62).getHex()};
 function spec(name){return specs[name]||(specs[name]=FIT[name]?pjSpec(name):(S=>{const skin=BODY.human(S.base);seed=11;const once=f=>{const m={};return(...a)=>{const k=JSON.stringify(a);return m[k]||(m[k]=f(...a))}};
@@ -279,4 +309,4 @@ function make(name,colour){if(!CAST[name]&&!FIT[name])name='potsticker';const S=
  // the bots carry the rifle on their back when it isn't in their hands
  if(S.slung){const s=o.slung=new THREE.Mesh(gunGeo(0),gunMat);s.castShadow=true;s.scale.setScalar(.85);s.position.set(-.14,.25,S.slung);s.rotation.order='ZYX';s.rotation.set(0,Math.PI/2,.95);s.visible=false;o.body.hook.add(s)}
  o.char=name;if(S.extra)S.extra(o);BODY.pose(o,.016,0,{hands:BODY.GRIP[0]});return o}
-return{make,spec,names:{potsticker:'Potsticker',potstickerG:'Potsticker',robo:'No Robo',nomad:'Dune Nomad',nomadW:'Dune Nomad',redskies:'Red Skies',pj:'PJ',pjB:'PJ',pjC:'PJ'}}})();
+return{make,spec,names:{potsticker:'Potsticker',potstickerG:'Potsticker',robo:'No Robo',nomad:'Dune Nomad',nomadW:'Dune Nomad',amethyst:'Amethyst',redskies:'Red Skies',pj:'PJ',pjB:'PJ',pjC:'PJ'}}})();

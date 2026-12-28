@@ -246,7 +246,7 @@ function finish(m,paint){m.onBeforeCompile=s=>{s.uniforms.uT=UT;s.vertexShader='
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*(.13+vAux.y*1.6);')
    .replace('#include <fog_fragment>','float rim=pow(1.0-clamp(abs(dot(normalize(vViewPosition),normal)),0.0,1.0),3.0);gl_FragColor.rgb+=vec3(1.0,.64,.42)*rim*.3*(.35+gl_FragColor.rgb);\n#include <fog_fragment>')};
  m.customProgramCacheKey=()=>'body'+(paint||'');m.clone=function(){return finish(new THREE.MeshPhongMaterial().copy(this),paint)};return m}
-const mats={};const material=paint=>mats[paint||'']||(mats[paint||'']=finish(new THREE.MeshPhongMaterial({vertexColors:true,specular:0x1c1614,shininess:14,skinning:true,side:THREE.DoubleSide}),paint));
+const mats={};const material=paint=>mats[paint||'']||(mats[paint||'']=finish(new THREE.MeshPhongMaterial({vertexColors:true,specular:paint&&paint.indexOf('//GLOSS')>=0?0x9a9aa4:0x1c1614,shininess:paint&&paint.indexOf('//GLOSS')>=0?110:14,skinning:true,side:THREE.DoubleSide}),paint));
 function inkFinish(m){m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normalize(normal)*.0085;')};m.customProgramCacheKey=()=>'ink';m.clone=function(){return inkFinish(new THREE.MeshBasicMaterial().copy(this))};return m}
 const ink=inkFinish(new THREE.MeshBasicMaterial({color:0x1b100e,side:THREE.BackSide,skinning:true}));
 // ---------- geometry for one look at one level of detail (0 close up, 1 middle, 2 far) ----------

@@ -1,11 +1,11 @@
 const $=id=>document.getElementById(id);
 const ACTIONS=[['forward','Move forward'],['back','Move back'],['left','Move left'],['right','Move right'],['jump','Jump / bunny hop'],['sprint','Sprint'],['crouch','Crouch / slide'],['roll','Dodge roll / side flip'],['shoulder','Shoulder swap'],['view','First / third person'],['reload','Reload'],['weapon','Switch weapon'],['melee','Melee weapon (hold)'],['revive','Revive teammate (crouch, hold)'],['fire','Fire'],['aim','Aim down'],['pause','Pause']];
 const DEF=()=>({input:'auto',mouseLook:1,mouseAim:.6,padLook:1,padAim:.55,bossMusic:.6,hzHit:.5,hzShield:.55,hzFlesh:.75,hzBreak:1,brkText:1,mmRot:1,shieldCol:'cyan',brkFx:1,hud:.02,hzKill:1,hzHead:1,hzRev:.9,hzClutch:1,hzBoss:1,hzJack:.8,hzHurt:.6,hzFire:.25,hzMove:.35,swap:false,crouchMode:'toggle',adsMove:'affected',character:'potsticker',map:'carpark',loadout:[0,1],ambient:.6,
- fov:105,scale:1,cap:0,shadows:false,view:180,bright:1,dn:60,detail:true,foliage:true,tex:true,closeCam:true,fp:0,fpw:1.15,aa:true,lowlat:false,showFps:true,
+ fov:105,scale:1,cap:0,shadows:false,view:180,bright:1,dn:60,detail:true,foliage:true,tex:true,closeCam:true,fp:0,fpw:1.15,chiefs:{},aa:true,lowlat:false,showFps:true,
  xShape:'cross',xSize:8,xThick:2,xGap:5,xDynamic:false,xColor:'#ffffff',music:.5,musicV:2,sfx:.8,
  kb:{forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',sprint:'ShiftLeft',crouch:'KeyC',roll:'KeyQ',shoulder:'ControlLeft',reload:'KeyR',fire:'Mouse0',aim:'Mouse2',pause:'KeyP',weapon:'Wheel',melee:'KeyF',revive:'KeyE',view:'KeyH'},
  pad:{jump:0,crouch:1,reload:2,roll:5,shoulder:11,aim:6,fire:7,pause:9,sprint:10,weapon:3,revive:4,view:8}});
-let cfg=DEF();
+let cfg=DEF();const hasChief=id=>!!(cfg.chiefs&&cfg.chiefs[id]);
 try{const old=localStorage.getItem('nucd-cfg'),c=JSON.parse(localStorage.getItem('lastwave-cfg')||old); // settings saved before the rename carry over
  if(c){const d=DEF();cfg=Object.assign(d,c,{kb:Object.assign(d.kb,c.kb),pad:Object.assign(d.pad,c.pad)});
   // the music scale was 10x too loud at the top: old slider x10 keeps every saved level sounding the same (5% becomes 50%)
