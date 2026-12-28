@@ -525,13 +525,13 @@ function padLook(dt){if(!usingPad())return;const k=assist(dt)*(held('aim')?cfg.p
 // first person: your own copy of the body meshes without the head and neck triangles (the geometry is shared with other players, so only your meshes swap)
 let fpOn0=false,fpLvl=0;
 // level 0: whole body without head and neck. level 1 (aiming): only the hands, so arms and torso never fill the view while the gun is lifted to the sights
-function fpMesh(on,lvl=0){fpOn0=on;const ID=BODY.ID;for(const c of me.g.children){if(!c.isSkinnedMesh&&!c.isMesh)continue;const u=c.userData;
+function fpMesh(on,lvl=0){fpOn0=on;const ID=BODY.ID;{const r=me.body&&me.body.rig;if(r){r.sc[ID.farmR]=r.sc[ID.farmL]=on?.5:1}}for(const c of me.g.children){if(!c.isSkinnedMesh&&!c.isMesh)continue;const u=c.userData;
  if(!on){if(u.fpOrig){for(const g of u.fpGeo||[])g&&g.dispose();u.fpGeo=null;c.geometry=u.fpOrig;u.fpOrig=null;u.fpLvl=-1}continue}
  const o=u.fpOrig||c.geometry;if(!o.attributes.skinIndex||!o.index)continue;
  if(!u.fpOrig){u.fpOrig=o;u.fpGeo=[null,null]}
  if(!u.fpGeo[lvl]){const si=o.attributes.skinIndex.array,sw=o.attributes.skinWeight.array,ix=o.index.array,out=[];
   const dom=v=>{let b=0,bw=-1;for(let k=0;k<4;k++){const w=sw[v*4+k];if(w>bw){bw=w;b=si[v*4+k]}}return b};
-  const keep=[ID.handR,ID.handL],hid=b=>!keep.includes(b);
+  const keep=[ID.handR,ID.handL,ID.farmR,ID.farmL],hid=b=>!keep.includes(b);
   for(let i=0;i<ix.length;i+=3)if(!(hid(dom(ix[i]))||hid(dom(ix[i+1]))||hid(dom(ix[i+2]))))out.push(ix[i],ix[i+1],ix[i+2]);
   const ng=new THREE.BufferGeometry();for(const k in o.attributes)ng.setAttribute(k,o.attributes[k]);ng.setIndex(new THREE.BufferAttribute(new o.index.array.constructor(out),1));ng.boundingSphere=o.boundingSphere;u.fpGeo[lvl]=ng}
  if(u.fpLvl!==lvl){c.geometry=u.fpGeo[lvl];u.fpLvl=lvl}}}

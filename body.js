@@ -270,11 +270,14 @@ function* shape(id,spec,lod,tag){const S=spec(),bag=new Bag(),W=S.wear?wearing(S
  let line=null;if(lod===0){line=new THREE.BufferGeometry();for(const k of['position','normal','skinIndex','skinWeight'])line.setAttribute(k,g.attributes[k]);line.setIndex(new THREE.BufferAttribute(new I(bag.line),1));line.boundingSphere=g.boundingSphere}
  shapes[id]={g,line,tris:(bag.idx.length+(line?bag.line.length:0))/3}}
 // ---------- pose data handed to the graphics card: one small texture of bone matrices per character ----------
-class Rig{constructor(){this.boneMatrices=new Float32Array(16*16*4);this.boneTextureSize=16;this.boneTexture=new THREE.DataTexture(this.boneMatrices,16,16,THREE.RGBAFormat,THREE.FloatType);this.bones=NAMES;this.frame=-1;this.dirty=true;this.pos=REST.map(v=>v.clone());this.q=NAMES.map(()=>new THREE.Quaternion())}
+class Rig{constructor(){this.boneMatrices=new Float32Array(16*16*4);this.boneTextureSize=16;this.boneTexture=new THREE.DataTexture(this.boneMatrices,16,16,THREE.RGBAFormat,THREE.FloatType);this.bones=NAMES;this.frame=-1;this.dirty=true;this.sc=new Float32Array(N).fill(1);this.pos=REST.map(v=>v.clone());this.q=NAMES.map(()=>new THREE.Quaternion())}
  update(){if(this.dirty){this.boneTexture.needsUpdate=true;this.dirty=false}}
  computeBoneTexture(){return this}
  bake(){const m=this.boneMatrices;for(let i=0;i<N;i++){const q=this.q[i],p=this.pos[i],r=REST[i],o=i*16,x2=q.x+q.x,y2=q.y+q.y,z2=q.z+q.z,xx=q.x*x2,xy=q.x*y2,xz=q.x*z2,yy=q.y*y2,yz=q.y*z2,zz=q.z*z2,wx=q.w*x2,wy=q.w*y2,wz=q.w*z2;
-   const a=1-yy-zz,b=xy+wz,c=xz-wy,d=xy-wz,e=1-xx-zz,f=yz+wx,g=xz+wy,h=yz-wx,k=1-xx-yy;
+   let a=1-yy-zz,b=xy+wz,c=xz-wy,d=xy-wz,e=1-xx-zz,f=yz+wx,g=xz+wy,h=yz-wx,k=1-xx-yy;
+   const sc=this.sc[i];if(sc!==1){ // thinner across the bone (first person arms only): scale the rest pose across the bone's own axis before turning it
+    const u=AX[i],t=1-sc,ux=u.x,uy=u.y,uz=u.z,rx_=a*ux+d*uy+g*uz,ry_=b*ux+e*uy+h*uz,rz_=c*ux+f*uy+k*uz;
+    a=sc*a+t*ux*rx_;b=sc*b+t*ux*ry_;c=sc*c+t*ux*rz_;d=sc*d+t*uy*rx_;e=sc*e+t*uy*ry_;f=sc*f+t*uy*rz_;g=sc*g+t*uz*rx_;h=sc*h+t*uz*ry_;k=sc*k+t*uz*rz_}
    m[o]=a;m[o+1]=b;m[o+2]=c;m[o+3]=0;m[o+4]=d;m[o+5]=e;m[o+6]=f;m[o+7]=0;m[o+8]=g;m[o+9]=h;m[o+10]=k;m[o+11]=0;
    m[o+12]=p.x-a*r.x-d*r.y-g*r.z;m[o+13]=p.y-b*r.x-e*r.y-h*r.z;m[o+14]=p.z-c*r.x-f*r.y-k*r.z;m[o+15]=1}
   this.dirty=true}
@@ -296,6 +299,7 @@ const va=V3(),vb=V3(),vc=V3(),vd=V3(),ve=V3(),vf=V3(),vg=V3(),vh=V3(),vk=V3(),vm
 // each bone's resting frame, so aiming it is one multiplication
 function frame(dir,ref,out){by.copy(dir).normalize();bx.copy(by).cross(ref).normalize();bz.copy(bx).cross(by);return out.makeBasis(bx,by,bz)}
 const BIND=NAMES.map(n=>{const a=J[n],c=J[END[n]],arm=/arm|hand/.test(n),foot=/foot/.test(n);return frame(V3(c[0]-a[0],c[1]-a[1],c[2]-a[2]),arm?V3(0,0,1):foot?V3(0,1,0):V3(0,0,-1),new THREE.Matrix4()).transpose()});
+const AX=NAMES.map(n=>{const a=J[n],c=J[END[n]];return V3(c[0]-a[0],c[1]-a[1],c[2]-a[2]).normalize()});
 const aim=(r,i,dir,ref)=>{frame(dir,ref,m0).multiply(BIND[i]);r.q[i].setFromRotationMatrix(m0)};
 const place=(r,i)=>{const p=PAR[i];r.pos[i].copy(OFF[i]).applyQuaternion(r.q[p]).add(r.pos[p])};
 const FIST=.068,kneeOut=V3(),endOut=V3(),sideOut=V3(),dirT=V3();
