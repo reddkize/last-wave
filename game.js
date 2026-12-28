@@ -373,8 +373,8 @@ function lineUp(w){const slot=(Math.max(1,w)-1)%8;if(!bag.length||(!slot&&bagFor
 // Survival lobbies: two different bosses a wave (two slots of the shuffle each, so four waves per set), and twice the raiders
 const dbl=()=>net.mode==='survival'&&!!net.match;let bossLeft=0,bossGap=0;
 function twoKinds(w){const a=((Math.max(1,w)-1)*2)%8;if(!bag.length||(!a&&bagFor!==w)){bag=shuffle8();bagFor=w}return[bag[a],bag[a+1]]}
-// special event: the 17th boss is always Amethyst in Original (solo or co-op, any difficulty)
-const chiefWave=w=>w===17&&!evoMode&&!dbl()&&!duelOn()&&!ffaOn();
+// special event: Amethyst is the boss of wave 9 solo, 12 for a duo, 16 for a trio, in Original (any difficulty)
+const chiefWave=w=>w===(party>=3?16:party===2?12:9)&&!evoMode&&!dbl()&&!duelOn()&&!ffaOn();
 function pickBoss(w,i=0){if(chiefWave(w))return[8,true];return dbl()?[twoKinds(w)[i],w>8]:[lineUp(w),evoMode||w>8]}
 // how each gun fights: shots per burst, gap, pause, damage, scatter and bullet speed (times the boss's base)
 const GUNPLAY={0:{burst:s=>2+Math.floor(s*3),gap:.16,pause:1,dmg:1,spread:1,speed:1},1:{burst:()=>1,gap:0,pause:.9,dmg:1.7,spread:.6,speed:1.15},
