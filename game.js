@@ -535,27 +535,30 @@ function fpArms(on){
  if(!fpA){const ID=BODY.ID,sk=me.g.children.find(c=>c.isSkinnedMesh&&c.geometry&&c.geometry.attributes.skinIndex);if(!sk)return;
   const og=sk.userData.fpOrig||sk.geometry,si=og.attributes.skinIndex.array,sw=og.attributes.skinWeight.array,col=og.attributes.color;
   const pick=bone=>{let best=-1,bw=0;for(let v=0;v<si.length/4;v++){for(let k=0;k<4;k++){if(si[v*4+k]===bone&&sw[v*4+k]>bw){bw=sw[v*4+k];best=v}}}return best<0?new THREE.Color(.25,.3,.2):new THREE.Color(col.getX(best)/255,col.getY(best)/255,col.getZ(best)/255)};
-  const sleeve=[pick(ID.farmR),pick(ID.farmL)],glove=[pick(ID.handR),pick(ID.handL)],ms=[],s1=[],s2=[],bl=[];
+  // the sleeves are built in the character's own rest-pose space and wear its real body material (same shader, so camo, gilding and other
+  // animated skins show on the arms exactly as they do in third person); the same sampled colour and shading values as the real forearm
+  const sample=bone=>{let best=-1,bw=0;for(let v=0;v<si.length/4;v++){for(let k=0;k<4;k++){if(si[v*4+k]===bone&&sw[v*4+k]>bw){bw=sw[v*4+k];best=v}}}return best},aux=og.attributes.aux;
+  const bm=me.body.mesh.material,ink=BODY.ink,ms=[],tubes=[],cuffs=[],inks=[],rest=[];
   for(let s=0;s<2;s++){
-   const mat=()=>new THREE.MeshLambertMaterial({color:sleeve[s]});
-   // wrist piece (real elbow direction, with the glove cuff), a round joint, then the sleeve swinging down out of the view
-   const g1=new THREE.CylinderGeometry(.05,.04,1,14,1,false);g1.translate(0,.5,0);
-   const g2=new THREE.CylinderGeometry(.07,.055,1,14,1,false);g2.translate(0,.5,0);
-   const cuff=new THREE.CylinderGeometry(.047,.047,.07,14,1,false);cuff.translate(0,.035,0);
-   const m1=new THREE.Mesh(g1,mat()),m2=new THREE.Mesh(g2,mat()),ball=new THREE.Mesh(new THREE.SphereGeometry(.055,14,10),mat()),c=new THREE.Mesh(cuff,new THREE.MeshLambertMaterial({color:glove[s].clone().multiplyScalar(.8)}));
-   m1.add(c);for(const m of[m1,m2,ball,c])m.frustumCulled=false;me.g.add(m1);me.g.add(m2);me.g.add(ball);ms.push(m1,m2,ball);s1.push(m1);s2.push(m2);bl.push(ball)}
-  fpA={g:me.g,m:ms,s1,s2,bl,I:[ID.farmR,ID.farmL],H:[ID.handR,ID.handL]}}
+   const fi=sample(s?ID.farmL:ID.farmR),hi=sample(s?ID.handL:ID.handR),J=BODY.J,nm=s?'L':'R',E=J['farm'+nm],H=J['hand'+nm];
+   const Wr=V().set(H[0],H[1],H[2]),dr=V().set(E[0]-H[0],E[1]-H[1],E[2]-H[2]).normalize(),qr=new THREE.Quaternion().setFromUnitVectors(UPV,dr);
+   const make=(len,r0,r1,vi)=>{const geo=new THREE.CylinderGeometry(r1,r0,len,14,1,false);geo.translate(0,len/2,0);geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(qr));geo.translate(Wr.x,Wr.y,Wr.z);
+    const n=geo.attributes.position.count,c=new Uint8Array(n*3),a2=new Float32Array(n*3);
+    for(let i=0;i<n;i++){c[i*3]=col.getX(vi);c[i*3+1]=col.getY(vi);c[i*3+2]=col.getZ(vi);a2[i*3]=aux.getX(vi);a2[i*3+1]=aux.getY(vi);a2[i*3+2]=aux.getZ(vi)}
+    geo.setAttribute('color',new THREE.BufferAttribute(c,3,true));geo.setAttribute('aux',new THREE.BufferAttribute(a2,3));return geo};
+   const mat=bm.clone();mat.skinning=false;mat.needsUpdate=true;const im=ink.clone();im.skinning=false;im.needsUpdate=true;
+   const gt=make(.8,.04,.05,fi),gc=make(.07,.047,.047,hi),t=new THREE.Mesh(gt,mat),c=new THREE.Mesh(gc,mat),ti=new THREE.Mesh(gt,im),ci=new THREE.Mesh(gc,im);
+   for(const m of[t,c,ti,ci]){m.frustumCulled=false;me.g.add(m);ms.push(m)}tubes.push([t,ti]);cuffs.push([c,ci]);rest.push({Wr,dr})}
+  fpA={g:me.g,m:ms,tubes,cuffs,rest,I:[ID.farmR,ID.farmL],H:[ID.handR,ID.handL]}}
  for(const m of fpA.m)m.visible=true}
-const fpE=V(),fpW=V(),fpD=V(),fpDn=V(),fpGQ=new THREE.Quaternion(),fpD1=V(),fpP=V(),fpCf=V(),fpCr=V(),fpInv=new THREE.Matrix4();
-function fpArmPlace(){if(!fpA||!me.body)return;const r=me.body.rig;me.g.getWorldQuaternion(fpGQ);
- for(let s=0;s<2;s++){const m1=fpA.s1[s],m2=fpA.s2[s],ball=fpA.bl[s];fpE.copy(r.pos[fpA.I[s]]);fpW.copy(r.pos[fpA.H[s]]);fpD1.copy(fpE).sub(fpW).normalize(); // real wrist-to-elbow direction, in the body's space
-  // the second piece swings down toward the bottom of the screen, so the sleeve always leaves the view there
+const fpE=V(),fpW=V(),fpD=V(),fpDn=V(),fpGQ=new THREE.Quaternion(),fpD1=V(),fpP=V(),fpCf=V(),fpCr=V(),fpInv=new THREE.Matrix4(),fpQa=new THREE.Quaternion(),fpT=V();
+function fpArmPlace(){if(!fpA||!me.body)return;const r=me.body.rig;
+ for(let s=0;s<2;s++){fpW.copy(r.pos[fpA.H[s]]);
   // one straight sleeve from the wrist toward the player's own shoulder (just below and beside the camera), so the wrist never kinks
   fpP.copy(cam.position).addScaledVector(fpCf.set(0,0,-1).applyQuaternion(cam.quaternion),-.1).addScaledVector(fpDn.set(0,-1,0).applyQuaternion(cam.quaternion),.95).addScaledVector(fpCr.set(1,0,0).applyQuaternion(cam.quaternion),s?-.25:.35);
-  fpGQ.invert();fpP.applyMatrix4(fpInv.copy(me.g.matrixWorld).invert());fpGQ.invert();
-  fpD1.copy(fpP).sub(fpW).normalize();
-  const l1=.8;m1.position.copy(fpW).addScaledVector(fpD1,.035);m1.quaternion.setFromUnitVectors(UPV,fpD1);m1.scale.set(1,l1,1);m1.children[0].scale.set(1,1/l1,1);
-  m2.scale.set(.001,.001,.001);ball.scale.set(.001,.001,.001)}}
+  fpP.applyMatrix4(fpInv.copy(me.g.matrixWorld).invert());fpD1.copy(fpP).sub(fpW).normalize();
+  const R=fpA.rest[s];fpQa.setFromUnitVectors(R.dr,fpD1);fpT.copy(R.Wr).applyQuaternion(fpQa);fpT.negate().add(fpW);
+  for(const m of[fpA.tubes[s][0],fpA.tubes[s][1],fpA.cuffs[s][0],fpA.cuffs[s][1]]){m.quaternion.copy(fpQa);m.position.copy(fpT)}}}
 const UPV=new THREE.Vector3(0,1,0);
 function fpMesh(on,lvl=0){fpOn0=on;const ID=BODY.ID;fpArms(on);for(const c of me.g.children){if(!c.isSkinnedMesh&&!c.isMesh)continue;const u=c.userData;
  if(!on){if(u.fpOrig){for(const g of u.fpGeo||[])g&&g.dispose();u.fpGeo=null;c.geometry=u.fpOrig;u.fpOrig=null;u.fpLvl=-1}continue}

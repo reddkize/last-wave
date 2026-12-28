@@ -479,4 +479,4 @@ function hands(o,w,cool){const r=o.rig&&o.rig[w];if(r&&r.live.visible){KN[0].cop
  return GRIP[w]}
 // the same soft edges for hand-held props
 const soften=list=>list.map(p=>({...p,geo:n=>{const g=p.geo(12);return g.type==='BoxGeometry'?softBox(g.parameters.width,g.parameters.height,g.parameters.depth):g}}));
-return{UT,SWING,strikeAt,panelsOf,swayW,capeW,HOLDS,gripAt,gripsAt,sheet,strap,drape,vest,disc,glasses,paint,prepare,work,jobs,human,face,build,actor,soften,hands,GRIP,pose,setLod,geometry,ray,skinned,point,J,ID,NAMES,sdf:{cone,oval,block,join,cut,carve,turned,wrinkle,mid},HEAD_DROP,materials:mats,shapes,near,free:o=>{if(o.body)o.body.rig.dispose()}}})();
+return{UT,SWING,strikeAt,panelsOf,swayW,capeW,HOLDS,gripAt,gripsAt,sheet,strap,drape,vest,disc,glasses,paint,prepare,work,jobs,human,face,build,actor,soften,hands,GRIP,pose,setLod,geometry,ray,skinned,point,J,ID,NAMES,sdf:{cone,oval,block,join,cut,carve,turned,wrinkle,mid},HEAD_DROP,materials:mats,ink,shapes,near,free:o=>{if(o.body)o.body.rig.dispose()}}})();
