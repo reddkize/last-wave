@@ -7,7 +7,8 @@ for(let n=1;n<=5;n++)TR['m'+n]=new Audio('menu'+n+'.mp3');
 const TR_MENU=['t2','m1','m2','m3','m4','m5'],TR_DEATH=['lose','d1'],TR_ENDS=['lose','d1','win'];
 Object.entries(TR).forEach(([k,a])=>{a.preload=k==='t1'||k==='t2'?'auto':'none'});
 let trMode='',rotCur='t2',deathCur='lose',mBag=[];const cine={on:false,go:false};
-function trVol(){const v=.75*.75*Math.min(1,(cfg.music||0)*2);Object.values(TR).forEach(a=>{a.volume=Math.max(0,Math.min(1,v*(a._f===undefined?1:a._f)))})}
+function trVol(){const v=.75*.75*.2*Math.min(1,cfg.music||0); // slider 100% = 20% of the old full level; 50% sounds like the old 5%
+  Object.values(TR).forEach(a=>{a.volume=Math.max(0,Math.min(1,v*(a._f===undefined?1:a._f)))})}
 function trPlay(a){trVol();const p=a.play();if(p&&p.catch)p.catch(()=>{})}
 function trStop(){Object.values(TR).forEach(a=>{a.pause();clearInterval(a._fi);a._f=1})}
 // a short volume ramp; setInterval, so it still finishes in a background tab
