@@ -549,9 +549,15 @@ function fpArms(on){
   for(let s=0;s<2;s++){
    const fi=sample(s?ID.farmL:ID.farmR),hi=sample(s?ID.handL:ID.handR),J=BODY.J,nm=s?'L':'R',E=J['farm'+nm],H=J['hand'+nm];
    const Wr=V().set(H[0],H[1],H[2]),dr=V().set(E[0]-H[0],E[1]-H[1],E[2]-H[2]).normalize(),qr=new THREE.Quaternion().setFromUnitVectors(UPV,dr);
+   // the real forearm's vertices, as (distance up the arm, angle round it): every sleeve vertex copies the colour and shading values of the nearest one,
+   // so stripes, gold rings, camo and the animated skins carry onto the sleeve the way they look in third person
+   const pos0=og.attributes.position,ax=dr.clone(),ux=Math.abs(ax.y)<.9?V().set(0,1,0).cross(ax).normalize():V().set(1,0,0).cross(ax).normalize(),wx=V().crossVectors(ax,ux),FV=[];let tmax=.01;
+   for(let v=0;v<si.length/4;v++){let w=0;for(let k=0;k<4;k++)if(si[v*4+k]===(s?ID.farmL:ID.farmR))w+=sw[v*4+k];if(w<.5)continue;
+    const dx=pos0.getX(v)-Wr.x,dy=pos0.getY(v)-Wr.y,dz=pos0.getZ(v)-Wr.z,t=dx*ax.x+dy*ax.y+dz*ax.z,a=Math.atan2(dx*wx.x+dy*wx.y+dz*wx.z,dx*ux.x+dy*ux.y+dz*ux.z);FV.push([t,a,v]);if(t>tmax)tmax=t}
    const make=(len,r0,r1,vi)=>{const geo=new THREE.CylinderGeometry(r1,r0,len,14,1,false);geo.translate(0,len/2,0);geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(qr));geo.translate(Wr.x,Wr.y,Wr.z);
-    const n=geo.attributes.position.count,c=new Uint8Array(n*3),a2=new Float32Array(n*3);
-    for(let i=0;i<n;i++){c[i*3]=col.getX(vi);c[i*3+1]=col.getY(vi);c[i*3+2]=col.getZ(vi);a2[i*3]=aux.getX(vi);a2[i*3+1]=aux.getY(vi);a2[i*3+2]=aux.getZ(vi)}
+    const n=geo.attributes.position.count,c=new Uint8Array(n*3),a2=new Float32Array(n*3),gp=geo.attributes.position;
+    for(let i=0;i<n;i++){let v=vi;if(FV.length&&len>.2){const dx=gp.getX(i)-Wr.x,dy=gp.getY(i)-Wr.y,dz=gp.getZ(i)-Wr.z,t=Math.min(tmax,dx*ax.x+dy*ax.y+dz*ax.z),a=Math.atan2(dx*wx.x+dy*wx.y+dz*wx.z,dx*ux.x+dy*ux.y+dz*ux.z);let bd=1e9;for(const f of FV){let da=Math.abs(f[1]-a);if(da>Math.PI)da=2*Math.PI-da;const d=(f[0]-t)*(f[0]-t)+(da*.05)*(da*.05);if(d<bd){bd=d;v=f[2]}}}
+     c[i*3]=col.getX(v);c[i*3+1]=col.getY(v);c[i*3+2]=col.getZ(v);a2[i*3]=aux.getX(v);a2[i*3+1]=aux.getY(v);a2[i*3+2]=aux.getZ(v)}
     geo.setAttribute('color',new THREE.BufferAttribute(c,3,true));geo.setAttribute('aux',new THREE.BufferAttribute(a2,3));return geo};
    const mat=bm.clone();mat.skinning=false;mat.needsUpdate=true;const im=ink.clone();im.skinning=false;im.needsUpdate=true;
    const gt=make(.8,.04,.05,fi),gc=make(.07,.047,.047,hi),t=new THREE.Mesh(gt,mat),c=new THREE.Mesh(gc,mat),ti=new THREE.Mesh(gt,im),ci=new THREE.Mesh(gc,im);
@@ -610,7 +616,7 @@ function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overla
     // sight point: middle of the gun's width, just under its highest point, 30% back from the muzzle. centre: middle of the gun
     sp_=fpSight[key]={s:V().set((mn.x+mx.x)/2,mx.y-.035,mn.z+(mx.z-mn.z)*.3),c:V().set((mn.x+mx.x)/2,(mn.y+mx.y)/2,(mn.z+mx.z)/2)}}
    // [screen x, screen y (down), distance in metres at 105 FOV, use the gun centre, follow strength, lag seconds]
-   const ST=fpAds>.5?[0,(P.weapon===SMG||P.weapon===SHOTGUN)?.16:P.weapon===0?-.06:.05,1.05,0,1,.07]:tac?[.64,.0,.95,1,1,.14]:rel?[.42,.3,.95,1,.55,.28]:[.26,.1,.98,0,1,.12];
+   const ST=fpAds>.5?[0,(P.weapon===SMG||P.weapon===SHOTGUN)?.06:P.weapon===0?.055:.05,1.05,0,1,.07]:tac?[.64,.0,.95,1,1,.14]:rel?[.42,.3,.95,1,.55,.28]:[.26,.1,.98,0,1,.12];
    const tanV=Math.tan(cam.fov*Math.PI/360),tanH=tanV*cam.aspect,tanRef=Math.tan(52.5*Math.PI/180),k=(1/(cfg.fpw||1))*tanRef/tanH; // the gun keeps its on-screen size whatever the FOV is set to
    const d=ST[2]*k,cr=V().set(1,0,0).applyQuaternion(cam.quaternion),cu=V().set(0,1,0).applyQuaternion(cam.quaternion),cf=V().set(0,0,-1).applyQuaternion(cam.quaternion);
    const loc=ST[3]?sp_.c:sp_.s,at=loc.clone().applyQuaternion(fpQ).add(fpG);
