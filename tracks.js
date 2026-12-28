@@ -45,7 +45,7 @@ const CUT=33.37,START_AT=3;
   // the intro song does not follow you into the menu: it fades out while the first menu song fades in
   {const t1=TR.t1;trFade(t1,0,1.8,()=>{t1.pause();t1._f=1});const k=nextMenu(),a=TR[k];a.loop=false;a.currentTime=0;a._f=0;trPlay(a);trFade(a,1,2.6)}
  
-  el.style.opacity=0;setTimeout(()=>el.remove(),700);screen_='';show('main')}
+  el.style.opacity=0;setTimeout(()=>el.remove(),700);screen_='';show(typeof welcomeNeeded==='function'&&welcomeNeeded()?'welcome':'main')}
  function begin(){if(began)return;began=true;cine.on=true;gate.style.display='none';try{startAudio()}catch(e){}
   TR.t1.currentTime=0;TR.t1._f=1;trVol();TR.t1.play().catch(()=>{});TR_MENU.forEach(k=>{if(TR[k].preload==='none'){TR[k].preload='auto';TR[k].load()}});v.currentTime=0;v.play().catch(()=>{});
   v.addEventListener('error',end);

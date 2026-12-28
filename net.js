@@ -43,6 +43,7 @@ function beginMatch(m,col,ids,mode,evo,tier){evoMode=mode==='coop'&&!!EVO[evo];e
 function duelSpots(m){const k=spawnNodes.length,a=spawnNodes[(m%k+k)%k];let b=a,bd=1e9;for(const q of spawnNodes){const d=Math.abs(Math.hypot(q.x-a.x,q.z-a.z)-45);if(d<bd){bd=d;b=q}}return[a,b]}
 net.hitMate=(m,n,head,w)=>{net.pvp[m.id]=(net.pvp[m.id]||0)+n;m.myHitT=performance.now();(net.lh||(net.lh={}))[m.id]=[w===undefined?P.weapon:w,head?1:0]};
 // a shield pop only makes sound and rumble when I am in the fight: I hit them lately, or they are close to me
+// a shield pop in a fight you are not in (over 15 m away, not yours) makes no sound, rumble or flash
 const awayPop=m=>!(m.duel&&net.mode==='duel')&&!(performance.now()-(m.myHitT||0)<4000)&&m.p.distanceTo(P.p)>15;
 const SCARF=[0x22e6ff,0xff2bd6,0xb6ff3b,0xffa21f,0xff3b3b,0x3b6bff,0xf5e63b,0xffffff],mateModel=(i,who)=>soldier([0x5f8799,0x7a5f99,0x5f9970,0x997a5f,0x99605f,0x5f6b99,0x8f9959,0x8a8a8a][i],0xffb340,SCARF[i],undefined,who);
 
@@ -57,7 +58,7 @@ function syncNet(dt){if(!net.lobby||!net.match||state!=='play')return;stepDuel(d
   const who=SKINS.names[s.c]?s.c:'potsticker';if(who!==m.o.char){scene.remove(m.o.g);m.o=mateModel(m.slot,who)}if((s.sk||'')!==(m.o.sk||''))setSmgSkin(m.o,s.sk||'');if((s.rk||'')!==(m.o.rk||''))setRifleSkin(m.o,s.rk||'');
   const was=m.alive;m.alive=!!s.al;m.kn=!!s.kn;m.H=s.H===undefined?100:+s.H;m.time=+s.tm||0;if(!was&&m.alive&&net.mode==='ffa')m.p.copy(m.to);
   if(m.duel){m.sc=s.sc||'cyan';m.hp=+s.hp||0;m.rn=+s.rn||0;m.shield=+s.sh||0;m.lv=s.lv===undefined?DUEL_LIVES:+s.lv;m.prot=!!s.pr;m.hy=Math.max(.4,((+s.hh||2.1)+.1)/2.2);
-   const nb=shieldBarsOf(m.shield,m.smax);if(m.alive&&nb<m.lastBars)for(let i=0,k=m.lastBars-nb;i<k;i++){const last=nb===0&&i===k-1;{const aw=awayPop(m);setTimeout(()=>{shieldBreak(last,aw);breakFx(m,last)},210*i)}}m.lastBars=nb;
+   const nb=shieldBarsOf(m.shield,m.smax);if(m.alive&&nb<m.lastBars)for(let i=0,k=m.lastBars-nb;i<k;i++){const last=nb===0&&i===k-1;{const aw=awayPop(m);if(!aw)setTimeout(()=>{shieldBreak(last,false);breakFx(m,last)},210*i)}}m.lastBars=nb;
    if(was&&!m.alive)for(let i=0;i<4;i++)burst(V().set(m.p.x+(Math.random()-.5),m.p.y+.6+i*.4,m.p.z+(Math.random()-.5)));
    const dealt=+(s.X&&s.X[myself()?.peer])||0,add=dealt-(net.applied['x'+id]||0);if(add>0){net.applied['x'+id]=dealt;duelDamage(add,id)}
    if(net.mode==='duel')kills=net.rd?.w?net.rd.w[net.slot]||0:0;if(net.mode==='ffa')ffaRead(id,s)}if(s.LH)net.lhSeen[id]=s.LH;if(s.RK)rkRead(id,s.RK);if(s.KF&&net.role==='client')kfRead(s.KF);m.acc=Math.max(0,Math.min(100,+s.ac||0));if(Array.isArray(s.a))m.a=s.a;
@@ -125,7 +126,7 @@ function ffaSpots(m,count){const k=spawnNodes.length,out=[spawnNodes[(m%k+k)%k]]
 function ffaRead(id,s){if(!s.KB)return;const c=net.kbSeen[id]||(net.kbSeen[id]={});for(const k in s.KB){const v=+s.KB[k]||0,old=c[k]||0;if(v>old){c[k]=v;for(let i=old;i<v;i++)ffaFeed(k,id)}}}
 // display names: the signed-in player's chosen name, else Player N. Names come from other players' presence, so they are cut down to plain letters, digits and a few marks before anything shows them.
 const cleanDn=s=>String(s||'').replace(/[^A-Za-z0-9 _.\-]/g,'').trim().slice(0,16);
-const myDn=()=>{try{const u=typeof ACCT!=='undefined'&&ACCT.user;return u?cleanDn(u.dn):''}catch(e){return''}};
+const myDn=()=>{try{const u=typeof ACCT!=='undefined'&&ACCT.user;return u?cleanDn(u.dn):cleanDn(cfg.guestName)}catch(e){return''}};
 const dnOf=id=>id===myself()?.peer?myDn():cleanDn(peers().find(p=>p.peer===id)?.presence?.dn);
 const nameOf=(id,i,you)=>(dnOf(id)||'Player '+(i+1))+(you&&id===myself()?.peer?' (you)':'');
 const pname=id=>id===myself()?.peer?'You':id==='_'?'Own rocket':dnOf(id)||'Player '+((net.party||[]).indexOf(id)+1);
@@ -133,7 +134,9 @@ const pname=id=>id===myself()?.peer?'You':id==='_'?'Own rocket':dnOf(id)||'Playe
 function tagStep(m,id){let t=m.tag;const nm=dnOf(id)||'Player '+(Math.max(0,(net.party||[]).indexOf(id))+1);
  if(!t){const cv=document.createElement('canvas');cv.width=256;cv.height=56;const tex=new THREE.CanvasTexture(cv);tex.minFilter=THREE.LinearFilter;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,fog:false}));sp.renderOrder=20;scene.add(sp);t=m.tag={sp,cv,tex,nm:''}}
  if(t.nm!==nm){t.nm=nm;const g=t.cv.getContext('2d');g.clearRect(0,0,256,56);g.font='700 30px "Black Ops One",Anton,Impact,sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=7;g.strokeStyle='rgba(12,8,5,.9)';g.strokeText(nm,128,29);g.fillStyle='#fff1d0';g.fillText(nm,128,29);t.tex.needsUpdate=true}
- const vis=!m.gone&&m.o.g.visible&&state==='play';t.sp.visible=vis;if(!vis)return;
+ let vis=!m.gone&&m.o.g.visible&&state==='play';const tm=net.mode==='coop'||net.mode==='survival';t.sp.material.depthTest=!tm;
+ if(vis&&!tm){const hx=m.p.x,hy=m.p.y+(m.kn?.9:1.9),hz=m.p.z,dx=hx-cam.position.x,dy=hy-cam.position.y,dz=hz-cam.position.z,L=Math.hypot(dx,dy,dz)||1;t._d=t._d||V();t._d.set(dx/L,dy/L,dz/L);vis=rayWorld(cam.position,t._d,L)>=L-.5}
+ t.sp.visible=vis;if(!vis)return;
  const d=cam.position.distanceTo(m.p),s=Math.min(1.9,Math.max(.5,d*.045));t.sp.position.set(m.p.x,m.p.y+(m.kn?1.15:2.4),m.p.z);t.sp.scale.set(s*.5*256/56,s*.5,1)}
 // kill feed: who, with what, headshot or not. Duel/Free For All kills read the killer's last hit on that victim; co-op kills come from the host.
 function ffaFeed(killer,victim){const me_=myself()?.peer;let lh=(killer===me_?net.lh:net.lhSeen&&net.lhSeen[killer])?.[victim];if(killer==='_')lh=[ROCKET,0];

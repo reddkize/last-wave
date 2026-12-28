@@ -191,7 +191,7 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 #hud .g{position:relative;display:inline-block;isolation:isolate;font-family:Bangers,Impact,sans-serif;line-height:.9;transform:skewX(-8deg);color:#fff1d0;text-shadow:calc(3*var(--u)) calc(3*var(--u)) 0 #000b;white-space:nowrap}
 #hud .g::before,#hud .g::after{content:attr(data-t);position:absolute;left:0;top:0;z-index:-1;opacity:.8;text-shadow:none;white-space:nowrap}
 #hud .g::before{color:#e0503c;transform:translate(calc(-4*var(--u)),var(--u))}#hud .g::after{color:#3fb0a8;transform:translate(calc(4*var(--u)),calc(-1*var(--u)))}
-#hud #mmw{left:calc(34*var(--u) + var(--hx));top:calc(30*var(--u) + var(--hy));width:calc(184*var(--u));height:calc(184*var(--u));opacity:.9}
+#hud #mmw{left:calc(34*var(--u) + var(--hx));top:calc(30*var(--u) + var(--hy));width:calc(212*var(--u));height:calc(212*var(--u));opacity:.9}
 #hud #mm{width:100%;height:100%;display:block}
 #hud #mmN{position:absolute;left:50%;top:calc(-14*var(--u));transform:translateX(-50%);color:#ffc23a;font-size:calc(10*var(--u))}
 #hud #wv{left:calc(44*var(--u) + var(--hx));top:calc(232*var(--u) + var(--hy));width:calc(260*var(--u));height:calc(110*var(--u))}
@@ -314,3 +314,42 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 #streak.go{animation:stk 2.6s ease-out both}@keyframes stk{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2) rotate(-4deg)}8%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}12%{transform:translate(-50%,-50%) scale(1.06)}16%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-58%) scale(.97)}}
 #nuke{position:fixed;inset:0;background:#fff4d0;opacity:0;pointer-events:none;z-index:30}
 #nuke.on{animation:nk 1.6s ease-out both}@keyframes nk{0%{opacity:calc(var(--nk,0)*.95)}20%{opacity:calc(var(--nk,0)*.8)}100%{opacity:0}}
+
+#hud #amL .gg{color:#ffd24a;text-shadow:0 0 6px #b8860b}
+#hud #amw.gigs #amn,#hud #amw.gigs #amL{background:linear-gradient(100deg,#c9962a 0%,#c9962a 35%,#fff3b0 50%,#c9962a 65%,#c9962a 100%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:gigsh .9s linear infinite;filter:drop-shadow(0 0 8px rgba(255,210,74,.7))}
+@keyframes gigsh{from{background-position:130% 0}to{background-position:-30% 0}}
+
+#card #gname{width:100%;box-sizing:border-box;padding:12px 16px;font:400 28px 'Black Ops One',Anton,Impact,sans-serif;letter-spacing:.06em;color:#ffd24a;background:rgba(0,0,0,.45);border:2px solid #ffd24a;text-align:center;text-shadow:0 2px 4px #000}
+#card .wkeys{display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin:6px 0}
+#card .wkeys .wk{padding:6px 0;font-size:16px;text-align:center}#card .wkeys .wk.wide{grid-column:span 3}
+
+#lockhint{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);padding:10px 22px;background:rgba(20,14,10,.82);border:2px solid #ffd24a;color:#ffd24a;font:400 20px 'Black Ops One',Anton,Impact,sans-serif;letter-spacing:.08em;opacity:0;pointer-events:none;z-index:25;transition:opacity .15s}
+#lockhint.on{opacity:1}
+
+/* ---------- every menu before a match uses the title screen's look (#menu.pre). The pause menu, loadout swap and match recaps keep the plain look ---------- */
+#menu.pre{background:linear-gradient(100deg,#0d0806f2 0 24%,#1a0c08b0 40%,#2a100618 60%,#0000 100%),#10307a url(art-menu.jpg) right center/cover no-repeat}
+#menu.pre.side,#menu.pre.lob,#menu.pre.wide{background:linear-gradient(100deg,#0d0806f5 0 30%,#1a0c08d0 55%,#1a0c08a0 100%),#10307a url(art-menu.jpg) right center/cover no-repeat}
+#menu.pre::before{content:'';position:fixed;inset:-20%;pointer-events:none;background:repeating-linear-gradient(115deg,#ff7a1a00 0 70px,#ff7a1a12 70px 100px);animation:sweep 9s linear infinite}
+#menu.pre #card{position:relative;z-index:3;margin:auto auto auto clamp(16px,6vw,120px);max-width:min(620px,92vw);width:100%}
+#menu.pre.side #card{margin:auto auto auto 3vw;max-width:340px;background:#0d0806d0;border-left:7px solid #ff5a1f;padding:18px 20px}
+#menu.pre.lob #card{margin:auto auto auto 3vw;max-width:min(520px,44vw)}
+#menu.pre.wide #card{margin:auto;max-width:1120px}
+#menu.pre h1{font:400 clamp(34px,7.5vh,64px)/.95 'Black Ops One',Impact,system-ui;letter-spacing:.03em;transform:skewX(-8deg);transform-origin:left bottom;text-shadow:none;margin:0 0 1.2vh;white-space:normal;color:#ffd36a;background:linear-gradient(#fff6d8 18%,#ffc23a 48%,#ff5a1f 72%,#a81408);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 .05em 0 #3a0a04) drop-shadow(0 0 .22em #ff4a1066);width:max-content;max-width:100%;padding-right:.1em}
+#menu.pre.side h1{font-size:clamp(26px,5vh,40px)}
+#menu.pre h2{font:400 clamp(15px,2.3vh,20px) 'Black Ops One',Impact,system-ui;letter-spacing:.08em;color:#ff9a3a;margin:14px 0 5px}
+#menu.pre .kicker{font:800 clamp(12px,1.8vh,17px) system-ui;letter-spacing:.35em;color:#8fe8ff}
+#menu.pre .tag{font:italic 800 clamp(15px,2.4vh,22px) system-ui;margin:0 0 1.6vh;text-shadow:0 2px 6px #000}
+#menu.pre button:not(.sw):not(.sl):not(.wk){font:400 clamp(14px,2.3vh,19px) 'Black Ops One',Impact,system-ui;letter-spacing:.05em;padding:.9vh 22px .9vh 16px;border-left:6px solid #ff5a1f;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%);transition:transform .12s,background .12s}
+#menu.pre button.alt:not(.sw){background:#2a211cd9}
+#menu.pre button.on{background:#ff5a1f;color:#160602;border-left-color:#ffe08a}
+#menu.pre button:not(.sw):not(.sl):not(.wk):hover,#menu.pre button:not(.sw):not(.sl):not(.wk):focus{transform:translateX(8px);background:#ff5a1f;color:#160602;border-left-color:#ffe08a;outline:0}
+#menu.pre .stack button{width:100%;font-size:clamp(17px,3vh,26px)}
+#menu.pre td button{min-width:130px;padding:.4vh 14px;font-size:clamp(12px,1.9vh,15px)}
+#menu.pre input[type=text]{font:400 28px 'Black Ops One',Impact,monospace;background:#0008;border:2px solid #ffd24a;color:#ffd24a;letter-spacing:.12em;padding:6px 12px}
+#menu.pre .note{color:#d8cdb8}
+#menu.pre .wkeys .wk{font:400 16px 'Black Ops One',Impact,system-ui;clip-path:none;border-left:4px solid #ff5a1f}
+@media (prefers-reduced-motion:reduce){#menu.pre::before{animation:none}}
+#menu.pre:not(.wide) #card{background:#0d0806d6;border-left:7px solid #ff5a1f;padding:18px 24px}
+#menu.pre.lob #card{border-left:7px solid #ff5a1f}
+#menu.pre .kicker{margin-bottom:.6vh}
+#menu.pre button small{display:block;font:600 clamp(11px,1.5vh,14px) system-ui;letter-spacing:0;opacity:.85}

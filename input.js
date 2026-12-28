@@ -16,7 +16,8 @@ let lastCrouchTap=0,lastWheel=0,tapSnap=null;
 // The first tap already crouched or started a slide (and paid its stamina); the second tap undoes that first, so the roll starts clean and can't be refused for lack of stamina
 function padButton(i){for(const[a]of ACTIONS)if(cfg.pad[a]===i){const now=performance.now();
  if(a==='crouch'&&now-lastCrouchTap<350){lastCrouchTap=0;if(tapSnap&&playing()){if(P.slide){P.slide=0;P.st=Math.max(P.st,tapSnap.st)}P.crouch=tapSnap.crouch;P.queued=0}tapSnap=null;act('roll')}else{if(a==='crouch'){lastCrouchTap=now;tapSnap={st:P.st,crouch:P.crouch}}act(a)}}}
-addEventListener('wheel',e=>{const now=performance.now();if(!e.deltaY)return;
+addEventListener('wheel',e=>{const now=performance.now();if(state==='play'&&!overlay&&(e.ctrlKey||!e.deltaY))e.preventDefault(); // no page zoom or scroll while playing
+ if(!e.deltaY)return;
  if(waiting){if(waiting.dev==='kb'){e.preventDefault();lastWheel=now;finishBind('Wheel')}return}
  if(state!=='play'||overlay||usingPad()||cfg.kb.weapon!=='Wheel')return;e.preventDefault();lastDevice='kb';
  if(now-lastWheel>150&&playing())switchWeapon(Math.sign(e.deltaY));lastWheel=now},{passive:false});
@@ -51,7 +52,11 @@ document.addEventListener('pointerlockchange',()=>{const now=!!document.pointerL
 addEventListener('blur',()=>{clearInput();if(state==='play'&&!overlay)pause()});
 function lock(){if(usingPad())return;const plain=()=>{try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
  try{const p=canvas.requestPointerLock({unadjustedMovement:true});if(p&&p.catch)p.catch(plain)}catch(e){plain()}}
-canvas.addEventListener('click',()=>{if(state==='play'&&!overlay&&!locked)lock()});
+// a click anywhere on the game (not only the canvas) takes the mouse back; a refused lock shows a hint instead of failing silently
+addEventListener('mousedown',e=>{if(e.button===0&&state==='play'&&!overlay&&!locked&&!usingPad())lock()});
+document.addEventListener('pointerlockerror',()=>{lockFail=performance.now()});
+let lockFail=0;
+setInterval(()=>{const h=$('lockhint');if(!h)return;const on=state==='play'&&!overlay&&!locked&&!usingPad()&&document.hasFocus();if(h.classList.contains('on')!==on)h.classList.toggle('on',on)},250);
 
 // ---------- controller ----------
 // Radial dead zone with a short ramp (a worn stick rests off-centre, so the zone is not tiny), full speed before the stick hits the rim,

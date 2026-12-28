@@ -1,21 +1,23 @@
-// Big Top Bazooka: the Free For All killstreak weapon. Three eliminations in a row (a death resets the count) hand you a one-shot
+// Giggle Stick (the Big Top Bazooka): the Free For All killstreak weapon. Five eliminations in a row (a death resets the count) hand you a one-shot
 // rocket launcher as a third weapon. The rocket flies 10% faster than a Hardcore boss's rifle bullet; wherever it lands, everyone
 // inside 15 m is eliminated (you too, if you stand inside it), and a cartoon smoke mushroom cloud rises over the spot.
 // Hits are judged by the shooter (like every other Free For All hit): damage goes out through net.pvp, the explosion and launch go out as RK events.
-const ROCKET_STREAK=3,ROCKET_RADIUS=15,ROCKET_KILL=5000,ROCKET_SPEED=SHOT_SPEED*1.1*1.3*1.1;
+const ROCKET_STREAK=5,ROCKET_RADIUS=11.5,ROCKET_KILL=5000,ROCKET_SPEED=SHOT_SPEED*1.1*1.3*1.1;
 const rockets=[],clouds=[];
 const rkMe=()=>myself()?.peer;
 // ---------- the streak ----------
 function streakUp(){if(!ffaOn()||!P.alive)return;P.streak=(P.streak||0)+1;if(P.rocket)return;
  if(P.streak>=ROCKET_STREAK)grantRocket();else streakBanner('STREAK '+P.streak+' / '+ROCKET_STREAK,'ELIMINATIONS IN A ROW');}
 function streakReset(){P.streak=0;P.rocket=0;if(P.weapon===ROCKET)pickWeapon(loadout()[0])}
-function grantRocket(){P.rocket=1;P.mag[ROCKET]=1;pickWeapon(ROCKET);streakBanner('BIG TOP BAZOOKA','ONE ROCKET · 15 METRE BLAST · PRESS 3');rocketFanfare();buzz('hzKill')}
+function grantRocket(){P.rocket=1;P.mag[ROCKET]=1;P.gAds=0;gigShine=T+6;streakBanner('GIGGLE STICK','ONE ROCKET · 11.5 METRE BLAST · KEY 3');rocketFanfare();buzz('hzKill')}
+let gigShine=0,giggleKills=0,gigMatch=0; // the ammo readout shimmers gold for a few seconds after you earn it
+const gigShining=()=>!!P.rocket&&T<gigShine
 let streakTimer=0;
 function streakBanner(big,small){const e=$('streak');if(!e)return;e.querySelector('b').textContent=big;e.querySelector('i').textContent=small;e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
 // ---------- firing ----------
 function fireRocket(){const r=trace(false),d=r.dir.clone(),o=r.m.clone().addScaledVector(d,.9);
  P.mag[ROCKET]=0;P.rocket=0;P.streak=0;tally.shots++;buzz('hzFire');punch=Math.max(punch,2.2);
- rocketLaunch(rkMe(),o,d,true);rkPush([0,o.x,o.y,o.z,d.x,d.y,d.z]);rocketLaunchSound(1);
+ rocketLaunch(rkMe(),o,d,true);rkPush([0,o.x,o.y,o.z,d.x,d.y,d.z]);rocketLaunchSound(1);giggleCue(2);
  const g=loadout()[0];pickWeapon(g);P.lastGun=g;P.cool=Math.max(P.cool,.5)}
 function rkPush(e){const q=net.rkOut||(net.rkOut=[]);q.push([net.rkSeq=(net.rkSeq||0)+1,...e.map(v=>Math.round(v*100)/100)]);if(q.length>6)q.shift()}
 // events from the other players: a launch (type 0) or an explosion (type 1)
@@ -40,7 +42,9 @@ const trail=[...Array(48)].map(()=>{const m=new THREE.Mesh(puffGeo,puffMat);m.vi
 function rocketLaunch(owner,o,d,mine){const m=rocketModel();m.position.copy(o);m.lookAt(o.clone().add(d));scene.add(m);rockets.push({owner,p:o.clone(),d:d.clone(),m,t:0,mine,trail:0,stuck:0})}
 function dropRocket(i){const r=rockets[i];scene.remove(r.m);rockets.splice(i,1)}
 const rkBox=p=>({x0:p.x-.5,x1:p.x+.5,y0:p.y,y1:p.y+2.25,z0:p.z-.5,z1:p.z+.5});
-function stepRockets(dt){
+function stepRockets(dt){if(gigMatch!==net.match){gigMatch=net.match;giggleKills=0}
+ if(P.weapon===ROCKET&&P.rocket&&!P.gAds&&held('aim')){P.gAds=1;giggleCue(1)}
+
  for(let i=rockets.length-1;i>=0;i--){const r=rockets[i];r.t+=dt;
   if(r.stuck){r.stuck+=dt;if(r.stuck>2)dropRocket(i);continue}
   const s=ROCKET_SPEED*dt;let hd=s,hit=0;const tw=rayWorld(r.p,r.d,s);if(tw<hd){hd=tw;hit=1}
@@ -54,7 +58,7 @@ function stepRockets(dt){
 // the shooter works out who is inside the blast; the damage goes out the same way every other Free For All hit does
 function explodeMine(at){let hit=0;
  for(const m of net.mates.values()){if(!m.alive||m.prot)continue;if(V().set(m.p.x,m.p.y+1,m.p.z).distanceTo(at)<=ROCKET_RADIUS){net.pvp[m.id]=(net.pvp[m.id]||0)+ROCKET_KILL;(net.lh||(net.lh={}))[m.id]=[ROCKET,0];hit++}}
- if(hit)tally.hits++;
+ if(hit){tally.hits++;giggleKills+=hit}
  rkPush([1,at.x,at.y,at.z]);nukeCloud(at);
  if(P.alive&&P.prot<=0&&V().set(P.p.x,P.p.y+1,P.p.z).distanceTo(at)<=ROCKET_RADIUS)duelDamage(ROCKET_KILL,'_')}
 // ---------- the cloud: a cartoon smoke mushroom cloud, fire under the cap ----------
@@ -91,3 +95,6 @@ function rocketLaunchSound(v){if(!kit())return;const t=ac.currentTime;tone(sfxGa
 function rocketBoomSound(v){if(!kit())return;const t=ac.currentTime;tone(sfxGain,90,t,2.2,'sine',.7*v,24);burst_(sfxGain,t,.5,.8*v,'lowpass',2400,200);burst_(sfxGain,t+.08,2.8,.55*v,'lowpass',500,70);
  [[392,.0],[370,.5],[349,1],[311,1.55]].forEach(([f,d],i)=>tone(sfxGain,f,t+1.1+d,i===3?1:.45,'sawtooth',.05*v,i===3?f*.7:f*.97))}
 function rocketFanfare(){if(!kit())return;const t=ac.currentTime;[523,659,784,1047].forEach((f,i)=>tone(sfxGain,f,t+i*.11,.22,'square',.07,f));tone(sfxGain,1047,t+.5,.5,'square',.07,1046)}
+
+// The two Giggle Stick voice cues: the first time you aim it, and when you fire it (once per stick earned). Files are cut from the supplied clip.
+const gigAud={};function giggleCue(n){try{const a=gigAud[n]||(gigAud[n]=new Audio('giggle'+n+'.mp3'));a.volume=Math.max(0,Math.min(1,(cfg.sfx===undefined?1:cfg.sfx)*.9));a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}

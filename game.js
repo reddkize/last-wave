@@ -89,9 +89,9 @@ function swapShoulder(){shoulder=-shoulder;beep(900,.04,'square',.04,500)}
 const WEAPONS=[{name:'RIFLE',size:30,rate:.12,reload:1.5,auto:true,dmg:26,head:2.5,near:30,far:65,min:.65},
  {name:'REVOLVER',size:6,rate:.6,reload:2.6,dmg:100,head:2,legs:.5,near:15,far:32,min:.5},{name:'KNIFE',size:0,rate:.4,dmg:50},
  {name:'SMG',size:40,rate:.075,reload:1.25,auto:true,dmg:21,head:1.9,near:9,far:21,min:.3},
- {name:'SHOTGUN',size:8,rate:.68,reload:1.9,dmg:13,head:1.5,near:14,far:40,min:.5,pellets:10,ads:.03,hip:.044},
+ {name:'SHOTGUN',size:8,rate:.68,reload:1.9,dmg:13,head:1.5,near:17.5,far:43.5,min:.5,pellets:10,ads:.03,hip:.044},
  {name:'SNIPER',size:6,rate:1.15,reload:.9,each:true,dmg:1000,head:1,near:300,far:301,min:1,half:true},
- {name:'ROCKET',size:1,rate:.6,reload:0,dmg:0}]; // half: half a boss's full health and shield per hit
+ {name:'GIGGLE STICK',size:1,rate:.6,reload:0,dmg:0}]; // half: half a boss's full health and shield per hit
 const KNIFE=2,SMG=3,SHOTGUN=4,SNIPER=5,ROCKET=6,PICKABLE=[0,SMG,SHOTGUN,SNIPER,1];
 function loadout(){const l=[...new Set(Array.isArray(cfg.loadout)?cfg.loadout:[])].filter(i=>PICKABLE.includes(i));for(const i of[0,1])if(l.length<2&&!l.includes(i))l.push(i);return l.slice(0,2)}
 const carried=()=>P.rocket?[...loadout(),ROCKET]:loadout(); // the knife is not in the rotation: it has its own draw
@@ -129,10 +129,13 @@ function stab(){P.cool=MELEE.again;knifeSound();buzz('hzMove');const f=meleeTarg
  const dx=f?f.p.x-P.p.x:-Math.sin(yaw),dz=f?f.p.z-P.p.z:-Math.cos(yaw),d=Math.hypot(dx,dz)||1,go=P.slide||P.roll?0:f?Math.max(0,Math.min(MELEE.leap,d-MELEE.stop)):MELEE.step;
  if(P.crouch&&P.ground)stand();
  P.strike={t:0,x:dx/d,z:dz/d,v:go/(MELEE.land-MELEE.wind),hit:false,f}}
+// against players the knife takes 3 body stabs (or a head stab and a body stab) off 150 health + 250 shield; raiders and bosses still take 50
+const KNIFE_PVP=134;
+function knifeHead(f){try{const r=trace(false),p=f.p,hy=f.hy||1;return rayBox(r.m,r.dir,{x0:p.x-.4,x1:p.x+.4,y0:p.y+1.55*hy,y1:p.y+2.35*hy,z0:p.z-.4,z1:p.z+.4},9)<9}catch(e){return false}}
 function stepStrike(dt){const s=P.strike;if(!s)return;const t0=s.t;s.t+=dt;
  s.go=s.v*Math.max(0,Math.min(s.t,MELEE.land)-Math.max(t0,MELEE.wind))/dt; // the same distance at any frame rate
  if(!s.hit&&s.t>=MELEE.land){s.hit=true;const f=s.f&&(foes.includes(s.f)||duelT.includes(s.f))&&Math.hypot(s.f.p.x-P.p.x,s.f.p.z-P.p.z)<=MELEE.reach&&Math.abs(s.f.p.y-P.p.y)<1.6&&openTo(s.f)?s.f:meleeTarget(MELEE.reach);
-  if(f){hitT=.14;hitFeedback(f,false);stabSound();buzz('hzFlesh');punch=1;f.flash=.09;hurtFoe(f,WEAPONS[KNIFE].dmg,false,KNIFE)}}
+  if(f){hitT=.14;const hd=f.duel&&knifeHead(f);hitFeedback(f,hd);stabSound();buzz('hzFlesh');punch=1;f.flash=.09;hurtFoe(f,f.duel?(hd?KNIFE_PVP*2:KNIFE_PVP):WEAPONS[KNIFE].dmg,hd,KNIFE)}}
  if(s.t>=MELEE.time)P.strike=null}
 let punch=0; // the camera takes the impact
 const turn=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);v.set(v.x*c+v.y*s,-v.x*s+v.y*c)}; // same sense as yaw
@@ -280,8 +283,8 @@ function pellets(dir,spread,turn){const right=V().crossVectors(dir,V().set(0,1,0
  return out}
 const LASSO_SPREAD=.088;
 function blast(r){const got=new Map(),w=WEAPONS[SHOTGUN];
- pellets(r.dir,held('aim')?w.ads:w.hip,Math.random()*6.28).forEach((d,i)=>{const c=cast(r.m,d,45),end=r.m.clone().addScaledVector(d,c.t);
-  if(c.t<45)burst(end.addScaledVector(d,-.05));if(i%4===1)tracer(r.m,end);
+ pellets(r.dir,held('aim')?w.ads:w.hip,Math.random()*6.28).forEach((d,i)=>{const c=cast(r.m,d,49),end=r.m.clone().addScaledVector(d,c.t);
+  if(c.t<49)burst(end.addScaledVector(d,-.05));if(i%4===1)tracer(r.m,end);
   if(c.foe){const g=got.get(c.foe)||{n:0,head:false};g.n+=power(w,c.t,c.head,c.legs);g.head=g.head||c.head;got.set(c.foe,g)}});
  for(const[foe,g]of got)landed(foe,Math.round(g.n),g.head);
  return got.size>0}
@@ -297,7 +300,7 @@ function fire(){if(P.weapon===ROCKET){if(P.rocket&&ffaOn())fireRocket();return}c
 function soak(f,n){const s=Math.min(f.shield||0,n);if(s)f.shield-=s;f.hp-=n-s}
 function hitFeedback(foe,head){if(!foe.boss){buzz('hzHit');head?tokenSound():hitSound();$('hit').style.color=head?'#ff5040':'#fff';return}
  if(foe.shield>0){shieldSound();buzz('hzShield');$('hit').style.color='#46d6ff'}else{fleshSound();if(head)tokenSound();buzz('hzFlesh');$('hit').style.color=head?'#ff5040':'#ffb060'}}
-function hurtFoe(f,n,head,w){if(f.duel)return net.hitMate(f,n,head,w);if(net.role==='client')return net.report(f.id,n,head);
+function hurtFoe(f,n,head,w){f.myHitT=performance.now();if(f.duel)return net.hitMate(f,n,head,w);if(net.role==='client')return net.report(f.id,n,head);
  soak(f,n);if(f.hp<=0){removeFoe(f);kills++;if(head)hkills++;feedKill('You',f,w===undefined?P.weapon:w,head,true,net.role==='host'?myself()?.peer:null)}} // hkills: kills whose last hit was a headshot (pays double coins)
 function removeFoe(f){const i=foes.indexOf(f);if(i<0)return;foes.splice(i,1);die(f);if(f.boss){bossDown();if(!evoMode)RAIDERS.warm(f.kind,bandana,true);
  // the eighth Evolved boss ends the run: stop the clock here and make the player safe while he falls
@@ -448,7 +451,7 @@ function spaceOut(){for(let i=0;i<foes.length;i++)for(let j=i+1;j<foes.length;j+
 function drawRaiders(dt){stepCorpses(dt);stepLasso(dt);for(const f of foes){
  if(net.role==='client'&&!f.charging)f.p.lerp(f.to,1-Math.exp(-14*dt));
  detail(f,f.p.distanceTo(cam.position));
- if(f.boss){{const nb=shieldBars(f);if(f.lastBars===undefined)f.lastBars=nb;if(nb<f.lastBars){const n=f.lastBars-nb;for(let i=0;i<n;i++){const last=nb===0&&i===n-1;if(i)setTimeout(()=>{shieldBreak(last);breakFx(f,last)},210*i);else{shieldBreak(last);breakFx(f,last)}}}f.lastBars=nb}bossLook(f,dt);if(f.kind===BANDIT)banditFx(f,dt);if(f.kind===SHAMAN&&f.hp>f.lastHp+15)healFx(f);f.lastHp=f.hp;f.g.position.copy(f.p);f.g.rotation.y=f.face+(f.kind===EXPELL&&f.anim===13?f.prog*6.2832*EXP.turns:0);const rush=f.anim===7||f.anim===12;animate(f,rush?6:f.anim>7?0:f.anim,f.prog,f.anim>7&&!rush?0:9,f.dir,1,dt);if(f.kind===NINER)ninerPose(f);f.flash-=dt;f.b.scale.setScalar(f.flash>0?1.08:1);const act=f.actModel&&f.actModel.visible?f.actModel:null;BODY.pose(f,dt,rush?6:f.anim>7?0:f.anim,{hands:act?act.hands:f.grip,act,dual:f.dual});if(isLow(f)||(f.kind===NINER&&f.anim===7))pose(f);else f.vol=null;continue}
+ if(f.boss){{const nb=shieldBars(f);if(f.lastBars===undefined)f.lastBars=nb;if(nb<f.lastBars){const n=f.lastBars-nb;if(f.p.distanceTo(P.p)<=20||performance.now()-(f.myHitT||0)<4000)for(let i=0;i<n;i++){const last=nb===0&&i===n-1;if(i)setTimeout(()=>{shieldBreak(last);breakFx(f,last)},210*i);else{shieldBreak(last);breakFx(f,last)}}}f.lastBars=nb}bossLook(f,dt);if(f.kind===BANDIT)banditFx(f,dt);if(f.kind===SHAMAN&&f.hp>f.lastHp+15)healFx(f);f.lastHp=f.hp;f.g.position.copy(f.p);f.g.rotation.y=f.face+(f.kind===EXPELL&&f.anim===13?f.prog*6.2832*EXP.turns:0);const rush=f.anim===7||f.anim===12;animate(f,rush?6:f.anim>7?0:f.anim,f.prog,f.anim>7&&!rush?0:9,f.dir,1,dt);if(f.kind===NINER)ninerPose(f);f.flash-=dt;f.b.scale.setScalar(f.flash>0?1.08:1);const act=f.actModel&&f.actModel.visible?f.actModel:null;BODY.pose(f,dt,rush?6:f.anim>7?0:f.anim,{hands:act?act.hands:f.grip,act,dual:f.dual});if(isLow(f)||(f.kind===NINER&&f.anim===7))pose(f);else f.vol=null;continue}
  f.g.position.copy(f.p);f.g.rotation.y=f.face;f.flash-=dt;f.b.scale.setScalar(f.flash>0?1.08:1);BODY.pose(f,dt,0,{hands:BODY.GRIP[0],crowd:true})}}
 // DeBandit's Jacked Ya, seen and heard the same on every screen (judged from his health, which is already shared): the chain glows, coins burst out when it starts, and every steal sends coins from you to him with a ching, a rumble, a +number and a flash on his bar
 function banditFx(f,dt){const was=!!f.jk;if(f.hp<=0)f.jk=false;else if(f.hp<f.max*.4)f.jk=true;else if(f.hp>=f.max*.75)f.jk=false;
@@ -498,9 +501,9 @@ function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overla
   if(scoped){cam.position.set(p.x,p.y+(P.slide?.95:P.crouch?1.35:1.9),p.z);me.g.visible=false;cam.updateMatrixWorld();ART.tick();return}
  eye+=(((!focus&&P.kn)?1.2:(!focus&&(P.slide||P.down))?1.45:(!focus&&P.crouch)?1.75:2.2)-eye)*(1-Math.exp(-18*dt));
  shoulderPos+=(shoulder-shoulderPos)*(1-Math.exp(-24*dt));
- const pivot=V().set(p.x,p.y+eye,p.z),d=V().set(0,0,-1).applyEuler(cam.rotation),dist=ads?2.2:cfg.closeCam?3:4.3;
+ const pivot=V().set(p.x,p.y+(focus?1.15:eye),p.z),d=V().set(0,0,-1).applyEuler(cam.rotation),dist=focus?7.5:ads?2.2:cfg.closeCam?3:4.3; // spectating: centred on the middle of the body and pulled back so the whole player fits
  // the swap never moves your character more than a quarter of the screen
- const side=Math.min(ads?.75:1.05,(.235)*dist*t)*shoulderPos;
+ const side=focus?0:Math.min(ads?.75:1.05,(.235)*dist*t)*shoulderPos;
  const want=V().set(Math.cos(yaw),0,-Math.sin(yaw)).multiplyScalar(side).addScaledVector(d,-dist),len=want.length();want.normalize();
  const c=Math.max(.3,rayWorld(pivot,want,len+.3)-.3);cam.position.copy(pivot).addScaledVector(want,Math.min(c,len));
  if(punch>.01){punch*=Math.exp(-16*dt);cam.position.addScaledVector(d,punch*.16);cam.position.y-=punch*.05;cam.rotation.z=shoulder*punch*.012}else punch=0;
