@@ -50,7 +50,7 @@ function rifleGeo(noMag){const k=Kit();if(!noMag)rifleMag(k);
  // holographic sight
   .box(GUNMETAL,.035,.128,.135,.03,.062).box(EDGE,.035,.114,.15,.008,.05).pin(EDGE,.07,.128,.013,.02,.038).pin(EDGE,.005,.128,.013,.02,.038)
   .side(GUNMETAL,[[.0,.143],[.092,.143],[.092,.19],[.07,.232],[.012,.232],[.0,.205]],.011,-.032).side(GUNMETAL,[[.0,.143],[.092,.143],[.092,.19],[.07,.232],[.012,.232],[.0,.205]],.011,.032)
-  .box(GUNMETAL,.041,.228,.062,.012,.074).box(GLASS,.05,.182,.004,.074,.053)
+  .box(GUNMETAL,.041,.228,.062,.012,.074)
   .box(BLACK,-.09,.096,.05,.012,.075).box(GOLD,.075,.128,.012,.012,.064);
  // ejection port with dust cover, charging handle, selector, mag release, bolt release
  k.box(BLACK,.075,.05,.1,.03,.004,.0355).box(EDGE,.075,.068,.1,.004,.006,.0357).pin(EDGE,.03,.052,.004,.008,.0365)
