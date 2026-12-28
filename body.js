@@ -137,7 +137,7 @@ function* wrapped(bag,p,W,lod,crowd,on,side){const min=lod===2?(crowd?.15:.12):l
   else if(hang==='skirt')w=y>1.035?W.w('body',x,y,z):skirtW(x,y);
   else if(hang)w=capeW(x,y);
   else w=W.w(on,x,y,z);
-  bag.vert(x,y,z,n[0]/l,n[1]/l,n[2]/l,c,.84+.16*(y1-y0>.03?(y-y0)/(y1-y0):1),p.glow||0,0,w)}
+  bag.vert(x,y,z,n[0]/l,n[1]/l,n[2]/l,c,.84+.16*(y1-y0>.03?(y-y0)/(y1-y0):1),p.glow||0,p.pid||0,w)}
  if(f<0)for(let i=0;i<idx.length;i+=3){const t=idx[i];idx[i]=idx[i+1];idx[i+1]=t}
  bag.tris(idx,base,p.line!==false&&!open&&p.size>=(crowd?.2:.07))}
 function* hardPiece(bag,p,where,o,lod,W,crowd){
@@ -172,7 +172,7 @@ function* hardPiece(bag,p,where,o,lod,W,crowd){
  const flip=M.determinant()<0;
  for(let i=0;i<n;i++){if((ringed||slab)&&i%16===15){const x=M.clone();yield;M.copy(x);NM.getNormalMatrix(M)}B.fromBufferAttribute(at.position,i).applyMatrix4(M);A.fromBufferAttribute(at.normal,i).applyMatrix3(NM).normalize();const x=B.x+ox,y=B.y+oy,z=B.z;
   const w=rigid||(net?swayW(net,x,y,z)||[[ID.hips,1]]:ringed||slab?W.w(where,x,y,z):where==='body'?weightBody(B.x,B.y,B.z):where==='thigh'?near(x,y,z,['hips','thigh'+side,'shin'+side],.04):near(x,y,z,['clav'+side,'uarm'+side,'farm'+side,'hand'+side],.02));
-  const k=y1-y0>.03?(B.y-y0)/(y1-y0):.7;bag.vert(x,y+(head?HEAD_DROP:0),z,A.x,A.y,A.z,col,.8+.2*k,p.glow||0,0,w)}
+  const k=y1-y0>.03?(B.y-y0)/(y1-y0):.7;bag.vert(x,y+(head?HEAD_DROP:0),z,A.x,A.y,A.z,col,.8+.2*k,p.glow||0,p.pid||0,w)}
  const list=[];if(g.index)for(let i=0;i<g.index.count;i++)list.push(g.index.getX(i));else for(let i=0;i<n;i++)list.push(i);
  if(flip)for(let i=0;i<list.length;i+=3){const t=list[i];list[i]=list[i+1];list[i+1]=t}
  bag.tris(list,base,!open&&!p.glow&&big>=(crowd?.2:.07)&&p.line!==false)}
@@ -186,7 +186,7 @@ const TORSO=[[-.17,.118],[-.1,.146],[-.03,.166],[.08,.166],[.2,.186],[.32,.218],
 function human(d){const L=[],arm=d.arm||1,leg=d.leg||1,w=d.wide||1,belly=d.belly||1,waist=d.waist||1,sq=d.deep||.68,loose=d.loose||0,cloth=d.folds===undefined?.0045:d.folds;
  const add=(f,lo,hi,s,bones,c,o={})=>L.push({f,lo,hi,s,bones,c,...o});
  // --- torso ---
- const prof=TORSO.map(([y,r])=>[y+1.14,(r+loose*.5)*(y>.36?w:y>.02?belly+(w-belly)*smooth((y-.18)/.2):waist*(.4+.6*belly)/(.4+.6*1))]);if(d.hem)prof.unshift([1.14+d.hem,prof[0][1]*(d.flare||1.08)]);
+ const prof=(d.torso||TORSO).map(([y,r])=>[y+1.14,(r+loose*.5)*(y>.36?w:y>.02?belly+(w-belly)*smooth((y-.18)/.2):waist*(.4+.6*belly)/(.4+.6*1))]);if(d.hem)prof.unshift([1.14+d.hem,prof[0][1]*(d.flare||1.08)]);
  let trunk=turned(prof,sq*(belly>1.1?1+(belly-1)*.5:1));const chestK=d.chest===undefined?1:d.chest;
  trunk=join(.06,trunk,oval([.085,1.54,-.075],[.115*w,.085,.085*chestK]),oval([-.085,1.54,-.075],[.115*w,.085,.085*chestK]),oval([0,1.6,.03],[.22*w,.075,.09]));
  if(belly>1.1)trunk=join(.09,trunk,oval([0,1.3,-.05],[.19*belly,.17,.15*belly]));
@@ -229,7 +229,7 @@ function human(d){const L=[],arm=d.arm||1,leg=d.leg||1,w=d.wide||1,belly=d.belly
   add(wrinkle(f,cloth*1.25,kn),[-.27-bag_-.05*leg,end,-.18-bag_-.04*leg],[.27+bag_+.05*leg,1.19,.18+bag_+.04*leg],.024,['hips','thighR','thighL','shinR','shinL'],d.pants,{soft:.045,pid:6})}
  for(const[s,sx]of[['R',1],['L',-1]]){const X=sx*.14,sk=d.shoeK||1,sl=d.shoeL||sk,bh=d.boot===undefined?.34:d.boot,F=(y)=>y;
   if(pl<1&&d.shinC!==null)add(slice(legOf(sx,0),(x,y,z)=>y-(1.03-.9*pl+.14)),[X-.13,.1,-.13],[X+.13,.7,.13],.022,['thigh'+s,'shin'+s],d.shinC===undefined?d.skin:d.shinC,{soft:.03,pid:7});
-  const up=join(.04,oval([X,.085*sk,-.075*sl],[.09*sk,.066*sk,.148*sl]),oval([X,.1,.012],[.084*sk,.085*sk,.092*sk]),cone([X,.12,.004],[X,Math.max(.17,bh-.05),.004],.074*Math.min(sk,1.1),bh>.24?.082:.066));
+  const up=join(.04,oval([X,.085*sk,-.075*sl],[.09*sk,.066*sk,.148*sl]),oval([X,.1,.012],[.084*sk,.085*sk,.092*sk]),cone([X,.12,.004],[X,Math.max(.17,bh-.05),.004],.074*Math.min(sk,1.1),(bh>.24?.082:.066)*Math.min(sk,1)));
   let shoe=cut(up,block([X,-.02,0],[.4,.055,.6],.002));shoe=cut(shoe,block([X,Math.max(.21,bh)+.3,0],[.4,.3,.6],.001));
   add(shoe,[X-.15*sk,.03,-.25*sl-.02],[X+.15*sk,Math.max(.22,bh)+.01,.14*sk],.0195,bh>.24?['foot'+s,'shin'+s]:['foot'+s],d.shoe,{soft:.02,pid:8});
   add((x,y,z)=>Math.max(up(x,.088*sk,z)-.004,Math.abs(y-.024)-.024),[X-.14*sk,-.01,-.24*sl],[X+.14*sk,.06,.13*sk],.0185,['foot'+s],d.sole||0x1b181a,{pid:9})}
@@ -243,6 +243,7 @@ function face(d){const o=(c,rx,ry,rz,x,y,z,rot,far,glow)=>({c,at:[x,y,z],rot,siz
 const UT={value:0};
 function finish(m,paint){m.onBeforeCompile=s=>{s.uniforms.uT=UT;s.vertexShader='attribute vec3 aux;varying vec3 vAux;varying vec3 vBind;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBind=position;vAux=aux;');
   s.fragmentShader='uniform float uT;varying vec3 vAux;varying vec3 vBind;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(paint?'float pid=floor(vAux.z*32.0+.5);\n'+paint:'')+'\ndiffuseColor.rgb*=mix(.5,1.06,vAux.x);')
+   .replace('#include <specularmap_fragment>','#include <specularmap_fragment>\n'+(paint&&paint.indexOf('//GLOSS')>=0?'specularStrength*=((pid>.5&&pid<2.5)||(pid>3.5&&pid<4.5)||(pid>5.5&&pid<6.5))?1.0:.03;':''))
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*(.13+vAux.y*1.6);')
    .replace('#include <fog_fragment>','float rim=pow(1.0-clamp(abs(dot(normalize(vViewPosition),normal)),0.0,1.0),3.0);gl_FragColor.rgb+=vec3(1.0,.64,.42)*rim*.3*(.35+gl_FragColor.rgb);\n#include <fog_fragment>')};
  m.customProgramCacheKey=()=>'body'+(paint||'');m.clone=function(){return finish(new THREE.MeshPhongMaterial().copy(this),paint)};return m}

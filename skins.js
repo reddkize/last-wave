@@ -270,33 +270,57 @@ const POTSTICKER={paint:'float gd=step(.55,diffuseColor.r)*step(diffuseColor.g,.
 return POTSTICKER})();
 const WILD_PAINT='float tn=step(.38,diffuseColor.r)*step(diffuseColor.g,diffuseColor.r*.9)*step(.65,diffuseColor.g/max(diffuseColor.r,.01))*step(diffuseColor.b/max(diffuseColor.r,.01),.75)*step(.44,diffuseColor.b/max(diffuseColor.r,.01));\n if(tn>.5){vec3 q=vBind;float lum=.82+diffuseColor.r*.35;vec3 cc;\n  vec3 c1=floor(q*11.0);float h1=fract(sin(dot(c1,vec3(12.9898,78.233,37.719)))*43758.5453);float v=h1+sin(uT*.4+q.y*3.0+q.x*2.0)*.07;\n  cc=v<.4?vec3(.04,.07,.13):v<.7?vec3(.08,.15,.27):vec3(.13,.25,.42);\n  vec3 g=abs(fract(q*22.0)-.5);float ln=step(.455,max(max(g.x,g.y),g.z));float pulse=smoothstep(.55,1.0,sin(uT*1.1-q.y*9.0+h1*3.0)*.5+.5);\n  cc=mix(cc,vec3(.22,.46,.74)*(.45+.9*pulse),ln*.85);\n  diffuseColor.rgb=cc*lum;}';
 const wildW=V=>({...nomad,paint:WILD_PAINT,base:{...nomad.base,head:true,skin:0x7b4a2f,lid:0x6e4029,brow:0x1c130e,iris:0x2a1a10,scowl:.12},body:()=>[...nomad.body(V),{...ball(0x2a110d,.036,.008,.012,0,.757,-.152),on:'head'},{...ball(0x9a5a3a,.03,.01,.012,0,.742,-.148),on:'head'}],glow:()=>nomad.glow(V)});
-// ---- Amethyst (Chief): black glossy bodysuit, cross-strap holsters, short wet-look bob that moves, black rectangular glasses
+// ---- Amethyst (Chief): glossy black bodysuit on a slender hourglass shape, matte hair, boots, straps and holsters, black sunglasses
 const amethyst=(()=>{
-const SUIT=0x0c0c10,GLOVE=0x0a0a0d,LEATH=0x1a1613,BUCK=0x9a9ea8,HAIR=0x120d0c,HAIRHI=0x2a1e1c,SK=0x9a6944,PURP=0xb04cff;
-const dr=(c,pts,r0,r1,lg)=>pts.slice(1).map((p,i)=>({...limb(c,pts[i],p,r0+(r1-r0)*i/(pts.length-1),r0+(r1-r0)*(i+1)/(pts.length-1)),on:'head',...(lg?{lg}:{})}));
+const SUIT=0x0c0c10,GLOVE=0x0a0a0d,LEATH=0x1d1815,LEATH2=0x28211d,BUCK=0x8e929c,GUN=0x17171c,GEM=0x9b4fe0,PURP=0xb04cff,SK=0x9a6944;
+const HAIRS=[0x0f0a0a,0x130d0d,0x0b0808,0x161010,0x0d0909,0x191211];
+const dr=(c,pts,r0,r1)=>pts.slice(1).map((p,i)=>({...limb(c,pts[i],p,r0+(r1-r0)*i/(pts.length-1),r0+(r1-r0)*(i+1)/(pts.length-1)),on:'head'}));
 const NET=[[-1.55,34,3.2,9,.5,1.7,0],[-.66,48,4.2,11.5,.4,2.3,1.7],[0,40,3.6,10,.45,1.9,3.1],[.66,52,4.4,12.5,.4,2.6,4.6],[1.55,38,3.0,8.5,.5,2.1,5.9]].map(([az,k,damp,fr,a,gf,ph],i)=>({id:'m'+i,at:[Math.sin(az)*.13,.012+Math.cos(az)*.13],ys:[1.9,1.78,1.66],k,damp,g:11+i%3,fr,a,gf,ph}));
 const grp=az=>{const a=az%6.28319,n=a>3.14159?a-6.28319:a;return NET[n<-1?0:n<-.33?1:n<.33?2:n<1?3:4]};
-const hair=()=>{let sd=11;const R=()=>(sd=sd*16807%2147483647)/2147483647,out=[],cx=0,cy=.865,cz=.012,HR=.118;
- const root=(az,el)=>[cx+Math.sin(az)*Math.cos(el)*HR,cy+Math.sin(el)*HR*1.02,cz+Math.cos(az)*Math.cos(el)*HR*.95];
- out.push({...ball(HAIR,.136,.15,.124,0,.848,.035),on:'head'},{...ball(HAIR,.108,.1,.088,0,.748,.07),on:'head'},{...ball(HAIRHI,.133,.1,.13,0,.945,.028),on:'head'},{...ball(HAIR,.128,.045,.1,0,.985,.0),on:'head'});
- // centre part: a thin line of scalp down the middle, hair swept flat to both sides
- out.push({...ball(0x6a4630,.006,.004,.09,0,.995,-.07),on:'head'});
- // the bob: rings of short locks around the head, each group on its own little net so it swings with her
- for(let ring=0;ring<4;ring++){const el=[.6,.38,.16,-.06][ring],n=[16,20,22,20][ring];for(let i=0;i<n;i++){const az=i/n*6.283+(R()-.5)*.06;if(Math.cos(az+3.14159)>(ring<2?.5:.66))continue;
-  const p0=root(az,el),len=(ring<2?.1:.17)+R()*.02,o=.03+ring*.004,rw=.052;
-  out.push({...ball(ring%2?HAIR:HAIRHI,rw,len*.62,.03,p0[0]+Math.sin(az)*o,p0[1]-len*.42,p0[2]+Math.cos(az)*o,[0,az,0]),on:'head',lg:grp(az)})}}
+// hair: every lock is a flat tapered piece lying along the skull, from the crown outwards and down, so the top looks like the sides. No shine, six dark tones.
+const hair=()=>{let sd=23;const R=()=>(sd=sd*16807%2147483647)/2147483647,out=[],cx=0,cy=.862,cz=.012,HR=.122;
+ const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+ out.push({...ball(HAIRS[0],.134,.15,.124,0,.848,.035),on:'head'},{...ball(HAIRS[2],.108,.1,.088,0,.748,.07),on:'head'},{...ball(HAIRS[0],.137,.1,.134,0,.932,.026),on:'head'});
+ const lock=(az,el,len,w,sweep,lg,hug)=>{const n=V(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)).normalize();
+  let d=V(Math.sin(az)*Math.sin(el),-Math.cos(el),Math.cos(az)*Math.sin(el));if(hug)d.lerp(V(0,-1,0),.4);if(el<=0)d=V(0,-1,0).addScaledVector(n,.18);
+  if(sweep){d.x+=Math.sign(Math.sin(az)||1)*sweep;d.y*=.85}d.sub(n.clone().multiplyScalar(d.dot(n))).normalize();
+  const x=V().crossVectors(d,n).normalize(),nn=V().crossVectors(x,d).normalize(),q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,d,nn));
+  const p=V(cx,hug?.846:cy,cz).addScaledVector(n,hug?.143:HR+.012).addScaledVector(d,len*.42);
+  return{...ball(HAIRS[(R()*HAIRS.length)|0],w,len*.58,hug?.012:.026,p.x,p.y,p.z),quat:q,on:'head',...(lg?{lg}:{})}};
+ // crown and top: long flat locks lying on the skull, spreading from the middle, swept to either side of a centre part
+ for(const[el,n,len]of[[1.45,4,.08],[1.22,8,.1],[.98,12,.12],[.76,17,.135],[.56,21,.15]])for(let i=0;i<n;i++){const az=i/n*6.283+(R()-.5)*.1;
+  const front=Math.cos(az)<-.3;if(front&&el<.75&&Math.cos(az)<-.62)continue;out.push(lock(az,el+(R()-.5)*.06,len+R()*.015,.03,front?.7:0,el<.7?grp(az):null,true))}
+ // the bob: rings of longer locks round the head, each group on its own little net so it swings with her
+ for(let ring=0;ring<4;ring++){const el=[.4,.2,.02,-.14][ring],n=[20,22,22,20][ring];for(let i=0;i<n;i++){const az=i/n*6.283+(R()-.5)*.06;if(Math.cos(az+3.14159)>(ring<2?.5:.66))continue;
+  out.push(lock(az,el,.14+ring*.012+R()*.02,.052,0,grp(az)))}}
  return out};
-const holster=o=>[box(LEATH,.07,.19,.14,o*.155,-.22,0),box(0x2a2a30,.06,.05,.12,o*.155,-.11,0),box(BUCK,.015,.03,.02,o*.195,-.12,-.07)];
-const shell=()=>[box(SUIT,.04,.01,.01,0,0,0)];
-const AMETHYST={tag:PURP,paint:'//GLOSS',base:{skin:SK,top:SUIT,glove:GLOVE,pants:SUIT,shoe:0x0a0a0c,sole:0x050506,boot:.42,wide:.98,waist:.8,arm:.9,leg:.98,iris:0x2a1a10,brow:0x120d0c,scowl:.2,jaw:.92,lid:0x84583a,folds:.002},
- thigh:o=>[...holster(o),ring(LEATH,.115,.014,o*.0,-.34,0,.4)],
- shin:o=>[...[-.1,-.18,-.26].map(y=>box(BUCK,.1,.012,.012,0,y,-.09)),ring(LEATH,.095,.014,0,-.32,0),box(0x161618,.1,.1,.04,0,-.02,-.095)],
- body:()=>[ring(LEATH,.19,.03,0,-.05,0,.7),box(BUCK,.07,.05,.02,0,-.05,-.175),
-  strap(LEATH,[[-.38,.62],[-.2,.42],[.0,.22],[.2,.02]],.05),strap(LEATH,[[.38,.62],[.2,.42],[.0,.22],[-.2,.02]],.05),
-  box(BUCK,.045,.045,.02,0,.22,-.22),
-  ...[-1,1].flatMap(s=>[box(LEATH,.075,.2,.14,s*.235,.22,-.02),box(0x2a2a30,.06,.05,.12,s*.235,.33,-.02),box(BUCK,.014,.03,.02,s*.275,.31,-.04)]),
-  ring(SUIT,.092,.036,0,.66,0,.9),ring(SUIT,.088,.03,0,.7,0,.9),
-  ...hair(),...BODY.glasses(0x08080a,.032,true)],
+// a holster: a tapered leather case with a mounting plate, a retention strap and buckle, a gun grip showing at the top and a small gem
+const hol=(o,x,y,z,tilt=0)=>{const T=(dx,dy,dz)=>[x+dx,y+dy,z+dz];
+ const case_=limb(LEATH,T(0,.07,0),T(0,-.15,0),.05,.034);
+ return[{...case_,rot:[tilt,0,0]},
+  box(LEATH2,.022,.2,.075,x+o*.052,y-.04,z,[tilt,0,0]),
+  {...box(GUN,.034,.075,.052,x,y+.1,z-.004),rot:[tilt-.2,0,0]},
+  {...box(0x34343c,.03,.012,.046,x,y+.142,z-.006),rot:[tilt-.2,0,0]},
+  {...ring(LEATH2,.05,.011,x,y+.04,z,1),rot:[Math.PI/2+tilt,0,0]},
+  box(BUCK,.022,.026,.012,x,y+.04,z-.05),ball(GEM,.011,.011,.008,x,y-.09,z-.04)]};
+const AMETHYST={tag:PURP,paint:'//GLOSS',base:{skin:SK,top:SUIT,glove:GLOVE,pants:SUIT,shoe:0x1c1815,sole:0x0e0c0b,boot:.38,shoeK:.84,deep:.6,wide:1,waist:1,belly:1,chest:1.3,arm:.78,leg:.95,neck:.8,iris:0x2a1a10,brow:0x120d0c,scowl:.2,jaw:.9,lid:0x84583a,folds:.002,
+  torso:[[-.17,.14],[-.1,.178],[-.03,.2],[.08,.15],[.2,.103],[.32,.127],[.44,.162],[.53,.162],[.6,.124],[.66,.086]]},
+ thigh:o=>[...hol(o,o*.158,-.3,.0,0),ring(LEATH,.118,.015,0,-.36,0,.4),box(BUCK,.03,.034,.014,o*.06,-.36,-.105)],
+ shin:o=>[ring(0x120e0c,.066,.012,0,-.06,0,.95),...[-.12,-.19].flatMap(y=>[ring(LEATH2,.062,.009,0,y,0,.95),box(BUCK,.024,.026,.012,o*.01,y,-.064)]),
+  box(0x0b0908,.014,.13,.01,0,-.15,-.066),...[-.1,-.14,-.18].map(y=>box(0x5f5852,.04,.006,.008,0,y,-.071)),
+  ball(0x25252b,.046,.052,.014,0,.03,-.07)],
+ body:()=>[ring(LEATH,.185,.026,0,-.05,0,.68),ring(LEATH2,.126,.024,0,.2,0,.66),box(BUCK,.058,.044,.016,0,-.05,-.134),ball(GEM,.016,.016,.01,0,-.05,-.144),box(BUCK,.04,.034,.014,0,.2,-.088),
+  strap(LEATH,[[-.3,.64],[-.19,.44],[0,.24],[.19,.02]],.05),strap(LEATH,[[.3,.64],[.19,.44],[0,.24],[-.19,.02]],.05),
+  strap(LEATH,[[-.3,.64],[-.19,.44],[0,.24],[.19,.02]],.05,{back:true}),strap(LEATH,[[.3,.64],[.19,.44],[0,.24],[-.19,.02]],.05,{back:true}),
+  ball(BUCK,.026,.026,.011,0,.24,-.112),ball(GEM,.012,.012,.008,0,.24,-.12),ball(BUCK,.026,.026,.011,0,.24,.112),ball(GEM,.012,.012,.008,0,.24,.12),
+  ...[-1,1].flatMap(s=>hol(s,s*.205,-.0,-.02,.0)),
+  {...ring(SUIT,.092,.036,0,.66,0,.9),pid:1},{...ring(SUIT,.088,.03,0,.7,0,.9),pid:1},
+  ...hair(),
+  // sunglasses: black lenses, a little wider than tall and tilted up at the outer corners, thin dark frame, arms to the ears
+  ...[-1,1].flatMap(s=>[{...ball(0x060607,.042,.0245,.0085,s*.059,.836,-.1675),quat:new THREE.Quaternion().setFromEuler(new THREE.Euler(0,-s*.14,-s*.12)),on:'head'},
+   {...ball(0x1a1a1e,.0465,.0285,.007,s*.059,.836,-.1645),quat:new THREE.Quaternion().setFromEuler(new THREE.Euler(0,-s*.14,-s*.12)),on:'head'},
+   ...dr(0x15151a,[[s*.103,.843,-.16],[s*.148,.848,-.07],[s*.152,.838,.02]],.0055,.0055)]),
+  {...box(0x1a1a1e,.03,.007,.008,0,.846,-.169),on:'head'}],
  skin:()=>[],
 };
 return AMETHYST})();
