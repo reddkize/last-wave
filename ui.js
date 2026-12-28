@@ -206,7 +206,8 @@ function tick(dt){T+=dt;
 function say(id,text){const e=$(id);if(e.textContent!==text)e.textContent=text}
 const BX_=V();let bxOn=false;
 // the muzzle-blocked marker sits on the thing in the way (its screen position follows that point), and is gone the moment the muzzle is clear
-function blockMark(p){const e=$('blockx');if(!p){if(bxOn){e.style.display='none';bxOn=false}return}BX_.copy(p).project(cam);if(BX_.z>1||Math.abs(BX_.x)>1.2||Math.abs(BX_.y)>1.2){if(bxOn){e.style.display='none';bxOn=false}return}e.style.left=((BX_.x+1)/2*innerWidth)+'px';e.style.top=((1-BX_.y)/2*innerHeight)+'px';if(!bxOn){e.style.display='block';bxOn=true}}
+let bxHold=0;const bxEnd=new THREE.Vector3();
+function blockMark(p){const e=$('blockx');if(!p){if(bxOn){e.style.display='none';bxOn=false}return}BX_.copy(p).project(cam);if(BX_.z>1){BX_.x=-BX_.x;BX_.y=-BX_.y}const mx=Math.max(Math.abs(BX_.x),Math.abs(BX_.y),1);BX_.x=Math.max(-.94,Math.min(.94,BX_.x/mx*(mx>1?.94:1)));BX_.y=Math.max(-.94,Math.min(.94,BX_.y/mx*(mx>1?.94:1)));e.style.left=((BX_.x+1)/2*innerWidth)+'px';e.style.top=((1-BX_.y)/2*innerHeight)+'px';if(!bxOn){e.style.display='block';bxOn=true}}
 function hud(dt){ambience(state==='play');
  const boss=state==='play'&&(ffaOn()?null:duelOn()?duelT.length?duelT[0]:[...net.mates.values()][0]:foes.find(f=>f.boss));$('boss').style.display=boss?'block':'none';if(boss)$('bossf').style.width=Math.max(0,Math.min(100,boss.hp/boss.max*100))+'%',$('bosss').style.width=Math.max(0,Math.min(100,(boss.shield-boss.smax/2)/(boss.smax/2)*100))+'%',$('bosss2').style.width=Math.max(0,Math.min(100,boss.shield/(boss.smax/2)*100))+'%',$('bossn').textContent=boss.duel?boss.name+' · '+(net.rd?.w?net.rd.w[1-net.slot]:0)+(net.rd?.w&&net.rd.w[1-net.slot]===1?' round won':' rounds won'):bossTitle(boss);bossBarStyle('boss','bossn',boss||null);
 const b2=state==='play'&&!duelOn()?foes.find(f=>f.boss&&f!==boss):null;$('boss2').style.display=b2?'block':'none';if(b2)$('bossf_2').style.width=Math.max(0,Math.min(100,b2.hp/b2.max*100))+'%',$('bosss_2').style.width=Math.max(0,Math.min(100,(b2.shield-b2.smax/2)/(b2.smax/2)*100))+'%',$('bosss2_2').style.width=Math.max(0,Math.min(100,b2.shield/(b2.smax/2)*100))+'%',$('bossn_2').textContent=bossTitle(b2);bossBarStyle('boss2','bossn_2',b2||null);
@@ -214,7 +215,7 @@ ffaHud();feedHud();hitT-=dt;hurt=Math.max(0,hurt-dt*2);flashSpread=Math.max(0,fl
  $('hud').style.display=state==='menu'?'none':'';
  $('hit').style.opacity=hitT>0?1:0;$('hurt').style.opacity=hurt;hitDirHud(dt);
  $('scope').style.display=scoped?'block':'none';$('cross').style.visibility=scoped?'hidden':'';
- const gunOut=playing()&&P.weapon!==KNIFE,tr_=gunOut?trace():null;$('blocked').style.display='none';blockMark(tr_&&blocked&&!scoped?tr_.end:null);
+ const gunOut=playing()&&P.weapon!==KNIFE,tr_=gunOut?trace():null;$('blocked').style.display='none';{const on=tr_&&blocked&&!scoped;if(on){bxHold=.15;bxEnd.copy(tr_.end)}else bxHold=Math.max(0,bxHold-dt);blockMark(on?tr_.end:tr_&&bxHold>0&&!scoped?bxEnd:null)}
  if(!(P.roll&&P.flip))spread=cfg.xDynamic&&playing()?Math.round(Math.min(10,P.vel.length()*.6)+flashSpread*5+(P.ground?0:4)):0;
  if(gunOut&&P.weapon===SNIPER&&!scoped)spread=20;
  drawCross(false,spread);

@@ -280,7 +280,7 @@ function trace(spread){const d=V();cam.getWorldDirection(d);
  if(spread){const side=V().crossVectors(md,V().set(0,1,0)).normalize(),up=V().crossVectors(side,md),a=Math.random()*6.283,k=.06+Math.random()*.11;
   md.addScaledVector(side,Math.cos(a)*k).addScaledVector(up,Math.sin(a)*k).normalize();len=200}
  const gun=cast(m,md,len+.3);
- blocked=!spread&&gun.t<len-.6&&gun.foe!==sight.foe;return{m,end:m.clone().addScaledVector(md,Math.min(gun.t,len)),foe:gun.foe,head:gun.head,legs:gun.legs,dist:gun.t,dir:md}}
+ blocked=!spread&&((gun.t<len-.2&&gun.foe!==sight.foe)||(!gun.foe&&gun.t<1.6));return{m,end:m.clone().addScaledVector(md,Math.min(gun.t,len)),foe:gun.foe,head:gun.head,legs:gun.legs,dist:gun.t,dir:md}}
 // small bursts where shotgun pellets land (a fixed pool, so firing creates nothing)
 const burstMat=new THREE.MeshBasicMaterial({color:0xffb060,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}),burstGeo=new THREE.OctahedronGeometry(1,0);
 const bursts=[...Array(30)].map(()=>{const m=new THREE.Mesh(burstGeo,burstMat);m.visible=false;scene.add(m);return{m,t:0}});let burstAt=0;
