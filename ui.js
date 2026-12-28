@@ -210,7 +210,7 @@ function hud(dt){ambience(state==='play');
 const b2=state==='play'&&!duelOn()?foes.find(f=>f.boss&&f!==boss):null;$('boss2').style.display=b2?'block':'none';if(b2)$('bossf_2').style.width=Math.max(0,Math.min(100,b2.hp/b2.max*100))+'%',$('bosss_2').style.width=Math.max(0,Math.min(100,(b2.shield-b2.smax/2)/(b2.smax/2)*100))+'%',$('bosss2_2').style.width=Math.max(0,Math.min(100,b2.shield/(b2.smax/2)*100))+'%',$('bossn_2').textContent=bossTitle(b2);bossBarStyle('boss2','bossn_2',b2||null);
 ffaHud();feedHud();hitT-=dt;hurt=Math.max(0,hurt-dt*2);flashSpread=Math.max(0,flashSpread-dt*7);
  $('hud').style.display=state==='menu'?'none':'';
- $('hit').style.opacity=hitT>0?1:0;$('hurt').style.opacity=hurt;
+ $('hit').style.opacity=hitT>0?1:0;$('hurt').style.opacity=hurt;hitDirHud(dt);
  $('scope').style.display=scoped?'block':'none';$('cross').style.visibility=scoped?'hidden':'';
  const gunOut=playing()&&P.weapon!==KNIFE,tr_=gunOut?trace():null;$('blocked').style.display='none';blockMark(tr_&&blocked&&!scoped?tr_.end:null);
  if(!(P.roll&&P.flip))spread=cfg.xDynamic&&playing()?Math.round(Math.min(10,P.vel.length()*.6)+flashSpread*5+(P.ground?0:4)):0;
@@ -249,3 +249,10 @@ const esc_=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}
 function ffaBody(rows){return`<table><tr><th></th><th></th><th>Eliminations</th><th>Deaths</th><th>Accuracy</th></tr>${rows.map(r=>`<tr><td>${r.rank}.</td><td>${r.name}${r.win?' 🏆':''}${r.gone?' (left)':''}</td><td><b>${r.k}</b></td><td>${r.d}</td><td>${Math.round(r.acc||0)}%</td></tr>`).join('')}</table><p class="note">Most eliminations wins; fewer deaths breaks a tie.</p>`}
 // headshot kill: its own sound, a double rumble and a HEADSHOT ×2 COINS tag above the crosshair
 function headKill(){headKillSound();buzz('hzHead');setTimeout(()=>buzz('hzHead'),110);const e=$('hskill');e.classList.remove('go');void e.offsetWidth;e.classList.add('go')}
+
+// red arcs round the crosshair toward whatever hurt you; they turn with the camera and fade out
+const DD=[...document.querySelectorAll('#dmgdir i')];
+function hitDirHud(dt){for(let i=hitMarks.length-1;i>=0;i--){hitMarks[i].t-=dt;if(hitMarks[i].t<=0)hitMarks.splice(i,1)}
+ DD.forEach((e,i)=>{const m=hitMarks[i];if(!m||state!=='play'){if(e.style.opacity!=='0')e.style.opacity=0;return}
+  const dx=m.x-P.p.x,dz=m.z-P.p.z,fwd=-Math.sin(yaw)*dx-Math.cos(yaw)*dz,rt=Math.cos(yaw)*dx-Math.sin(yaw)*dz,a=Math.atan2(rt,fwd)*180/Math.PI;
+  e.style.transform='rotate('+a.toFixed(1)+'deg)';e.style.opacity=Math.min(1,m.t/.8)})}

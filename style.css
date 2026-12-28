@@ -358,3 +358,6 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 #menu.pre.lob #card{border-left:7px solid #ff5a1f}
 #menu.pre .kicker{margin-bottom:.6vh}
 #menu.pre button small{display:block;font:600 clamp(11px,1.5vh,14px) system-ui;letter-spacing:0;opacity:.85}
+
+#dmgdir{position:fixed;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:5}
+#dmgdir i{position:absolute;left:-190px;top:-190px;width:380px;height:380px;opacity:0;background:conic-gradient(from -30deg at 50% 50%,rgba(235,30,30,0) 0deg,rgba(235,30,30,.95) 12deg,rgba(235,30,30,.95) 48deg,rgba(235,30,30,0) 60deg,rgba(235,30,30,0) 360deg);-webkit-mask:radial-gradient(circle closest-side,transparent 86%,#000 87%,#000 99%,transparent 100%);mask:radial-gradient(circle closest-side,transparent 86%,#000 87%,#000 99%,transparent 100%);filter:drop-shadow(0 0 8px #a00)}

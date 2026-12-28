@@ -256,6 +256,10 @@ const AXIS_X=new THREE.Vector3(1,0,0);
 RIG.setup(me);setSmgSkin(me,cfg.smgSkin);setRifleSkin(me,cfg.rifleSkin||'');
 // ---------- shooting ----------
 const aim=V();let blocked=false,hitT=0,hurt=0;
+// where hits came from: the HUD draws a red arc round the crosshair toward each source for 1.6 s
+const hitMarks=[];
+function markHit(x,z){if(x===undefined||x===null){let best=null,bd=60;for(const f of foes){const d=Math.hypot(f.p.x-P.p.x,f.p.z-P.p.z);if(d<bd){bd=d;best=f.p}}if(!best)return;x=best.x;z=best.z}
+ if(Math.hypot(x-P.p.x,z-P.p.z)<.3)return;const m=hitMarks.find(k=>Math.abs(Math.atan2(k.x-P.p.x,k.z-P.p.z)-Math.atan2(x-P.p.x,z-P.p.z))<.25);if(m){m.x=x;m.z=z;m.t=1.6;return}hitMarks.push({x,z,t:1.6});if(hitMarks.length>8)hitMarks.shift()}
 function muzzle(){const back=P.slide&&P.slideBack,h=back?.63:P.slide?.8:P.crouch?1.15:1.65,x=(back?.1:.36)*shoulder;return V().set(P.p.x+Math.cos(yaw)*x,P.p.y+h,P.p.z-Math.sin(yaw)*x)}
 const isLow=f=>f.anim===1||f.anim===2||f.anim===3;
 // While the boss slides or tumbles, his hit boxes sit on the head, chest, knees and feet exactly as last drawn
@@ -373,7 +377,7 @@ function leech(id,n){if(net.role==='client'){net.leech[id]=(net.leech[id]||0)+n;
  const f=foes.find(f=>f.id===id);if(f&&f.jacked)f.hp=Math.min(f.max*.75,f.hp+n)}
 // the tile next to you that is furthest from every player
 function fleeStep(f){const n=nodeAt(f.p);if(!n)return null;let best=null,bd=n.d;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])for(const m of cellAt(n.i+a,n.j+b))if(m.d<1e8&&m.d>bd&&walkable(n,m)){bd=m.d;best=m}return best}
-function spawnBoss(targets,i=0){flow(targets);const n=spawnPoint(targets,20,40);
+function spawnBoss(targets,i=0){flow(targets);const n=spawnPoint(targets,14,30);
  const[kind,evolved]=pickBoss(wave,i);lastKind=kind;const f=makeFoe(++foeId,V().set(n.x,n.y,n.z),true,kind,evolved);Object.assign(f,{vx:0,vz:0,vy:0,ground:true,move:0,len:1,next:1,strafeT:0,hops:0,mx:0,mz:0,cool:1.5,burst:0})}
 function stepBoss(f,dt,targets){
  const w=Math.max(1,wave),skill=Math.min(1,(w-1)/9); // 0 on wave 1, full from wave 10
@@ -429,14 +433,16 @@ function stepBoss(f,dt,targets){
    const aimAt=V().set(tp.x+(tp.vx||0)*flight*lead,tp.y+(tp.low?.8:1.3),tp.z+(tp.vz||0)*flight*lead).sub(from).normalize();
    aimAt.x+=(Math.random()-.5)*spread;aimAt.y+=(Math.random()-.5)*spread*.6;aimAt.z+=(Math.random()-.5)*spread;aimAt.normalize();
    addShot(++shotId,from.addScaledVector(aimAt,.8),aimAt.multiplyScalar(speed),BOSS_DMG*G.dmg*dmgBoost()*(hand?.7:1),f.id)}}}
+// solo and co-op: a new wave starts with full health and stamina (so a run's time is about speed, not about who limps through)
+function refreshAll(){if(P.alive&&!P.kn&&(!net.match||net.mode==='coop')&&!duelOn()){P.hp=Math.max(P.hp,100);P.st=100;P.tired=false;P.hurtAt=9}}
 let pending=0;
 function stepRaiders(dt,targets){
  if(!targets.length)return;
  // each wave ends with its boss; the next wave starts only when he is down
  if(!foes.length&&!pending&&!bossLeft){
   if(wave&&!bossDone){bossWait-=dt;if(bossWait<=0){bossDone=true;spawnBoss(targets);if(dbl()){bossLeft=1;bossGap=5.5}}}
-  else{waveWait-=dt;if(waveWait<=0){if(evoDone){if(net.match)net.evoWin=true;else completed();return}wave++;raiderStyle=lastKind; // the boss just beaten, never the next one
-   (dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>BM.warm(k,true));waveWait=3;bossDone=false;bossWait=2;pending=evoMode?0:Math.min(3+wave,12)*party*(dbl()?2:1)}}}
+  else{waveWait-=dt;if(waveWait<=0){if(evoDone){if(net.match)net.evoWin=true;else completed();return}wave++;refreshAll();raiderStyle=lastKind; // the boss just beaten, never the next one
+   (dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>BM.warm(k,true));waveWait=1.5;bossDone=false;bossWait=.6;pending=evoMode?0:Math.min(3+wave,12)*party*(dbl()?2:1)}}}
  if(bossLeft){bossGap-=dt;if(bossGap<=0){bossLeft=0;spawnBoss(targets,1)}}
  while(pending&&foes.length<36){spawn(targets);pending--}
  flowT-=dt;if(flowT<=0){flow(targets);flowT=.3}
@@ -490,9 +496,9 @@ const shotColour=()=>evoTier==='hard'?1:evoTier==='hardcore'?2:0; // green Norma
 function addShot(id,pos,v,dmg=12,own=0){const m=new THREE.Mesh(shotGeo,shotMats[shotColour(v)]);m.position.copy(pos);scene.add(m);shots.push({id,m,v,dmg,own,t:3});const d=pos.distanceTo(P.p);if(d<45)gunSound(0,.32*(1-d/50))}
 function stepShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i],d=s.v.clone().multiplyScalar(dt),len=d.length();d.normalize();s.t-=dt;
  const w=rayWorld(s.m.position,d,len),b=P.alive&&!s.done?hitMe(s.m.position,d,len):Infinity;
- if(b<=len&&b<w&&P.roll<=.08){if(s.own){voiceHurt(s.own);leech(s.own,Math.min(s.dmg,P.hp))}damage(s.dmg);s.done=true;s.m.visible=false}else if(w<len){s.done=true;s.m.visible=false;if(net.role!=='client')s.t=0}
+ if(b<=len&&b<w&&P.roll<=.08){if(s.own){voiceHurt(s.own);leech(s.own,Math.min(s.dmg,P.hp))}damage(s.dmg,{x:P.p.x-d.x*10,z:P.p.z-d.z*10});s.done=true;s.m.visible=false}else if(w<len){s.done=true;s.m.visible=false;if(net.role!=='client')s.t=0}
  s.m.position.addScaledVector(d,len);if(s.t<=0){scene.remove(s.m);shots.splice(i,1)}}}
-function damage(n){if(duelOn())return duelDamage(n);if(!P.alive||evoDone||T<(P.grace||0))return;P.hp-=n;P.hurtAt=0;hurt=.8;buzz('hzHurt');beep(90,.2,'sawtooth',.1);if(P.hp<=0){P.hp=0;P.alive=false;voiceKill();if(net.match&&net.mode==='coop')knockMe();else died()}}
+function damage(n,src){if(duelOn())return duelDamage(n);if(!P.alive||evoDone||T<(P.grace||0))return;if(n>0)markHit(src&&src.x,src&&src.z);P.hp-=n;P.hurtAt=0;hurt=.8;buzz('hzHurt');beep(90,.2,'sawtooth',.1);if(P.hp<=0){P.hp=0;P.alive=false;voiceKill();if(net.match&&net.mode==='coop')knockMe();else died()}}
 // co-op: at 0 health you are knocked, not out. You crawl, enemies ignore you, and a teammate can bring you back (see REV).
 const REV={speed:2.4,time:3,range:2.2,hp:50,prot:2}; // crawl speed m/s, seconds to revive, reach in metres, health on getting up, seconds of protection
 function knockMe(){P.mantle=null;knockSound();buzz('hzHurt');P.kn=true;P.rv=0;P.caught=null;P.tased=null;P.slide=P.roll=0;P.crouch=false;P.tapped=false;P.strike=null;stopReload();P.reload=0;scoped=false;clearInput();P.vel.set(0,0);hurt=1}
@@ -623,7 +629,7 @@ function tase(f){stopReload();P.reload=0;P.tapped=false;P.slide=P.roll=0;P.crouc
  P.tased={boss:f.id,t:DOUG.tase,acc:0,n:0,total:Math.max(0,P.hp-DOUG.left),gone:0};zapSound();buzz('hzHurt');hurt=1}
 function tasing(dt){const s=P.tased;if(!P.alive||!foes.some(f=>f.id===s.boss)||!s.t||s.t<=0){if(P.alive&&s.n<10&&s.total)damage(s.total*(10-s.n)/10);P.tased=null;return false}
  s.t-=dt;s.acc+=dt;P.vel.set(0,0);P.anim=0;
- while(s.acc>=DOUG.tick&&s.n<10){s.acc-=DOUG.tick;s.n++;damage(s.total/10);hurt=1;punch=.9;batonSound();crackleSound();buzz('hzHurt')}
+ while(s.acc>=DOUG.tick&&s.n<10){s.acc-=DOUG.tick;s.n++;damage(s.total/10,(foes.find(f=>f.id===s.boss)||{}).p);hurt=1;punch=.9;batonSound();crackleSound();buzz('hzHurt')}
  P.vy-=22*dt;P.p.y+=P.vy*dt;const floor=floorAt({x:P.p.x,z:P.p.z,y:P.p.y-P.vy*dt},.4);if(P.p.y<=floor){P.p.y=floor;P.vy=0;P.ground=true}
  if(s.t<=0){if(P.alive&&s.n<10)damage(s.total*(10-s.n)/10);P.tased=null;return false}
  return true}
@@ -646,7 +652,7 @@ function staffLook(f,dt){const A=f.actModel,a=f.anim;if(A.fan)for(const c of A.f
  const h=A.hands,lift=a===11?1:0;h[0].set(-.14,-.12+.28*lift,-.46);h[1].set(-.7,-.12+.28*lift,-.46);
  A.staff.position.set(-.42,-.12+.28*lift,-.46);A.staff.rotation.set(0,0,a===12?.28:lift*.35);A.orb.scale.setScalar(1+.14*Math.sin(T*26));
  if(a===13&&!f.spun&&f.prog>.25&&P.alive&&Math.abs(f.p.y-P.p.y)<1.8&&Math.hypot(f.p.x-P.p.x,f.p.z-P.p.z)<EXP.hit&&clearTo(f.p,P.p)&&P.roll<=.08){
-  f.spun=true;damage(Math.max(0,P.hp-DOUG.left));hurt=1;punch=1.2;batonSound();whooshSound()}}
+  f.spun=true;damage(Math.max(0,P.hp-DOUG.left),f.p);hurt=1;punch=1.2;batonSound();whooshSound()}}
 // the yoyo goes out along the line he faces and comes back; the hit lands at the far end
 function yoyoLook(f,dt){const A=f.actModel,a=f.anim;A.rotation.set(0,0,0);
  const h=A.hands,reach=Math.min(YO.reach,Math.max(2.5,Math.hypot(f.p.x-P.p.x,f.p.z-P.p.z)+.5))/(f.ws||1);
@@ -656,7 +662,7 @@ function yoyoLook(f,dt){const A=f.actModel,a=f.anim;A.rotation.set(0,0,0);
  const len=Math.max(.05,A.yoyo.position.distanceTo(h[0]));A.string.scale.set(1,1,len);A.string.position.lerpVectors(h[0],A.yoyo.position,.5);A.string.quaternion.setFromUnitVectors(V().set(0,0,1),V().subVectors(A.yoyo.position,h[0]).normalize());
  if(a===15&&!f.yoed&&f.prog<.15){f.yoed=true;yoyoSound()}if(a!==15)f.yoed=false;
  if(a===15&&!f.hit&&P.alive){const d=Math.hypot(P.p.x-f.p.x,P.p.z-f.p.z);f.hit=true;
-  if(d<=YO.reach&&Math.abs(f.p.y-P.p.y)<1.8&&P.roll<=.08&&clearTo(f.p,P.p)){damage(Math.max(1,Math.round(P.hp/2)));punch=.8;batonSound()}}
+  if(d<=YO.reach&&Math.abs(f.p.y-P.p.y)<1.8&&P.roll<=.08&&clearTo(f.p,P.p)){damage(Math.max(1,Math.round(P.hp/2)),f.p);punch=.8;batonSound()}}
  if(a!==15)f.hit=false}
 // Phylis's purse: twice the old reach (1.8 m) and 35% more than the old 30 damage. Never through a wall
 const GRANNY={reach:3.6,dmg:40.5};
@@ -687,7 +693,7 @@ function stepCharges(dt){for(let i=charges.length-1;i>=0;i--){const c=charges[i]
   if(now>=c.len){f.charging=false;charges.splice(i,1)}}}
 // flat on your back, then up again: no firing until you are standing
 function tackle(dir){stopReload();P.reload=0;P.tapped=false;P.slide=P.roll=0;P.crouch=false;P.caught=null;P.press=null;
- P.down=TACKLE.down;P.knock={x:dir.x,z:dir.z};P.vel.set(0,0);P.vy=3.5;P.ground=false;P.anim=7;damage(TACKLE.dmg);hurt=1;beep(60,.35,'square',.2,35)}
+ P.down=TACKLE.down;P.knock={x:dir.x,z:dir.z};P.vel.set(0,0);P.vy=3.5;P.ground=false;P.anim=7;damage(TACKLE.dmg,{x:P.p.x-dir.x*10,z:P.p.z-dir.z*10});hurt=1;beep(60,.35,'square',.2,35)}
 function knocked(dt){P.down=Math.max(0,P.down-dt);P.tapped=false;P.anim=7;
  const push=Math.max(0,P.down-(TACKLE.down-.28))*42;move(P,P.knock.x*push*dt,P.knock.z*push*dt,.4,1.1);
  P.vy-=22*dt;P.p.y+=P.vy*dt;const floor=floorAt({x:P.p.x,z:P.p.z,y:P.p.y-P.vy*dt},.4);if(P.p.y<=floor){P.p.y=floor;P.vy=0;P.ground=true}
@@ -739,7 +745,7 @@ function stepRain(dt){for(let k=rains.length-1;k>=0;k--){const r=rains[k],was=r.
    b.m.position.copy(r.from).addScaledVector(b.d,reach);b.m.position.y+=Math.sin(r.t*30+i)*.08;b.m.rotation.set(-1.05+Math.sin(r.t*26+i*2)*.3,Math.atan2(-b.d.x,-b.d.z),Math.sin(r.t*19+i)*.35,'YXZ');
    // swept along the ground, so a fast bill cannot skip past you; rolling and jumping do not clear it
    const x=P.p.x-r.from.x,z=P.p.z-r.from.z,along=x*b.d.x+z*b.d.z,side=Math.abs(x*b.d.z-z*b.d.x);
-   if(P.alive&&along>was-RAIN.body&&along<=reach+RAIN.body&&along>0&&along<=b.max&&side<RAIN.half+RAIN.body&&Math.abs(P.p.y+1.1-r.from.y)<2.2){b.done=true;r.hit=true;scene.remove(b.m);damage(RAIN.dmg);if(k>=rains.length)return;hurt=1;continue}
+   if(P.alive&&along>was-RAIN.body&&along<=reach+RAIN.body&&along>0&&along<=b.max&&side<RAIN.half+RAIN.body&&Math.abs(P.p.y+1.1-r.from.y)<2.2){b.done=true;r.hit=true;scene.remove(b.m);damage(RAIN.dmg,r.from);if(k>=rains.length)return;hurt=1;continue}
    if(now>=b.max+1.5){b.done=true;scene.remove(b.m)}}
   if(rains[k]===r&&r.bills.every(b=>b.done)){if(!r.hit){const who=foes.find(f=>f.id===r.boss);if(who)who.rainMiss=true}rains.splice(k,1)}}}
 const lassos=[],ropeMat=new THREE.LineBasicMaterial({color:0xe0c080}),rope=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(),V()]),ropeMat),
@@ -761,7 +767,7 @@ function stepLasso(dt){stepRain(dt);stepCharges(dt);stepPuffs(dt);rope.visible=l
 function dragged(dt){const c=P.caught,f=foes.find(f=>f.id===c.boss);if(!f){P.caught=null;return false}c.t+=dt;
  const dx=f.p.x-P.p.x,dz=f.p.z-P.p.z,d=Math.hypot(dx,dz)||1;
  if(d>1.4&&c.t<LASSO.reel){const step=Math.min(d-1.3,34*LASSO.rate*dt);move(P,dx/d*step,dz/d*step,.4,2.1);P.p.y+=(f.p.y-P.p.y)*Math.min(1,8*dt);P.vel.set(0,0);P.vy=0;P.anim=5;return true}
- P.caught=null;P.vy=0;f.lashT=LASSO.jab;if(d<3.5){const hp=Math.min(P.hp,10);damage(P.hp-hp);hurt=1;beep(70,.3,'square',.16)}return false}
+ P.caught=null;P.vy=0;f.lashT=LASSO.jab;if(d<3.5){const hp=Math.min(P.hp,10);damage(P.hp-hp,f.p);hurt=1;beep(70,.3,'square',.16)}return false}
 // what you see on the boss while he does it (same for host and guests)
 function bossLook(f,dt){if(!f.actModel)return;
  const a=f.anim;f.lashT=Math.max(0,f.lashT-dt);
@@ -769,7 +775,7 @@ function bossLook(f,dt){if(!f.actModel)return;
  const show=(f.kind===NINER&&a===7)||(f.kind===EXPELL&&(a===8||a>=11))||(f.kind===1&&(a===7||a===10))||(f.kind===4&&(a===14||a===15))||(f.kind===2&&a===7)||(f.kind===0&&(a===8||a===9||f.lashT>0));
  f.actModel.visible=show;f.gun.visible=!show;
  if(f.kind===2){f.actModel.rotation.set(a===7?Math.sin(T*22)*.7:0,a===7?Math.sin(T*11)*.8:0,0);
-  if(a!==7)f.smacked=false;else if(!f.smacked&&P.alive&&P.roll<=.08&&Math.abs(f.p.y-P.p.y)<1.6&&Math.hypot(f.p.x-P.p.x,f.p.z-P.p.z)<GRANNY.reach&&clearTo(f.p,P.p)){f.smacked=true;damage(GRANNY.dmg);beep(150,.18,'square',.14,60)}}
+  if(a!==7)f.smacked=false;else if(!f.smacked&&P.alive&&P.roll<=.08&&Math.abs(f.p.y-P.p.y)<1.6&&Math.hypot(f.p.x-P.p.x,f.p.z-P.p.z)<GRANNY.reach&&clearTo(f.p,P.p)){f.smacked=true;damage(GRANNY.dmg,f.p);beep(150,.18,'square',.14,60)}}
  else if(f.kind===1)dougLook(f,dt);else if(f.kind===4)yoyoLook(f,dt);else if(f.kind===EXPELL){f.actModel.rotation.set(0,0,0);staffLook(f,dt)}
  else if(f.kind===NINER)f.actModel.rotation.set(0,0,0);
  else{f.actModel.rotation.set(f.lashT?-1.7*Math.sin(f.lashT/LASSO.jab*Math.PI):0,0,a===8?Math.sin(T*21)*.25:0);
@@ -777,7 +783,7 @@ function bossLook(f,dt){if(!f.actModel)return;
 
 // ---------- duel: my shield, health and lives are mine; the other player's hits arrive as damage totals ----------
 const shieldBarsOf=(sh,max)=>sh<=0?0:sh>max/2?2:1;
-function duelDamage(n,from){if(!P.alive||P.prot>0||!(n>0))return;
+function duelDamage(n,from){if(!P.alive||P.prot>0||!(n>0))return;{const o=net.mates.get(from);if(o&&o.p)markHit(o.p.x,o.p.z);else if(from==='_')markHit(undefined,undefined)}
  const before=shieldBarsOf(P.shield,DUEL_SHIELD),s=Math.min(P.shield,n);P.shield-=s;P.hp-=n-s;P.hurtAt=0;hurt=.8;
  const after=shieldBarsOf(P.shield,DUEL_SHIELD);
  if(after<before){const last=after===0;shieldBreak(last);breakFx({p:P.p,sc:cfg.shieldCol},last);myBreak(last?'YOUR SHIELD BROKE':'OUTER SHIELD BROKE')}

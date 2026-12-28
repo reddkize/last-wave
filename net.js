@@ -50,7 +50,7 @@ const SCARF=[0x22e6ff,0xff2bd6,0xb6ff3b,0xffa21f,0xff3b3b,0x3b6bff,0xf5e63b,0xff
 
 let sendT=0;
 function syncNet(dt){if(!net.lobby||!net.match||state!=='play')return;stepDuel(dt);botsStep(dt);if(net.role==='host'&&net.mode==='coop')hostRevive(dt);
- if(net.mode==='coop'&&wave>(net.waveSeen||0)){net.waveSeen=wave;if(!P.alive)reviveMe()}
+ if(net.mode==='coop'&&wave>(net.waveSeen||0)){net.waveSeen=wave;if(!P.alive)reviveMe();else refreshAll()}
  const all=peers();
  for(const[id,m]of net.mates){const q=all.find(p=>p.peer===id),s=q?.presence;
   if(!q){m.alive=false;m.gone=true;m.o.g.visible=false;if(m.tag)m.tag.sp.visible=false;continue}
