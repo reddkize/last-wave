@@ -28,7 +28,7 @@ function warmAll(){RAIDERS.warm(-1,bandana);for(let i=0;i<8;i++)BM.warm(i);for(l
 // every per-life field of the player in one place: a new match and a duel respawn both start from it
 const freshP=()=>({weapon:loadout()[0],mag:WEAPONS.map(w=>w.size),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],rocket:0,streak:0,drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,kn:false,rv:0,anim:0,tased:null,down:0,caught:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
 function resetMatch(spawnAt){whirl(null,false);sirenStop();foes.splice(0).forEach(f=>{scene.remove(f.g);BODY.free(f)});shots.splice(0).forEach(s=>scene.remove(s.m));
- P.p.copy(spawnAt||startAt());P.vel.set(0,0);Object.assign(P,freshP());
+ P.p.copy(spawnAt||startAt());P.vel.set(0,0);Object.assign(P,freshP());P.mantle=null;
  showWeapon(me,P.weapon);clearCorpses();heard=0;hkills=hheard=0;bossDone=true;bossWait=2;bossLeft=0;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;clearAbilities();lastYaw=0;wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
 
 // ---------- movement ----------
@@ -38,13 +38,13 @@ const AIR=2*7.6/22,EARLY=.16*.9,LATE=.14*.9,DEAD_EARLY=.40,DEAD_LATE=.35;
 let T=0,lastYaw=0;
 function inputDir(){const{f,s}=axes(),v=new THREE.Vector2(-Math.sin(yaw)*f+Math.cos(yaw)*s,-Math.cos(yaw)*f-Math.sin(yaw)*s);return v.length()>1?v.normalize():v}
 function intentDir(){const{f,s}=intentAxes(),v=new THREE.Vector2(-Math.sin(yaw)*f+Math.cos(yaw)*s,-Math.cos(yaw)*f-Math.sin(yaw)*s);return v.length()>1?v.normalize():v}
-const height=()=>P.slide||P.roll||P.down||P.kn?1.1:P.crouch?1.45:2.1;
+const height=()=>P.slide||P.roll||P.down||P.kn?1.1:P.mantle?1.7:P.crouch?1.45:2.1;
 const canStand=()=>!hits(P.p.x,P.p.y,P.p.z,.4,2.1).some(b=>b.y1>P.p.y+.4);
 function stand(){if(P.crouch&&canStand())P.crouch=false;return!P.crouch}
 const STAM=.98*.75; // every move that costs stamina: 2% less, then another 25% less (sprint, slide, roll)
 const SLR=.65; // dodge rolls and slides cost another 35% less (sprinting unchanged)
 function spend(n){P.st=Math.max(0,P.st-n);P.rest=0;if(!P.st)P.tired=true}
-function crouchPress(){if(P.down||P.tased)return;if(P.slide)return;
+function crouchPress(){if(P.down||P.tased||P.mantle)return;if(P.slide)return;
  // pressed in the air or mid-roll: remember it and slide the moment you can
  if(!P.ground||P.roll){if(wantsSprint()||P.vel.length()>8)P.queued=T;return}
  if(wantsSprint()){if(!P.tired)slide()}else if(cfg.crouchMode==='toggle'&&P.crouch)stand();else P.crouch=true}
@@ -53,8 +53,8 @@ function slide(){if(P.tased)return;if(P.st>=18*STAM*SLR){spend(18*STAM*SLR);P.cr
  const ahead=-Math.sin(yaw)*P.dir.x-Math.cos(yaw)*P.dir.y,across=Math.cos(yaw)*P.dir.x-Math.sin(yaw)*P.dir.y;
  P.slideSide=Math.abs(across)>Math.abs(ahead)+.05?Math.sign(across):0;P.slideBack=!P.slideSide&&ahead<0;beep(120,.3,'sawtooth',.03);buzz('hzMove')}}
 function leap(v){P.vy=v;P.ground=false;P.slide=0;P.press=null;P.landed=-9}
-function jump(){if(P.down||P.tased)return;if(P.crouch&&P.ground&&!stand())return;
- if(!P.ground){if(P.wall&&T-P.wall.at<=LATE*AIR)return wallJump();P.wallPress=T;if(P.vy<0&&(P.press===null||T-P.press>DEAD_EARLY*AIR))P.press=T;return}
+function jump(){if(P.down||P.tased||P.mantle)return;if(P.crouch&&P.ground&&!stand())return;
+ if(!P.ground){if(startMantle())return;if(P.wall&&T-P.wall.at<=LATE*AIR)return wallJump();P.wallPress=T;if(P.vy<0&&(P.press===null||T-P.press>DEAD_EARLY*AIR))P.press=T;return}
  if(P.roll)return;const since=T-P.landed;
  if(since<=LATE*AIR)hop();else if(since<=DEAD_LATE*AIR)deadJump();else{P.chain=0;leap(7.6);beep(160,.08,'sine',.06)}}
 function hop(){P.chain++;const v=P.vel.length(),d=v>.5?P.vel.clone().normalize():inputDir();
@@ -69,7 +69,26 @@ function wallJump(){const w=P.wall,into=P.vel.x*w.nx+P.vel.y*w.nz;P.wallUsed=w.k
 // a blocked step is refused whole, which used to leave you up to a step short of the wall, out of reach of the wall jump.
 // This takes as much of that step as fits, so you end up against the wall at any speed and frame rate
 function closeGap(k,d,h){for(let i=0;i<5&&Math.abs(d)>.002;i++){d/=2;P.p[k]+=d;if(hits(P.p.x,P.p.y,P.p.z,.4,h).length)P.p[k]-=d}}
-function stepWall(){if(P.ground){P.wall=P.wallUsed=P.wallPress=null;P.wallLock=0;return}
+// ---------- mantle: jump at a ledge and keep the jump held. You haul yourself up, defenceless, for .5 s (low ledge) to 1.25 s (a full climb) ----------
+const MANTLE={reach:1.95,cap:2.7,low:.55,min:.5,max:1.25,back:[.55,.4,.25]};
+function findLedge(){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),sp=P.vel.length(),dx=sp>1.5?P.vel.x/sp:fx,dz=sp>1.5?P.vel.y/sp:fz;
+ for(const b of hits(P.p.x,P.p.y+.3,P.p.z,.8,1.2)){const top=b.y1,rise=top-P.p.y;if(rise<MANTLE.low||rise>MANTLE.reach||top-(P.fy||0)>MANTLE.cap)continue;
+  const nx=P.p.x-Math.max(b.x0,Math.min(b.x1,P.p.x)),nz=P.p.z-Math.max(b.z0,Math.min(b.z1,P.p.z)),d=Math.hypot(nx,nz);if(d<.05||d>.8)continue;
+  const ix=-nx/d,iz=-nz/d;if(ix*dx+iz*dz<.35&&ix*fx+iz*fz<.35)continue; // moving or looking at the wall
+  for(const k of MANTLE.back){const tx=P.p.x+ix*(d+k),tz=P.p.z+iz*(d+k);
+   if(!hits(tx,top+.05,tz,.4,2.1).length&&Math.abs(floorAt({x:tx,z:tz,y:top+.3},.4)-top)<.12)return{x:tx,z:tz,y:top,ix,iz,rise}}}
+ return null}
+function startMantle(){if(P.mantle||P.roll||P.slide||P.tased||P.caught||P.down||!held('jump'))return false;
+ const l=findLedge();if(!l)return false;
+ P.strike=null;P.crouch=false;P.tapped=false;stopReload();P.reload=0;P.press=null;P.wall=null;P.wallPress=null;P.chain=0;scoped=false;
+ P.mantle={t:0,dur:MANTLE.min+(MANTLE.max-MANTLE.min)*Math.max(0,Math.min(1,(l.rise-MANTLE.low)/(MANTLE.cap-MANTLE.low))),x0:P.p.x,y0:P.p.y,z0:P.p.z,...l};
+ P.vel.set(0,0);P.vy=0;P.anim=12;beep(180,.1,'triangle',.05,260);buzz('hzMove');return true}
+function stepMantle(dt){const m=P.mantle;m.t+=dt;
+ if(m.t>.12&&!held('jump')){P.mantle=null;P.ground=false;P.vy=0;P.vel.set(0,0);return} // let go and you fall
+ const k=Math.min(1,m.t/m.dur),e=x=>x*x*(3-2*x),c=.6,u=e(Math.min(1,k/c)),v=k<c?0:e((k-c)/(1-c));
+ P.p.y=m.y0+(m.y-m.y0)*u;P.p.x=m.x0+(m.x-m.x0)*(v+.12*u*(1-v));P.p.z=m.z0+(m.z-m.z0)*(v+.12*u*(1-v));P.vy=0;P.anim=12;
+ if(k>=1){P.p.x=m.x;P.p.y=m.y;P.p.z=m.z;P.mantle=null;P.ground=true;P.vy=0;P.landed=-9;P.vel.set(m.ix*2.2,m.iz*2.2);beep(120,.08,'sine',.05)}}
+function stepWall(){if(P.mantle)return;if(P.ground){P.wall=P.wallUsed=P.wallPress=null;P.wallLock=0;return}
  const c=wallTouch();if(!c){P.wall=null;return}
  if(c.key===P.wallUsed||(P.wall&&P.wall.key===c.key))return; // one kick per wall face until you land or touch another
  P.wall={...c,at:T};if(P.wallPress!==null&&T-P.wallPress<=EARLY*AIR)wallJump()}
@@ -77,7 +96,7 @@ function deadJump(){P.chain=0;P.vel.multiplyScalar(.45);leap(4.5);beep(90,.12,'s
 function land(){P.landed=T;P.landSpeed=P.vel.length();P.airRolled=false;
  if(P.press===null||P.roll)return;const ago=T-P.press;P.press=null;
  if(ago<=EARLY*AIR)hop();else if(ago<=DEAD_EARLY*AIR)deadJump()}
-function roll(){if(P.down||P.tased||P.roll||P.st<27*STAM*SLR||(!P.ground&&P.airRolled))return;
+function roll(){if(P.down||P.tased||P.mantle||P.roll||P.st<27*STAM*SLR||(!P.ground&&P.airRolled))return;
  const{f,s}=intentAxes(),sprinting=wantsSprint()&&!P.tired;spend(27*STAM*SLR);P.crouch=false;P.slide=0;P.queued=0;if(!P.ground){P.airRolled=true;P.vy=Math.max(P.vy,2)}
  P.flip=Math.abs(s)>Math.abs(f)+.05?Math.sign(s):0;P.sprintRoll=sprinting&&!P.flip;
  if(P.flip)P.dir.set(Math.cos(yaw)*P.flip,-Math.sin(yaw)*P.flip);
@@ -98,12 +117,12 @@ const carried=()=>P.rocket?[...loadout(),ROCKET]:loadout(); // the knife is not 
 // full damage up to `near` metres, sliding down to `min` times that at `far`
 const falloff=(d,near,far,min)=>d<=near?1:d>=far?min:1-(1-min)*(d-near)/(far-near);
 const power=(w,d,head,legs)=>w.dmg*(head?w.head:legs?w.legs||1:1)*falloff(d,w.near,w.far,w.min);
-function reload(){const w=WEAPONS[P.weapon];if(!P.down&&!P.rev&&!P.tased&&w.size&&!P.reload&&P.mag[P.weapon]<w.size){P.reload=w.reload;P.twirl=0;reloadStart(P.weapon)}}
+function reload(){const w=WEAPONS[P.weapon];if(!P.down&&!P.mantle&&!P.rev&&!P.tased&&w.size&&!P.reload&&P.mag[P.weapon]<w.size){P.reload=w.reload;P.twirl=0;reloadStart(P.weapon)}}
 function pickWeapon(i){if(i===P.weapon||i===undefined||i===ROCKET&&!P.rocket)return;if(P.weapon!==KNIFE)P.lastGun=P.weapon;P.strike=null;P.weapon=i;P.reload=0;P.tapped=false;P.cool=Math.max(.25,(P.ready[i]||0)-T);// swapping never skips a gun's delay
  stopReload();P.twirl=0;beep(700,.05,'triangle',.05,300);if(i===1)twirl();if(i!==KNIFE&&!P.mag[i])reload()}
 function switchWeapon(step){const o=carried();if(P.weapon===KNIFE)return pickWeapon(o.includes(P.lastGun)?P.lastGun:o[0]);pickWeapon(o[(o.indexOf(P.weapon)+step+o.length)%o.length])}
 // automatic weapons fire while held; the others once per press
-function useWeapon(){if(P.caught||P.down||P.tased||P.rev){P.tapped=false;return}const w=WEAPONS[P.weapon],want=P.tapped||(w.auto&&held('fire'));
+function useWeapon(){if(P.mantle||P.caught||P.down||P.tased||P.rev){P.tapped=false;return}const w=WEAPONS[P.weapon],want=P.tapped||(w.auto&&held('fire'));
  if(want&&P.reload&&w.each&&P.mag[P.weapon]&&P.cool<=0){P.reload=0;stopReload()} // a half-loaded sniper can still fire
  if(!want||P.reload||(P.roll&&!P.flip)){if(P.cool<=0)P.tapped=false;return}
  if(P.cool>0)return;P.tapped=false;
@@ -147,7 +166,9 @@ function stepPlayer(dt){
   else{P.reload=0;P.mag[P.weapon]=w.size;reloadEnd(P.weapon)}}}
  if(P.caught&&dragged(dt))return;
  if(P.tased&&tasing(dt))return;
+ if(P.caught||P.tased||P.down)P.mantle=null;
  if(P.down){knocked(dt);return}
+ if(P.mantle){stepMantle(dt);return}
  const want=inputDir(),{f,s}=axes(),dYaw=Math.atan2(Math.sin(yaw-lastYaw),Math.cos(yaw-lastYaw));lastYaw=yaw;
  if(wantsSprint()&&!P.tired&&P.crouch)stand();
  const slowAim=held('aim')&&cfg.adsMove!=='unaffected';
@@ -181,6 +202,8 @@ function stepPlayer(dt){
  if(P.vy>0&&hits(P.p.x,P.p.y,P.p.z,.4,h).length){P.p.y=oy;P.vy=0}
  const floor=floorAt({x:P.p.x,z:P.p.z,y:Math.max(oy,P.p.y)},.4);
  if(P.p.y<=floor||(was&&P.vy<=0&&P.p.y-floor<.45)){P.p.y=floor;P.vy=0;P.ground=true;if(!was)land()}else P.ground=false;
+ if(P.ground)P.fy=P.p.y;
+ if(!P.ground&&startMantle()){P.anim=12;return}
  stepWall();
  if(P.ground&&!P.roll&&P.queued){if(T-P.queued<1.2&&!P.tired)slide();P.queued=0}
  if(cfg.crouchMode==='hold'&&!P.autoCr){if(!held('crouch'))stand();else if(P.ground&&!P.roll&&!P.slide&&!wantsSprint())P.crouch=true}
@@ -214,7 +237,7 @@ function poseMe(dt){me.moved=true;const turned=(P.roll&&!P.flip)||(P.slide&&!P.s
  me.g.rotation.y=face+me.swing;
  const armed=P.weapon!==KNIFE&&!P.down,kick=armed?Math.max(0,Math.min(1,(flashSpread-.45)/.55)):0;
  me.knife=P.weapon===KNIFE&&!P.down;me.strike=me.knife&&P.strike?Math.max(.01,Math.min(1,P.strike.t/MELEE.time)):0;
- showWeapon(me,P.weapon);animate(me,P.anim,P.kn?.5:P.down?1-P.down/TACKLE.down:P.roll?1-P.roll/P.rollLen:P.slide?1-P.slide/.75:0,P.vel.length(),P.anim===9?P.slideSide:P.flip,shoulder,dt,{ads:armed&&playing()&&held('aim'),firing:armed&&playing()&&held('fire'),reload:P.reload>0,pitch,kick});
+ showWeapon(me,P.weapon);animate(me,P.anim,P.kn?.5:P.mantle?Math.min(1,P.mantle.t/P.mantle.dur):P.down?1-P.down/TACKLE.down:P.roll?1-P.roll/P.rollLen:P.slide?1-P.slide/.75:0,P.vel.length(),P.anim===9?P.slideSide:P.flip,shoulder,dt,{ads:armed&&playing()&&held('aim'),firing:armed&&playing()&&held('fire'),reload:P.reload>0,pitch,kick});
  RIG.step(me,dt,P.weapon);
  spinRevolver(dt);
  BODY.pose(me,dt,P.anim,{pitch,hands:BODY.hands(me,P.weapon),square:armed&&(held('aim')||held('fire'))?.48:.4});
@@ -469,7 +492,7 @@ function stepShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i],d=s.v
 function damage(n){if(duelOn())return duelDamage(n);if(!P.alive||evoDone||T<(P.grace||0))return;P.hp-=n;P.hurtAt=0;hurt=.8;buzz('hzHurt');beep(90,.2,'sawtooth',.1);if(P.hp<=0){P.hp=0;P.alive=false;voiceKill();if(net.match&&net.mode==='coop')knockMe();else died()}}
 // co-op: at 0 health you are knocked, not out. You crawl, enemies ignore you, and a teammate can bring you back (see REV).
 const REV={speed:2.4,time:3,range:2.2,hp:50,prot:2}; // crawl speed m/s, seconds to revive, reach in metres, health on getting up, seconds of protection
-function knockMe(){knockSound();buzz('hzHurt');P.kn=true;P.rv=0;P.caught=null;P.tased=null;P.slide=P.roll=0;P.crouch=false;P.tapped=false;P.strike=null;stopReload();P.reload=0;scoped=false;clearInput();P.vel.set(0,0);hurt=1}
+function knockMe(){P.mantle=null;knockSound();buzz('hzHurt');P.kn=true;P.rv=0;P.caught=null;P.tased=null;P.slide=P.roll=0;P.crouch=false;P.tapped=false;P.strike=null;stopReload();P.reload=0;scoped=false;clearInput();P.vel.set(0,0);hurt=1}
 function crawl(dt){const want=inputDir();P.vel.lerp(want.multiplyScalar(REV.speed),1-Math.exp(-14*dt));move(P,P.vel.x*dt,P.vel.y*dt,.4,.7);
  P.vy-=22*dt;const oy=P.p.y;P.p.y+=P.vy*dt;const floor=floorAt({x:P.p.x,z:P.p.z,y:Math.max(oy,P.p.y)},.4);if(P.p.y<=floor||(P.vy<=0&&P.p.y-floor<.45)){P.p.y=floor;P.vy=0;P.ground=true}else P.ground=false;
  P.anim=11}
@@ -739,7 +762,7 @@ function duelDamage(n,from){if(!P.alive||P.prot>0||!(n>0))return;
  const after=shieldBarsOf(P.shield,DUEL_SHIELD);
  if(after<before){const last=after===0;shieldBreak(last);breakFx({p:P.p,sc:cfg.shieldCol},last);myBreak(last?'YOUR SHIELD BROKE':'OUTER SHIELD BROKE')}
  else if(s>0){shieldSound();buzz('hzShield')}else{buzz('hzHurt');beep(90,.2,'sawtooth',.1)}
- if(P.hp<=0){P.hp=0;P.alive=false;P.lives=Math.max(0,P.lives-1);P.respawn=FFA_RESPAWN;P.shield=0;if(ffaOn())ffaDied(from);stopReload();P.reload=0;P.tapped=false;P.strike=null;scoped=false;clearInput();buzz('hzHurt');beep(70,.5,'sawtooth',.14)}}
+ if(P.hp<=0){P.hp=0;P.alive=false;P.mantle=null;P.lives=Math.max(0,P.lives-1);P.respawn=FFA_RESPAWN;P.shield=0;if(ffaOn())ffaDied(from);stopReload();P.reload=0;P.tapped=false;P.strike=null;scoped=false;clearInput();buzz('hzHurt');beep(70,.5,'sawtooth',.14)}}
 function myBreak(text){const e=$('mybroke');if(!e)return;e.textContent=text;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
 // a new round: both players start from fresh, a different pair of tiles each round (the same on both machines)
 function duelRound(a,b){P.p.set(a.x,a.y,a.z);P.vel.set(0,0);Object.assign(P,freshP(),{hp:DUEL_HP,shield:DUEL_SHIELD,lives:DUEL_LIVES,prot:3,respawn:0});
@@ -757,4 +780,4 @@ function ffaRespawn(){const others=[...net.mates.values()].filter(m=>m.alive),li
 // co-op: whoever fell during a wave returns, beside a teammate, when the team starts the next one
 function reviveMe(){const m=[...net.mates.values()].find(m=>m.alive);let at=null;
  if(m){const l=spawnNodes.filter(n=>{const d=Math.hypot(n.x-m.p.x,n.z-m.p.z);return d>3&&d<9&&Math.abs(n.y-m.p.y)<1});if(l.length)at=l[Math.random()*l.length|0]}
- P.p.copy(at?V().set(at.x,at.y,at.z):startAt());P.vel.set(0,0);Object.assign(P,freshP());showWeapon(me,P.weapon);clearInput();scoped=false;pitch=0;hurt=0;me.g.visible=true}
+ P.p.copy(at?V().set(at.x,at.y,at.z):startAt());P.vel.set(0,0);Object.assign(P,freshP());P.mantle=null;showWeapon(me,P.weapon);clearInput();scoped=false;pitch=0;hurt=0;me.g.visible=true}

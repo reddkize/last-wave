@@ -5,16 +5,19 @@ const SEAT={lead:[.709,-.042,-.128,.692,-.9],fold:[.568,.676,-.087,.462,-2.42]},
 const PRONE=[{thigh:[-.2,-.12,1],shin:[.46,.86,-.22]},{thigh:[.2,-.12,1],shin:[-.5,.84,.2]}];
 const PD=new THREE.Vector3(),PS=new THREE.Vector3(),PX=new THREE.Vector3(),PY=new THREE.Vector3(),PZ=new THREE.Vector3(),PM=new THREE.Matrix4(),PQ=new THREE.Quaternion();
 // sets PQ to the hip rotation that sends the thigh and shin those ways whatever the torso is doing, and returns the knee bend
-function proneLeg(i,body,kick){const L=PRONE[i];PQ.copy(body).invert();PD.set(...L.thigh).normalize().applyQuaternion(PQ);
+function proneLeg(i,body,kick,custom){const L=custom||PRONE[i];PQ.copy(body).invert();PD.set(...L.thigh).normalize().applyQuaternion(PQ);
  PS.set(L.shin[0],L.shin[1],L.shin[2]+kick).normalize().applyQuaternion(PQ);
  const k=-Math.acos(Math.max(-1,Math.min(1,PD.dot(PS))));
  PY.copy(PD).negate();PZ.copy(PD).multiplyScalar(Math.cos(k)).sub(PS).divideScalar(Math.sin(k)).normalize();PX.crossVectors(PY,PZ);
  PQ.setFromRotationMatrix(PM.makeBasis(PX,PY,PZ));return k}
+// knocked crawl (a low belly crawl): the leg on the pulling side is drawn up with the knee out to its side while the other drags flat behind; they swap with each pull
+const CRAWL_DRAG=[{thigh:[-.14,-.1,1],shin:[-.12,.08,1]},{thigh:[.14,-.1,1],shin:[.12,.08,1]}],CRAWL_DRAW=[{thigh:[-.8,-.08,.45],shin:[-.2,.12,1]},{thigh:[.8,-.08,.45],shin:[.2,.12,1]}],CRL={thigh:[0,0,0],shin:[0,0,0]};
+function crawlLeg(i,d){const a=CRAWL_DRAG[i],b=CRAWL_DRAW[i];for(let k=0;k<3;k++){CRL.thigh[k]=a.thigh[k]+(b.thigh[k]-a.thigh[k])*d;CRL.shin[k]=a.shin[k]+(b.shin[k]-a.shin[k])*d}return CRL}
 // the hinged back (backward slide): the belly stays flat, the body bends up at the breastplate and again at the neck.
 // The skeleton does the bending (body.js reads o.bent)
 const HINGE={chest:.3,lift:.75,neck:.66,head:.65};
 // ---------- survivor animation (you and teammates). Visual only: movement and hit boxes never read any of this ----------
-// st: 0 run, 1 roll, 2 side flip, 3 slide, 4 crouch, 5 air, 6 sprint, 9 side slide, 10 backward slide
+// st: 0 run, 1 roll, 12 mantle, 2 side flip, 3 slide, 4 crouch, 5 air, 6 sprint, 9 side slide, 10 backward slide
 const KEYS=['bx','by','bz','py','h0','h1','k0','k1','z0','z1','hy','gx','gy','gz','ox','oy','oz','ads','y0','y1','tc','oh'];
 function animate(o,st,prog,speed,dir,side,dt,ex){
  if(st===11){st=10;prog=.5;o.crawl=true}else o.crawl=false; // knocked and crawling: the backward-slide belly pose held mid-ride
@@ -53,12 +56,16 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
    T.gz=-sd*.34*ride;T.gy=-T.by;T.gx=pitch-T.bx;T.oy=.04*ride}
   else if(st===10){ // backward slide: down on your front with the chest held up, weapon out in both hands, feet kicked up behind
    brace=0;prone=ride;
-   T.bx=-1.52*ride;T.py=1.14-(.9+.01*settle)*ride+scrape;T.gy=0;T.gz=0;T.gx=pitch-T.bx;if(o.crawl){T.by=s*.14*amp;T.k0=-.2+s*.5*amp;T.k1=-.2-s*.5*amp}}
+   T.bx=-1.52*ride;T.py=1.14-(.9+.01*settle)*ride+scrape;T.gy=0;T.gz=0;T.gx=pitch-T.bx;
+   if(o.crawl){const cm=moving?1:0;T.py=.27;T.by=s*.2*cm;T.bz=Math.cos(ph)*.07*cm;T.gx=-.1;T.gy=-T.by*.7;T.oy=-.06;T.oz=Math.sin(ph+1.3)*.1*cm;T.ox=Math.cos(ph)*.05*cm}} // the gun lies along the forearms and travels with each pull
   else{ // forward slide: sat on one hip, chest up, rifle ready, lead boot out front, the other leg folded flat beside it
    brace=0;seat=ride;
    T.bx=(.22+.05*settle)*ride-.4*up*(1-up)*2;T.by=-side*.3*ride;T.bz=side*.08*ride;T.py=1.14-(.66+.02*settle)*ride+scrape+1.2*up*(1-up); // the lift keeps the folded leg clear while getting up
    T.gz=0;T.gy=-T.by*.9;T.gx=pitch-T.bx*ride;T.oy=.07*ride}
   if(prog<.8&&speed>5&&typeof SLIDEFX!=='undefined')SLIDEFX.emit(o,a.vx,a.vz,speed,dt)}
+ else if(st===12){rate=24;const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},L=(x,y,t)=>x+(y-x)*t,pull=sm((prog-.25)/.4),stand=sm((prog-.65)/.35); // mantle: reach up, haul the chest over the edge with a knee up, push to your feet
+  T.h0=T.h1=L(L(2.75,1.1,pull),.25,stand);T.bx=L(L(.02,.55,pull),-.06,stand);T.py=L(L(1.2,.93,pull),1.14,stand);
+  T.k0=L(L(-.25,-1.85,pull),-.1,stand);T.k1=L(L(-.5,-.35,pull),-.1,stand);T.z0=-.1*(1-stand);T.z1=.1*(1-stand);T.gx=-.45*(1-stand)}
  else if(st===4){const w=moving?Math.sin(ph)*.3:0;T.bx=-.35;T.py=.7;T.h0=1.5+w;T.k0=-2.1;T.h1=.45-w;T.k1=-1.6}
  else if(air){const d=Math.max(0,Math.min(1,.5-a.vy/9)); // 0 rising, 1 falling
   const mix=(u,v)=>u+(v-u)*d;T.bx=mix(-.2,.04);T.py=mix(1.19,1.14);T.h0=mix(1.15,.5)-T.bx;T.k0=mix(-1.85,-.65);T.h1=mix(-.25,.18)-T.bx;T.k1=mix(-.75,-.45);T.z0=mix(0,-.08);T.z1=mix(0,.08);T.gx=mix(.08,-.12);T.oy=mix(.03,.07)}
@@ -98,8 +105,8 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
  if(a.seat){const lead=side>0?1:0;
   for(const[i,p]of[[lead,SEAT.lead],[1-lead,SEAT.fold]]){SQ.set(p[0],p[1]*side,p[2]*side,p[3]).normalize();o.legs[i].quaternion.slerp(SQ,a.seat);o.knees[i].rotation.x+=(p[4]-o.knees[i].rotation.x)*a.seat}}
  a.prone=(a.prone||0)+(prone-(a.prone||0))*ease(26);if(a.prone<.002)a.prone=0;o.extend=a.prone;
- o.bent=a.prone;
- if(a.prone)for(let i=0;i<2;i++){const k=proneLeg(i,b.quaternion,Math.sin(a.idle*9+i*2.6)*.09);o.legs[i].quaternion.slerp(PQ,a.prone);o.knees[i].rotation.x+=(k-o.knees[i].rotation.x)*a.prone}
+ o.bent=a.prone*(o.crawl?.42:1);
+ if(a.prone)for(let i=0;i<2;i++){const dr=o.crawl?Math.max(0,Math.sin(o.phase+(i?Math.PI:0)))*(moving?1:0):0,k=o.crawl?proneLeg(i,b.quaternion,0,crawlLeg(i,dr)):proneLeg(i,b.quaternion,Math.sin(a.idle*9+i*2.6)*.09);o.legs[i].quaternion.slerp(PQ,a.prone);o.knees[i].rotation.x+=(k-o.knees[i].rotation.x)*a.prone}
  // the weapon and arms turn about the shoulders, not the hips
  o.tac=c.tc;o.oh=c.oh;const gun=o.gun;gun.scale.x=side;gun.rotation.set(c.gx+kick*.07,c.gy,c.gz,'YXZ');
  _P.set(0,.45,0).applyEuler(gun.rotation);gun.position.set(c.ox-_P.x,c.oy+.45-_P.y,c.oz+kick*.06-_P.z);
