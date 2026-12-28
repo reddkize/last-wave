@@ -523,15 +523,19 @@ function padLook(dt){if(!usingPad())return;const k=assist(dt)*(held('aim')?cfg.p
 
 // ---------- camera ----------
 // first person: your own copy of the body meshes without the head and neck triangles (the geometry is shared with other players, so only your meshes swap)
-let fpOn0=false;
-function fpMesh(on){fpOn0=on;for(const c of me.g.children){if(!c.isSkinnedMesh&&!c.isMesh)continue;const g=c.geometry;
- if(on){if(c.userData.fpOrig||!g.attributes.skinIndex||!g.index)continue;const si=g.attributes.skinIndex.array,sw=g.attributes.skinWeight.array,ix=g.index.array,out=[];
-  const hid=v=>{let b=0,bw=-1;for(let k=0;k<4;k++){const w=sw[v*4+k];if(w>bw){bw=w;b=si[v*4+k]}}return b===BODY.ID.head||b===BODY.ID.neck};
-  for(let i=0;i<ix.length;i+=3)if(!(hid(ix[i])||hid(ix[i+1])||hid(ix[i+2])))out.push(ix[i],ix[i+1],ix[i+2]);
-  const ng=new THREE.BufferGeometry();for(const k in g.attributes)ng.setAttribute(k,g.attributes[k]);ng.setIndex(new THREE.BufferAttribute(new g.index.array.constructor(out),1));ng.boundingSphere=g.boundingSphere;
-  c.userData.fpOrig=g;c.geometry=ng}
- else if(c.userData.fpOrig){c.geometry.dispose();c.geometry=c.userData.fpOrig;c.userData.fpOrig=null}}}
-let eye=2.2,zoom=0,eyeF=1.84,fpOn=false;
+let fpOn0=false,fpLvl=0;
+// level 0: whole body without head and neck. level 1 (aiming): only the hands, so arms and torso never fill the view while the gun is lifted to the sights
+function fpMesh(on,lvl=0){fpOn0=on;const ID=BODY.ID;for(const c of me.g.children){if(!c.isSkinnedMesh&&!c.isMesh)continue;const u=c.userData;
+ if(!on){if(u.fpOrig){for(const g of u.fpGeo||[])g&&g.dispose();u.fpGeo=null;c.geometry=u.fpOrig;u.fpOrig=null;u.fpLvl=-1}continue}
+ const o=u.fpOrig||c.geometry;if(!o.attributes.skinIndex||!o.index)continue;
+ if(!u.fpOrig){u.fpOrig=o;u.fpGeo=[null,null]}
+ if(!u.fpGeo[lvl]){const si=o.attributes.skinIndex.array,sw=o.attributes.skinWeight.array,ix=o.index.array,out=[];
+  const dom=v=>{let b=0,bw=-1;for(let k=0;k<4;k++){const w=sw[v*4+k];if(w>bw){bw=w;b=si[v*4+k]}}return b};
+  const hid=lvl?b=>b!==ID.handR&&b!==ID.handL:b=>b===ID.head||b===ID.neck;
+  for(let i=0;i<ix.length;i+=3)if(!(hid(dom(ix[i]))||hid(dom(ix[i+1]))||hid(dom(ix[i+2]))))out.push(ix[i],ix[i+1],ix[i+2]);
+  const ng=new THREE.BufferGeometry();for(const k in o.attributes)ng.setAttribute(k,o.attributes[k]);ng.setIndex(new THREE.BufferAttribute(new o.index.array.constructor(out),1));ng.boundingSphere=o.boundingSphere;u.fpGeo[lvl]=ng}
+ if(u.fpLvl!==lvl){c.geometry=u.fpGeo[lvl];u.fpLvl=lvl}}}
+let eye=2.2,zoom=0,eyeF=1.84,fpOn=false,fpAds=0,fpBob=0;const fpG=V(),fpQ=new THREE.Quaternion(),fpSight={};
 function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overlay&&held('aim'),fast=P.vel.length()>9;
  zoom+=((ads?.65:fast?1.08:1)-(zoom||1))*(1-Math.exp(-14*dt));if(!zoom)zoom=1;
  // sniper scope: the only first-person view. A dodge roll drops you back out of it
@@ -546,7 +550,21 @@ function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overla
   const fx=-Math.sin(yaw)*.17,fz=-Math.cos(yaw)*.17,ey=V().set(p.x,p.y+eyeF,p.z),fd=V().set(fx,0,fz),fl=fd.length();fd.normalize();
   const cl=Math.min(fl,Math.max(0,rayWorld(ey,fd,fl+.25)-.25));cam.position.set(p.x+fd.x*cl,p.y+eyeF,p.z+fd.z*cl);
   if(punch>.01){punch*=Math.exp(-16*dt);cam.position.y-=punch*.02;cam.rotation.z=shoulder*punch*.006}else punch=0;
-  me.g.visible=true;fpMesh(true);cam.updateMatrixWorld();ART.tick();return}
+  me.g.visible=true;
+  // iron sights on the crosshair (as in Modern Warfare 2019): while aiming, your drawn body is slid so the gun's sight line runs through the middle of the screen. Visual only; shots are untouched
+  const wantAds=held('aim')&&playing()&&P.weapon!==KNIFE&&!P.reload&&!P.slide&&!P.roll&&!P.mantle&&!P.down;fpAds+=((wantAds?1:0)-fpAds)*(1-Math.exp(-16*dt));fpLvl=fpAds>.55?1:fpAds<.3?0:fpLvl;fpMesh(true,fpLvl);
+  // walking sway: a small bob while moving, calmer when aiming
+  const sp=Math.min(1,P.vel.length()/12)*(P.ground?1:.2);fpBob+=dt*(7+sp*6);cam.position.y+=Math.sin(fpBob*2)*.014*sp*(1-.8*fpAds);cam.position.x+=Math.cos(fpBob)*.01*sp*(1-.8*fpAds)*Math.cos(yaw);cam.position.z-=Math.cos(fpBob)*.01*sp*(1-.8*fpAds)*Math.sin(yaw);
+  cam.updateMatrixWorld();
+  if(fpAds>.01&&me.gun){me.g.updateMatrixWorld(true);me.gun.getWorldPosition(fpG);me.gun.getWorldQuaternion(fpQ);
+   const key=P.weapon+'|'+(me.sk||'')+'|'+(me.rk||'')+'|'+cfg.character;let sp_=fpSight[key];
+   if(!sp_){const inv=me.gun.matrixWorld.clone().invert(),bb=new THREE.Box3();me.gun.traverse(o=>{if(!o.isMesh)return;let v=true,q=o;while(q&&q!==me.gun.parent){if(!q.visible)v=false;q=q.parent}if(v){o.updateMatrixWorld(true);bb.union(new THREE.Box3().setFromObject(o))}});
+    const mn=bb.min.clone().applyMatrix4(inv),mx=bb.max.clone().applyMatrix4(inv);
+    // the sight point: middle of the gun's width, just under its highest point (optic or rear sight), a quarter of the way back from the muzzle
+    sp_=fpSight[key]=V().set((mn.x+mx.x)/2,mx.y-.035,mn.z+(mx.z-mn.z)*.3)}
+   const cf=V().set(0,0,-1).applyQuaternion(cam.quaternion),at=sp_.clone().applyQuaternion(fpQ).add(fpG),tgt=cam.position.clone().addScaledVector(cf,1.05);
+   me.g.position.addScaledVector(tgt.sub(at),fpAds)}
+  ART.tick();return}
  if(fpOn0)fpMesh(false);
  eye+=(((!focus&&P.kn)?1.2:(!focus&&(P.slide||P.down))?1.45:(!focus&&P.crouch)?1.75:2.2)-eye)*(1-Math.exp(-18*dt));
  shoulderPos+=(shoulder-shoulderPos)*(1-Math.exp(-24*dt));
