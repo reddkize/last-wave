@@ -191,6 +191,26 @@ function sniperGeo(){const k=Kit();
  return k.geo()}
 const magGeos={};const magGeoFor=(i,sk='')=>magGeos[i+sk]||(magGeos[i+sk]=i===0?rifleMag(Kit()).geo():smgMagSkin(sk));
 function smgMagSkin(sk){const d=SMG_SKINS[sk]||null;SKIN=d;try{return smgMag(Kit(),d).geo()}finally{SKIN=null}}
-const WEAPON_GEO=[rifleGeo,revolverGeo,knifeGeo,smgGeo,shotgunGeo,sniperGeo];
+// Big Top Bazooka: the killstreak rocket launcher (Free For All only, never in a menu). Striped tube, brass funnel, bunting, top-hat sight and a clown-head rocket in the muzzle
+const CRED=0xa8322a,CCREAM=0xe3d3ae,CBLUE=0x2f4d6b,CORANGE=0xc8691f,CNOSE=0xc4281f;
+function rocketGeo(){const k=Kit(),ball=(hex,u,y,r,x=0,sy=1)=>{const g=new THREE.SphereGeometry(r,LITE?8:14,LITE?6:10);g.scale(1,sy,1);g.translate(x,y,-u);k.add(g,hex)};
+ const Y=.1;
+ // striped body, alternating red and cream rings
+ for(let i=0;i<19;i++)k.tube(i%2?CCREAM:CRED,-.34+i*.06,-.34+(i+1)*.06,Y,.062);
+ // brass: rear flare, front funnel, three bands
+ k.cone(BRASS,-.46,-.34,Y,.095,.062).cone(BRASS,.8,1.08,Y,.064,.125);
+ for(const u of[-.3,.25,.7])k.tube(BRASS,u,u+.035,Y,.07);
+ // grips, shoulder pad
+ k.box(0x3b2b1e,.12,Y-.1,.05,.1,.04).box(0x3b2b1e,.46,Y-.1,.04,.09,.04).box(0x3b2b1e,-.36,Y-.075,.1,.05,.06).box(BRASS,.12,Y-.045,.062,.012,.05);
+ // bunting along the top and a top-hat sight
+ if(!LITE){const cols=[CRED,CCREAM,BRASS,CBLUE];for(let i=0;i<11;i++){const g=new THREE.ConeGeometry(.018,.04,3);g.rotateX(Math.PI);g.translate(0,Y+.082,-(-.3+i*.1));k.add(g,cols[i%4])}
+  k.tube(BLACK,-.02,.09,Y+.1,.034).tube(BLACK,-.03,.1,Y+.07,.05).pin(CRED,.035,Y+.077,.052,.02)}
+ // the rocket in the funnel: striped body and a clown head
+ for(let i=0;i<5;i++)k.tube(i%2?CCREAM:CRED,.88+i*.07,.88+(i+1)*.07,Y,.042);
+ ball(CCREAM,1.3,Y,.095);ball(CNOSE,1.395,Y-.006,.03);ball(CORANGE,1.28,Y+.03,.04,-.085);ball(CORANGE,1.28,Y+.03,.04,.085);
+ ball(0x1a1a1c,1.37,Y+.034,.012,-.04);ball(0x1a1a1c,1.37,Y+.034,.012,.04);
+ {const g=new THREE.ConeGeometry(.06,.14,LITE?8:14);g.rotateX(-Math.PI/2);g.rotateY(0);g.translate(0,Y+.11,-1.26);k.add(g,CBLUE)}ball(BRASS,1.2,Y+.2,.022);
+ return k.geo()}
+const WEAPON_GEO=[rifleGeo,revolverGeo,knifeGeo,smgGeo,shotgunGeo,sniperGeo,rocketGeo];
 // cheaper build of the same gun for the raider crowd
 function WEAPON_LITE(i){LITE=true;try{return WEAPON_GEO[i]()}finally{LITE=false}}

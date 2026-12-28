@@ -59,7 +59,7 @@ function update(){const play=state==='play';if(state==='menu')return;
  const solo=!ff&&!dl;wv.style.display=solo?'':'none';
  if(solo){txt(wvn,'wv',two(wave||1));txt($('wvk'),'k',String(kills));const t=Math.floor(matchTime);txt($('wvt'),'t',Math.floor(t/60)+':'+two(t%60));txt($('wvs'),'s',fmt(score(kills,matchTime)))}
  // ammo
- const w=WEAPONS[P.weapon],kn=P.weapon===KNIFE,L=loadout();
+ const w=WEAPONS[P.weapon],kn=P.weapon===KNIFE,L=carried();
  const lh=L.map((g,i)=>`<span class="${g===P.weapon?'on':''}">${g===P.weapon?'&#9654; ':''}${i+1} ${WEAPONS[g].name}</span>`).join('')+`<span class="${kn?'on':''}">${kn?'&#9654; ':''}F KNIFE</span>`;
  if(cache.lh!==lh){cache.lh=lh;amL.innerHTML=lh}
  const rl=!kn&&w.size&&P.reload,big=kn||!w.size?'–':rl&&!w.each?'···':String(P.mag[P.weapon]);

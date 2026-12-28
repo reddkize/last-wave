@@ -31,7 +31,7 @@ function press(code,e){startAudio();
  if(usingPad())return;
  if(Object.values(cfg.kb).includes(code)||e.ctrlKey)e.preventDefault();
  keys[code]=true;for(const[a]of ACTIONS)if(cfg.kb[a]===code)act(a);
- const n=/^Digit([1-2])$/.exec(code);if(n&&playing()&&!Object.values(cfg.kb).includes(code))pickWeapon(carried()[n[1]-1])}
+ const n=/^Digit([1-3])$/.exec(code);if(n&&playing()&&!Object.values(cfg.kb).includes(code))pickWeapon(carried()[n[1]-1])}
 addEventListener('keydown',e=>{if(!e.repeat)press(e.code,e);else if(state==='play'&&!overlay)e.preventDefault()});
 addEventListener('keyup',e=>keys[e.code]=false);
 addEventListener('mousedown',e=>press('Mouse'+e.button,e));

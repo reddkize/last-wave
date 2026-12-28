@@ -29,7 +29,7 @@ const CHARS=(()=>{
  const sole=(c,y,h,pts)=>({c,at:[0,y-h/2,0],size:1,geo:()=>new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x,z])=>new THREE.Vector2(x,-z))),{depth:h,bevelEnabled:false}).rotateX(-Math.PI/2)});
  // weapons sit where the old blocks did; arms are part of the weapon group so they mirror on a shoulder swap
  // long guns sit close in, with the stock passing between the ribs and an elbow held out; the pistol is out front in both hands
- const HOLD=[{at:[.265,.25,-.37],size:.85},{at:[.2,.33,-.45],size:.95},{at:[.36,.25,-.38],size:.92},{at:[.255,.26,-.4],size:.95},{at:[.265,.25,-.36],size:.85},{at:[.265,.26,-.37],size:.85}];
+ const HOLD=[{at:[.265,.25,-.37],size:.85},{at:[.2,.33,-.45],size:.95},{at:[.36,.25,-.38],size:.92},{at:[.255,.26,-.4],size:.95},{at:[.265,.25,-.36],size:.85},{at:[.265,.26,-.37],size:.85},{at:[.27,.2,-.37],size:.8}];
  // firing-arm posture: shoulder set up and back, elbow out, so the arm passes behind the stock. Upper arm and
  // forearm are each one straight piece. r = thickness of the upper arm (thicker arms sit a little further out)
  const firing=(r,s=1)=>{const d=Math.max(0,r-.078);return{sh:[s*(.34+d),.54,.1+d/2],el:[s*(.58+d),.22,.08+d/2]}};

@@ -464,7 +464,7 @@ function actor(key,spec,tag,guns,at,crowd){const g=new THREE.Group(),b=new THREE
  const gun=new THREE.Group(),models=guns.map((w,i)=>{const m=new THREE.Group();m.visible=!i;m.add(new THREE.Mesh(EMPTY,gunMat));for(const p of at||[HOLD[w].at]){const q=new THREE.Mesh(gunGeo(w),gunMat);q.position.set(...p);q.scale.setScalar(HOLD[w].size);q.castShadow=true;m.add(q)}gun.add(m);return m});b.add(gun);
  const o={g,b,legs,knees,gun,models,lods:[],far:0,phase:0};build(o,key,spec,tag);scene.add(g);return o}
 // where the middle of each fist sits on each weapon, in the weapon's own measurements: forward, up, across. [grip hand, other hand]
-const HOLDS=[[[-.062,-.095],[.33,-.012]],[[-.075,-.08],[-.06,-.115,-.052]],[[-.07,0],null],[[-.055,-.055],[.2,-.04]],[[-.115,-.022],[.36,-.008]],[[-.1,-.062],[.34,.002]]];
+const HOLDS=[[[-.062,-.095],[.33,-.012]],[[-.075,-.08],[-.06,-.115,-.052]],[[-.07,0],null],[[-.055,-.055],[.2,-.04]],[[-.115,-.022],[.36,-.008]],[[-.1,-.062],[.34,.002]],[[-.12,-.03],[.34,-.02]]];
 const gripAt=(i,at,k=0)=>{const q=HOLDS[i][k],s=CHARS.kit.HOLD[i].size;return q?V3(at[0]+(q[2]||0)*s,at[1]+q[1]*s,at[2]-q[0]*s):V3(-.34,.28,-.3)};
 const gripsAt=(i,at)=>{const g=[gripAt(i,at),gripAt(i,at,1)];g.long=i!==1&&i!==2;return g},GRIP=CHARS.kit.HOLD.map((h,i)=>gripsAt(i,h.at)),KN=[V3(),V3()];
 // players: hands follow the reload, the brace and the knife

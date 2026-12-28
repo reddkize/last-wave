@@ -26,7 +26,7 @@ function tracer(a,b){const l=new THREE.Line(new THREE.BufferGeometry().setFromPo
 // everybody gets built in the background from the moment the page opens: the first raiders first
 function warmAll(){RAIDERS.warm(-1,bandana);for(let i=0;i<8;i++)BM.warm(i);for(let i=0;i<8;i++)RAIDERS.warm(i,bandana)}
 // every per-life field of the player in one place: a new match and a duel respawn both start from it
-const freshP=()=>({weapon:loadout()[0],mag:WEAPONS.map(w=>w.size),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,kn:false,rv:0,anim:0,tased:null,down:0,caught:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
+const freshP=()=>({weapon:loadout()[0],mag:WEAPONS.map(w=>w.size),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],rocket:0,streak:0,drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,kn:false,rv:0,anim:0,tased:null,down:0,caught:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
 function resetMatch(spawnAt){whirl(null,false);sirenStop();foes.splice(0).forEach(f=>{scene.remove(f.g);BODY.free(f)});shots.splice(0).forEach(s=>scene.remove(s.m));
  P.p.copy(spawnAt||startAt());P.vel.set(0,0);Object.assign(P,freshP());
  showWeapon(me,P.weapon);clearCorpses();heard=0;hkills=hheard=0;bossDone=true;bossWait=2;bossLeft=0;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;clearAbilities();lastYaw=0;wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
@@ -90,15 +90,16 @@ const WEAPONS=[{name:'RIFLE',size:30,rate:.12,reload:1.5,auto:true,dmg:26,head:2
  {name:'REVOLVER',size:6,rate:.6,reload:2.6,dmg:100,head:2,legs:.5,near:15,far:32,min:.5},{name:'KNIFE',size:0,rate:.4,dmg:50},
  {name:'SMG',size:40,rate:.075,reload:1.25,auto:true,dmg:21,head:1.9,near:9,far:21,min:.3},
  {name:'SHOTGUN',size:8,rate:.68,reload:1.9,dmg:13,head:1.5,near:14,far:40,min:.5,pellets:10,ads:.03,hip:.044},
- {name:'SNIPER',size:6,rate:1.15,reload:.9,each:true,dmg:1000,head:1,near:300,far:301,min:1,half:true}]; // half: half a boss's full health and shield per hit
-const KNIFE=2,SMG=3,SHOTGUN=4,SNIPER=5,PICKABLE=[0,SMG,SHOTGUN,SNIPER,1];
+ {name:'SNIPER',size:6,rate:1.15,reload:.9,each:true,dmg:1000,head:1,near:300,far:301,min:1,half:true},
+ {name:'ROCKET',size:1,rate:.6,reload:0,dmg:0}]; // half: half a boss's full health and shield per hit
+const KNIFE=2,SMG=3,SHOTGUN=4,SNIPER=5,ROCKET=6,PICKABLE=[0,SMG,SHOTGUN,SNIPER,1];
 function loadout(){const l=[...new Set(Array.isArray(cfg.loadout)?cfg.loadout:[])].filter(i=>PICKABLE.includes(i));for(const i of[0,1])if(l.length<2&&!l.includes(i))l.push(i);return l.slice(0,2)}
-const carried=()=>loadout(); // the knife is not in the rotation: it has its own draw
+const carried=()=>P.rocket?[...loadout(),ROCKET]:loadout(); // the knife is not in the rotation: it has its own draw
 // full damage up to `near` metres, sliding down to `min` times that at `far`
 const falloff=(d,near,far,min)=>d<=near?1:d>=far?min:1-(1-min)*(d-near)/(far-near);
 const power=(w,d,head,legs)=>w.dmg*(head?w.head:legs?w.legs||1:1)*falloff(d,w.near,w.far,w.min);
 function reload(){const w=WEAPONS[P.weapon];if(!P.down&&!P.rev&&!P.tased&&w.size&&!P.reload&&P.mag[P.weapon]<w.size){P.reload=w.reload;P.twirl=0;reloadStart(P.weapon)}}
-function pickWeapon(i){if(i===P.weapon)return;if(P.weapon!==KNIFE)P.lastGun=P.weapon;P.strike=null;P.weapon=i;P.reload=0;P.tapped=false;P.cool=Math.max(.25,(P.ready[i]||0)-T);// swapping never skips a gun's delay
+function pickWeapon(i){if(i===P.weapon||i===undefined||i===ROCKET&&!P.rocket)return;if(P.weapon!==KNIFE)P.lastGun=P.weapon;P.strike=null;P.weapon=i;P.reload=0;P.tapped=false;P.cool=Math.max(.25,(P.ready[i]||0)-T);// swapping never skips a gun's delay
  stopReload();P.twirl=0;beep(700,.05,'triangle',.05,300);if(i===1)twirl();if(i!==KNIFE&&!P.mag[i])reload()}
 function switchWeapon(step){const o=carried();if(P.weapon===KNIFE)return pickWeapon(o.includes(P.lastGun)?P.lastGun:o[0]);pickWeapon(o[(o.indexOf(P.weapon)+step+o.length)%o.length])}
 // automatic weapons fire while held; the others once per press
@@ -184,7 +185,7 @@ function stepPlayer(dt){
 }
 const muzzleFlash=new THREE.Mesh(new THREE.OctahedronGeometry(.085),new THREE.MeshBasicMaterial({color:0xffc46a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
 muzzleFlash.scale.set(1,1,2.3);muzzleFlash.visible=false;me.gun.add(muzzleFlash);
-const TIPS=CHARS.kit.HOLD.map((h,i)=>{const[u,y]=[[.74,.05],[.38,.052],[0,0],[.36,.055],[.67,.058],[.92,.046]][i];return[h.at[0],h.at[1]+y*h.size,h.at[2]-u*h.size]});
+const TIPS=CHARS.kit.HOLD.map((h,i)=>{const[u,y]=[[.74,.05],[.38,.052],[0,0],[.36,.055],[.67,.058],[.92,.046],[1.08,.1]][i];return[h.at[0],h.at[1]+y*h.size,h.at[2]-u*h.size]});
 // SMG skins: swap the gun (and its reload magazine) on any soldier
 function setSmgSkin(o,sk){sk=SMG_SKINS[sk]?sk:'';o.sk=sk;const m=o.models&&o.models[3];if(!m)return;const w=m.children[1],r=o.rig&&o.rig[3];if(r){w.geometry=WEAPON_GEO[3](true,sk||undefined);if(r.mag)r.mag.geometry=magGeoFor(3,sk)}else w.geometry=CHARS.kit.skinGeo(3,sk)}
 // rifle skin from the store (cosmetic; the server decides who owns it): 'magma' or ''
@@ -284,7 +285,7 @@ function blast(r){const got=new Map(),w=WEAPONS[SHOTGUN];
   if(c.foe){const g=got.get(c.foe)||{n:0,head:false};g.n+=power(w,c.t,c.head,c.legs);g.head=g.head||c.head;got.set(c.foe,g)}});
  for(const[foe,g]of got)landed(foe,Math.round(g.n),g.head);
  return got.size>0}
-function fire(){const i=P.weapon,w=WEAPONS[i],r=trace(i===SNIPER&&!scoped);P.mag[i]--;tally.shots++;P.twirl=0;buzz('hzFire');
+function fire(){if(P.weapon===ROCKET){if(P.rocket&&ffaOn())fireRocket();return}const i=P.weapon,w=WEAPONS[i],r=trace(i===SNIPER&&!scoped);P.mag[i]--;tally.shots++;P.twirl=0;buzz('hzFire');
  P.cool=w.auto?Math.max(P.cool,-.02)+w.rate:w.rate;P.ready[i]=T+w.rate;flashSpread=1;
  gunSound(i);
  if(i===SHOTGUN){if(blast(r))tally.hits++} // a shell counts once, however many pellets land
@@ -742,7 +743,7 @@ function duelRound(a,b){P.p.set(a.x,a.y,a.z);P.vel.set(0,0);Object.assign(P,fres
  showWeapon(me,P.weapon);yaw=Math.atan2(-(b.x-a.x),-(b.z-a.z));pitch=0;lastYaw=yaw;shoulder=shoulderPos=1;clearInput();scoped=false}
 function stepDuel(dt){if(!duelOn())return;if(P.prot>0)P.prot=Math.max(0,P.prot-dt);if(ffaOn()&&!P.alive&&P.respawn>0){P.respawn-=dt;if(P.respawn<=0)ffaRespawn()}}
 // free for all: I record who eliminated me (my own running totals go out as KB), then come back after 3 s on the tile farthest from everyone
-function ffaDied(by){net.killer=by||null;if(by){net.kbOut[by]=(net.kbOut[by]||0)+1;ffaFeed(by,myself()?.peer)}}
+function ffaDied(by){net.killer=by||null;if(by){if(by==='_')net.killer='_';net.kbOut[by]=(net.kbOut[by]||0)+1;ffaFeed(by,myself()?.peer)}}
 function ffaRespawn(){const others=[...net.mates.values()].filter(m=>m.alive),list=[];
  for(const q of spawnNodes){let d=1e9;for(const m of others)d=Math.min(d,Math.hypot(q.x-m.p.x,q.z-m.p.z));list.push([d,q])}
  list.sort((a,b)=>b[0]-a[0]);const q=list[Math.random()*Math.min(6,list.length)|0][1];

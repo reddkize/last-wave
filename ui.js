@@ -181,7 +181,7 @@ function tick(dt){T+=dt;
  const watch=(P.alive||P.kn)?null:[...net.mates.values()].find(m=>m.alive);camera(dt,watch?watch.p:null);
  // only the side flip lets you attack mid-roll
  if(P.alive){drawMelee(dt);useWeapon()}
- stepBursts(dt);SLIDEFX.step(dt);
+ stepBursts(dt);SLIDEFX.step(dt);stepRockets(dt);
  if(kills>heard){killSound();if(hkills>hheard)headKill();else buzz('hzKill')}heard=kills;hheard=hkills;
  stepFx(dt);stepIntro(dt);
  syncNet(dt)}

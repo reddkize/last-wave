@@ -60,7 +60,7 @@ function syncNet(dt){if(!net.lobby||!net.match||state!=='play')return;stepDuel(d
    const nb=shieldBarsOf(m.shield,m.smax);if(m.alive&&nb<m.lastBars)for(let i=0,k=m.lastBars-nb;i<k;i++){const last=nb===0&&i===k-1;{const aw=awayPop(m);setTimeout(()=>{shieldBreak(last,aw);breakFx(m,last)},210*i)}}m.lastBars=nb;
    if(was&&!m.alive)for(let i=0;i<4;i++)burst(V().set(m.p.x+(Math.random()-.5),m.p.y+.6+i*.4,m.p.z+(Math.random()-.5)));
    const dealt=+(s.X&&s.X[myself()?.peer])||0,add=dealt-(net.applied['x'+id]||0);if(add>0){net.applied['x'+id]=dealt;duelDamage(add,id)}
-   if(net.mode==='duel')kills=net.rd?.w?net.rd.w[net.slot]||0:0;if(net.mode==='ffa')ffaRead(id,s)}if(s.LH)net.lhSeen[id]=s.LH;if(s.KF&&net.role==='client')kfRead(s.KF);m.acc=Math.max(0,Math.min(100,+s.ac||0));if(Array.isArray(s.a))m.a=s.a;
+   if(net.mode==='duel')kills=net.rd?.w?net.rd.w[net.slot]||0:0;if(net.mode==='ffa')ffaRead(id,s)}if(s.LH)net.lhSeen[id]=s.LH;if(s.RK)rkRead(id,s.RK);if(s.KF&&net.role==='client')kfRead(s.KF);m.acc=Math.max(0,Math.min(100,+s.ac||0));if(Array.isArray(s.a))m.a=s.a;
   const moved=m.p.distanceTo(m.to);m.p.lerp(m.to,1-Math.exp(-16*dt));m.o.g.position.copy(m.p);m.o.g.rotation.y=m.yaw;m.o.g.visible=(m.alive||m.kn)&&!(m.prot&&Math.floor(T*10)%2);tagStep(m,id);m.name=dnOf(id)||'Player '+(m.slot+1);
   m.o.knife=m.a[5]===KNIFE&&m.a[0]!==7;m.o.strike=m.o.knife&&m.stab>0?Math.max(.01,1-m.stab/MELEE.time):0;
   showWeapon(m.o,m.a[5]||0);animate(m.o,m.a[0],m.a[1],moved>.05?Math.min(12,moved*12):0,m.a[2],m.a[3],dt);if(m.o.extend>.03&&!m.o.rig)RIG.setup(m.o);if(m.o.rig)RIG.step(m.o,dt,m.a[5]||0);
@@ -75,7 +75,7 @@ function syncNet(dt){if(!net.lobby||!net.match||state!=='play')return;stepDuel(d
  if(net.mode==='ffa')kills=ffaScores().find(r=>r.me)?.k||0;
  sendT-=dt;if(sendT<=0){sendT=.05;
   const mine={p:[r1(P.p.x),r1(P.p.y),r1(P.p.z),Math.round(yaw*100)/100],a:[P.anim,P.down?r1(1-P.down/TACKLE.down):P.roll?r1(1-P.roll/P.rollLen):P.slide?r1(1-P.slide/.75):0,P.anim===9?P.slideSide:P.flip,shoulder,shotsFired,P.weapon],al:P.alive?1:0,kn:P.kn?1:0,RV:P.rev||0,tm:r1(matchTime),mm:net.match,c:cfg.character,sk:cfg.smgSkin||'',rk:cfg.rifleSkin||'',ac:Math.round(accuracy()),H:Math.ceil(P.hp),dn:myDn()};
-  if(net.role==='host'&&net.mode==='coop'||net.role==='host'&&net.mode==='survival')mine.KF=net.kfOut;if(net.mode==='duel'||net.mode==='ffa')mine.LH=net.lh;if(net.mode==='ffa'){mine.KB={...net.kbOut};if(net.role==='host')mine.el=r1((Date.now()-net.match)/1000)}if(net.mode==='duel'||net.mode==='ffa')Object.assign(mine,{sc:cfg.shieldCol,hp:Math.ceil(P.hp),sh:Math.ceil(P.shield),lv:P.lives,rn:net.rn,pr:P.prot>0?1:0,hh:r1(height()),X:{...net.pvp}});if(net.role==='host'&&net.rd)Object.assign(mine,{rd:net.rd});
+  if(net.role==='host'&&net.mode==='coop'||net.role==='host'&&net.mode==='survival')mine.KF=net.kfOut;if(net.mode==='duel'||net.mode==='ffa')mine.LH=net.lh;if(net.mode==='ffa'){mine.KB={...net.kbOut};if(net.rkOut)mine.RK=net.rkOut;if(net.role==='host')mine.el=r1((Date.now()-net.match)/1000)}if(net.mode==='duel'||net.mode==='ffa')Object.assign(mine,{sc:cfg.shieldCol,hp:Math.ceil(P.hp),sh:Math.ceil(P.shield),lv:P.lives,rn:net.rn,pr:P.prot>0?1:0,hh:r1(height()),X:{...net.pvp}});if(net.role==='host'&&net.rd)Object.assign(mine,{rd:net.rd});
   if(net.role==='client'){const live=new Set(foes.map(f=>f.id));for(const k in net.damage)if(!live.has(+k))delete net.damage[k];mine.D={...net.damage};mine.Hh={...net.headLast};mine.Hw={...net.wLast};for(const k in net.leech)if(!live.has(+k))delete net.leech[k];mine.J={...net.leech}}
   else Object.assign(mine,{w:wave,rs:raiderStyle,F:foes.map(f=>f.boss?[f.id,r1(f.p.x),r1(f.p.y),r1(f.p.z),r1(f.face),1,f.anim,r1(f.prog),Math.ceil(f.hp),f.kind,f.evolved?1:0,Math.ceil(f.shield)]:[f.id,r1(f.p.x),r1(f.p.y),r1(f.p.z),r1(f.face)]),bd:bossDone?1:0,B:shots.slice(-40).map(s=>[s.id,r1(s.m.position.x),r1(s.m.position.y),r1(s.m.position.z),r1(s.v.x),r1(s.v.y),r1(s.v.z),r1(s.dmg),s.own]),RX:net.rvx,CL:net.clutch||0,K:{...net.credit,[myself()?.peer]:kills},HK:{...net.hcredit,[myself()?.peer]:hkills},L:lassoLog.map(l=>[l.id,r1(l.from.x),r1(l.from.y),r1(l.from.z),Math.round(l.dir.x*1000)/1000,Math.round(l.dir.y*1000)/1000,Math.round(l.dir.z*1000)/1000,r1(l.turn),l.boss])});
   send(mine)}
@@ -128,7 +128,7 @@ const cleanDn=s=>String(s||'').replace(/[^A-Za-z0-9 _.\-]/g,'').trim().slice(0,1
 const myDn=()=>{try{const u=typeof ACCT!=='undefined'&&ACCT.user;return u?cleanDn(u.dn):''}catch(e){return''}};
 const dnOf=id=>id===myself()?.peer?myDn():cleanDn(peers().find(p=>p.peer===id)?.presence?.dn);
 const nameOf=(id,i,you)=>(dnOf(id)||'Player '+(i+1))+(you&&id===myself()?.peer?' (you)':'');
-const pname=id=>id===myself()?.peer?'You':dnOf(id)||'Player '+((net.party||[]).indexOf(id)+1);
+const pname=id=>id===myself()?.peer?'You':id==='_'?'Own rocket':dnOf(id)||'Player '+((net.party||[]).indexOf(id)+1);
 // name tag over a teammate's or opponent's head (a sprite; hidden by walls like the player is)
 function tagStep(m,id){let t=m.tag;const nm=dnOf(id)||'Player '+(Math.max(0,(net.party||[]).indexOf(id))+1);
  if(!t){const cv=document.createElement('canvas');cv.width=256;cv.height=56;const tex=new THREE.CanvasTexture(cv);tex.minFilter=THREE.LinearFilter;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,fog:false}));sp.renderOrder=20;scene.add(sp);t=m.tag={sp,cv,tex,nm:''}}
@@ -136,7 +136,8 @@ function tagStep(m,id){let t=m.tag;const nm=dnOf(id)||'Player '+(Math.max(0,(net
  const vis=!m.gone&&m.o.g.visible&&state==='play';t.sp.visible=vis;if(!vis)return;
  const d=cam.position.distanceTo(m.p),s=Math.min(1.9,Math.max(.5,d*.045));t.sp.position.set(m.p.x,m.p.y+(m.kn?1.15:2.4),m.p.z);t.sp.scale.set(s*.5*256/56,s*.5,1)}
 // kill feed: who, with what, headshot or not. Duel/Free For All kills read the killer's last hit on that victim; co-op kills come from the host.
-function ffaFeed(killer,victim){const me_=myself()?.peer,lh=(killer===me_?net.lh:net.lhSeen&&net.lhSeen[killer])?.[victim];feedAdd(pname(killer),pname(victim),lh?lh[0]:-1,lh&&lh[1],killer===me_,victim===me_)}
+function ffaFeed(killer,victim){const me_=myself()?.peer;let lh=(killer===me_?net.lh:net.lhSeen&&net.lhSeen[killer])?.[victim];if(killer==='_')lh=[ROCKET,0];
+ if(victim===me_)streakReset();else if(killer===me_&&!(lh&&lh[0]===ROCKET))streakUp();feedAdd(pname(killer),pname(victim),lh?lh[0]:-1,lh&&lh[1],killer===me_,victim===me_)}
 function kfPush(k,label,w,h){(net.kfOut||(net.kfOut=[])).push([++net.kfSeq,k,label,w,h?1:0]);if(net.kfOut.length>8)net.kfOut.shift()}
 function kfRead(list){const me_=myself()?.peer;for(const e of list){if(e[0]<=net.kfSeen)continue;net.kfSeen=e[0];feedAdd(e[1]===me_?'You':pname(e[1]),e[2],e[3],e[4],e[1]===me_,false)}}
 function ffaScores(){const me_=myself()?.peer,rows=(net.party||[]).map((id,i)=>{let k=0,d=0;for(const v in net.kbSeen||{}){const c=net.kbSeen[v];if(c&&c[id])k+=c[id]}for(const q in(net.kbSeen||{})[id]||{})d+=net.kbSeen[id][q];const m=net.mates.get(id);
