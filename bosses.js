@@ -1,7 +1,8 @@
 // ---------- the eight wave bosses: looks, guns and entrance music ----------
 const BOSSES=[
  {name:'Cowboy "Johnny"',gun:1,ws:1,hy:1},{name:'Officer Doug',gun:0,ws:1.12,hy:1.08},{name:'Granny Phylis',gun:3,ws:1.16,hy:.82},{name:'Niner',gun:5,ws:1.1,hy:1.02},
- {name:'Eugene',gun:0,ws:.82,hy:.97},{name:"Expell A’ Milli",gun:5,ws:1,hy:1.03},{name:'Shroom Shaman',gun:1,ws:1,hy:1},{name:'DeBandit',gun:3,ws:1,hy:1.03}];
+ {name:'Eugene',gun:0,ws:.82,hy:.97},{name:"Expell A’ Milli",gun:5,ws:1,hy:1.03},{name:'Shroom Shaman',gun:1,ws:1,hy:1},{name:'DeBandit',gun:3,ws:1,hy:1.03},
+ {name:'Amethyst',gun:3,ws:1.04,hy:1.02}]; // the first Chief: wave 17 special event, never in the normal line-up
 const SHAMAN=6,BANDIT=7;
 const BM=(()=>{const{ball,box,cone,lathe,ring,limb,HOLD}=CHARS.kit,{sheet,strap,drape,vest,disc,glasses}=BODY,all=6.2832;
  const BLK=0x17151a,WHITE=0xd9d5cc,GOLD=0xe2b23a,GREY=0x9a9894,RED=0xb02c24;
@@ -82,8 +83,8 @@ const BM=(()=>{const{ball,box,cone,lathe,ring,limb,HOLD}=CHARS.kit,{sheet,strap,
   1:{R:[.05,-.05,-.62],L:[-.62,-.2,-.62]},4:{R:[.1,-.1,-.5],L:[-.5,-.22,-.4]}};
  // one gun: held a little further out by the wide ones. Two guns: one each side, stocks outside the ribs, and long guns further forward
  const AT={1:[.265,.26,-.42],3:[.265,.27,-.45],5:[.265,.26,-.4]},TWO=w=>w===5?[.4,.25,-.54]:w===0?[.4,.26,-.47]:[.37,.29,-.42];const propMat=new THREE.MeshPhongMaterial({vertexColors:true,emissive:0x1a1210,shininess:16,specular:0x221a18}),specs=[];
- const spec=i=>specs[i]||(specs[i]=(()=>{const L=LOOKS[i],B={skin:L.skin,...L.base},skin=BODY.human(B),l={},m={};return{skin,wear:skin,thigh:o=>l[o]||(l[o]=L.leg(o)),shin:o=>m[o]||(m[o]=L.shin(o)),body:[...L.body(),...BODY.face(B)]}})());
- function model(i,dual){const D=BOSSES[i],G=dual&&D.gun===5?1:D.gun,h=HOLD[G],o=BODY.actor('boss'+i,()=>spec(i),0,[G],dual?[TWO(G),[-TWO(G)[0],...TWO(G).slice(1)]]:AT[i]?[AT[i]]:null);
+ const spec=i=>specs[i]||(specs[i]=i===8?SKINS.spec('amethyst'):(()=>{const L=LOOKS[i],B={skin:L.skin,...L.base},skin=BODY.human(B),l={},m={};return{skin,wear:skin,thigh:o=>l[o]||(l[o]=L.leg(o)),shin:o=>m[o]||(m[o]=L.shin(o)),body:[...L.body(),...BODY.face(B)]}})());
+ function model(i,dual){if(i===8)dual=true;const D=BOSSES[i],G=dual&&D.gun===5?1:D.gun,h=HOLD[G],o=BODY.actor('boss'+i,()=>spec(i),0,[G],dual?[TWO(G),[-TWO(G)[0],...TWO(G).slice(1)]]:AT[i]?[AT[i]]:null);
   o.dual=!!dual;o.grip=dual?[1,-1].map(s=>BODY.gripAt(G,[s*TWO(G)[0],...TWO(G).slice(1)])):AT[i]?BODY.gripsAt(G,AT[i]):BODY.GRIP[G];const A=ACT[i];
   if(A){const act=new THREE.Group();act.visible=false;act.position.set(.32,.48,0);act.hands=[new THREE.Vector3(...A.R),new THREE.Vector3(...A.L)];if(A.prop){const m=new THREE.Mesh(CHARS.kit.build(BODY.soften(A.prop()),0),propMat);m.castShadow=true;act.add(m)}
    // Expell's fan: eight bills spread from one hand, tops just under his chin so the face stays clear

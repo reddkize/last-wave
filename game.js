@@ -21,7 +21,8 @@ const SHOT_SPEED=26.4;
 // Evolved Hard: boss bullets 15% faster and 5% more damage; Hardcore 30% faster and 10% more damage. Normal and Evolved Normal unchanged.
 const shotBoost=()=>1.1*(evoTier==='hard'?1.15:evoTier==='hardcore'?1.3:1),dmgBoost=()=>1.075*(evoTier==='hard'?1.05:evoTier==='hardcore'?1.1:1); // boss bullets: +10% speed and +7.5% damage in every mode, on top of the tier multiplier
 const shotMats=[0x4fd84a,0xffd23b,0xff3b2a].map(c=>new THREE.MeshBasicMaterial({color:c})),shotGeo=new THREE.SphereGeometry(.085,8,6),traceMat=new THREE.LineBasicMaterial({color:0xfff1b0});
-function tracer(a,b){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),traceMat);scene.add(l);tracers.push({l,t:.05})}
+const chiefTrace=[0xb04cff,0xff4fd8].map(c=>new THREE.LineBasicMaterial({color:c}));let chiefN=0;
+function tracer(a,b,mine){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),mine&&cfg.character==='amethyst'?chiefTrace[chiefN++&1]:traceMat);scene.add(l);tracers.push({l,t:.05})}
 
 // everybody gets built in the background from the moment the page opens: the first raiders first
 function warmAll(){RAIDERS.warm(-1,bandana);for(let i=0;i<8;i++)BM.warm(i);for(let i=0;i<8;i++)RAIDERS.warm(i,bandana)}
@@ -314,7 +315,7 @@ function pellets(dir,spread,turn){const right=V().crossVectors(dir,V().set(0,1,0
 const LASSO_SPREAD=.088;
 function blast(r){const got=new Map(),w=WEAPONS[SHOTGUN];
  pellets(r.dir,held('aim')?w.ads:w.hip,Math.random()*6.28).forEach((d,i)=>{const c=cast(r.m,d,49),end=r.m.clone().addScaledVector(d,c.t);
-  if(c.t<49)burst(end.addScaledVector(d,-.05));if(i%4===1)tracer(r.m,end);
+  if(c.t<49)burst(end.addScaledVector(d,-.05));if(i%4===1)tracer(r.m,end,1);
   if(c.foe){const g=got.get(c.foe)||{n:0,head:false};g.n+=power(w,c.t,c.head,c.legs);g.head=g.head||c.head;got.set(c.foe,g)}});
  for(const[foe,g]of got)landed(foe,Math.round(g.n),g.head);
  return got.size>0}
@@ -322,7 +323,7 @@ function fire(){if(P.weapon===ROCKET){if(P.rocket&&ffaOn())fireRocket();return}c
  P.cool=w.auto?Math.max(P.cool,-.02)+w.rate:w.rate;P.ready[i]=T+w.rate;flashSpread=1;
  gunSound(i);
  if(i===SHOTGUN){if(blast(r))tally.hits++} // a shell counts once, however many pellets land
- else{tracer(r.m,r.end);
+ else{tracer(r.m,r.end,1);
   if(r.foe)tally.hits++;
   if(r.foe)landed(r.foe,w.half&&r.foe.boss?Math.ceil((r.foe.max+r.foe.smax)/2):Math.round(power(w,r.dist,r.head,r.legs)),r.head)}
  if(!P.mag[i])reload()}
@@ -332,7 +333,7 @@ function hitFeedback(foe,head){if(!foe.boss){buzz('hzHit');head?tokenSound():hit
  if(foe.shield>0){shieldSound();buzz('hzShield');$('hit').style.color='#46d6ff'}else{fleshSound();if(head)tokenSound();buzz('hzFlesh');$('hit').style.color=head?'#ff5040':'#ffb060'}}
 function hurtFoe(f,n,head,w){f.myHitT=performance.now();if(f.duel)return net.hitMate(f,n,head,w);if(net.role==='client')return net.report(f.id,n,head);
  soak(f,n);if(f.hp<=0){removeFoe(f);kills++;if(head)hkills++;feedKill('You',f,w===undefined?P.weapon:w,head,true,net.role==='host'?myself()?.peer:null)}} // hkills: kills whose last hit was a headshot (pays double coins)
-function removeFoe(f){const i=foes.indexOf(f);if(i<0)return;foes.splice(i,1);die(f);if(f.boss){bossDown();if(!evoMode)RAIDERS.warm(f.kind,bandana,true);
+function removeFoe(f){const i=foes.indexOf(f);if(i<0)return;foes.splice(i,1);die(f);if(f.boss){bossDown();if(f.kind===8)chiefBeaten();else if(!evoMode)RAIDERS.warm(f.kind,bandana,true);
  // the eighth Evolved boss ends the run: stop the clock here and make the player safe while he falls
  if(evoMode&&wave>=8&&net.role!=='client'&&(P.alive||net.match)){evoDone=matchTime;waveWait=2.5;P.caught=null;for(const s of shots.splice(0))scene.remove(s.m);clearAbilities()}}}
 // dead raiders are out of the game at once (no hit box, no shooting); what is left only plays out on screen
@@ -353,12 +354,15 @@ function stepCorpses(dt){for(let i=corpses.length-1;i>=0;i--){const c=corpses[i]
 const bossHP=w=>Math.round(150*Math.pow(1.02,Math.max(0,w-1))); // +2% each wave
 const bossShield=w=>Math.round(250*Math.pow(1.02,Math.max(0,w-1))); // two shield bars of 125 on top of health (+2% each wave, like health)
 const shieldBars=f=>f.shield<=0?0:f.shield>f.smax/2?2:1;
-const bossTitle=f=>(f.evolved?'EVOLVED ':'')+BOSSES[f.kind].name.toUpperCase()+(f.healing>0?' · HEALING':f.jk?' · JACKED YA!'+(f.jkTot?' +'+f.jkTot:''):'');
+const bossTitle=f=>(f.kind===8?'CHIEF ':f.evolved?'EVOLVED ':'')+BOSSES[f.kind].name.toUpperCase()+(f.healing>0?' · HEALING':f.jk?' · JACKED YA!'+(f.jkTot?' +'+f.jkTot:''):'');
 function makeFoe(id,p,boss,kind=0,evolved=false){const f=boss?BM.model(kind,evolved):RAIDERS.make(raiderStyle,bandana);
  Object.assign(f,{id,p:p.clone(),to:p.clone(),face:0,boss:!!boss,kind,evolved:!!evolved,hp:boss?Math.round(bossHP(wave)*tough()):100,shield:boss?Math.round(bossShield(wave)*tough()):0,smax:boss?Math.round(bossShield(wave)*tough()):0,lastShield:boss?Math.round(bossShield(wave)*tough()):0,skillT:kind===NINER?TACKLE.every:8,act:0,actT:0,lashT:0,smacked:false,anim:0,prog:0,dir:0,cool:1.5+Math.random()*2,flash:0,side:Math.random()<.5?1:-1,healT:0,healing:0,jacked:false});
  f.max=f.hp;f.lastHp=f.hp;if(boss){$('boss').classList.remove('broke');$('angry').classList.remove('on');bossTheme(kind);showIntro(f);buzz('hzBoss')}else vary(f);f.g.position.copy(p);foes.push(f);return f}
 function spawn(targets){flow(targets);const n=spawnPoint(targets,24,48);makeFoe(++foeId,V().set(n.x,n.y,n.z))}
 // ---------- the wave boss: a raider who moves like you do. Everything he does scales with the wave ----------
+// beating Amethyst unlocks her (kept on this device; co-op teammates each get her when she falls on their screen)
+function chiefBeaten(){if(!cfg.chiefs)cfg.chiefs={};const first=!cfg.chiefs.amethyst;cfg.chiefs.amethyst=1;cfg.events=Object.assign(cfg.events||{},{amethyst:1});saveCfg();if(first){const m=$('msg');chiefNote='AMETHYST UNLOCKED · pick her in Select Character';setTimeout(()=>{chiefNote=''},9000)}}
+let chiefNote='';
 const BOSS_DMG=13.2;let lastKind=-1;
 // every set of eight waves is a fresh shuffle of all eight; from wave 9 they return Evolved, with a gun in each hand
 let bag=[];
@@ -369,7 +373,9 @@ function lineUp(w){const slot=(Math.max(1,w)-1)%8;if(!bag.length||(!slot&&bagFor
 // Survival lobbies: two different bosses a wave (two slots of the shuffle each, so four waves per set), and twice the raiders
 const dbl=()=>net.mode==='survival'&&!!net.match;let bossLeft=0,bossGap=0;
 function twoKinds(w){const a=((Math.max(1,w)-1)*2)%8;if(!bag.length||(!a&&bagFor!==w)){bag=shuffle8();bagFor=w}return[bag[a],bag[a+1]]}
-function pickBoss(w,i=0){return dbl()?[twoKinds(w)[i],w>8]:[lineUp(w),evoMode||w>8]}
+// special event: the 17th boss is always Amethyst in Original (solo or co-op, any difficulty)
+const chiefWave=w=>w===17&&!evoMode&&!dbl()&&!duelOn()&&!ffaOn();
+function pickBoss(w,i=0){if(chiefWave(w))return[8,true];return dbl()?[twoKinds(w)[i],w>8]:[lineUp(w),evoMode||w>8]}
 // how each gun fights: shots per burst, gap, pause, damage, scatter and bullet speed (times the boss's base)
 const GUNPLAY={0:{burst:s=>2+Math.floor(s*3),gap:.16,pause:1,dmg:1,spread:1,speed:1},1:{burst:()=>1,gap:0,pause:.9,dmg:1.7,spread:.6,speed:1.15},
  3:{burst:s=>5+Math.floor(s*5),gap:.09,pause:1,dmg:.5,spread:1.5,speed:1},5:{burst:()=>1,gap:0,pause:1.35,dmg:2.3,spread:.3,speed:1.7}};
@@ -378,7 +384,7 @@ function leech(id,n){if(net.role==='client'){net.leech[id]=(net.leech[id]||0)+n;
 // the tile next to you that is furthest from every player
 function fleeStep(f){const n=nodeAt(f.p);if(!n)return null;let best=null,bd=n.d;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])for(const m of cellAt(n.i+a,n.j+b))if(m.d<1e8&&m.d>bd&&walkable(n,m)){bd=m.d;best=m}return best}
 function spawnBoss(targets,i=0){flow(targets);const n=spawnPoint(targets,14,30);
- const[kind,evolved]=pickBoss(wave,i);lastKind=kind;const f=makeFoe(++foeId,V().set(n.x,n.y,n.z),true,kind,evolved);Object.assign(f,{vx:0,vz:0,vy:0,ground:true,move:0,len:1,next:1,strafeT:0,hops:0,mx:0,mz:0,cool:1.5,burst:0})}
+ const[kind,evolved]=pickBoss(wave,i);lastKind=kind===8?-1:kind;const f=makeFoe(++foeId,V().set(n.x,n.y,n.z),true,kind,evolved);Object.assign(f,{vx:0,vz:0,vy:0,ground:true,move:0,len:1,next:1,strafeT:0,hops:0,mx:0,mz:0,cool:1.5,burst:0})}
 function stepBoss(f,dt,targets){
  const w=Math.max(1,wave),skill=Math.min(1,(w-1)/9); // 0 on wave 1, full from wave 10
  let tp=targets[0];for(const t of targets)if(f.p.distanceToSquared(t)<f.p.distanceToSquared(tp))tp=t;
@@ -442,7 +448,7 @@ function stepRaiders(dt,targets){
  if(!foes.length&&!pending&&!bossLeft){
   if(wave&&!bossDone){bossWait-=dt;if(bossWait<=0){bossDone=true;spawnBoss(targets);if(dbl()){bossLeft=1;bossGap=5.5}}}
   else{waveWait-=dt;if(waveWait<=0){if(evoDone){if(net.match)net.evoWin=true;else completed();return}wave++;refreshAll();raiderStyle=lastKind; // the boss just beaten, never the next one
-   (dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>BM.warm(k,true));waveWait=1.5;bossDone=false;bossWait=.6;pending=evoMode?0:Math.min(3+wave,12)*party*(dbl()?2:1)}}}
+   (chiefWave(wave)?[8]:dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>BM.warm(k,true));waveWait=1.5;bossDone=false;bossWait=.6;pending=evoMode?0:Math.min(3+wave,12)*party*(dbl()?2:1)}}}
  if(bossLeft){bossGap-=dt;if(bossGap<=0){bossLeft=0;spawnBoss(targets,1)}}
  while(pending&&foes.length<36){spawn(targets);pending--}
  flowT-=dt;if(flowT<=0){flow(targets);flowT=.3}
@@ -493,7 +499,8 @@ function banditFx(f,dt){const was=!!f.jk;if(f.hp<=0)f.jk=false;else if(f.hp<f.ma
 function healFx(f){beep(440,.6,'sine',.12,1320);shroomHeal(f)}
 // enemy bullet colour shows the mode: green Normal, yellow Hard, red Hardcore
 const shotColour=()=>evoTier==='hard'?1:evoTier==='hardcore'?2:0; // green Normal (and Evolved Normal), yellow Evolved Hard, red Evolved Hardcore
-function addShot(id,pos,v,dmg=12,own=0){const m=new THREE.Mesh(shotGeo,shotMats[shotColour(v)]);m.position.copy(pos);scene.add(m);shots.push({id,m,v,dmg,own,t:3});const d=pos.distanceTo(P.p);if(d<45)gunSound(0,.32*(1-d/50))}
+const chiefShot=[0xb04cff,0xff4fd8].map(c=>new THREE.MeshBasicMaterial({color:c})),chiefGlow=[0xb04cff,0xff4fd8].map(c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}));let chiefB=0;
+function addShot(id,pos,v,dmg=12,own=0){const cf=own&&foes.some(f=>f.id===own&&f.kind===8&&f.boss),ci=chiefB++&1,m=new THREE.Mesh(shotGeo,cf?chiefShot[ci]:shotMats[shotColour(v)]);if(cf){const h=new THREE.Mesh(shotGeo,chiefGlow[ci]);h.scale.setScalar(2.3);m.add(h)}m.position.copy(pos);scene.add(m);shots.push({id,m,v,dmg,own,t:3});const d=pos.distanceTo(P.p);if(d<45)gunSound(0,.32*(1-d/50))}
 function stepShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i],d=s.v.clone().multiplyScalar(dt),len=d.length();d.normalize();s.t-=dt;
  const w=rayWorld(s.m.position,d,len),b=P.alive&&!s.done?hitMe(s.m.position,d,len):Infinity;
  if(b<=len&&b<w&&P.roll<=.08){if(s.own){voiceHurt(s.own);leech(s.own,Math.min(s.dmg,P.hp))}damage(s.dmg,{x:P.p.x-d.x*10,z:P.p.z-d.z*10});s.done=true;s.m.visible=false}else if(w<len){s.done=true;s.m.visible=false;if(net.role!=='client')s.t=0}

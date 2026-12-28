@@ -1,7 +1,7 @@
 // ---------- boss entrances: a themed name card for the five seconds of the song, plus a burst where he lands ----------
 const INTRO=[
  {cls:'i0',colors:[0xc8955a,0xf0d9a8],move:'dust'},{cls:'i1',colors:[0x2f6bff,0xff3030],move:'siren'},{cls:'i2',colors:[0xff7ac8,0xffd1ec],move:'float'},{cls:'i3',colors:[0x9a9a9a,0xff6a20],move:'exhaust'},
- {cls:'i4',colors:[0x6bff8a,0x8fe8ff],move:'pixels'},{cls:'i5',colors:[0xa070ff,0x8fe8ff],move:'spiral'},{cls:'i6',colors:[0x58e08a,0xffb347],move:'spores'},{cls:'i7',colors:[0xffcf3a,0xfff0a0],move:'coins'}];
+ {cls:'i4',colors:[0x6bff8a,0x8fe8ff],move:'pixels'},{cls:'i5',colors:[0xa070ff,0x8fe8ff],move:'spiral'},{cls:'i6',colors:[0x58e08a,0xffb347],move:'spores'},{cls:'i7',colors:[0xffcf3a,0xfff0a0],move:'coins'},{cls:'i8',colors:[0xb04cff,0xff4fd8],move:'spiral'}];
 const introEl=document.createElement('div');introEl.id='intro';document.getElementById('hud').appendChild(introEl);
 const waveEl=document.createElement('div');waveEl.id='wave';waveEl.innerHTML='<b></b>';document.getElementById('hud').appendChild(waveEl);
 // ---------- big titles: the words always span the middle third of the screen, whatever their length and the window size ----------
@@ -53,7 +53,7 @@ function lava(m,i,n,t,at,life){const lag=i/n*life*.45,u=(t-lag)/(life-lag);if(u<
  m.rotation.set(Math.sin(t*1.7+i)*.35,t*.9+i,Math.cos(t*1.4+i)*.35);
  m.material.color.setHSL((i%3===0?.83:.36)+Math.sin(t*2.4+seed)*.14,.95,.62)}
 function showIntro(f){voiceSpawn(f);f.introUntil=performance.now()+4300;const D=INTRO[f.kind];hideIntro();void introEl.offsetWidth; // restarts the CSS animation
- introEl.innerHTML=`${f.evolved?'<small>EVOLVED</small>':''}<b></b>`;introEl.querySelector('b').textContent=BOSSES[f.kind].name;introEl.className=D.cls;fitTitle(introEl);void introEl.offsetWidth;introEl.className=D.cls+' on';
+ introEl.innerHTML=`${f.kind===8?'<small>CHIEF</small>':f.evolved?'<small>EVOLVED</small>':''}<b></b>`;introEl.querySelector('b').textContent=BOSSES[f.kind].name;introEl.className=D.cls;fitTitle(introEl);void introEl.offsetWidth;introEl.className=D.cls+' on';
  introTimer=5;spawnFx={t:0,kind:D.move,at:f.p.clone()};dressMotes(motes,D)}
 // the same burst again where he falls; it follows the body down
 function deathFx(f){const D=INTRO[f.kind],slot=deaths[deathAt++%deaths.length];dressMotes(slot.set,D);slot.fx={t:0,kind:D.move,at:f.p}}
