@@ -10,7 +10,7 @@ function axes(){if(overlay)return{f:0,s:0};if(usingPad())return{f:-stick.my,s:st
 const moveAmount=()=>{const{f,s}=axes();return Math.hypot(f,s)};
 const wantsSprint=()=>usingPad()?sprintLatch&&moveAmount()>.38:held('sprint')&&moveAmount()>0;
 function act(a){if(a==='pause')return pause();if(!playing())return;
- if(a==='jump')jump();else if(a==='crouch')crouchPress();else if(a==='roll')roll();else if(a==='reload')reload();else if(a==='shoulder')swapShoulder();else if(a==='sprint'&&usingPad())sprintLatch=true;else if(a==='fire')P.tapped=true;else if(a==='weapon'&&!usingPad())switchWeapon(1)}
+ if(a==='jump')jump();else if(a==='crouch')crouchPress();else if(a==='roll')roll();else if(a==='reload')reload();else if(a==='shoulder')swapShoulder();else if(a==='view')toggleView();else if(a==='sprint'&&usingPad())sprintLatch=true;else if(a==='fire')P.tapped=true;else if(a==='weapon'&&!usingPad())switchWeapon(1)}
 let lastCrouchTap=0,lastWheel=0,tapSnap=null;
 // controller only: a second tap of the crouch button becomes a dodge roll.
 // The first tap already crouched or started a slide (and paid its stamina); the second tap undoes that first, so the roll starts clean and can't be refused for lack of stamina

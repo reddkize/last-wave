@@ -102,6 +102,7 @@ function roll(){if(P.down||P.tased||P.mantle||P.roll||P.st<27*STAM*SLR||(!P.grou
  if(P.flip)P.dir.set(Math.cos(yaw)*P.flip,-Math.sin(yaw)*P.flip);
  else{const d=intentDir();if(!d.lengthSq())d.copy(inputDir());if(!d.lengthSq())d.set(-Math.sin(yaw),-Math.cos(yaw));P.dir.copy(d.normalize())}
  P.roll=P.rollLen=P.flip?.55:.5;beep(200,.2,'triangle',.06);buzz('hzMove')}
+function toggleView(){cfg.fp=cfg.fp?0:1;saveCfg();beep(cfg.fp?1100:700,.05,'square',.04,500)}
 function swapShoulder(){shoulder=-shoulder;beep(900,.04,'square',.04,500)}
 // Revolver, shotgun and sniper load one round at a time: `reload` is the time per round (old whole reload / rounds: revolver 2.6/6, shotgun 1.9/8), so stopping early keeps what is already in.
 // Every number that decides how good a gun is, in one place. dmg = body damage; head and legs multiply it;
@@ -515,7 +516,16 @@ function padLook(dt){if(!usingPad())return;const k=assist(dt)*(held('aim')?cfg.p
  yaw-=curve(stick.lx)*3.4*k*dt;pitch=Math.max(-1.1,Math.min(1.1,pitch-curve(stick.ly)*2.3*k*dt))}
 
 // ---------- camera ----------
-let eye=2.2,zoom=0;
+// first person: your own copy of the body meshes without the head and neck triangles (the geometry is shared with other players, so only your meshes swap)
+let fpOn0=false;
+function fpMesh(on){fpOn0=on;for(const c of me.g.children){if(!c.isSkinnedMesh&&!c.isMesh)continue;const g=c.geometry;
+ if(on){if(c.userData.fpOrig||!g.attributes.skinIndex||!g.index)continue;const si=g.attributes.skinIndex.array,sw=g.attributes.skinWeight.array,ix=g.index.array,out=[];
+  const hid=v=>{let b=0,bw=-1;for(let k=0;k<4;k++){const w=sw[v*4+k];if(w>bw){bw=w;b=si[v*4+k]}}return b===BODY.ID.head||b===BODY.ID.neck};
+  for(let i=0;i<ix.length;i+=3)if(!(hid(ix[i])||hid(ix[i+1])||hid(ix[i+2])))out.push(ix[i],ix[i+1],ix[i+2]);
+  const ng=new THREE.BufferGeometry();for(const k in g.attributes)ng.setAttribute(k,g.attributes[k]);ng.setIndex(new THREE.BufferAttribute(new g.index.array.constructor(out),1));ng.boundingSphere=g.boundingSphere;
+  c.userData.fpOrig=g;c.geometry=ng}
+ else if(c.userData.fpOrig){c.geometry.dispose();c.geometry=c.userData.fpOrig;c.userData.fpOrig=null}}}
+let eye=2.2,zoom=0,eyeF=1.84,fpOn=false;
 function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overlay&&held('aim'),fast=P.vel.length()>9;
  zoom+=((ads?.65:fast?1.08:1)-(zoom||1))*(1-Math.exp(-14*dt));if(!zoom)zoom=1;
  // sniper scope: the only first-person view. A dodge roll drops you back out of it
@@ -524,6 +534,14 @@ function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overla
  const t=scoped?Math.tan(14*Math.PI/180):Math.tan(cfg.fov*Math.PI/360)*zoom; // FOV setting is horizontal, measured at 16:9
  cam.fov=2*Math.atan(t*9/16)*180/Math.PI;cam.updateProjectionMatrix();cam.rotation.set(pitch,yaw,0);
   if(scoped){cam.position.set(p.x,p.y+(P.slide?.95:P.crouch?1.35:1.9),p.z);me.g.visible=false;cam.updateMatrixWorld();ART.tick();return}
+ // first person: the camera sits at the eyes (a little ahead of the face so the head never fills the view); your body, arms and gun stay drawn below the view
+ const fp=!focus&&cfg.fp&&state==='play'&&P.alive&&!P.kn;fpOn=fp;if(!fp&&fpOn0)fpMesh(false);
+ if(fp){eyeF+=((P.slide||P.down?1.0:P.roll?1.4:P.crouch?1.5:1.84)-eyeF)*(1-Math.exp(-18*dt));
+  const fx=-Math.sin(yaw)*.17,fz=-Math.cos(yaw)*.17,ey=V().set(p.x,p.y+eyeF,p.z),fd=V().set(fx,0,fz),fl=fd.length();fd.normalize();
+  const cl=Math.min(fl,Math.max(0,rayWorld(ey,fd,fl+.25)-.25));cam.position.set(p.x+fd.x*cl,p.y+eyeF,p.z+fd.z*cl);
+  if(punch>.01){punch*=Math.exp(-16*dt);cam.position.y-=punch*.02;cam.rotation.z=shoulder*punch*.006}else punch=0;
+  me.g.visible=true;fpMesh(true);cam.updateMatrixWorld();ART.tick();return}
+ if(fpOn0)fpMesh(false);
  eye+=(((!focus&&P.kn)?1.2:(!focus&&(P.slide||P.down))?1.45:(!focus&&P.crouch)?1.75:2.2)-eye)*(1-Math.exp(-18*dt));
  shoulderPos+=(shoulder-shoulderPos)*(1-Math.exp(-24*dt));
  const pivot=V().set(p.x,p.y+(focus?1.15:eye),p.z),d=V().set(0,0,-1).applyEuler(cam.rotation),dist=focus?7.5:ads?2.2:cfg.closeCam?3:4.3; // spectating: centred on the middle of the body and pulled back so the whole player fits
