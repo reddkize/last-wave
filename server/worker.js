@@ -73,7 +73,7 @@ export class Hub{
 
 // ---------- leaderboards (solo and co-op modes only; no accounts: a name plus a secret the player's browser keeps) ----------
 // dir 1: higher is better, -1: lower is better
-const BOARDS={'orig-normal':1,'orig-hard':1,'orig-hardcore':1,'evo-normal':-1,'evo-hard':-1,'evo-hardcore':-1,'coop':1,'survival':1};
+const BOARDS={'orig-normal':1,'orig-hard':1,'orig-hardcore':1,'evo-normal':-1,'evo-hard':-1,'evo-hardcore':-1,'coop':1,'coop-hard':1,'coop-hardcore':1,'survival':1,'survival-hard':1,'survival-hardcore':1};
 const BAD=['fuck','shit','cunt','bitch','dick','cock','pussy','nigg','fagg','rape','nazi','hitler','whore','slut','retard','kkk'];
 const LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s'};
 const STORE={magma:{name:'Magma Vein',price:10000,gun:0},wild:{name:'Wild Side',price:3500,char:'nomadW'}},EARN_MODES=['orig','evo','coop','survival','duel','ffa'],TIER={normal:1,hard:1.25,hardcore:1.5},HOUR_CAP=14000,DAY_CAP=90000;
