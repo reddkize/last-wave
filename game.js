@@ -473,11 +473,11 @@ function crawl(dt){const want=inputDir();P.vel.lerp(want.multiplyScalar(REV.spee
 // ---------- aim assist (controller only) ----------
 const ASSIST=.375;
 function assist(dt){if(!usingPad())return 1;let best=null,bd=1e9,bf=null;const fwd=V();cam.getWorldDirection(fwd);
- for(const f of foes){const to=V().set(f.p.x,f.p.y+(isLow(f)?.7:1.3),f.p.z).sub(cam.position),len=to.length();to.divideScalar(len);const off=fwd.angleTo(to);
+ for(const f of duelT.length?[...foes,...duelT]:foes){const to=V().set(f.p.x,f.p.y+(isLow(f)?.7:1.3),f.p.z).sub(cam.position),len=to.length();to.divideScalar(len);const off=fwd.angleTo(to);
   if(len<55&&off<Math.atan(1/len)+.035&&off<bd&&rayWorld(cam.position,to,len)>=len-.01){best=to;bd=off;bf=f}}
  if(!best)return 1;
  // already on the target (the crosshair's line passes through one of its hit volumes): stop dragging it back to the chest. On the head, almost no pull and no slow-down; on the body, follow sideways only
- let onHead=false,onBody=false;if(bf&&bf.vol)for(const v of bf.vol){if(rayBox(cam.position,fwd,v,70)<70){if(v.head)onHead=true;else onBody=true}}
+ let onHead=false,onBody=false;if(bf){const p=bf.p,ws=bf.ws||1,hy=bf.hy||1,hw=.25*ws,bw=.45*ws;for(const v of bf.vol||[{head:1,x0:p.x-hw,x1:p.x+hw,y0:p.y+1.75*hy,y1:p.y+2.2*hy,z0:p.z-hw,z1:p.z+hw},{x0:p.x-bw,x1:p.x+bw,y0:p.y,y1:p.y+1.75*hy,z0:p.z-bw,z1:p.z+bw}]){if(rayBox(cam.position,fwd,v,70)<70){if(v.head)onHead=true;else onBody=true}}}
  const pullK=onHead?.12:onBody?.4:1,pitchK=onHead||onBody?0:1;
  if(Math.hypot(stick.lx,stick.ly,stick.mx,stick.my)>0||held('fire')){const step=ASSIST*(held('aim')?1.1:.75)*dt*pullK,a=Math.atan2(-best.x,-best.z)-yaw,dy=Math.atan2(Math.sin(a),Math.cos(a)),dp=Math.asin(best.y)-pitch;
   yaw+=Math.max(-step,Math.min(step,dy));pitch+=pitchK*Math.max(-step/2,Math.min(step/2,dp))}
