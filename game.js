@@ -525,13 +525,39 @@ function padLook(dt){if(!usingPad())return;const k=assist(dt)*(held('aim')?cfg.p
 // first person: your own copy of the body meshes without the head and neck triangles (the geometry is shared with other players, so only your meshes swap)
 let fpOn0=false,fpLvl=0;
 // level 0: whole body without head and neck. level 1 (aiming): only the hands, so arms and torso never fill the view while the gun is lifted to the sights
-function fpMesh(on,lvl=0){fpOn0=on;const ID=BODY.ID;{const r=me.body&&me.body.rig;if(r){r.sc[ID.farmR]=r.sc[ID.farmL]=on?.5:1}}for(const c of me.g.children){if(!c.isSkinnedMesh&&!c.isMesh)continue;const u=c.userData;
+
+// First person forearms: two clean capped sleeves drawn from elbow to wrist (the character's own sleeve and glove colours, taken from its mesh),
+// in place of the body's forearm triangles, which have open ends. Only for your own view; shots and other players do not use them.
+let fpA=null;
+function fpArms(on){
+ if(fpA&&fpA.g!==me.g){for(const m of fpA.m){m.parent&&m.parent.remove(m)}fpA=null}
+ if(!on){if(fpA)for(const m of fpA.m)m.visible=false;return}
+ if(!fpA){const ID=BODY.ID,sk=me.g.children.find(c=>c.isSkinnedMesh&&c.geometry&&c.geometry.attributes.skinIndex);if(!sk)return;
+  const og=sk.userData.fpOrig||sk.geometry,si=og.attributes.skinIndex.array,sw=og.attributes.skinWeight.array,col=og.attributes.color;
+  const pick=bone=>{let best=-1,bw=0;for(let v=0;v<si.length/4;v++){for(let k=0;k<4;k++){if(si[v*4+k]===bone&&sw[v*4+k]>bw){bw=sw[v*4+k];best=v}}}return best<0?new THREE.Color(.25,.3,.2):new THREE.Color(col.getX(best)/255,col.getY(best)/255,col.getZ(best)/255)};
+  const sleeve=[pick(ID.farmR),pick(ID.farmL)],glove=[pick(ID.handR),pick(ID.handL)],ms=[];
+  for(let s=0;s<2;s++){
+   const geo=new THREE.CylinderGeometry(.06,.045,1,14,1,false);geo.translate(0,.5,0); // y 0 at the wrist end, 1 at the back end, closed both ends
+   const cuff=new THREE.CylinderGeometry(.052,.052,.07,14,1,false);cuff.translate(0,.035,0);
+   const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:sleeve[s]})),c=new THREE.Mesh(cuff,new THREE.MeshLambertMaterial({color:glove[s].clone().multiplyScalar(.8)}));
+   m.add(c);m.frustumCulled=false;c.frustumCulled=false;m.matrixAutoUpdate=true;me.g.add(m);ms.push(m)}
+  fpA={g:me.g,m:ms,I:[ID.farmR,ID.farmL],H:[ID.handR,ID.handL]}}
+ for(const m of fpA.m)m.visible=true}
+const fpE=V(),fpW=V(),fpD=V(),fpDn=V(),fpGQ=new THREE.Quaternion();
+function fpArmPlace(){if(!fpA||!me.body)return;const r=me.body.rig;
+ for(let s=0;s<2;s++){const m=fpA.m[s];fpE.copy(r.pos[fpA.I[s]]);fpW.copy(r.pos[fpA.H[s]]);fpD.copy(fpE).sub(fpW);const L=fpD.length()||.2;fpD.divideScalar(L);
+  // the real elbow can sit out to the side; swing the sleeve down toward the bottom of the screen so it always leaves the view there
+  {const gq=fpGQ;me.g.getWorldQuaternion(gq);fpD.applyQuaternion(gq);fpDn.set(0,-1,0).applyQuaternion(cam.quaternion);fpD.addScaledVector(fpDn,1.5).normalize();fpD.applyQuaternion(gq.invert())}
+  const len=1.1;
+  m.position.copy(fpW).addScaledVector(fpD,.035);m.quaternion.setFromUnitVectors(UPV,fpD);m.scale.set(1,len,1);m.children[0].scale.set(1,1/len,1)}}
+const UPV=new THREE.Vector3(0,1,0);
+function fpMesh(on,lvl=0){fpOn0=on;const ID=BODY.ID;fpArms(on);for(const c of me.g.children){if(!c.isSkinnedMesh&&!c.isMesh)continue;const u=c.userData;
  if(!on){if(u.fpOrig){for(const g of u.fpGeo||[])g&&g.dispose();u.fpGeo=null;c.geometry=u.fpOrig;u.fpOrig=null;u.fpLvl=-1}continue}
  const o=u.fpOrig||c.geometry;if(!o.attributes.skinIndex||!o.index)continue;
  if(!u.fpOrig){u.fpOrig=o;u.fpGeo=[null,null]}
  if(!u.fpGeo[lvl]){const si=o.attributes.skinIndex.array,sw=o.attributes.skinWeight.array,ix=o.index.array,out=[];
   const dom=v=>{let b=0,bw=-1;for(let k=0;k<4;k++){const w=sw[v*4+k];if(w>bw){bw=w;b=si[v*4+k]}}return b};
-  const keep=[ID.handR,ID.handL,ID.farmR,ID.farmL],hid=b=>!keep.includes(b);
+  const keep=[ID.handR,ID.handL],hid=b=>!keep.includes(b);
   for(let i=0;i<ix.length;i+=3)if(!(hid(dom(ix[i]))||hid(dom(ix[i+1]))||hid(dom(ix[i+2]))))out.push(ix[i],ix[i+1],ix[i+2]);
   const ng=new THREE.BufferGeometry();for(const k in o.attributes)ng.setAttribute(k,o.attributes[k]);ng.setIndex(new THREE.BufferAttribute(new o.index.array.constructor(out),1));ng.boundingSphere=o.boundingSphere;u.fpGeo[lvl]=ng}
  if(u.fpLvl!==lvl){c.geometry=u.fpGeo[lvl];u.fpLvl=lvl}}}
@@ -550,7 +576,7 @@ function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overla
   const fx=-Math.sin(yaw)*.17,fz=-Math.cos(yaw)*.17,ey=V().set(p.x,p.y+eyeF,p.z),fd=V().set(fx,0,fz),fl=fd.length();fd.normalize();
   const cl=Math.min(fl,Math.max(0,rayWorld(ey,fd,fl+.25)-.25));cam.position.set(p.x+fd.x*cl,p.y+eyeF,p.z+fd.z*cl);
   if(punch>.01){punch*=Math.exp(-16*dt);cam.position.y-=punch*.02;cam.rotation.z=shoulder*punch*.006}else punch=0;
-  me.g.visible=true;fpMesh(true,0);
+  me.g.visible=true;fpMesh(true,0);fpArmPlace();
   // The gun view model, placed from measured Modern Warfare 2019 frames (1920x1080, 120 FOV): hip, aimed, tactical sprint and reload each pin one point of the gun to a spot on the screen.
   // Your drawn body is slid to keep it there (visual only, shots untouched), with a short lag so recoil and reload motion still show.
   const tac=(me.tac||0)>.5&&P.anim===6,rel=P.reload>0,free=P.slide||P.roll||P.mantle||P.down||P.weapon===KNIFE||P.tased||P.caught;
