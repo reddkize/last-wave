@@ -419,7 +419,7 @@ function stepBoss(f,dt,targets){
  if(f.move){tx=f.mx;tz=f.mz;sp=(f.anim===3?9.025+4*skill+5.7*f.move:11.4+4*skill)*(f.kind===8?1.05:1)}
  else{tx=mx;tz=mz;sp=!f.ground&&f.hopV?f.hopV*(f.kind===8?1.05:1):run}
  if(f.act===7||f.act===12){const n=sees?null:nextStep(f);tx=n?n.x-f.p.x:nx;tz=n?n.z-f.p.z:nz;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;sp=dist<(f.act===12?2:1.3)?0:run*(f.act===12?2.5:3)} // Granny Dash and Doug's rush: three times her running speed. Expell's charge: two and a half times
- else if(f.act===8)sp=run*.35;else if(f.act===9||f.act===10||f.act===11||f.act===13||f.act===14||f.act===15||f.act===16)sp=0;
+ else if(f.act===8)sp=run*.35;else if(f.act===9||f.act===10||f.act===11||f.act===13||f.act===14||f.act===15)sp=0;
  const k=f.move||f.act===7||f.act===12?1:1-Math.exp(-(5.7+10*skill)*dt);f.vx+=(tx*sp-f.vx)*k;f.vz+=(tz*sp-f.vz)*k;
  const h=isLow(f)?1.4:2.1;
  if(move(f,f.vx*dt,f.vz*dt,.4,h)){f.side*=-1;f.hops=0;if(f.ground&&!f.move&&Math.random()<dt*6){f.vy=7.6;f.ground=false}}
@@ -678,10 +678,11 @@ function chiefLook(f){const A=f.actModel,a=f.anim;
  else if(f.ringed){f.ringed=false;if(f.callP){glitchFx(f.callP);glitchFx(f.p)}}}
 function brawl(f,dt,tp,dist,sees){const k=f.kind;
  if(k===8){
-  if(f.act===16){f.actT-=dt;f.hops=0;f.vx=f.vz=0;if(f.actT<=0){chiefBlink(f,tp);f.act=0;f.cool=Math.max(f.cool,.3);f.tpT=CHIEF.cool}return true}
+  if(f.act===16){f.actT-=dt; // she keeps running and weaving through the whole call
+   if(f.actT<=0){chiefBlink(f,tp);f.act=0;f.cool=Math.max(f.cool,.3);f.tpT=CHIEF.cool}return true}
   f.tpT=(f.tpT===undefined?CHIEF.cool:f.tpT)-dt;
   // every 5 s she may take the call, but only when it helps: blind, far or hurt makes it likelier; the roll repeats at random gaps so there is no timing to learn
-  if(f.tpT<=0&&f.ground&&!f.move&&!f.healing){f.tpRoll=(f.tpRoll||0)-dt;if(f.tpRoll<=0){f.tpRoll=.5+Math.random()*1.1;const p=Math.min(.8,.2+(sees?0:.35)+(dist>20?.2:0)+(dist<7?.1:0)+(f.hp<f.max*.5?.15:0));if(Math.random()<p){f.act=16;f.actT=CHIEF.call;f.vx=f.vz=0}}}
+  if(f.tpT<=0&&f.ground&&!f.move&&!f.healing){f.tpRoll=(f.tpRoll||0)-dt;if(f.tpRoll<=0){f.tpRoll=.5+Math.random()*1.1;const p=Math.min(.8,.2+(sees?0:.35)+(dist>20?.2:0)+(dist<7?.1:0)+(f.hp<f.max*.5?.15:0));if(Math.random()<p){f.act=16;f.actT=CHIEF.call}}}
   return false}
  if(k===1){
   if(f.act===7){f.actT-=dt;f.hops=0;if(dist<1.7||f.actT<=0){if(dist<2.3){f.act=10;f.actT=DOUG.tase;f.vx=f.vz=0}else{f.act=0;f.cool=Math.max(f.cool,.8)}}return true}
