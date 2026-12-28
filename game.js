@@ -390,7 +390,7 @@ function stepBoss(f,dt,targets){
  let tp=targets[0];for(const t of targets)if(f.p.distanceToSquared(t)<f.p.distanceToSquared(tp))tp=t;
  const dx=tp.x-f.p.x,dz=tp.z-f.p.z,dist=Math.hypot(dx,dz)||1,nx=dx/dist,nz=dz/dist;
  const eye=V().set(f.p.x,f.p.y+(isLow(f)?1.1:1.7),f.p.z),to=V().set(tp.x,tp.y+(tp.low?.8:1.4),tp.z).sub(eye),len=to.length();to.normalize();
- const sees=rayWorld(eye,to,len)>=len-.01,ag=f.kind===BANDIT?1+.5*Math.max(0,1-f.hp/f.max):1,run=(4.56+4*skill)*ag; // DeBandit grows more aggressive as his health drops: 0% at full health, 49.5% at 1 of 100 (speed, weaving, tricks, shooting pace). base values are 5% down; the per-wave increases are untouched
+ const sees=rayWorld(eye,to,len)>=len-.01,ag=f.kind===BANDIT?1+.5*Math.max(0,1-f.hp/f.max):f.kind===8?1.05:1,run=(4.56+4*skill)*ag; // DeBandit grows more aggressive as his health drops: 0% at full health, 49.5% at 1 of 100 (speed, weaving, tricks, shooting pace). base values are 5% down; the per-wave increases are untouched
  if(f.kind===SHAMAN){f.healT=Math.max(0,f.healT-dt);
   if(f.healing>0){f.healing-=dt;if(f.healing<=0){f.healing=0;f.hp=f.max}}else if(!f.healT&&f.hp<f.max*.75){f.healing=.6;f.healT=15}}
  if(f.kind===BANDIT){if(f.hp<f.max*.4)f.jacked=true;else if(f.hp>=f.max*.75)f.jacked=false}
@@ -416,10 +416,10 @@ function stepBoss(f,dt,targets){
  // bunny hop strafing: each landing jumps again, flips direction and gains speed
  if(f.hops&&f.ground&&!f.move&&!f.act){f.hops--;f.side*=-1;f.strafeT=.8;f.vy=8;f.ground=false;f.hopV=Math.min(8.075+6*skill,f.hopV+1.2)}
  let tx,tz,sp;
- if(f.move){tx=f.mx;tz=f.mz;sp=f.anim===3?9.025+4*skill+5.7*f.move:11.4+4*skill}
- else{tx=mx;tz=mz;sp=!f.ground&&f.hopV?f.hopV:run}
+ if(f.move){tx=f.mx;tz=f.mz;sp=(f.anim===3?9.025+4*skill+5.7*f.move:11.4+4*skill)*(f.kind===8?1.05:1)}
+ else{tx=mx;tz=mz;sp=!f.ground&&f.hopV?f.hopV*(f.kind===8?1.05:1):run}
  if(f.act===7||f.act===12){const n=sees?null:nextStep(f);tx=n?n.x-f.p.x:nx;tz=n?n.z-f.p.z:nz;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;sp=dist<(f.act===12?2:1.3)?0:run*(f.act===12?2.5:3)} // Granny Dash and Doug's rush: three times her running speed. Expell's charge: two and a half times
- else if(f.act===8)sp=run*.35;else if(f.act===9||f.act===10||f.act===11||f.act===13||f.act===14||f.act===15)sp=0;
+ else if(f.act===8)sp=run*.35;else if(f.act===9||f.act===10||f.act===11||f.act===13||f.act===14||f.act===15||f.act===16)sp=0;
  const k=f.move||f.act===7||f.act===12?1:1-Math.exp(-(5.7+10*skill)*dt);f.vx+=(tx*sp-f.vx)*k;f.vz+=(tz*sp-f.vz)*k;
  const h=isLow(f)?1.4:2.1;
  if(move(f,f.vx*dt,f.vz*dt,.4,h)){f.side*=-1;f.hops=0;if(f.ground&&!f.move&&Math.random()<dt*6){f.vy=7.6;f.ground=false}}
@@ -429,12 +429,12 @@ function stepBoss(f,dt,targets){
  if(f.p.y<=floor||(f.ground&&f.vy<=0&&f.p.y-floor<.45)){f.p.y=floor;f.vy=0;f.ground=true;if(!f.hops)f.hopV=0}else f.ground=false;
  if(!f.move)f.anim=f.ground?0:5;
  f.prog=f.move?1-f.move/f.len:0;
- if(f.act){f.anim=f.act;f.prog=f.act===7||f.act===12?1-f.actT:f.act===8?1-f.actT/LASSO.wind:f.act===10?1-f.actT/DOUG.tase:f.act===13?1-f.actT/EXP.spin:f.act===14?1-f.actT/YO.wind:f.act===15?1-f.actT/YO.throw:f.act===11?1-f.actT/EXP.pause:Math.min(1,(LASSO.throw-f.actT)/LASSO.flight)}f.face=isLow(f)?Math.atan2(-f.vx,-f.vz):Math.atan2(-dx,-dz);
+ if(f.act){f.anim=f.act;f.prog=f.act===7||f.act===12?1-f.actT:f.act===8?1-f.actT/LASSO.wind:f.act===10?1-f.actT/DOUG.tase:f.act===13?1-f.actT/EXP.spin:f.act===14?1-f.actT/YO.wind:f.act===15?1-f.actT/YO.throw:f.act===11?1-f.actT/EXP.pause:f.act===16?1-f.actT/CHIEF.call:Math.min(1,(LASSO.throw-f.actT)/LASSO.flight)}f.face=isLow(f)?Math.atan2(-f.vx,-f.vz):Math.atan2(-dx,-dz);
  // shooting: leads you better and scatters less every wave, and fires in longer bursts
  const G=GUNPLAY[f.evolved&&BOSSES[f.kind].gun===5?1:BOSSES[f.kind].gun],speed=SHOT_SPEED*G.speed*shotBoost();eye.y=f.p.y+(isLow(f)?1.1:1.7*f.hy);
  f.cool-=dt;if(sees&&dist<45&&f.cool<=0&&f.anim!==1&&!flee&&!f.healing&&!f.act){
-  if(f.burst<=0)f.burst=G.burst(skill);f.burst--;f.cool=(f.burst>0?G.gap:Math.max(.55,(1.785-1.1*skill)*G.pause))/ag;
-  const flight=len/speed,lead=.095+.85*skill,spread=(.1155-.102*skill)*G.spread;
+  if(f.burst<=0)f.burst=G.burst(skill);f.burst--;f.cool=(f.burst>0?G.gap:Math.max(.55,(1.785-1.1*skill)*G.pause))/ag/(f.kind===8?1.5/1.05:1); // Amethyst: shots 50% faster in all (5% of it is her aggression)
+  const flight=len/speed,lead=.095+.85*skill,spread=(.1155-.102*skill)*G.spread*(f.kind===8?.95:1);
   for(const hand of f.evolved?[-1,1]:[0]){const from=eye.clone().add(V().set(-nz*hand*.42,0,nx*hand*.42));
    const aimAt=V().set(tp.x+(tp.vx||0)*flight*lead,tp.y+(tp.low?.8:1.3),tp.z+(tp.vz||0)*flight*lead).sub(from).normalize();
    aimAt.x+=(Math.random()-.5)*spread;aimAt.y+=(Math.random()-.5)*spread*.6;aimAt.z+=(Math.random()-.5)*spread;aimAt.normalize();
@@ -501,7 +501,7 @@ function healFx(f){beep(440,.6,'sine',.12,1320);shroomHeal(f)}
 const shotColour=()=>evoTier==='hard'?1:evoTier==='hardcore'?2:0; // green Normal (and Evolved Normal), yellow Evolved Hard, red Evolved Hardcore
 const chiefShot=[0xb04cff,0xff4fd8].map(c=>new THREE.MeshBasicMaterial({color:c})),chiefGlow=[0xb04cff,0xff4fd8].map(c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}));let chiefB=0;
 function addShot(id,pos,v,dmg=12,own=0){const cf=own&&foes.some(f=>f.id===own&&f.kind===8&&f.boss),ci=chiefB++&1,m=new THREE.Mesh(shotGeo,cf?chiefShot[ci]:shotMats[shotColour(v)]);if(cf){const h=new THREE.Mesh(shotGeo,chiefGlow[ci]);h.scale.setScalar(2.3);m.add(h)}m.position.copy(pos);scene.add(m);shots.push({id,m,v,dmg,own,t:3});const d=pos.distanceTo(P.p);if(d<45)gunSound(0,.32*(1-d/50))}
-function stepShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i],d=s.v.clone().multiplyScalar(dt),len=d.length();d.normalize();s.t-=dt;
+function stepShots(dt){stepGlitch(dt);for(let i=shots.length-1;i>=0;i--){const s=shots[i],d=s.v.clone().multiplyScalar(dt),len=d.length();d.normalize();s.t-=dt;
  const w=rayWorld(s.m.position,d,len),b=P.alive&&!s.done?hitMe(s.m.position,d,len):Infinity;
  if(b<=len&&b<w&&P.roll<=.08){if(s.own){voiceHurt(s.own);leech(s.own,Math.min(s.dmg,P.hp))}damage(s.dmg,{x:P.p.x-d.x*10,z:P.p.z-d.z*10});s.done=true;s.m.visible=false}else if(w<len){s.done=true;s.m.visible=false;if(net.role!=='client')s.t=0}
  s.m.position.addScaledVector(d,len);if(s.t<=0){scene.remove(s.m);shots.splice(i,1)}}}
@@ -662,7 +662,27 @@ const DOUG={every:6.5,reach:34,tase:2.5,hit:2.2,tick:.25,left:15};
 const EXP={pause:.175,reach:15,spin:.6,hit:3.6,run:1.8,turns:3};
 // ---------- Eugene's yoyo: 10 m whip, the same damage as the knife ----------
 const YO={every:3.4,reach:10,wind:0,throw:.4,dmg:50,half:.9}; // Eugene: inside 10 m (clear line) he hits you at once for half your health; then a 3.4 s rest
+// ---------- Amethyst's phone: a glitching ring, the flip phone at her ear, then she is 15 m behind you (anywhere in a 75 degree cone) ----------
+const CHIEF={call:1.5,cool:5,dist:15,cone:75*Math.PI/180};
+const glMat=[0xb04cff,0xff4fd8].map(c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending})),glGeo=new THREE.BoxGeometry(1,.06,.04),glitches=[];
+function glitchFx(p){for(let i=0;i<16;i++){const m=new THREE.Mesh(glGeo,glMat[i&1]);m.position.set(p.x+(Math.random()-.5)*.6,p.y+Math.random()*2.1,p.z+(Math.random()-.5)*.6);m.scale.x=.4+Math.random()*1.2;m.rotation.y=Math.random()*3;scene.add(m);glitches.push({m,t:.45,x:(Math.random()-.5)*4})}}
+function stepGlitch(dt){for(let i=glitches.length-1;i>=0;i--){const g=glitches[i];g.t-=dt;g.m.position.x+=g.x*dt;g.m.scale.y=Math.max(.01,g.t/.45*(Math.random()<.3?2:1));if(g.t<=0){scene.remove(g.m);glitches.splice(i,1)}}}
+function chiefRing(f){if(!kit())return;const v=.07*near_(f);for(let i=0;i<9;i++)setTimeout(()=>{beep(1000+Math.random()*1400,.05,'square',v,700+Math.random()*1800);if(i%3===0)beep(180+Math.random()*120,.07,'sawtooth',v*.7,90)},i*130+(i>5?60:0))}
+function chiefBlink(f,tp){let fx,fz;if(tp===P.p){fx=-Math.sin(yaw);fz=-Math.cos(yaw)}else if(tp.yaw!==undefined){fx=-Math.sin(tp.yaw);fz=-Math.cos(tp.yaw)}else{fx=f.p.x-tp.x;fz=f.p.z-tp.z;const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l}
+ const a0=Math.atan2(-fx,-fz);for(let i=0;i<14;i++){const a=a0+(Math.random()-.5)*CHIEF.cone,x=tp.x+Math.sin(a)*CHIEF.dist,z=tp.z+Math.cos(a)*CHIEF.dist,n=nodeAt({x,z,y:tp.y+.6});
+  if(n&&Math.hypot(n.x-x,n.z-z)<1.1&&Math.abs(n.y-tp.y)<2.2&&!hits(n.x,n.y+.05,n.z,.4,2.1).length){f.p.set(n.x,n.y,n.z);if(f.to)f.to.copy(f.p);f.vx=f.vz=f.vy=0;f.ground=true;return true}}return false}
+function chiefLook(f){const A=f.actModel,a=f.anim;
+ if(a===16){if(!f.ringed){f.ringed=true;f.callP=f.p.clone();chiefRing(f)}
+  const t=f.prog,s=Math.min(1,t/.45),e=s*s*(3-2*s),h=A.hands[0],R=A.userData.R||(A.userData.R=h.clone());h.set(.1+(R.x-.1)*e,-.15+(R.y+.15)*e,-.3+(R.z+.3)*e);
+  const m=A.children[0];if(m){m.position.set(h.x-R.x,h.y-R.y,h.z-R.z);const o=Math.min(1,Math.max(0,(t-.4)/.15));m.scale.y=.55+.45*o}}
+ else if(f.ringed){f.ringed=false;if(f.callP){glitchFx(f.callP);glitchFx(f.p)}}}
 function brawl(f,dt,tp,dist,sees){const k=f.kind;
+ if(k===8){
+  if(f.act===16){f.actT-=dt;f.hops=0;f.vx=f.vz=0;if(f.actT<=0){chiefBlink(f,tp);f.act=0;f.cool=Math.max(f.cool,.3);f.tpT=CHIEF.cool}return true}
+  f.tpT=(f.tpT===undefined?CHIEF.cool:f.tpT)-dt;
+  // every 5 s she may take the call, but only when it helps: blind, far or hurt makes it likelier; the roll repeats at random gaps so there is no timing to learn
+  if(f.tpT<=0&&f.ground&&!f.move&&!f.healing){f.tpRoll=(f.tpRoll||0)-dt;if(f.tpRoll<=0){f.tpRoll=.5+Math.random()*1.1;const p=Math.min(.8,.2+(sees?0:.35)+(dist>20?.2:0)+(dist<7?.1:0)+(f.hp<f.max*.5?.15:0));if(Math.random()<p){f.act=16;f.actT=CHIEF.call;f.vx=f.vz=0}}}
+  return false}
  if(k===1){
   if(f.act===7){f.actT-=dt;f.hops=0;if(dist<1.7||f.actT<=0){if(dist<2.3){f.act=10;f.actT=DOUG.tase;f.vx=f.vz=0}else{f.act=0;f.cool=Math.max(f.cool,.8)}}return true}
   if(f.act===10){f.actT-=dt;f.hops=0;if(f.actT<=0){f.act=0;f.cool=Math.max(f.cool,1)}return true}
@@ -842,8 +862,9 @@ function dragged(dt){const c=P.caught,f=foes.find(f=>f.id===c.boss);if(!f){P.cau
 function bossLook(f,dt){if(!f.actModel)return;
  const a=f.anim;f.lashT=Math.max(0,f.lashT-dt);
  if(f.kind===NINER)ninerLook(f,dt);
- const show=(f.kind===NINER&&a===7)||(f.kind===EXPELL&&(a===8||a>=11))||(f.kind===1&&(a===7||a===10))||(f.kind===4&&(a===14||a===15))||(f.kind===2&&a===7)||(f.kind===0&&(a===8||a===9||f.lashT>0));
+ const show=(f.kind===NINER&&a===7)||(f.kind===EXPELL&&(a===8||a>=11))||(f.kind===1&&(a===7||a===10))||(f.kind===4&&(a===14||a===15))||(f.kind===2&&a===7)||(f.kind===0&&(a===8||a===9||f.lashT>0))||(f.kind===8&&a===16);
  f.actModel.visible=show;f.gun.visible=!show;
+ if(f.kind===8)chiefLook(f);
  if(f.kind===2){f.actModel.rotation.set(a===7?Math.sin(T*22)*.7:0,a===7?Math.sin(T*11)*.8:0,0);
   if(a!==7)f.smacked=false;else if(!f.smacked&&P.alive&&P.roll<=.08&&Math.abs(f.p.y-P.p.y)<1.6&&Math.hypot(f.p.x-P.p.x,f.p.z-P.p.z)<GRANNY.reach&&clearTo(f.p,P.p)){f.smacked=true;damage(GRANNY.dmg,f.p);beep(150,.18,'square',.14,60)}}
  else if(f.kind===1)dougLook(f,dt);else if(f.kind===4)yoyoLook(f,dt);else if(f.kind===EXPELL){f.actModel.rotation.set(0,0,0);staffLook(f,dt)}

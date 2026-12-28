@@ -2,7 +2,7 @@
 const BOSSES=[
  {name:'Cowboy "Johnny"',gun:1,ws:1,hy:1},{name:'Officer Doug',gun:0,ws:1.12,hy:1.08},{name:'Granny Phylis',gun:3,ws:1.16,hy:.82},{name:'Niner',gun:5,ws:1.1,hy:1.02},
  {name:'Eugene',gun:0,ws:.82,hy:.97},{name:"Expell A’ Milli",gun:5,ws:1,hy:1.03},{name:'Shroom Shaman',gun:1,ws:1,hy:1},{name:'DeBandit',gun:3,ws:1,hy:1.03},
- {name:'Amethyst',gun:3,ws:1.04,hy:1.02}]; // the first Chief: wave 17 special event, never in the normal line-up
+ {name:'Amethyst',gun:1,ws:1.04,hy:1.02}]; // the first Chief: wave 17 special event, never in the normal line-up
 const SHAMAN=6,BANDIT=7;
 const BM=(()=>{const{ball,box,cone,lathe,ring,limb,HOLD}=CHARS.kit,{sheet,strap,drape,vest,disc,glasses}=BODY,all=6.2832;
  const BLK=0x17151a,WHITE=0xd9d5cc,GOLD=0xe2b23a,GREY=0x9a9894,RED=0xb02c24;
@@ -77,7 +77,8 @@ const BM=(()=>{const{ball,box,cone,lathe,ring,limb,HOLD}=CHARS.kit,{sheet,strap,
   g.fillStyle='#14532d';g.textAlign='center';g.font='900 40px system-ui';g.fillText('100',56,52);g.font='900 66px system-ui';g.fillText('$',56,138);
   return fan=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide})};
  // the close-up moves: where both hands go, seen from the prop's pivot at the right shoulder, and what they hold
- const ACT={0:{R:[.27,.5,-.1],L:[-.56,-.38,-.24],prop:()=>[ring(0xb99a62,.09,.02,.27,.56,-.1),ring(0xb99a62,.13,.022,-.56,-.44,-.24)]},
+ const ACT={8:{R:[-.2,.27,-.06],L:[-.5,-.32,-.1],prop:()=>[box(0x15151a,.06,.08,.022,-.215,.25,-.06),box(0x15151a,.06,.08,.018,-.215,.33,-.062),box(0xff4fd8,.04,.055,.004,-.215,.33,-.073)]},
+ 0:{R:[.27,.5,-.1],L:[-.56,-.38,-.24],prop:()=>[ring(0xb99a62,.09,.02,.27,.56,-.1),ring(0xb99a62,.13,.022,-.56,-.44,-.24)]},
   2:{R:[.13,.03,-.62],L:[-.72,-.4,-.12],prop:()=>[box(0xff5fb0,.46,.38,.23,.14,-.29,-1.2),box(0xe03a90,.49,.09,.26,.14,-.11,-1.2),ball(GOLD,.048,.048,.028,.14,-.15,-1.34),limb(0xe03a90,[-.02,-.1,-1.2],[.13,.03,-.64],.024,.024),limb(0xe03a90,[.3,-.1,-1.2],[.13,.03,-.64],.024,.024)]},
   3:{R:[.1,-.12,-.66],L:[-.74,-.12,-.66]},5:{R:[-.3,-.17,-.38],L:[-.74,-.36,-.12]},
   1:{R:[.05,-.05,-.62],L:[-.62,-.2,-.62]},4:{R:[.1,-.1,-.5],L:[-.5,-.22,-.4]}};
