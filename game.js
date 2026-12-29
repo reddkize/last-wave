@@ -329,7 +329,7 @@ function blast(r){const got=new Map(),w=WEAPONS[SHOTGUN];
  return got.size>0}
 // shotgun pump after a shot: the forend (and the support hand) slide back, reaching the bottom of the stroke when the rack sound is loudest (0.22 s into the clip, which starts RACK_AT after the shot), then forward again by the time you can fire
 const RACK_AT=.09,RACK_PEAK=.31;
-function shotPump(){if(P.weapon!==SHOTGUN||P.reload)return 0;const t=T-(P.ready[SHOTGUN]-WEAPONS[SHOTGUN].rate),e=x=>x*x*(3-2*x);
+function shotPump(){if(P.weapon!==SHOTGUN||P.reload||!(P.ready[SHOTGUN]>0))return 0;const t=T-(P.ready[SHOTGUN]-WEAPONS[SHOTGUN].rate),e=x=>x*x*(3-2*x);
  if(t<RACK_AT||t>=WEAPONS[SHOTGUN].rate)return 0;return t<RACK_PEAK?e((t-RACK_AT)/(RACK_PEAK-RACK_AT)):e(1-(t-RACK_PEAK)/(WEAPONS[SHOTGUN].rate-RACK_PEAK))}
 function fire(){if(P.weapon===ROCKET){if(P.rocket&&ffaOn())fireRocket();return}const i=P.weapon,w=WEAPONS[i],r=trace(i===SNIPER&&!scoped);P.mag[i]--;tally.shots++;P.twirl=0;buzz('hzFire');
  P.cool=w.auto?Math.max(P.cool,-.02)+w.rate:w.rate;P.ready[i]=T+w.rate;flashSpread=1;
@@ -624,16 +624,18 @@ function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overla
     if(!(tac||free)){me.g.rotation.y+=dy*(fpAds>.5?1:rel?.3:.7);me.g.updateMatrixWorld(true);me.gun.getWorldPosition(fpG);me.gun.getWorldQuaternion(fpQ)}}
    const key=P.weapon+'|'+(me.sk||'')+'|'+(me.rk||'')+'|'+cfg.character;let sp_=fpSight[key];
    if(!sp_){const inv=me.gun.matrixWorld.clone().invert(),bb=new THREE.Box3();me.gun.traverse(o=>{if(!o.isMesh)return;let v=true,q=o;while(q&&q!==me.gun.parent){if(!q.visible)v=false;q=q.parent}if(v){o.updateMatrixWorld(true);bb.union(new THREE.Box3().setFromObject(o))}});
+    if(bb.isEmpty())me.gun.traverse(o=>{if(o.isMesh){o.updateMatrixWorld(true);bb.union(new THREE.Box3().setFromObject(o))}});
     const mn=bb.min.clone().applyMatrix4(inv),mx=bb.max.clone().applyMatrix4(inv);
     // sight point: middle of the gun's width, just under its highest point, 30% back from the muzzle. centre: middle of the gun
-    sp_=fpSight[key]={s:V().set((mn.x+mx.x)/2,mx.y-.035,mn.z+(mx.z-mn.z)*.3),c:V().set((mn.x+mx.x)/2,(mn.y+mx.y)/2,(mn.z+mx.z)/2)}}
+    const ok=!bb.isEmpty()&&isFinite(mn.x+mx.x+mn.y+mx.y+mn.z+mx.z);if(ok)sp_=fpSight[key]={s:V().set((mn.x+mx.x)/2,mx.y-.035,mn.z+(mx.z-mn.z)*.3),c:V().set((mn.x+mx.x)/2,(mn.y+mx.y)/2,(mn.z+mx.z)/2)}}
+   if(sp_){
    // [screen x, screen y (down), distance in metres at 105 FOV, use the gun centre, follow strength, lag seconds]
    const ST=fpAds>.5?[0,(P.weapon===SMG||P.weapon===SHOTGUN)?.06:P.weapon===0?.055:.05,1.05,0,1,.07]:tac?[.64,.0,.95,1,1,.14]:rel?[.42,.3,.95,1,.55,.28]:[.26,.1,.98,0,1,.12];
    const tanV=Math.tan(cam.fov*Math.PI/360),tanH=tanV*cam.aspect,tanRef=Math.tan(52.5*Math.PI/180),k=(1/(cfg.fpw||1))*tanRef/tanH; // the gun keeps its on-screen size whatever the FOV is set to
    const d=ST[2]*k,cr=V().set(1,0,0).applyQuaternion(cam.quaternion),cu=V().set(0,1,0).applyQuaternion(cam.quaternion),cf=V().set(0,0,-1).applyQuaternion(cam.quaternion);
    const loc=ST[3]?sp_.c:sp_.s,at=loc.clone().applyQuaternion(fpQ).add(fpG);
    const tgt=cam.position.clone().addScaledVector(cf,d).addScaledVector(cr,ST[0]*tanH*d).addScaledVector(cu,-ST[1]*tanV*d);
-   tgt.sub(at).multiplyScalar(free?0:ST[4]);fpOff.lerp(tgt,1-Math.exp(-dt/ST[5]));me.g.position.add(fpOff)}
+   tgt.sub(at).multiplyScalar(free?0:ST[4]);if(!isFinite(tgt.x+tgt.y+tgt.z))tgt.set(0,0,0);if(!isFinite(fpOff.x+fpOff.y+fpOff.z))fpOff.set(0,0,0);fpOff.lerp(tgt,1-Math.exp(-dt/ST[5]));me.g.position.add(fpOff)}}
   ART.tick();return}
  if(fpOn0)fpMesh(false);
  eye+=(((!focus&&P.kn)?1.2:(!focus&&(P.slide||P.down))?1.45:(!focus&&P.crouch)?1.75:2.2)-eye)*(1-Math.exp(-18*dt));
