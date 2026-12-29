@@ -272,8 +272,8 @@ const WILD_PAINT='float tn=step(.38,diffuseColor.r)*step(diffuseColor.g,diffuseC
 const wildW=V=>({...nomad,paint:WILD_PAINT,base:{...nomad.base,head:true,skin:0x7b4a2f,lid:0x6e4029,brow:0x1c130e,iris:0x2a1a10,scowl:.12},body:()=>[...nomad.body(V),{...ball(0x2a110d,.036,.008,.012,0,.757,-.152),on:'head'},{...ball(0x9a5a3a,.03,.01,.012,0,.742,-.148),on:'head'}],glow:()=>nomad.glow(V)});
 // ---- Amethyst (Chief): glossy black bodysuit on a slender hourglass shape, matte hair, boots, straps and holsters, black sunglasses
 const amethyst=(()=>{
-const SUIT=0x0c0c10,GLOVE=0x0a0a0d,LEATH=0x1d1815,LEATH2=0x28211d,BUCK=0x8e929c,GUN=0x17171c,GEM=0x9b4fe0,PURP=0xb04cff,SK=0x93603f;
-const HAIRS=[0x1a100e,0x22150f,0x140c0b,0x1d1310,0x120a09,0x271a14];
+const SUIT=0x0c0c10,GLOVE=0x0a0a0d,LEATH=0x1d1815,LEATH2=0x28211d,BUCK=0x8e929c,GUN=0x17171c,GEM=0x9b4fe0,PURP=0xb04cff,SK=0xad7650;
+const HAIRS=[0x28170f,0x34200f,0x21130d,0x3a2418,0x25150e,0x432a1c];
 const dr=(c,pts,r0,r1)=>pts.slice(1).map((p,i)=>({...limb(c,pts[i],p,r0+(r1-r0)*i/(pts.length-1),r0+(r1-r0)*(i+1)/(pts.length-1)),on:'head'}));
 const NET=[[-1.55,34,3.2,9,.5,1.7,0],[-.66,48,4.2,11.5,.4,2.3,1.7],[0,40,3.6,10,.45,1.9,3.1],[.66,52,4.4,12.5,.4,2.6,4.6],[1.55,38,3.0,8.5,.5,2.1,5.9]].map(([az,k,damp,fr,a,gf,ph],i)=>({id:'m'+i,at:[Math.sin(az)*.13,.012+Math.cos(az)*.13],ys:[1.9,1.78,1.66],k,damp,g:11+i%3,fr,a,gf,ph}));
 const grp=az=>{const a=az%6.28319,n=a>3.14159?a-6.28319:a;return NET[n<-1?0:n<-.33?1:n<.33?2:n<1?3:4]};
@@ -319,16 +319,18 @@ const AMETHYST={tag:PURP,paint:'//GLOSS',base:{skin:SK,top:SUIT,glove:GLOVE,pant
   {...ring(SUIT,.072,.03,0,.665,0,.9),pid:1},{...ring(SUIT,.066,.026,0,.705,0,.9),pid:1},
   ...hair(),
   // sunglasses: black lenses, a little wider than tall and tilted up at the outer corners, thin dark frame, arms to the ears
+  // curtain bangs: strands from the part sweep down and out over the forehead corners
+  ...[-1,1].flatMap(s=>[0,1,2,3].map(i=>{const x=s*(.024+i*.026),y=.905-i*.004-(i>1?.01:0),z=-.146+i*.0045;return {...ball(HAIRS[i%6],.0145,.046-i*.004,.0085,x,y,z),quat:new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,s*(.28+i*.12))),on:'head'}})),
   // thin arched brows, earrings with purple gems, nose stud, gold necklace with a gem
   ...[-1,1].flatMap(s=>[{...ball(0x1a100d,.02,.0042,.008,s*.043,.8715,-.1475)},{...ball(0x1a100d,.019,.0042,.008,s*.068,.8765,-.1415)},{...ball(0x1a100d,.012,.0038,.007,s*.085,.8715,-.135)},
-   {...ball(0xc9a24a,.0045,.0045,.0045,s*.14,.79,.012)},{...ball(GEM,.0075,.0105,.0075,s*.14,.771,.012)},{...ball(0xc9a24a,.0042,.0042,.0042,s*.0275,.7955,-.1505)}].map(p=>({...p,on:'head'}))),
+   {...ball(0xc9a24a,.0045,.0045,.0045,s*.14,.79,.012)},{...ball(GEM,.0075,.0105,.0075,s*.14,.771,.012)},...(s>0?[{...ball(0xe0b84e,.0055,.0055,.0045,s*.0275,.7955,-.1505)}]:[])].map(p=>({...p,on:'head'}))),
   {...ring(0xc9a24a,.128,.0048,0,.575,.004,.92),pid:0},{...ball(GEM,.011,.015,.0085,0,.552,-.139)},
   // lips: lip line, upper lip with cupid's bow, full lower lip, soft gloss highlight
-  ...[{...ball(0x4a1a1e,.04,.005,.011,0,.7525,-.1335)},
-   {...ball(0xa8323f,.038,.0095,.0135,0,.7585,-.1335)},
-   {...ball(0xb83c48,.0405,.0165,.016,0,.7405,-.1345)}].map(p=>({...p,on:'head'})),
-  ...[-1,1].flatMap(s=>{const q=[0,-s*.14,-s*.06];return [box(0x060607,.088,.026,.009,s*.062,.838,-.1675,q),box(0x060607,.074,.037,.009,s*.062,.838,-.1675,q),
-   box(0x1a1a1e,.096,.032,.007,s*.062,.838,-.1645,q),box(0x1a1a1e,.082,.043,.007,s*.062,.838,-.1645,q),
+  ...[{...ball(0x4a1a1c,.037,.005,.011,0,.7525,-.1335)},
+   {...ball(0xb03f4a,.037,.0095,.013,0,.7585,-.1335)},
+   {...ball(0xc24d58,.037,.0155,.015,0,.7415,-.1335)}].map(p=>({...p,on:'head'})),
+  ...[-1,1].flatMap(s=>{const q=[0,-s*.14,-s*.06];return [box(0x1a1210,.088,.026,.009,s*.062,.838,-.1675,q),box(0x1a1210,.074,.037,.009,s*.062,.838,-.1675,q),
+   box(0x0c0b0b,.092,.03,.007,s*.062,.838,-.1645,q),box(0x0c0b0b,.078,.04,.007,s*.062,.838,-.1645,q),
    ...dr(0x15151a,[[s*.103,.843,-.16],[s*.148,.848,-.07],[s*.152,.838,.02]],.0055,.0055)].map(p=>({...p,on:'head'}))}),
   {...box(0x1a1a1e,.03,.007,.008,0,.846,-.169),on:'head'}],
  skin:()=>[],
