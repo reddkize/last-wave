@@ -10,7 +10,7 @@ function botPeers(){const L=net.lobby?net.lobby.peers():[];
  const h=L.find(p=>p.presence&&p.presence.h),B=h&&h.presence.BOTS;
  return Array.isArray(B)?B.filter(b=>b&&typeof b.id==='string'&&b.id.startsWith('bot:')).slice(0,BOT_MAX).map(b=>({peer:b.id,sameTab:false,bot:true,presence:b})):[]}
 const botRoom=()=>net.role==='host'&&(hostPeer()?.presence.mode||net.mode)==='ffa'&&!net.match;
-function botCharacters(){const k=['potsticker','robo','nomad','redskies','pj','pjB','pjC'].filter(c=>SKINS.names[c]);return k}
+function botCharacters(){const k=['potsticker','robo','nomad','redskies','pj','pjB','pjC','skyshred','skyshredB'].filter(c=>SKINS.names[c]);return k}
 function botNew(){const used=new Set(net.bots.map(b=>b.id));let n=1;while(used.has('bot:'+n))n++;const id='bot:'+n,cs=botCharacters(),b={id,n,p:V(),yaw:0,vy:0,alive:true,hp:DUEL_HP,sh:DUEL_SHIELD,prot:0,respawn:0,cool:0,burst:0,side:1,turnT:0,shots:0,applied:{},tm:0,pace:.92+Math.random()*.2,range:7+Math.random()*6,stuck:0,
   pres:{id,t:Date.now()+n,dn:'Bot '+n,c:cs[Math.random()*cs.length|0],sk:'',rk:'',mm:0,p:[0,0,0,0],a:[0,0,0,1,0,0],al:1,kn:0,tm:0,ac:50,H:DUEL_HP,sc:'cyan',hp:DUEL_HP,sh:DUEL_SHIELD,lv:1,rn:1,pr:0,hh:2.1,X:{},KB:{},LH:{}}};return b}
 function botEdit(what){if(!botRoom())return;

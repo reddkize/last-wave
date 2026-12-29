@@ -48,12 +48,12 @@ const STAGE=(()=>{
  function hide(){if(!R)return;if(raf){cancelAnimationFrame(raf);raf=0}cv.style.display=labels.style.display=pad.style.display='none';key=''}
  // which menu wants what
  const SCARFS=()=>typeof SCARF!=='undefined'?SCARF:[0x22e6ff,0xff2bd6,0xb6ff3b,0xffa21f,0xff3b3b,0x3b6bff,0xf5e63b,0xffffff];
- const LINEUP0=[['potsticker','Potsticker'],['robo','No Robo'],['nomad','Dune Nomad'],['redskies','Red Skies'],['pj','PJ']],LINEUP=()=>hasChief('amethyst')?[...LINEUP0,['amethyst','Amethyst']]:[...LINEUP0,['amethyst','LOCKED',true]];
+ const LINEUP0=[['potsticker','Potsticker'],['robo','No Robo'],['nomad','Dune Nomad'],['redskies','Red Skies'],['pj','PJ'],['skyshred','Sky Shred']],LINEUP=()=>hasChief('amethyst')?[...LINEUP0,['amethyst','Amethyst']]:[...LINEUP0,['amethyst','LOCKED',true]];
  function sync(name){
   try{
    if(name==='main'){const w=SKINS.names[cfg.character]?cfg.character:'potsticker';const wp=loadout()[0];show([{who:w,glow:0x22e6ff,weapon:wp,skin:cfg.smgSkin||'',label:(()=>{try{const u=ACCT.user;return u?cleanDn(u.dn||u.name):''}catch(e){return''}})()||SKINS.names[w]}],'m:'+w+wp+(cfg.smgSkin||'')+((typeof ACCT!=='undefined'&&ACCT.user&&(ACCT.user.dn||ACCT.user.name))||''),'main');return}
    if(name==='char'){const cur=cfg.character,fit=PJ_FITS[cur]?cur:(PJ_FITS[cfg.pjFit]?cfg.pjFit:'pj');
-    const list=LINEUP().map(([v,n,lk])=>{if(lk)return{who:v,glow:0x22e6ff,weapon:0,label:n,locked:true,sel:false};const who=v==='pj'?fit:v==='potsticker'&&cur==='potstickerG'?'potstickerG':v==='nomad'&&cur==='nomadW'?'nomadW':v,on=v==='pj'?!!PJ_FITS[cur]:v==='potsticker'?(cur==='potsticker'||cur==='potstickerG'):v==='nomad'?(cur==='nomad'||cur==='nomadW'):cur===v;return{who,glow:0x22e6ff,weapon:loadout()[0],skin:cfg.smgSkin||'',label:n,pick:who,sel:on}});
+    const list=LINEUP().map(([v,n,lk])=>{if(lk)return{who:v,glow:0x22e6ff,weapon:0,label:n,locked:true,sel:false};const who=v==='pj'?fit:v==='potsticker'&&cur==='potstickerG'?'potstickerG':v==='nomad'&&cur==='nomadW'?'nomadW':v==='skyshred'&&cur==='skyshredB'?'skyshredB':v,on=v==='pj'?!!PJ_FITS[cur]:v==='potsticker'?(cur==='potsticker'||cur==='potstickerG'):v==='nomad'?(cur==='nomad'||cur==='nomadW'):v==='skyshred'?(cur==='skyshred'||cur==='skyshredB'):cur===v;return{who,glow:0x22e6ff,weapon:loadout()[0],skin:cfg.smgSkin||'',label:n,pick:who,sel:on}});
     show(list,'c:'+list.map(d=>d.who+d.sel+(d.locked?'L':'')).join()+loadout()[0]+(cfg.smgSkin||''),'char');return}
    if(name==='lobby'&&typeof members==='function'){
     const me_=myself()?.peer,mem=members().slice(0,8);

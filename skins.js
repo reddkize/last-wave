@@ -242,6 +242,28 @@ function pjSpec(name){const o=FIT[name],{cone:C,oval:O,block:B,join:U,cut:X,wrin
  let dm=null;const decalMat=()=>{if(dm)return dm;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.font='900 210px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=22;x.strokeStyle=o.ring;x.strokeText('8',128,138);x.fillStyle=o.num;x.fillText('8',128,138);
   return dm=new THREE.MeshPhongMaterial({map:new THREE.CanvasTexture(c),transparent:true,alphaTest:.4,skinning:true,polygonOffset:true,polygonOffsetFactor:-2,emissive:0x202020,shininess:8})};
  return{tag:-1,skin,body:BODY.face({skin:SKIN,iris:0x3a2417,brow:HAIR,scowl:.12}),paint,decal,decalMat}}
+// ---------- Sky Shred: surfer-skater, boxy tee, baggy jorts, tube socks, checkered slip-ons ----------
+const SKY={skyshred:{tee:0x32353b,pants:0x4f769f,black:0},skyshredB:{tee:0x3a3d44,pants:0x2f2f32,black:1}};
+function skySpec(name){const o=SKY[name],{cone:C,oval:O,block:B,join:U,cut:X}=BODY.sdf,SKIN=0xc68e66,HAIR=0x2a2019,
+ skin=[...BODY.human({skin:SKIN,top:o.tee,sleeve:.5,loose:.03,hem:-.1,flare:1.2,pants:o.pants,pants_len:.56,baggy:.012,jaw:.9,shinC:0xf2efe8,shoe:0xe8dfc6,boot:.2,shoeK:1.05,arm:.72,leg:.78,wide:.86,waist:.8,neck:.95})];
+ // buzz cut: a thin cap lying on the skull, cut off at the forehead and ears
+ const cap=X(O([0,1.995,.012],[.146,.15,.156]),U(.02,B([0,1.86,-.15],[.22,.135,.1],.04),O([0,1.79,0],[.2,.12,.22])));
+ skin.push({f:cap,lo:[-.19,1.84,-.2],hi:[.19,2.18,.2],s:.0165,bones:['head'],c:HAIR,dy:BODY.HEAD_DROP});
+ const dr=(c,pts,r0,r1)=>pts.slice(1).map((p,i)=>({...limb(c,pts[i],p,r0,r1),on:'head'})),FR=0x14161a,glasses=[...[-1,1].flatMap(s=>[box(FR,.088,.046,.01,s*.06,.838,-.1655),box(0x1c2733,.074,.036,.007,s*.06,.838,-.1715),...dr(FR,[[s*.108,.843,-.16],[s*.15,.848,-.07],[s*.153,.838,.02]],.0055,.0055)]),box(FR,.034,.011,.012,0,.848,-.1665)].map(p=>p.on?p:{...p,on:'head'});
+ const paint=`if(pid==1.0){float cr=1.0-smoothstep(.0,.1,abs(sin(vBind.x*45.0+sin(vBind.y*17.0+vBind.z*13.0)*2.5)*sin(vBind.y*38.0+sin(vBind.x*19.0)*2.0+vBind.z*21.0)));float mo=sin(vBind.x*23.0+vBind.y*9.0)*sin(vBind.y*19.0-vBind.z*15.0)*.5+.5;
+  diffuseColor.rgb=mix(diffuseColor.rgb*(.8+.3*mo),vec3(.5,.52,.56),cr*.34);if(vBind.y<1.075&&vBind.y>1.045&&abs(vBind.x)<.4)diffuseColor.rgb*=.8;}
+ else if(pid==6.0){vec3 b=diffuseColor.rgb;float mo=sin(vBind.x*30.0+vBind.y*9.0)*sin(vBind.y*23.0+vBind.z*19.0)*.5+.5;
+  ${o.black?`b=mix(b*.8,vec3(.5,.5,.52),mo*.42*smoothstep(.45,1.0,vBind.y+mo*.1));
+  vec2 q=vec2(abs(vBind.x)-.105,vBind.y-.88);if(vBind.z>.05&&abs(q.x)<.07&&abs(q.y)<.04){float w1=abs(q.y-sin(q.x*70.0)*.016*(1.0+q.x*10.0)),w2=abs(q.y+sin(q.x*55.0+1.0)*.012);if(min(w1,w2)<.0035)b=vec3(.83,.8,.72);}`:
+  `float wh=smoothstep(.0,.9,sin(vBind.y*85.0+vBind.z*30.0))*smoothstep(1.14,1.0,vBind.y)*smoothstep(.8,.98,vBind.y);
+  b*=.88+.22*mo;b=mix(b,b*1.15+vec3(.04,.04,.0),wh*.4);b=mix(b,vec3(.7,.68,.5),.2*smoothstep(.85,.6,vBind.y)*mo);
+  float h=fract(sin(dot(floor(vBind.xy*55.0)+floor(vBind.z*55.0),vec2(12.9898,78.233)))*43758.5453);if(h>.992)b=vec3(.93);`}
+  if(abs(vBind.y-.538)<.004||(abs(vBind.z)<.004&&abs(vBind.x)>.12))b=vec3(.55,.38,.18);
+  diffuseColor.rgb=b;}
+ else if(pid==7.0){if(vBind.y>.4)diffuseColor.rgb=${glsl(SKIN)};else diffuseColor.rgb*=.93+.07*sin(vBind.y*220.0);}
+ else if(pid==8.0){vec3 cr=vec3(.93,.89,.8);float ck=mod(floor(vBind.z*36.0)+floor(vBind.y*36.0)+floor(vBind.x*36.0),2.0);
+  if(vBind.y<.035)diffuseColor.rgb=vec3(.96,.95,.92);else if(vBind.y<.048)diffuseColor.rgb=vec3(.07);else if(vBind.y>.115)diffuseColor.rgb=cr*.95;else diffuseColor.rgb=mix(cr,vec3(.07,.07,.08),ck);}`;
+ return{tag:-1,skin,body:[...BODY.face({skin:SKIN,iris:0x3a2417,brow:HAIR,scowl:.08}),...glasses],paint}}
 const potstickerG=(()=>{
 const SKIN=0x30221a,HAIR=0x20150f,BOOT=0x0a0b10,SOLE=0x17120e,LEATHER=0xd8a63c,BRASS=0xd8a63c,STEEL=0x9a9ea0,TAG=0xf0c85a,BLK=0x141214;
 const beard=0x0a0a0e,face=()=>[box(beard,.15,.03,.03,0,.776,-.135),ball(beard,.1,.06,.085,0,.725,-.055),box(beard,.035,.08,.06,-.1,.755,-.075),box(beard,.035,.08,.06,.1,.755,-.075)];
@@ -338,10 +360,10 @@ return AMETHYST})();
 const CAST={amethyst,potsticker,potstickerG,robo:norobo,nomad,redskies,nomadW:wildW('B')};
 const C=new THREE.Color(),specs={};
 const dyed=hex=>{const h={};C.setHex(hex).getHSL(h);return C.setHSL(h.h,h.s*.55,h.l*.62).getHex()};
-function spec(name){return specs[name]||(specs[name]=FIT[name]?pjSpec(name):(S=>{const skin=BODY.human(S.base);seed=11;const once=f=>{const m={};return(...a)=>{const k=JSON.stringify(a);return m[k]||(m[k]=f(...a))}};
+function spec(name){return specs[name]||(specs[name]=FIT[name]?pjSpec(name):SKY[name]?skySpec(name):(S=>{const skin=BODY.human(S.base);seed=11;const once=f=>{const m={};return(...a)=>{const k=JSON.stringify(a);return m[k]||(m[k]=f(...a))}};
  return{paint:S.paint,tag:S.tag,cape:S.cape,skin,wear:skin,hard:S.plates,thigh:once(S.thigh),shin:once(S.shin),arm:S.arm&&once(S.arm),body:[...S.body(),...(S.skin?S.skin():[]),...(S.base.head===false?[]:BODY.face(S.base)),...(S.glow?S.glow().map(p=>({...p,glow:1,on:'head',far:true,size:.2,y:p.at[1]})).map(p=>p.ride?{...p,on:p.ride}:p.y<.7?{...p,on:'chest'}:p):[])]}})(CAST[name]))}
-function make(name,colour){if(!CAST[name]&&!FIT[name])name='potsticker';const S=CAST[name]||{},tag=colour&&colour!==0x22e6ff?dyed(colour):0,o=BODY.actor(name,()=>spec(name),tag,[0,1,2,3,4,5,6]);
+function make(name,colour){if(!CAST[name]&&!FIT[name]&&!SKY[name])name='potsticker';const S=CAST[name]||{},tag=colour&&colour!==0x22e6ff?dyed(colour):0,o=BODY.actor(name,()=>spec(name),tag,[0,1,2,3,4,5,6]);
  // the bots carry the rifle on their back when it isn't in their hands
  if(S.slung){const s=o.slung=new THREE.Mesh(gunGeo(0),gunMat);s.castShadow=true;s.scale.setScalar(.85);s.position.set(-.14,.25,S.slung);s.rotation.order='ZYX';s.rotation.set(0,Math.PI/2,.95);s.visible=false;o.body.hook.add(s)}
  o.char=name;if(S.extra)S.extra(o);BODY.pose(o,.016,0,{hands:BODY.GRIP[0]});return o}
-return{make,spec,names:{potsticker:'Potsticker',potstickerG:'Potsticker',robo:'No Robo',nomad:'Dune Nomad',nomadW:'Dune Nomad',amethyst:'Amethyst',redskies:'Red Skies',pj:'PJ',pjB:'PJ',pjC:'PJ'}}})();
+return{make,spec,names:{potsticker:'Potsticker',potstickerG:'Potsticker',robo:'No Robo',nomad:'Dune Nomad',nomadW:'Dune Nomad',amethyst:'Amethyst',redskies:'Red Skies',pj:'PJ',pjB:'PJ',pjC:'PJ',skyshred:'Sky Shred',skyshredB:'Sky Shred'}}})();
