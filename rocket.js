@@ -76,9 +76,9 @@ function nukeCloud(at){const dd=cam.position.distanceTo(at);
  const mats=[],fireM=new THREE.SpriteMaterial({map:fireTex,color:0xf0a030,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false}),puffs=[];
  const add=(kind,r,t0,life,from,to,mi,a)=>{let mt=fireM;if(!kind){mt=new THREE.SpriteMaterial({map:smokeTex[mi%4],color:SMOKE[(mi*3+(Math.random()*2|0))%4],transparent:true,opacity:0,depthWrite:false,rotation:Math.random()*6.28});mats.push(mt)}const m=new THREE.Sprite(mt);m.scale.setScalar(.01);G.add(m);puffs.push({m,kind,r,t0,life,from,to,wob:Math.random()*6.28,a:a||.5,mt,spin:(Math.random()-.5)*.25});return m};
  const rnd=(a,b)=>a+Math.random()*(b-a),P3=(x,y,z)=>V().set(x,y,z);
- for(let i=0;i<24;i++){const a=Math.random()*6.28,R=rnd(5,16);add(0,rnd(3,6),rnd(0,.7),9,P3(0,1,0),P3(Math.cos(a)*R,rnd(.8,3),Math.sin(a)*R),i,.5)}
- for(let L=0;L<14;L++){const tt=L/13,y=2+tt*26,rad=3.2+Math.pow(1-tt,2.4)*5.5;for(let j=0;j<6;j++){const a=j/6*6.28+L*.9;add(0,rad*.95,.15+tt*2,9,P3(0,1.5,0),P3(Math.cos(a)*rad*.5,y,Math.sin(a)*rad*.5),L+j,.42+tt*.3)}}
- for(const [n,R,y,r,b] of [[26,13,33,6.2,1.5],[18,7,38,6,1.8],[11,3,42.5,5.4,2.1]])for(let i=0;i<n;i++){const a=i/n*6.28,RR=R+Math.sin(i*2.1)*1.4;add(0,r*1.25*(.85+.3*Math.sin(i*1.7)),b+i*.012,9,P3(0,26,0),P3(Math.cos(a)*RR,y+Math.sin(i*1.3)*1.4,Math.sin(a)*RR),i,.85)}
+ for(let i=0;i<24;i++){const a=Math.random()*6.28,R=rnd(5,16);add(0,rnd(3,6),rnd(0,.7),9,P3(0,1,0),P3(Math.cos(a)*R,rnd(.8,3),Math.sin(a)*R),i,.575)}
+ for(let L=0;L<14;L++){const tt=L/13,y=2+tt*26,rad=3.2+Math.pow(1-tt,2.4)*5.5;for(let j=0;j<6;j++){const a=j/6*6.28+L*.9;add(0,rad*.95,.15+tt*2,9,P3(0,1.5,0),P3(Math.cos(a)*rad*.5,y,Math.sin(a)*rad*.5),L+j,(.42+tt*.3)*1.15)}}
+ for(const [n,R,y,r,b] of [[26,13,33,6.2,1.5],[18,7,38,6,1.8],[11,3,42.5,5.4,2.1]])for(let i=0;i<n;i++){const a=i/n*6.28,RR=R+Math.sin(i*2.1)*1.4;add(0,r*1.25*(.85+.3*Math.sin(i*1.7)),b+i*.012,9,P3(0,26,0),P3(Math.cos(a)*RR,y+Math.sin(i*1.3)*1.4,Math.sin(a)*RR),i,.98)}
  for(let i=0;i<18;i++){const a=i/18*6.28,R=3+(i%3)*3.6;add(1,5.2,1.3+i*.012,5.5,P3(0,24,0),P3(Math.cos(a)*R,27.5+(i%3),Math.sin(a)*R),0)}
  for(let i=0;i<10;i++)add(1,3.4,.2+i*.07,3.6,P3(0,1,0),P3(Math.cos(i)*2.4,3+i*1.5,Math.sin(i)*2.4),0);
  const flash=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),new THREE.MeshBasicMaterial({color:0xfff0c8,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false}));G.add(flash);
