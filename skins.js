@@ -573,4 +573,4 @@ function make(name,colour){if(!CAST[name]&&!FIT[name]&&!SKY[name]&&!TALL[name]&&
  // the bots carry the rifle on their back when it isn't in their hands
  if(S.slung){const s=o.slung=new THREE.Mesh(gunGeo(0),gunMat);s.castShadow=true;s.scale.setScalar(.85);s.position.set(-.14,.25,S.slung);s.rotation.order='ZYX';s.rotation.set(0,Math.PI/2,.95);s.visible=false;o.body.hook.add(s)}
  o.char=name;if(S.extra)S.extra(o);BODY.pose(o,.016,0,{hands:BODY.GRIP[0]});return o}
-return{make,spec,BEANIE,names:{potsticker:'Potsticker',potstickerG:'Potsticker',robo:'No Robo',nomad:'Dune Nomad',nomadW:'Dune Nomad',amethyst:'Amethyst',redskies:'Red Skies',pj:'PJ',pjB:'PJ',pjC:'PJ',skyshred:'Sky Shred',skyshredB:'Sky Shred',tallboy:'New Guy'}}})();
+return{make,spec,BEANIE,names:{potsticker:'Potsticker',potstickerG:'Potsticker',robo:'No Robo',nomad:'Dune Nomad',nomadW:'Dune Nomad',amethyst:'Amethyst',redskies:'Red Skies',pj:'PJ',pjB:'PJ',pjC:'PJ',skyshred:'Sky Shred',skyshredB:'Sky Shred',tallboy:'Pot'}}})();
