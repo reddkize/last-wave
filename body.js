@@ -51,7 +51,7 @@ const near=(x,y,z,bones,soft)=>{const d=bones.map(b=>segs[b](x,y,z)),m=Math.min(
 const hold=(q,x,y,z)=>{const w=near(x,y,z,q.bones,q.soft||.04);if(q.pid!==6&&q.pid!==12)return w;const t=smooth((y-.97)/.1);if(t<=0)return w;const o=[[ID.hips,t]];for(const[b,k]of w)if(b===ID.hips)o[0][1]+=k*(1-t);else if(k*(1-t)>.004)o.push([b,k*(1-t)]);return o.slice(0,4)};
 const K=new THREE.Color();
 // a smooth piece: f, bounds, cell size, bones, colour, and options {soft, pid, line, glow}
-function* skinPiece(bag,q,res){const s=q.s*res,f=res>3?(x,y,z)=>q.f(x,y,z)-.006:q.f,g=yield* mesh(f,q.lo.map(v=>v-s),q.hi.map(v=>v+s),s),base=bag.count;K.setHex(q.c);const col={r:K.r,g:K.g,b:K.b},h=q.dy||0;
+function* skinPiece(bag,q,res){const s=q.s*res,f=res>3?(x,y,z)=>q.f(x,y,z)-.006:q.f,g=q.made?q.made(res):yield* mesh(f,q.lo.map(v=>v-s),q.hi.map(v=>v+s),s),base=bag.count;K.setHex(q.c);const col={r:K.r,g:K.g,b:K.b},h=q.dy||0;
  // open cloth: whatever lies past a cut is drawn back onto it and the end is left off, so hems and cuffs are clean open edges
  if(q.trim){const past=new Uint8Array(g.pos.length/3);for(let i=0;i<past.length;i++)for(const t of q.trim){const p=g.pos,j=i*3,o=t(p[j],p[j+1],p[j+2]);if(!o)continue;past[i]=1;p[j]-=o[0];p[j+1]-=o[1];p[j+2]-=o[2]}
   const keep=[];for(let i=0;i<g.idx.length;i+=3)if(!(past[g.idx[i]]&&past[g.idx[i+1]]&&past[g.idx[i+2]]))keep.push(g.idx[i],g.idx[i+1],g.idx[i+2]);g.idx=keep}
