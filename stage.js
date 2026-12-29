@@ -18,7 +18,7 @@ const STAGE=(()=>{
  function fit(){const w=Math.max(2,innerWidth),h=Math.max(2,innerHeight);if(w===W&&h===H)return;W=w;H=h;R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
  const mkRig=(who,glow,weapon)=>{const o=soldier(0x5f8799,0xffb340,glow,undefined,who);try{RIG.setup(o)}catch(e){}try{showWeapon(o,weapon)}catch(e){}o.sw=weapon;return o};
  function build(list){const prev={};for(const it of items)prev[it.d.label]={x:it.cx,z:it.cz,s:it.cs};for(const it of items){sc.remove(it.o.g);sc.remove(it.ring)}items=[];labels.innerHTML='';
-  list.forEach((d,i)=>{const o=mkRig(d.who,d.glow,d.weapon===undefined?0:d.weapon);if(d.skin!==undefined&&o.sw===3){try{setSmgSkin(o,d.skin)}catch(e){}}const r=ring(d.glow||0xffc23a);o.g.visible=true;sc.add(o.g);sc.add(r);
+  list.forEach((d,i)=>{const o=mkRig(d.who,d.glow,d.weapon===undefined?0:d.weapon);if(d.skin!==undefined&&o.sw===3){try{setSmgSkin(o,d.skin)}catch(e){}}if(d.locked)o.g.traverse(m=>{if(m.isMesh||m.isSkinnedMesh)m.material=new THREE.MeshBasicMaterial({color:0x070606,skinning:!!m.isSkinnedMesh})});const r=ring(d.glow||0xffc23a);o.g.visible=true;sc.add(o.g);sc.add(r);
    const el=document.createElement(d.pick?'button':'div');el.className='sl'+(d.sel?' on':'');el.innerHTML='<b>'+d.label+'</b>'+(d.sub?'<small>'+d.sub+'</small>':'');if(d.pick)el.dataset.char=d.pick;labels.appendChild(el);
    const pv=mode==='char'?prev[d.label]:null;items.push({o,ring:r,d,el,ph:i*1.3+.4,cx:pv?pv.x:undefined,cz:pv?pv.z:undefined,cs:pv?pv.s:undefined})})}
  // lay out: n models in a row across the right part of the screen
@@ -48,13 +48,13 @@ const STAGE=(()=>{
  function hide(){if(!R)return;if(raf){cancelAnimationFrame(raf);raf=0}cv.style.display=labels.style.display=pad.style.display='none';key=''}
  // which menu wants what
  const SCARFS=()=>typeof SCARF!=='undefined'?SCARF:[0x22e6ff,0xff2bd6,0xb6ff3b,0xffa21f,0xff3b3b,0x3b6bff,0xf5e63b,0xffffff];
- const LINEUP0=[['potsticker','Potsticker'],['robo','No Robo'],['nomad','Dune Nomad'],['redskies','Red Skies'],['pj','PJ']],LINEUP=()=>hasChief('amethyst')?[...LINEUP0,['amethyst','Amethyst']]:LINEUP0;
+ const LINEUP0=[['potsticker','Potsticker'],['robo','No Robo'],['nomad','Dune Nomad'],['redskies','Red Skies'],['pj','PJ']],LINEUP=()=>hasChief('amethyst')?[...LINEUP0,['amethyst','Amethyst']]:[...LINEUP0,['amethyst','LOCKED',true]];
  function sync(name){
   try{
    if(name==='main'){const w=SKINS.names[cfg.character]?cfg.character:'potsticker';const wp=loadout()[0];show([{who:w,glow:0x22e6ff,weapon:wp,skin:cfg.smgSkin||'',label:(()=>{try{const u=ACCT.user;return u?cleanDn(u.dn||u.name):''}catch(e){return''}})()||SKINS.names[w]}],'m:'+w+wp+(cfg.smgSkin||'')+((typeof ACCT!=='undefined'&&ACCT.user&&(ACCT.user.dn||ACCT.user.name))||''),'main');return}
    if(name==='char'){const cur=cfg.character,fit=PJ_FITS[cur]?cur:(PJ_FITS[cfg.pjFit]?cfg.pjFit:'pj');
-    const list=LINEUP().map(([v,n])=>{const who=v==='pj'?fit:v==='potsticker'&&cur==='potstickerG'?'potstickerG':v==='nomad'&&cur==='nomadW'?'nomadW':v,on=v==='pj'?!!PJ_FITS[cur]:v==='potsticker'?(cur==='potsticker'||cur==='potstickerG'):v==='nomad'?(cur==='nomad'||cur==='nomadW'):cur===v;return{who,glow:0x22e6ff,weapon:loadout()[0],skin:cfg.smgSkin||'',label:n,pick:who,sel:on}});
-    show(list,'c:'+list.map(d=>d.who+d.sel).join()+loadout()[0]+(cfg.smgSkin||''),'char');return}
+    const list=LINEUP().map(([v,n,lk])=>{if(lk)return{who:v,glow:0x22e6ff,weapon:0,label:n,locked:true,sel:false};const who=v==='pj'?fit:v==='potsticker'&&cur==='potstickerG'?'potstickerG':v==='nomad'&&cur==='nomadW'?'nomadW':v,on=v==='pj'?!!PJ_FITS[cur]:v==='potsticker'?(cur==='potsticker'||cur==='potstickerG'):v==='nomad'?(cur==='nomad'||cur==='nomadW'):cur===v;return{who,glow:0x22e6ff,weapon:loadout()[0],skin:cfg.smgSkin||'',label:n,pick:who,sel:on}});
+    show(list,'c:'+list.map(d=>d.who+d.sel+(d.locked?'L':'')).join()+loadout()[0]+(cfg.smgSkin||''),'char');return}
    if(name==='lobby'&&typeof members==='function'){
     const me_=myself()?.peer,mem=members().slice(0,8);
     if(myself()&&myself().presence&&myself().presence.c!==cfg.character)send({c:cfg.character});
