@@ -65,8 +65,8 @@ function update(){const play=state==='play';if(state==='menu')return;
  {const gs=typeof gigShining==='function'&&gigShining();if(cache.gs!==gs){cache.gs=gs;aw.classList.toggle('gigs',gs)}}
  const rl=!kn&&w.size&&P.reload,big=kn||!w.size?'–':rl&&!w.each?'···':String(P.mag[P.weapon]);
  txt(amn,'am',big);amn.classList.toggle('rl',!!rl);
- txt(amz,'az',kn||!w.size?'':(rl&&!w.each?'RELOADING':'/'+w.size));amz.className=rl&&!w.each?'px':'';
- const n=kn||!w.size?0:Math.min(40,w.size),m=kn||!w.size?0:rl&&!w.each?0:Math.min(P.mag[P.weapon],n),dk=n+':'+m;
+ txt(amz,'az',kn||!w.size?'':(rl&&!w.each?'RELOADING':'/'+msize(P.weapon)));amz.className=rl&&!w.each?'px':'';
+ const n=kn||!w.size?0:Math.min(40,msize(P.weapon)),m=kn||!w.size?0:rl&&!w.each?0:Math.min(P.mag[P.weapon],n),dk=n+':'+m;
  if(cache.dk!==dk){cache.dk=dk;let h='';for(let i=0;i<n;i++)h+=i<m?'<i></i>':'<i class="o"></i>';amd.innerHTML=h}
  mateHud();minimap()}
 const prev=hud;hud=function(dt){prev(dt);update()};

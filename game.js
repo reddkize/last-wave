@@ -14,6 +14,8 @@ let heard=0,hkills=0,hheard=0,bossDone=true,bossWait=2,evoMode=false; // evoMode
 const EVO={normal:['Normal',1],hard:['Hard',1.25],hardcore:['Hardcore',1.5]};let evoTier='normal',evoDone=0;const tally={shots:0,hits:0};
 // Duel: rounds of one life each, first to 3 round wins; every round starts with 150 health (a boss's) plus the boss shield (250 as two bars of 125)
 let FFA_TIME=360;const DUEL_WINS=3,DUEL_HP=150,DUEL_LIVES=1,DUEL_SHIELD=250,duelT=[],duelOn=()=>(net.mode==='duel'||net.mode==='ffa')&&!!net.match,ffaOn=()=>net.mode==='ffa'&&!!net.match,FFA_RESPAWN=3;
+// Free For All styles: '' normal, 'gun' Gun Game (one gun, each kill moves you up a ladder), 'chamber' One in the Chamber (revolver only, one round, reload after every shot)
+const ffaSub=()=>ffaOn()?net.msub||'':'',msize=i=>ffaSub()==='chamber'&&i===1?1:WEAPONS[i].size,SUBS={'':'Normal',gun:'Gun Game',chamber:'One in the Chamber'};
 const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,tough=()=>EVO[evoTier][1]*(evoMode&&net.match?1+.5*(party-1):1);
 const score=(k,t)=>k*1.35*t;
 const NUM=new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),fmt=n=>NUM.format(n); // one formatter, not a new one every frame
@@ -27,7 +29,7 @@ function tracer(a,b,mine){const l=new THREE.Line(new THREE.BufferGeometry().setF
 // everybody gets built in the background from the moment the page opens: the first raiders first
 function warmAll(){RAIDERS.warm(-1,bandana);for(let i=0;i<8;i++)BM.warm(i);for(let i=0;i<8;i++)RAIDERS.warm(i,bandana)}
 // every per-life field of the player in one place: a new match and a duel respawn both start from it
-const freshP=()=>({weapon:loadout()[0],mag:WEAPONS.map(w=>w.size),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],rocket:0,streak:0,drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,kn:false,rv:0,anim:0,tased:null,down:0,caught:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
+const freshP=()=>({weapon:loadout()[0],mag:WEAPONS.map((w,i)=>msize(i)),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],rocket:0,streak:0,drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,kn:false,rv:0,anim:0,tased:null,down:0,caught:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
 function resetMatch(spawnAt){whirl(null,false);sirenStop();foes.splice(0).forEach(f=>{scene.remove(f.g);BODY.free(f)});shots.splice(0).forEach(s=>scene.remove(s.m));
  P.p.copy(spawnAt||startAt());P.vel.set(0,0);Object.assign(P,freshP());P.mantle=null;
  showWeapon(me,P.weapon);clearCorpses();heard=0;hkills=hheard=0;bossDone=true;bossWait=2;bossLeft=0;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;clearAbilities();lastYaw=0;wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
@@ -115,13 +117,16 @@ const WEAPONS=[{name:'RIFLE',size:30,rate:.12,reload:1.5,auto:true,dmg:26,head:2
  {name:'SNIPER',size:6,rate:1.265,reload:.99,each:true,dmg:1000,head:1,near:300,far:301,min:1,half:true},
  {name:'GIGGLE STICK',size:1,rate:.6,reload:0,dmg:0}]; // half: half a boss's full health and shield per hit
 const KNIFE=2,SMG=3,SHOTGUN=4,SNIPER=5,ROCKET=6,PICKABLE=[0,SMG,SHOTGUN,SNIPER,1];
-function loadout(){const l=[...new Set(Array.isArray(cfg.loadout)?cfg.loadout:[])].filter(i=>PICKABLE.includes(i));for(const i of[0,1])if(l.length<2&&!l.includes(i))l.push(i);return l.slice(0,2)}
+// Gun Game ladder: weakest to strongest, back down, then the knife. A knife kill on the last step wins; a knife kill on a victim sends him down a step.
+const LADDER=[1,SMG,0,SHOTGUN,SNIPER,SHOTGUN,0,SMG,1,KNIFE],ggLv=()=>Math.min(LADDER.length-1,net.gg&&net.gg[myself()?.peer]||0);
+function ggApply(){if(!P.alive)return;const g=loadout()[0];P.mag=WEAPONS.map((w,i)=>msize(i));P.ready=[];stopReload();P.reload=0;P.tapped=false;if(P.weapon!==g)pickWeapon(g);P.lastGun=g;showWeapon(me,P.weapon);beep(520,.08,'square',.05,900)}
+function loadout(){const s=ffaSub();if(s==='chamber')return[1];if(s==='gun')return[LADDER[ggLv()]];const l=[...new Set(Array.isArray(cfg.loadout)?cfg.loadout:[])].filter(i=>PICKABLE.includes(i));for(const i of[0,1])if(l.length<2&&!l.includes(i))l.push(i);return l.slice(0,2)}
 const carried=()=>P.rocket?[...loadout(),ROCKET]:loadout(); // the knife is not in the rotation: it has its own draw
 // full damage up to `near` metres, sliding down to `min` times that at `far`
 const falloff=(d,near,far,min)=>d<=near?1:d>=far?min:1-(1-min)*(d-near)/(far-near);
 const power=(w,d,head,legs)=>w.dmg*(head?w.head:legs?w.legs||1:1)*falloff(d,w.near,w.far,w.min);
-function reload(){const w=WEAPONS[P.weapon];if(!P.down&&!P.mantle&&!P.rev&&!P.tased&&w.size&&!P.reload&&P.mag[P.weapon]<w.size){P.reload=w.reload;P.twirl=0;reloadStart(P.weapon)}}
-function pickWeapon(i){if(i===P.weapon||i===undefined||i===ROCKET&&!P.rocket)return;if(P.weapon!==KNIFE)P.lastGun=P.weapon;P.strike=null;P.weapon=i;P.reload=0;P.tapped=false;P.cool=Math.max(.25,(P.ready[i]||0)-T);// swapping never skips a gun's delay
+function reload(){const w=WEAPONS[P.weapon];if(!P.down&&!P.mantle&&!P.rev&&!P.tased&&w.size&&!P.reload&&P.mag[P.weapon]<msize(P.weapon)){P.reload=w.reload;P.twirl=0;reloadStart(P.weapon)}}
+function pickWeapon(i){if(i===P.weapon||i===undefined||i===ROCKET&&!P.rocket)return;if(P.weapon!==KNIFE)P.lastGun=P.weapon;P.strike=null;P.weapon=i;P.reload=0;P.tapped=false;P.cool=Math.max(.2875,(P.ready[i]||0)-T);// weapon swap is 15% slower (.25 s before); swapping never skips a gun's delay
  stopReload();P.twirl=0;beep(700,.05,'triangle',.05,300);if(i===1)twirl();if(i!==KNIFE&&!P.mag[i])reload()}
 function switchWeapon(step){const o=carried();if(P.weapon===KNIFE)return pickWeapon(o.includes(P.lastGun)?P.lastGun:o[0]);pickWeapon(o[(o.indexOf(P.weapon)+step+o.length)%o.length])}
 // automatic weapons fire while held; the others once per press
@@ -166,8 +171,8 @@ const turn=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);v.set(v.x*c+v.y*s,-v.x*s+v.
 function stepPlayer(dt){
  P.cool-=dt;P.rest+=dt;P.hurtAt+=dt;
  if(P.reload){P.reload-=dt;if(P.reload<=0){const w=WEAPONS[P.weapon];
-  if(w.each){P.mag[P.weapon]++;reloadRound(P.weapon,P.mag[P.weapon]===w.size);P.reload=P.mag[P.weapon]<w.size?w.reload+P.reload:0}
-  else{P.reload=0;P.mag[P.weapon]=w.size;reloadEnd(P.weapon)}}}
+  if(w.each){P.mag[P.weapon]++;reloadRound(P.weapon,P.mag[P.weapon]===msize(P.weapon));P.reload=P.mag[P.weapon]<msize(P.weapon)?w.reload+P.reload:0}
+  else{P.reload=0;P.mag[P.weapon]=msize(P.weapon);reloadEnd(P.weapon)}}}
  if(P.caught&&dragged(dt))return;
  if(P.tased&&tasing(dt))return;
  if(P.caught||P.tased||P.down)P.mantle=null;

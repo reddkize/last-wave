@@ -6,7 +6,7 @@ const ROCKET_STREAK=5,ROCKET_RADIUS=11.5,ROCKET_KILL=5000,ROCKET_SPEED=SHOT_SPEE
 const rockets=[],clouds=[];
 const rkMe=()=>myself()?.peer;
 // ---------- the streak ----------
-function streakUp(){if(!ffaOn()||!P.alive)return;P.streak=(P.streak||0)+1;if(P.rocket)return;
+function streakUp(){if(!ffaOn()||!P.alive||ffaSub())return;P.streak=(P.streak||0)+1;if(P.rocket)return;
  if(P.streak>=ROCKET_STREAK)grantRocket();else streakBanner('STREAK '+P.streak+' / '+ROCKET_STREAK,'ELIMINATIONS IN A ROW');}
 function streakReset(){P.streak=0;P.rocket=0;if(P.weapon===ROCKET)pickWeapon(loadout()[0])}
 function grantRocket(){P.rocket=1;P.mag[ROCKET]=1;P.gAds=0;gigShine=T+6;streakBanner('GIGGLE STICK','ONE ROCKET · 11.5 METRE BLAST · KEY 3');rocketFanfare();buzz('hzKill')}

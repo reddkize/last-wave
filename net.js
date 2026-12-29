@@ -28,13 +28,14 @@ function lobbyChanged(){botTrim();if(net.role==='client'&&hostPeer()?.presence.m
 function setPublic(on){net.pub=on;if(net.lobby&&net.lobby.setPublic)net.lobby.setPublic(on);show('lobby')}
 function setEvo(e){if(net.role!=='host')return;net.evo=EVO[e]?e:'';send({evo:net.evo});show('lobby')}
 function setTier(t){if(net.role!=='host')return;net.tier=t==='hard'||t==='hardcore'?t:'';send({tier:net.tier});show('lobby')}
-function setMode(m){if(m!=='coop'&&net.evo){net.evo='';send({evo:''})}if(m!=='coop'&&m!=='survival'&&net.tier){net.tier='';send({tier:''})}if(m==='ffa'&&!(window.P2P&&P2P.server&&P2P.server())){net.error='Free For All needs the online server.';return show('lobby')}if(members().filter(p=>!p.bot).length>cap(m)){net.error=MODES[m]+' holds '+cap(m)+' players at most; '+members().length+' are in the lobby.';return show('lobby')}net.error='';net.mode=m;send({mode:m});if(m!=='ffa'&&net.bots.length){net.bots.length=0;botPublish()}show('lobby')}
+function setSub(s){if(net.role!=='host')return;net.sub=s==='gun'||s==='chamber'?s:'';send({sub:net.sub});show('lobby')}
+function setMode(m){if(m!=='ffa'&&net.sub){net.sub='';send({sub:''})}if(m!=='coop'&&net.evo){net.evo='';send({evo:''})}if(m!=='coop'&&m!=='survival'&&net.tier){net.tier='';send({tier:''})}if(m==='ffa'&&!(window.P2P&&P2P.server&&P2P.server())){net.error='Free For All needs the online server.';return show('lobby')}if(members().filter(p=>!p.bot).length>cap(m)){net.error=MODES[m]+' holds '+cap(m)+' players at most; '+members().length+' are in the lobby.';return show('lobby')}net.error='';net.mode=m;send({mode:m});if(m!=='ffa'&&net.bots.length){net.bots.length=0;botPublish()}show('lobby')}
 // the host's map: guests fetch it while still in the lobby, so the match starts at once
 async function hostMap(id){cfg.map=id;saveCfg();send({map:id});await pickMap(id)}
 async function startNet(){let list=members().slice(0,cap(net.mode));if(list.length<2||busy)return;if(net.mode==='duel'&&members().length!==2){net.error='A duel is exactly two players.';return show('lobby')}if(!await pickMap(cfg.map))return;list=members().slice(0,cap(net.mode));if(list.length<2||net.match)return;
  const m=Date.now(),col=Math.random()<.5?0:1,ids=list.map(p=>p.peer);
- const tier=net.mode==='coop'||net.mode==='survival'?net.tier||'':'';send({m,col,party:ids,mode:net.mode,evo:net.mode==='coop'?net.evo||'':'',tier,map:mapId,over:null,F:[],B:[],K:{},w:0,rd:null,rq:0});beginMatch(m,col,ids,net.mode,net.mode==='coop'?net.evo||'':'',tier)}
-function beginMatch(m,col,ids,mode,evo,tier){evoMode=mode==='coop'&&!!EVO[evo];evoTier=evoMode?evo:(mode==='coop'||mode==='survival')&&(tier==='hard'||tier==='hardcore')?tier:'normal';net.waveSeen=0;clearMates();Object.assign(net,{kfOut:[],kfSeq:0,kfSeen:0,lh:{},lhSeen:{},wLast:{},match:m,mode,party:ids,rvx:rvNew(),rx:null,upSeen:0,clutch:0,evoWin:false,damage:{},headLast:{},hcredit:{},applied:{},credit:{},leech:{},pvp:{},lassoSeen:0,over:null});
+ const tier=net.mode==='coop'||net.mode==='survival'?net.tier||'':'';const sub=net.mode==='ffa'?net.sub||'':'';send({m,col,party:ids,mode:net.mode,sub,evo:net.mode==='coop'?net.evo||'':'',tier,map:mapId,over:null,F:[],B:[],K:{},w:0,rd:null,rq:0});beginMatch(m,col,ids,net.mode,net.mode==='coop'?net.evo||'':'',tier,sub)}
+function beginMatch(m,col,ids,mode,evo,tier,sub){evoMode=mode==='coop'&&!!EVO[evo];evoTier=evoMode?evo:(mode==='coop'||mode==='survival')&&(tier==='hard'||tier==='hardcore')?tier:'normal';net.waveSeen=0;clearMates();Object.assign(net,{msub:mode==='ffa'&&(sub==='gun'||sub==='chamber')?sub:'',gg:{},ggWin:null,kfOut:[],kfSeq:0,kfSeen:0,lh:{},lhSeen:{},wLast:{},match:m,mode,party:ids,rvx:rvNew(),rx:null,upSeen:0,clutch:0,evoWin:false,damage:{},headLast:{},hcredit:{},applied:{},credit:{},leech:{},pvp:{},lassoSeen:0,over:null});
  party=ids.length;duelT.length=0;bandana=col?0x2f7bff:0xff2a3a;const slot=Math.max(0,ids.indexOf(myself()?.peer));
  const pvp=mode==='duel'||mode==='ffa';if(!pvp)for(let i=7;i>=-1;i--)RAIDERS.warm(i,bandana,i<0);const duelAt=mode==='duel'?duelSpots(m):mode==='ffa'?ffaSpots(m,ids.length):null,at=i=>duelAt?V().set(duelAt[i].x,duelAt[i].y,duelAt[i].z):startAt((i-(party-1)/2)*3),p0=at(slot);resetMatch(p0);
  if(duelAt){Object.assign(P,{hp:DUEL_HP,shield:DUEL_SHIELD,lives:DUEL_LIVES,prot:3,respawn:0});net.slot=slot;net.rn=1;net.rd={n:1,ph:'fight',w:[0,0],res:-2};net.roundAt=T;net.rq=false;net.ended=false;const o=at(mode==='ffa'?(slot+1)%ids.length:1-slot);yaw=Math.atan2(-(o.x-p0.x),-(o.z-p0.z));lastYaw=yaw;Object.assign(net,{kbOut:{},kbSeen:{},feed:[],el0:0,elAt:performance.now(),killer:null});net.kbSeen[myself()?.peer]=net.kbOut}ids.forEach((id,i)=>{if(i!==slot)net.mates.set(id,{slot:i,o:mateModel(i,'potsticker'),p:at(i),to:V(),name:'Player '+(i+1),alive:true,time:0,a:[0,0,0,0,1],yaw:0,fresh:true,id,duel:pvp,boss:mode==='duel',hp:DUEL_HP,max:DUEL_HP,shield:DUEL_SHIELD,smax:DUEL_SHIELD,lv:DUEL_LIVES,rn:1,hy:1,lastBars:2})});
@@ -90,7 +91,7 @@ if(net.role==='host'&&net.mode==='duel'){const o=[...net.mates].find(([,m])=>m),
      rdd.ph='break';net.breakAt=T+3.2;send({rd:rdd});duelSync(rdd)}}
    else if(rdd.ph==='break'&&T>net.breakAt){rdd.n++;rdd.ph='fight';net.roundAt=T;send({rd:rdd});duelSync(rdd)}}return}
  if(net.mode==='ffa'){if(net.role==='host'){const here=1+[...net.mates.values()].filter(m=>!m.gone).length;
-   if((Date.now()-net.match)/1000>=FFA_TIME||here<2){const r=ffaFinal();send({over:{win:r.win,D:r.D,W:r.W},K:r.K});endMatch(r)}}return}
+   if(net.ggWin||(Date.now()-net.match)/1000>=FFA_TIME||here<2){const r=ffaFinal();send({over:{win:r.win,D:r.D,W:r.W},K:r.K});endMatch(r)}}return}
  if(net.role==='host'){const alive=(P.alive?1:0)+[...net.mates.values()].filter(m=>m.alive).length;
   if(net.mode==='coop'?(alive===0||net.evoWin):alive<=1){const win=net.evoWin?true:net.mode==='survival'&&alive===1?(P.alive?myself()?.peer:[...net.mates].find(([,m])=>m.alive)[0]):null;
    const K={...net.credit,[myself()?.peer]:kills};send({over:{win},K,RX:net.rvx});endMatch({win,K,R:net.rvx})}}}
@@ -140,11 +141,15 @@ function tagStep(m,id){let t=m.tag;const nm=dnOf(id)||'Player '+(Math.max(0,(net
  t.sp.visible=vis;if(!vis)return;
  const d=cam.position.distanceTo(m.p),s=Math.min(1.9,Math.max(.5,d*.045));t.sp.position.set(m.p.x,m.p.y+(m.kn?1.15:2.4),m.p.z);t.sp.scale.set(s*.5*256/56,s*.5,1)}
 // kill feed: who, with what, headshot or not. Duel/Free For All kills read the killer's last hit on that victim; co-op kills come from the host.
-function ffaFeed(killer,victim){const me_=myself()?.peer;let lh=(killer===me_?net.lh:net.lhSeen&&net.lhSeen[killer])?.[victim];if(killer==='_')lh=[ROCKET,0];
+function ggFeed(k,v,lh){if(ffaSub()!=='gun'||k==='_'||k===v)return;const g=net.gg||(net.gg={}),fin=LADDER.length-1,knife=!!lh&&lh[0]===KNIFE,me_=myself()?.peer;
+ if((g[k]||0)>=fin){if(knife&&!net.ggWin)net.ggWin=k}else{g[k]=(g[k]||0)+1;if(k===me_)ggApply()}
+ if(knife&&(g[v]||0)>0){g[v]--}}
+function ffaFeed(killer,victim){const me_=myself()?.peer;let lh=(killer===me_?net.lh:net.lhSeen&&net.lhSeen[killer])?.[victim];if(killer==='_')lh=[ROCKET,0];ggFeed(killer,victim,lh);
  if(victim===me_)streakReset();else if(killer===me_&&!(lh&&lh[0]===ROCKET))streakUp();feedAdd(pname(killer),pname(victim),lh?lh[0]:-1,lh&&lh[1],killer===me_,victim===me_)}
 function kfPush(k,label,w,h){(net.kfOut||(net.kfOut=[])).push([++net.kfSeq,k,label,w,h?1:0]);if(net.kfOut.length>8)net.kfOut.shift()}
 function kfRead(list){const me_=myself()?.peer;for(const e of list){if(e[0]<=net.kfSeen)continue;net.kfSeen=e[0];feedAdd(e[1]===me_?'You':pname(e[1]),e[2],e[3],e[4],e[1]===me_,false)}}
 function ffaScores(){const me_=myself()?.peer,rows=(net.party||[]).map((id,i)=>{let k=0,d=0;for(const v in net.kbSeen||{}){const c=net.kbSeen[v];if(c&&c[id])k+=c[id]}for(const q in(net.kbSeen||{})[id]||{})d+=net.kbSeen[id][q];const m=net.mates.get(id);
   return{id,slot:i,name:dnOf(id)||'Player '+(i+1),k,d,me:id===me_,alive:id===me_?P.alive:!!m?.alive,gone:!!m?.gone}});
  return rows.sort((a,b)=>b.k-a.k||a.d-b.d||a.slot-b.slot)}
-function ffaFinal(){const rows=ffaScores(),K={},D={};rows.forEach(r=>{K[r.id]=r.k;D[r.id]=r.d});const top=rows[0],W=top?rows.filter(r=>r.k===top.k&&r.d===top.d).map(r=>r.id):[];return{win:W.length===1?W[0]:null,W,K,D}}
+function ffaFinal(){const rows=ffaScores(),K={},D={};rows.forEach(r=>{K[r.id]=r.k;D[r.id]=r.d});
+ if(ffaSub()==='gun'){const L=id=>net.gg&&net.gg[id]||0,o=[...rows].sort((a,b)=>L(b.id)-L(a.id)||b.k-a.k||a.d-b.d),t=o[0],tie=o[1]&&L(o[1].id)===L(t.id)&&o[1].k===t.k&&o[1].d===t.d,w=net.ggWin||(t&&!tie?t.id:null);return{win:w,W:w?[w]:[],K,D}}const top=rows[0],W=top?rows.filter(r=>r.k===top.k&&r.d===top.d).map(r=>r.id):[];return{win:W.length===1?W[0]:null,W,K,D}}

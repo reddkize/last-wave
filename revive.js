@@ -9,7 +9,7 @@ function stepRevive0(dt){reviveFx();P.rev=null;net.rvNear=null;
  let best=null,bd=REV.range;for(const[id,m]of net.mates){if(!m.kn||m.gone)continue;const d=Math.hypot(m.p.x-P.p.x,m.p.z-P.p.z);if(d<bd&&Math.abs(m.p.y-P.p.y)<1.4){bd=d;best=id}}
  net.rvNear=best;if(best&&held('revive')&&P.hurtAt>.35&&!P.slide&&!P.roll)P.rev=best}
 // back on my feet: half health, no shield, full ammo, a couple of seconds nobody can hurt me
-function getUp(by){P.alive=true;P.kn=false;P.rv=0;P.hp=REV.hp;P.shield=0;P.mag=WEAPONS.map(w=>w.size);P.reload=0;P.st=100;P.tired=false;P.rest=9;P.hurtAt=0;P.anim=0;P.vel.set(0,0);P.vy=0;P.grace=T+REV.prot;
+function getUp(by){P.alive=true;P.kn=false;P.rv=0;P.hp=REV.hp;P.shield=0;P.mag=WEAPONS.map((w,i)=>msize(i));P.reload=0;P.st=100;P.tired=false;P.rest=9;P.hurtAt=0;P.anim=0;P.vel.set(0,0);P.vy=0;P.grace=T+REV.prot;
  P.crouch=false;clearInput();me.g.visible=true;hurt=0;buzz('hzRev');setTimeout(()=>buzz('hzRev'),130);net.upMsg=by?'REVIVED BY '+pname(by).toUpperCase():'';net.upMsgT=T+2.5}
 // host: one pass a frame. A reviver counts only while within reach of a knocked player and not knocked themselves
 // host: the moment a wave is cleared with someone still down and someone still up is a clutch. Everyone alive is credited (c1: one down, c2: two or more down)
