@@ -95,7 +95,7 @@ export class Board{
   this.sql.exec('CREATE TABLE IF NOT EXISTS st(s TEXT PRIMARY KEY,ret TEXT,at INTEGER)');
   this.sql.exec('CREATE TABLE IF NOT EXISTS ea(did TEXT,mid TEXT,at INTEGER,n INTEGER,PRIMARY KEY(did,mid))');
   this.sql.exec('CREATE INDEX IF NOT EXISTS eat ON ea(did,at)');
-  // display name: shown on leaderboards for signed-in players, changeable once every 24 hours
+  // display name: shown on leaderboards for signed-in players, changeable any time
   for(const q of ['ALTER TABLE u ADD COLUMN dn TEXT','ALTER TABLE u ADD COLUMN dnc INTEGER','ALTER TABLE p ADD COLUMN did TEXT','ALTER TABLE p ADD COLUMN dn TEXT']){try{this.sql.exec(q)}catch(e){}}}
  one(q,...a){const r=[...this.sql.exec(q,...a)];return r[0]||null}
  async fetch(req){
@@ -132,7 +132,7 @@ export class Board{
  rand(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(b=>b.toString(16).padStart(2,'0')).join('')}
  async who(tok){if(typeof tok!=='string'||!/^[a-f0-9]{48}$/.test(tok))return null;const h=await pid('S'+tok+'x'.repeat(0)),r=this.one('SELECT did,at FROM ss WHERE h=?',h);if(!r)return null;
   if(Date.now()-r.at>90*864e5){this.sql.exec('DELETE FROM ss WHERE h=?',h);return null}return this.one('SELECT * FROM u WHERE did=?',r.did)}
- view2(u){const w=u.dnc?Math.max(0,u.dnc+864e5-Date.now()):0;return{name:u.name,dn:u.dn||'',dnWait:w,coins:u.coins,owned:u.owned?u.owned.split(','):[],equip:u.equip}}
+ view2(u){const w=0;return{name:u.name,dn:u.dn||'',dnWait:w,coins:u.coins,owned:u.owned?u.owned.split(','):[],equip:u.equip}}
  async acct(req,url,m,tok){
   const p=url.pathname,E=this.env,api=E.DISCORD_API||'https://discord.com/api',back=url.origin+'/api/auth/callback';
   if(p==='/api/auth/cfg')return J({on:!!(E.DISCORD_CLIENT_ID&&E.DISCORD_CLIENT_SECRET)});
@@ -164,7 +164,6 @@ export class Board{
    let n=String(m.name||'').trim().replace(/\s+/g,' ');const now=Date.now();
    if(!/^[A-Za-z0-9][A-Za-z0-9 ._-]{1,14}[A-Za-z0-9]$/.test(n)||BAD.some(w=>clean(n).includes(w)))return J({err:'badname'});
    if(n===u.dn)return J({ok:1,...this.view2(u)});
-   if(u.dnc&&now-u.dnc<864e5)return J({err:'wait',wait:u.dnc+864e5-now});
    this.sql.exec('UPDATE u SET dn=?,dnc=? WHERE did=?',n,now,u.did);this.sql.exec('UPDATE p SET dn=? WHERE did=?',n,u.did);
    return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
   if(p==='/api/buy'&&req.method==='POST'){const it=STORE[m.item];if(!it)return J({err:'bad'},400);const own=u.owned?u.owned.split(','):[];if(own.includes(m.item))return J({err:'owned'});
