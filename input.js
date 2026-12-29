@@ -100,12 +100,22 @@ function poll(){const had=!!pad;pad=readPad();const note=document.getElementById
  if(sprintLatch&&moveAmount()<.2)sprintLatch=false;
  hit.forEach((v,i)=>{if(v&&state==='play'&&!overlay)padButton(i)})}
 let repeatAt=0;
+let lastTick=null;
+// in a grid of tiles: the nearest tile in the pressed direction (same row for left and right, same column for up and down); -1 when there is none
+function gridStep(els,el,dx,dy){const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=-1,bs=1e9;
+ els.forEach((e,k)=>{if(e===el||!e.closest('.bgrid'))return;const q=e.getBoundingClientRect(),x=q.left+q.width/2-cx,y=q.top+q.height/2-cy;
+  let s;if(dx){if(Math.sign(x)!==dx||Math.abs(y)>r.height*.5)return;s=Math.abs(x)}else{if(Math.sign(y)!==dy||Math.abs(y)<r.height*.5)return;s=Math.abs(y)*3+Math.abs(x)}
+  if(s<bs){bs=s;best=k}});return best}
 function menuPad(hit){if(screen_==='bosses'&&!$('card').querySelector('button')){const v=[pad.axes[1]||0,pad.axes[3]||0].find(v=>Math.abs(v)>.25)||0;$('menu').scrollTop+=v*16+(pad.buttons[13]?.pressed?12:pad.buttons[12]?.pressed?-12:0);if(hit[0]||hit[1]){startAudio();back()}return}
  const els=[...$('card').querySelectorAll('button,input')].filter(e=>!e.disabled&&e.type!=='hidden'&&e.getClientRects().length);if(!els.length)return;let i=els.indexOf(document.activeElement);
  const ly=pad.axes[1]||0,lx=pad.axes[0]||0,t=performance.now();let dy=hit[13]?1:hit[12]?-1:0,dx=hit[15]?1:hit[14]?-1:0;
  if(!dy&&!dx&&t>repeatAt){if(Math.abs(ly)>.6)dy=Math.sign(ly);else if(Math.abs(lx)>.6)dx=Math.sign(lx);if(dy||dx)repeatAt=t+180}
  const el=els[i];
  if(dx&&el&&el.type==='range'){dx>0?el.stepUp():el.stepDown();el.dispatchEvent(new Event('input',{bubbles:true}))}
- else if(dx||dy){i=i<0?0:(i+(dy||dx)+els.length)%els.length;els[i].focus();els[i].scrollIntoView({block:'nearest'})}
+ else if(dx||dy){let j=-1;if(el&&el.closest('.bgrid'))j=gridStep(els,el,dx,dy); // grids move in the direction pressed; anywhere else, one step through the list
+  if(j<0)j=i<0?0:(i+(dy||dx)+els.length)%els.length;i=j;lastTick=els[i];els[i].focus();els[i].scrollIntoView({block:'nearest'});startAudio();tickSound()}
  if(hit[0]){startAudio();el?el.click():els[0].focus()}
  if(hit[1])back();else if(hit[9]&&screen_==='pause')resume()}
+// menu tick: also when the mouse moves over a different button or a key moves the focus
+document.addEventListener('mouseover',e=>{if(state==='play'&&!overlay)return;const b=e.target.closest&&e.target.closest('#card button');if(b&&!b.disabled&&b!==lastTick){lastTick=b;tickSound()}});
+document.addEventListener('focusin',e=>{if(state==='play'&&!overlay)return;const b=e.target;if(b&&b.closest&&b.closest('#card')&&b!==lastTick&&/^(BUTTON|INPUT)$/.test(b.tagName)){lastTick=b;tickSound()}});

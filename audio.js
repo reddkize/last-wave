@@ -22,6 +22,8 @@ function setVolumes(){if(!ac)return;sfxGain.gain.value=cfg.sfx;prioOut.gain.valu
 function setMusic(on){musicOn=on;setVolumes()}
 function tone(out,f,t,dur,type,vol,end){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end||f,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur)}
 function hiss(t,dur,vol,freq){const s=ac.createBufferSource(),g=ac.createGain(),h=ac.createBiquadFilter();s.buffer=noiseBuf;h.type='highpass';h.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(h);h.connect(g);g.connect(musicIn);s.start(t);s.stop(t+dur)}
+// menu tick: a short soft click when the selection moves
+function tickSound(){if(!ac)return;const t=ac.currentTime;tone(sfxGain,1900,t,.03,'triangle',.045,1350);tone(sfxGain,95,t,.05,'sine',.05,70)}
 function beep(f,dur,type='square',vol=.05,end=40){if(ac)tone(sfxGain,f,ac.currentTime,dur,type,vol,end)}
 const BASS=[55,0,0,55,0,0,65.4,0,49,0,0,49,0,58.3,0,0],CHORDS=[[220,261.6,329.6],[174.6,220,261.6],[196,233,293.7],[164.8,196,246.9]];
 function schedule(){if(!musicOn||!cfg.music){nextAt=0;return}const step=60/86/4;if(nextAt<ac.currentTime)nextAt=ac.currentTime+.05;
