@@ -363,8 +363,10 @@ function stepCorpses(dt){for(let i=corpses.length-1;i>=0;i--){const c=corpses[i]
   const a=3-c.t;c.mats.forEach(m=>m.opacity=a);g.position.y-=(1-a)*.3;g.scale.copy(f.base).multiplyScalar(1-(1-a)*.12)}}}
 
 // ---------- raiders (simulated by you when solo, by the host in a lobby) ----------
-const bossHP=w=>Math.round(150*Math.pow(1.02,Math.max(0,w-1))); // +2% each wave
-const bossShield=w=>Math.round(250*Math.pow(1.02,Math.max(0,w-1))); // two shield bars of 125 on top of health (+2% each wave, like health)
+// Original, Hard, Hardcore, co-op and Survival climb 8/15 as fast: wave 16 is as hard as wave 9 used to be. Evolved keeps its old curve.
+const dw=w=>evoMode?w:1+(Math.max(1,w)-1)*8/15;
+const bossHP=w=>Math.round(150*Math.pow(1.02,Math.max(0,dw(w)-1))); // +2% each wave
+const bossShield=w=>Math.round(250*Math.pow(1.02,Math.max(0,dw(w)-1))); // two shield bars of 125 on top of health (+2% each wave, like health)
 const shieldBars=f=>f.shield<=0?0:f.shield>f.smax/2?2:1;
 const bossTitle=f=>(f.kind===8?'CHIEF ':f.evolved?'EVOLVED ':'')+BOSSES[f.kind].name.toUpperCase()+(f.healing>0?' · HEALING':f.jk?' · JACKED YA!'+(f.jkTot?' +'+f.jkTot:''):'');
 function makeFoe(id,p,boss,kind=0,evolved=false){const f=boss?BM.model(kind,evolved):RAIDERS.make(raiderStyle,bandana);
@@ -398,7 +400,7 @@ function fleeStep(f){const n=nodeAt(f.p);if(!n)return null;let best=null,bd=n.d;
 function spawnBoss(targets,i=0){flow(targets);const n=spawnPoint(targets,14,30);
  const[kind,evolved]=pickBoss(wave,i);lastKind=kind===8?-1:kind;const f=makeFoe(++foeId,V().set(n.x,n.y,n.z),true,kind,evolved);Object.assign(f,{vx:0,vz:0,vy:0,ground:true,move:0,len:1,next:1,strafeT:0,hops:0,mx:0,mz:0,cool:1.5,burst:0})}
 function stepBoss(f,dt,targets){
- const w=Math.max(1,wave),skill=Math.min(1,(w-1)/9); // 0 on wave 1, full from wave 10
+ const w=Math.max(1,dw(wave)),skill=Math.min(1,(w-1)/9); // 0 on wave 1, full from wave 10
  let tp=targets[0];for(const t of targets)if(f.p.distanceToSquared(t)<f.p.distanceToSquared(tp))tp=t;
  const dx=tp.x-f.p.x,dz=tp.z-f.p.z,dist=Math.hypot(dx,dz)||1,nx=dx/dist,nz=dz/dist;
  const eye=V().set(f.p.x,f.p.y+(isLow(f)?1.1:1.7),f.p.z),to=V().set(tp.x,tp.y+(tp.low?.8:1.4),tp.z).sub(eye),len=to.length();to.normalize();
@@ -460,7 +462,7 @@ function stepRaiders(dt,targets){
  if(!foes.length&&!pending&&!bossLeft){
   if(wave&&!bossDone){bossWait-=dt;if(bossWait<=0){bossDone=true;spawnBoss(targets);if(dbl()){bossLeft=1;bossGap=5.5}}}
   else{waveWait-=dt;if(waveWait<=0){if(evoDone){if(net.match)net.evoWin=true;else completed();return}wave++;refreshAll();raiderStyle=lastKind; // the boss just beaten, never the next one
-   (chiefWave(wave)?[8]:dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>BM.warm(k,true));waveWait=1.5;bossDone=false;bossWait=.6;pending=evoMode?0:Math.min(3+wave,12)*party*(dbl()?2:1)}}}
+   (chiefWave(wave)?[8]:dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>BM.warm(k,true));waveWait=1.5;bossDone=false;bossWait=.6;pending=evoMode?0:Math.round(Math.min(3+dw(wave),12))*party*(dbl()?2:1)}}}
  if(bossLeft){bossGap-=dt;if(bossGap<=0){bossLeft=0;spawnBoss(targets,1)}}
  while(pending&&foes.length<36){spawn(targets);pending--}
  flowT-=dt;if(flowT<=0){flow(targets);flowT=.3}
@@ -484,13 +486,13 @@ function stepRaider(f,dt,targets){
   const a=Math.atan2(-nz,-nx)+f.bear*.5,sx=tp.x+Math.cos(a)*f.range-f.p.x,sz=tp.z+Math.sin(a)*f.range-f.p.z,l=Math.hypot(sx,sz);
   if(l>1){mx=sx/l;mz=sz/l}else{mx=-nz*f.side*.4;mz=nx*f.side*.4}}
  else{const n=nextStep(f);if(n){const ax=n.x-f.p.x,az=n.z-f.p.z,l=Math.hypot(ax,az)||1;mx=ax/l;mz=az/l}else{mx=nx;mz=nz}}
- let sp=Math.min(3.3+wave*.2,5.5)*f.pace;if(f.dodge>0){f.dodge-=dt;mx=-nz*f.side;mz=nx*f.side;sp*=2.2}
+ let sp=Math.min(3.3+dw(wave)*.2,5.5)*f.pace;if(f.dodge>0){f.dodge-=dt;mx=-nz*f.side;mz=nx*f.side;sp*=2.2}
  const ox=f.p.x,oz=f.p.z;
  if(move(f,mx*sp*dt,mz*sp*dt,.4,2.1)&&Math.random()<dt*2){f.side*=-1;f.bear*=-.7}
  // not getting anywhere: try another way round
  f.stuck=(mx||mz)&&Math.hypot(f.p.x-ox,f.p.z-oz)<sp*dt*.3?f.stuck+dt:0;if(f.stuck>.6){f.stuck=0;f.side*=-1;f.bear=(Math.random()-.5)*2.4;move(f,-mz*f.side*.5,mx*f.side*.5,.4,2.1)}
  f.p.y=Math.max(floorAt(f.p,.4),f.p.y-8*dt);f.face=Math.atan2(-dx,-dz);
- f.cool-=dt;if(sees&&dist<40&&f.cool<=0){f.cool=(Math.max(1,2.4-wave*.12)+Math.random())*(f.elite.aim?.8:1);
+ f.cool-=dt;if(sees&&dist<40&&f.cool<=0){f.cool=(Math.max(1,2.4-dw(wave)*.12)+Math.random())*(f.elite.aim?.8:1);
   const aimAt=to.clone();if(f.elite.aim){const t=len/SHOT_SPEED*.6;aimAt.set(tp.x+(tp.vx||0)*t,tp.y+(tp.low?.8:1.3),tp.z+(tp.vz||0)*t).sub(eye).normalize()}
   else{aimAt.x+=(Math.random()-.5)*f.scatter;aimAt.z+=(Math.random()-.5)*f.scatter;aimAt.normalize()}
   addShot(++shotId,eye.clone().addScaledVector(aimAt,.8),aimAt.multiplyScalar(SHOT_SPEED))}}
@@ -661,11 +663,11 @@ function bossSkill(f,dt,tp,dist,sees,len){
  if(f.act){f.actT-=dt;f.hops=0;
   if(f.actT<=0){
    if(f.kind===NINER){
-    if(f.act===8){const d=Math.min(TACKLE.reach,Math.hypot(tp.x-f.p.x,tp.z-f.p.z)),lead=d/TACKLE.speed*(.5+.4*Math.min(1,(wave-1)/9));
+    if(f.act===8){const d=Math.min(TACKLE.reach,Math.hypot(tp.x-f.p.x,tp.z-f.p.z)),lead=d/TACKLE.speed*(.5+.4*Math.min(1,(dw(wave)-1)/9));
      const dir=V().set(tp.x+(tp.vx||0)*lead-f.p.x,0,tp.z+(tp.vz||0)*lead-f.p.z).normalize();addLasso(++shotId,f.p.clone(),dir,0,f.id);f.act=7;f.actT=charges[charges.length-1].len/TACKLE.speed+TACKLE.rest}
     else{f.act=0;f.cool=Math.max(f.cool,.8)}}
    else if(f.act===8){ // the throw: aimed where you are heading, then it has to fly
-    f.act=9;f.actT=LASSO.throw;if(f.kind===EXPELL){makeItRain(f,tp);return}const from=V().set(f.p.x,f.p.y+1.9,f.p.z),lead=LASSO.flight*(.5+.4*Math.min(1,(wave-1)/9));
+    f.act=9;f.actT=LASSO.throw;if(f.kind===EXPELL){makeItRain(f,tp);return}const from=V().set(f.p.x,f.p.y+1.9,f.p.z),lead=LASSO.flight*(.5+.4*Math.min(1,(dw(wave)-1)/9));
     const to=V().set(tp.x+(tp.vx||0)*lead,tp.y+(tp.low?.7:1.1),tp.z+(tp.vz||0)*lead).sub(from).normalize();addLasso(++shotId,from,to,Math.random()*6.28,f.id)}
    else{f.act=0;f.skillT=8;f.cool=Math.max(f.cool,1.2)}}
   return}
@@ -842,7 +844,7 @@ const billMat=new THREE.MeshBasicMaterial({map:billTex,side:THREE.DoubleSide}),b
 // the middle of the arc is rotated half a gap so one bill goes straight at where you are heading
 const billAngle=i=>(i/(RAIN.n-1)-.5)*Math.PI;
 function makeItRain(f,tp){const from=V().set(f.p.x,f.p.y+1.25,f.p.z),far=Math.hypot(tp.x-f.p.x,tp.z-f.p.z);
- const lead=Math.min(far,RAIN.reach)/RAIN.speed*(.5+.4*Math.min(1,(wave-1)/9));
+ const lead=Math.min(far,RAIN.reach)/RAIN.speed*(.5+.4*Math.min(1,(dw(wave)-1)/9));
  const aim=Math.atan2(tp.z+(tp.vz||0)*lead-from.z,tp.x+(tp.vx||0)*lead-from.x)-billAngle(Math.random()<.5?3:4);
  addLasso(++shotId,from,V().set(Math.cos(aim),0,Math.sin(aim)),0,f.id)}
 function addRain(id,from,dir,turn,boss){const aim=Math.atan2(dir.z,dir.x);
