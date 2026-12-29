@@ -39,11 +39,13 @@ const STAGE=(()=>{
   items.forEach((it,i)=>{const o=it.o,sel=it.d.sel||items.length===1;
    const kk=1-Math.exp(-dt*9);it.cx+=(it.tx-it.cx)*kk;it.cz+=(it.tz-it.cz)*kk;it.cs+=(it.ts-it.cs)*kk;o.g.position.set(it.cx,0,it.cz);it.ring.position.set(it.cx,.02,it.cz);o.g.rotation.y=tt*(sel?.7:.45)+it.ph;o.g.scale.setScalar(it.cs);
    try{animate(o,0,0,0,0,1,dt);RIG.step(o,dt,o.sw||0)}catch(e){}
-   it.ring.material.opacity=sel&&items.length>1?.55+.2*Math.sin(tt*3):items.length===1?.35:0;it.ring.scale.setScalar(sel?1.25*it.cs:it.cs);
+   it.ring.material.opacity=it.mark==='ready'?.75:sel&&items.length>1?.55+.2*Math.sin(tt*3):items.length===1?.35:0;it.ring.scale.setScalar(sel?1.25*it.cs:it.cs);
    const v=new THREE.Vector3(it.cx,0,it.cz).project(cam);it.el.style.left=((v.x*.5+.5)*W)+'px';it.el.style.top=((-v.y*.5+.5)*H+8)+'px'});
   R.render(sc,cam)}
  function show(list,k,m){if(!init())return;mode=m;cv.style.display=labels.style.display='block';pad.style.display=m==='main'?'block':'none';
   if(k!==key){key=k;build(list);W=0;fit();layout()}else{W=0;fit();layout()}
+  // who is ready changes without rebuilding anybody
+  if(m==='lobby')items.forEach((it,i)=>{const mk=list[i]&&list[i].mark;if(!mk||it.mark===mk)return;it.mark=mk;let e=it.el.querySelector('.rmk');if(!e){e=document.createElement('span');it.el.appendChild(e)}e.className='rmk '+mk;e.innerHTML='<i>'+(mk==='ready'?'✓':mk==='host'?'★':'')+'</i>'+(mk==='ready'?'Ready':mk==='host'?'Leader':'Not ready');it.ring.material.color.setHex(mk==='ready'?0x4fce5d:it.d.glow||0xffc23a)});
   if(!raf){t0=performance.now();last=t0;raf=requestAnimationFrame(frame)}}
  function hide(){if(!R)return;if(raf){cancelAnimationFrame(raf);raf=0}cv.style.display=labels.style.display=pad.style.display='none';key=''}
  // which menu wants what
@@ -58,7 +60,7 @@ const STAGE=(()=>{
    if(name==='lobby'&&typeof members==='function'){
     const me_=myself()?.peer,mem=members().slice(0,8);
     if(myself()&&myself().presence&&myself().presence.c!==cfg.character)send({c:cfg.character});
-    const list=mem.map((p,i)=>{const w=SKINS.names[p.peer===me_?cfg.character:p.presence.c]?(p.peer===me_?cfg.character:p.presence.c):'potsticker';return{who:w,glow:SCARFS()[i],label:nameOf(p.peer,i,true),sel:false}});
+    const list=mem.map((p,i)=>{const w=SKINS.names[p.peer===me_?cfg.character:p.presence.c]?(p.peer===me_?cfg.character:p.presence.c):'potsticker';return{who:w,glow:SCARFS()[i],label:nameOf(p.peer,i,true),sel:false,mark:p.presence.h?'host':isReady(p)?'ready':'wait'}});
     if(!list.length){hide();return}
     show(list,'l:'+list.map(d=>d.who+d.label).join(),'lobby');return}
   }catch(e){console.warn('stage',e)}

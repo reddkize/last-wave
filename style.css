@@ -366,3 +366,13 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 
 .lk{letter-spacing:.14em;color:#bdb2a2}.lk small{display:block;font:600 10px system-ui;letter-spacing:.1em;opacity:.7;text-transform:uppercase}
 .bgrid.one{grid-template-columns:minmax(150px,200px)}
+
+/* ready up: the button in the lobby and the mark under each character */
+#stagel .rmk{display:flex;align-items:center;gap:7px;margin-top:3px;font:700 .82em system-ui;letter-spacing:.06em;color:#fff1d0a0}
+#stagel .rmk i{display:grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;border:2px solid #fff1d080;background:#0008;font:900 1em/1 system-ui;text-shadow:none}
+#stagel .rmk.ready{color:#7be886}#stagel .rmk.ready i{background:#3fae4c;border-color:#b9f5bf;color:#fff}
+#stagel .rmk.host{color:#ffc23a}#stagel .rmk.host i{border-color:#ffc23a;color:#ffc23a}
+.rdy{color:#7be886}
+#menu.pre button.rdyb:not(.sw):not(.sl):not(.wk){background:#2f8a3b;color:#fff;border-left-color:#b9f5bf}
+#menu.pre button.rdyb.set:not(.sw):not(.sl):not(.wk){background:#173d1d;color:#9cf2a5;border-left-color:#4fce5d}
+#menu.pre button.rdyb:not(.sw):not(.sl):not(.wk):hover,#menu.pre button.rdyb:not(.sw):not(.sl):not(.wk):focus{background:#3fae4c;color:#fff;border-left-color:#fff}

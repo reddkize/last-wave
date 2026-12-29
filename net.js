@@ -19,7 +19,7 @@ async function enter(code,host){const room=await getRoom();if(!room)throw new Er
  if(host){if(hostPeer())return enter([...Array(4)].map(()=>ABC[Math.random()*ABC.length|0]).join(''),true);net.role='host';if(lobby.setPublic)lobby.setPublic(net.pub!==false);send({h:1,t:Date.now(),mode:net.mode,map:cfg.map,m:0})}
  else{if(!hostPeer()){await leaveLobby();throw new Error(`No lobby found for ${code}. Check the code, and that your friend's game is open.`)}
   if(members().filter(p=>!p.bot).length>=cap(hostPeer().presence.mode)){await leaveLobby();throw new Error(`That lobby is full (${cap(hostPeer().presence.mode)} players).`)}
-  net.role='client';send({t:Date.now()})}
+  net.role='client';net.ready=false;send({t:Date.now(),ok:0})}
  lobby.onPeers(()=>lobbyChanged(),()=>{net.error='The connection to the lobby was lost.';leaveLobby().then(()=>show('main'))})}
 const createLobby=()=>enter([...Array(4)].map(()=>ABC[Math.random()*ABC.length|0]).join(''),true);
 async function leaveLobby(){const l=net.lobby;net.bots.length=0;net.lobby=null;net.role=null;net.match=0;clearMates();if(l)try{await l.leave()}catch(e){}}
@@ -32,7 +32,10 @@ function setSub(s){if(net.role!=='host')return;net.sub=s==='gun'||s==='chamber'?
 function setMode(m){if(m!=='ffa'&&net.sub){net.sub='';send({sub:''})}if(m!=='coop'&&net.evo){net.evo='';send({evo:''})}if(m!=='coop'&&m!=='survival'&&net.tier){net.tier='';send({tier:''})}if(m==='ffa'&&!(window.P2P&&P2P.server&&P2P.server())){net.error='Free For All needs the online server.';return show('lobby')}if(members().filter(p=>!p.bot).length>cap(m)){net.error=MODES[m]+' holds '+cap(m)+' players at most; '+members().length+' are in the lobby.';return show('lobby')}net.error='';net.mode=m;send({mode:m});if(m!=='ffa'&&net.bots.length){net.bots.length=0;botPublish()}show('lobby')}
 // the host's map: guests fetch it while still in the lobby, so the match starts at once
 async function hostMap(id){cfg.map=id;saveCfg();send({map:id});await pickMap(id)}
-async function startNet(){let list=members().slice(0,cap(net.mode));if(list.length<2||busy)return;if(net.mode==='duel'&&members().length!==2){net.error='A duel is exactly two players.';return show('lobby')}if(!await pickMap(cfg.map))return;list=members().slice(0,cap(net.mode));if(list.length<2||net.match)return;
+// ready up: everyone but the host says so before a match can start (`ok` in presence). Bots are always ready, and it clears when a match begins
+const isReady=p=>!!(p.bot||p.presence.h||p.presence.ok===1),notReady=()=>members().slice(0,cap(hostPeer()?.presence.mode||net.mode)).filter(p=>!isReady(p));
+function toggleReady(){if(net.role!=='client'||!net.lobby)return;net.ready=!net.ready;send({ok:net.ready?1:0});if(screen_==='lobby')show('lobby')}
+async function startNet(agreed){let list=members().slice(0,cap(net.mode));if(list.length<2||busy)return;if(!agreed&&notReady().length)return show('lobby');if(net.mode==='duel'&&members().length!==2){net.error='A duel is exactly two players.';return show('lobby')}if(!await pickMap(cfg.map))return;list=members().slice(0,cap(net.mode));if(list.length<2||net.match)return;if(!agreed&&notReady().length)return show('lobby');
  const m=Date.now(),col=Math.random()<.5?0:1,ids=list.map(p=>p.peer);
  const tier=net.mode==='coop'||net.mode==='survival'?net.tier||'':'';const sub=net.mode==='ffa'?net.sub||'':'';send({m,col,party:ids,mode:net.mode,sub,evo:net.mode==='coop'?net.evo||'':'',tier,map:mapId,over:null,F:[],B:[],K:{},w:0,rd:null,rq:0});beginMatch(m,col,ids,net.mode,net.mode==='coop'?net.evo||'':'',tier,sub)}
 function beginMatch(m,col,ids,mode,evo,tier,sub){evoMode=mode==='coop'&&!!EVO[evo];evoTier=evoMode?evo:(mode==='coop'||mode==='survival')&&(tier==='hard'||tier==='hardcore')?tier:'normal';net.waveSeen=0;clearMates();Object.assign(net,{msub:mode==='ffa'&&(sub==='gun'||sub==='chamber')?sub:'',gg:{},ggWin:null,kfOut:[],kfSeq:0,kfSeen:0,lh:{},lhSeen:{},wLast:{},match:m,mode,party:ids,rvx:rvNew(),rx:null,upSeen:0,clutch:0,evoWin:false,damage:{},headLast:{},hcredit:{},applied:{},credit:{},leech:{},pvp:{},lassoSeen:0,over:null});
@@ -40,7 +43,7 @@ function beginMatch(m,col,ids,mode,evo,tier,sub){evoMode=mode==='coop'&&!!EVO[ev
  const pvp=mode==='duel'||mode==='ffa';if(!pvp)for(let i=7;i>=-1;i--)RAIDERS.warm(i,bandana,i<0);const duelAt=mode==='duel'?duelSpots(m):mode==='ffa'?ffaSpots(m,ids.length):null,at=i=>duelAt?V().set(duelAt[i].x,duelAt[i].y,duelAt[i].z):startAt((i-(party-1)/2)*3),p0=at(slot);resetMatch(p0);
  if(duelAt){Object.assign(P,{hp:DUEL_HP,shield:DUEL_SHIELD,lives:DUEL_LIVES,prot:3,respawn:0});net.slot=slot;net.rn=1;net.rd={n:1,ph:'fight',w:[0,0],res:-2};net.roundAt=T;net.rq=false;net.ended=false;const o=at(mode==='ffa'?(slot+1)%ids.length:1-slot);yaw=Math.atan2(-(o.x-p0.x),-(o.z-p0.z));lastYaw=yaw;Object.assign(net,{kbOut:{},kbSeen:{},feed:[],el0:0,elAt:performance.now(),killer:null});net.kbSeen[myself()?.peer]=net.kbOut}ids.forEach((id,i)=>{if(i!==slot)net.mates.set(id,{slot:i,o:mateModel(i,'potsticker'),p:at(i),to:V(),name:'Player '+(i+1),alive:true,time:0,a:[0,0,0,0,1],yaw:0,fresh:true,id,duel:pvp,boss:mode==='duel',hp:DUEL_HP,max:DUEL_HP,shield:DUEL_SHIELD,smax:DUEL_SHIELD,lv:DUEL_LIVES,rn:1,hy:1,lastBars:2})});
  if(mode==='ffa'&&net.role==='host')botsBegin(m,ids,duelAt);net.botMatch=botHere();
- foeId=shotId=pending=0;send({rq:0,mm:m,p:[r1(p0.x),r1(p0.y),r1(p0.z),0],al:1,tm:0,D:{}});play()}
+ foeId=shotId=pending=0;net.ready=false;send({ok:0,rq:0,mm:m,p:[r1(p0.x),r1(p0.y),r1(p0.z),0],al:1,tm:0,D:{}});play()}
 // two tiles about 45 m apart, the same on both machines (chosen from the match number)
 function duelSpots(m){const k=spawnNodes.length,a=spawnNodes[(m%k+k)%k];let b=a,bd=1e9;for(const q of spawnNodes){const d=Math.abs(Math.hypot(q.x-a.x,q.z-a.z)-45);if(d<bd){bd=d;b=q}}return[a,b]}
 net.hitMate=(m,n,head,w)=>{net.pvp[m.id]=(net.pvp[m.id]||0)+n;m.myHitT=performance.now();(net.lh||(net.lh={}))[m.id]=[w===undefined?P.weapon:w,head?1:0]};
@@ -116,7 +119,7 @@ let shotsFired=0;
 // the end screen of a duel: both press REMATCH and the host starts a fresh match
 function rematchTick(){if(state!=='dead'||!net.lobby||net.mode!=='duel'||!net.ended)return;const e=$('rmstat');
  const them=peers().find(p=>!p.sameTab&&p.presence&&p.presence.t),theirs=!!them&&them.presence.rq===1;
- if(net.role==='host'&&net.rq&&theirs&&!busy&&!net.starting){net.starting=true;startNet().finally(()=>{net.starting=false})}
+ if(net.role==='host'&&net.rq&&theirs&&!busy&&!net.starting){net.starting=true;startNet(true).finally(()=>{net.starting=false})}
  if(e)e.textContent=!them?'The other player left the lobby.':net.rq&&!theirs?'Waiting for the other player to accept…':!net.rq&&theirs?'The other player wants a rematch.':net.rq?'Starting…':''}
 function askRematch(){if(net.rq)return;net.rq=true;send({rq:1})}
 
