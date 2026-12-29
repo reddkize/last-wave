@@ -305,8 +305,8 @@ const hol=(o,x,y,z,tilt=0)=>{const T=(dx,dy,dz)=>[x+dx,y+dy,z+dz];
   {...box(0x34343c,.03,.012,.046,x,y+.142,z-.006),rot:[tilt-.2,0,0]},
   {...ring(LEATH2,.05,.011,x,y+.04,z,1),rot:[Math.PI/2+tilt,0,0]},
   box(BUCK,.022,.026,.012,x,y+.04,z-.05),ball(GEM,.011,.011,.008,x,y-.09,z-.04)]};
-const AMETHYST={tag:PURP,paint:'//GLOSS',base:{skin:SK,top:SUIT,glove:GLOVE,pants:SUIT,shoe:0x1c1815,sole:0x0e0c0b,boot:.38,shoeK:.84,deep:.6,wide:1,waist:1,belly:1,chest:1.3,arm:.78,leg:.95,neck:.8,iris:0x2a1a10,brow:0x1a100d,scowl:.05,jaw:.92,nose:.95,mouth:null,lid:0x95653f,folds:.002,
-  torso:[[-.17,.14],[-.1,.178],[-.03,.2],[.08,.15],[.2,.103],[.32,.127],[.44,.162],[.53,.162],[.6,.124],[.66,.086]]},
+const AMETHYST={tag:PURP,paint:'//GLOSS',base:{skin:SK,top:SUIT,glove:GLOVE,pants:SUIT,shoe:0x1c1815,sole:0x0e0c0b,boot:.38,shoeK:.84,deep:.6,wide:1,waist:1,belly:1,chest:1.3,arm:.78,leg:.95,neck:.72,iris:0x2a1a10,scowl:.05,jaw:.87,brow:null,nose:.95,mouth:null,lid:0x95653f,folds:.002,
+  torso:[[-.17,.14],[-.1,.178],[-.03,.212],[.08,.148],[.2,.093],[.32,.125],[.44,.162],[.53,.162],[.6,.124],[.66,.086]]},
  thigh:o=>[...hol(o,o*.158,-.3,.0,0),ring(LEATH,.118,.015,0,-.36,0,.4),box(BUCK,.03,.034,.014,o*.06,-.36,-.105)],
  shin:o=>[ring(0x120e0c,.066,.012,0,-.06,0,.95),...[-.12,-.19].flatMap(y=>[ring(LEATH2,.062,.009,0,y,0,.95),box(BUCK,.024,.026,.012,o*.01,y,-.064)]),
   box(0x0b0908,.014,.13,.01,0,-.15,-.066),...[-.1,-.14,-.18].map(y=>box(0x5f5852,.04,.006,.008,0,y,-.071)),
@@ -319,6 +319,10 @@ const AMETHYST={tag:PURP,paint:'//GLOSS',base:{skin:SK,top:SUIT,glove:GLOVE,pant
   {...ring(SUIT,.092,.036,0,.66,0,.9),pid:1},{...ring(SUIT,.088,.03,0,.7,0,.9),pid:1},
   ...hair(),
   // sunglasses: black lenses, a little wider than tall and tilted up at the outer corners, thin dark frame, arms to the ears
+  // thin arched brows, earrings with purple gems, nose stud, gold necklace with a gem
+  ...[-1,1].flatMap(s=>[{...ball(0x1a100d,.02,.0042,.008,s*.043,.8715,-.1475)},{...ball(0x1a100d,.019,.0042,.008,s*.068,.8765,-.1415)},{...ball(0x1a100d,.012,.0038,.007,s*.085,.8715,-.135)},
+   {...ball(0xc9a24a,.0045,.0045,.0045,s*.14,.79,.012)},{...ball(GEM,.0075,.0105,.0075,s*.14,.771,.012)},{...ball(0xc9a24a,.0042,.0042,.0042,s*.0275,.7955,-.1505)}].map(p=>({...p,on:'head'}))),
+  {...ring(0xc9a24a,.128,.0048,0,.575,.004,.92),pid:0},{...ball(GEM,.011,.015,.0085,0,.552,-.139)},
   // lips: lip line, upper lip with cupid's bow, full lower lip, soft gloss highlight
   ...[{...ball(0x4a1a1e,.04,.005,.011,0,.7525,-.1335)},
    {...ball(0xa8323f,.038,.0095,.0135,0,.7585,-.1335)},
