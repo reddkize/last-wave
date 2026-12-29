@@ -232,7 +232,7 @@ function human(d){const L=[],arm=d.arm||1,leg=d.leg||1,w=d.wide||1,belly=d.belly
   const up=join(.04,oval([X,.085*sk,-.075*sl],[.09*sk,.066*sk,.148*sl]),oval([X,.1,.012],[.084*sk,.085*sk,.092*sk]),cone([X,.12,.004],[X,Math.max(.17,bh-.05),.004],.074*Math.min(sk,1.1),(bh>.24?.082:.066)*Math.min(sk,1)));
   let shoe=cut(up,block([X,-.02,0],[.4,.055,.6],.002));shoe=cut(shoe,block([X,Math.max(.21,bh)+.3,0],[.4,.3,.6],.001));
   add(shoe,[X-.15*sk,.03,-.25*sl-.02],[X+.15*sk,Math.max(.22,bh)+.01,.14*sk],.0195,bh>.24?['foot'+s,'shin'+s]:['foot'+s],d.shoe,{soft:.02,pid:8});
-  add((x,y,z)=>Math.max(up(x,.088*sk,z)-.004,Math.abs(y-.024)-.024),[X-.14*sk,-.01,-.24*sl],[X+.14*sk,.06,.13*sk],.0185,['foot'+s],d.sole||0x1b181a,{pid:9})}
+  if(d.plat)add((x,y,z)=>{let v=Math.max(up(x,.088*sk,z)-.024,Math.abs(y-.04)-.042);if(y<.02)v+=.0035*Math.max(0,Math.sin(z*115));return v},[X-.18*sk,-.03,-.3*sl],[X+.18*sk,.1,.17*sk],.0185,['foot'+s],d.sole||0x1b181a,{pid:9});else add((x,y,z)=>Math.max(up(x,.088*sk,z)-.004,Math.abs(y-.024)-.024),[X-.14*sk,-.01,-.24*sl],[X+.14*sk,.06,.13*sk],.0185,['foot'+s],d.sole||0x1b181a,{pid:9})}
  return L}
 // ----- a face: eyes set into the sockets, brows and a mouth. Angry by default; this is the end of the world -----
 function face(d){const o=(c,rx,ry,rz,x,y,z,rot,far,glow)=>({c,at:[x,y,z],rot,size:far?.2:Math.max(rx,ry,rz),far:far||undefined,on:'head',glow,line:false,scale:[rx,ry,rz],geo:n=>new THREE.SphereGeometry(1,Math.max(8,n),6)}),t=d.scowl===undefined?.2:d.scowl,out=[];
