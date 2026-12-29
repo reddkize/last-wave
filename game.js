@@ -87,7 +87,9 @@ function startMantle(){if(P.mantle||P.roll||P.slide||P.tased||P.caught||P.down||
  P.mantle={t:0,dur:MANTLE.min+(MANTLE.max-MANTLE.min)*Math.max(0,Math.min(1,(l.rise-MANTLE.low)/(MANTLE.cap-MANTLE.low))),x0:P.p.x,y0:P.p.y,z0:P.p.z,...l};
  P.vel.set(0,0);P.vy=0;P.anim=12;beep(180,.1,'triangle',.05,260);buzz('hzMove');return true}
 function stepMantle(dt){const m=P.mantle;m.t+=dt;
- if(m.t>.12&&!held('jump')){P.mantle=null;P.ground=false;P.vy=0;P.vel.set(0,0);return} // let go and you fall
+ if(m.t>.12&&!held('jump')){P.mantle=null;P.ground=false;P.vy=0;P.vel.set(0,0);
+  if(m.t<.4){P.wall={nx:-m.ix,nz:-m.iz,key:'m'+m.x0.toFixed(1)+':'+m.z0.toFixed(1),at:T};P.wallUsed=null;wallJump()} // a quick tap was a wall jump, not a climb: kick off instead of dropping
+  return} // let go and you fall
  const k=Math.min(1,m.t/m.dur),e=x=>x*x*(3-2*x),c=.6,u=e(Math.min(1,k/c)),v=k<c?0:e((k-c)/(1-c));
  P.p.y=m.y0+(m.y-m.y0)*u;P.p.x=m.x0+(m.x-m.x0)*(v+.12*u*(1-v));P.p.z=m.z0+(m.z-m.z0)*(v+.12*u*(1-v));P.vy=0;P.anim=12;
  if(k>=1){P.p.x=m.x;P.p.y=m.y;P.p.z=m.z;P.mantle=null;P.ground=true;P.vy=0;P.landed=-9;P.vel.set(m.ix*2.2,m.iz*2.2);beep(120,.08,'sine',.05)}}

@@ -49,11 +49,14 @@ function burst_(out,t,dur,vol,type,f0,f1,q=.8){const s=ac.createBufferSource(),f
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random()*.5);s.stop(t+dur)}
 // crack (the bang), body (mid punch), sub (the thump), and a mechanical clack after it
 const GUNS={0:[.1,.75,3200,.09,190,.5,110,.09,.22],1:[.22,.95,2400,.16,150,.8,80,.2,.3],3:[.065,.55,4200,.055,240,.35,140,.06,.16],4:[.3,1.1,1600,.26,120,1,55,.28,.3],5:[.55,1.1,2800,.3,100,1,42,.45,.35]};
+let rackBuf=null,rackReq=false;
+function rackPlay(t,vol){if(!rackBuf){if(!rackReq&&ac){rackReq=true;fetch('shotrack.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(x=>{rackBuf=x}).catch(()=>{rackReq=false})}return false}
+ const src=ac.createBufferSource(),g=ac.createGain();src.buffer=rackBuf;g.gain.value=1.4*vol;src.connect(g);g.connect(fxBus);src.start(t+Math.max(.12,WEAPONS[4].rate-rackBuf.duration));return true}
 function gunSound(i,vol=1){if(!kit()||!GUNS[i])return;const[len,crack,cf,bodyLen,bodyF,sub,subF,subLen,clack]=GUNS[i],t=ac.currentTime,j=.94+Math.random()*.12;
  burst_(fxBus,t,len,crack*vol,'bandpass',cf*j,cf*.25,.5);burst_(fxBus,t,.022,.9*vol,'highpass',5000*j);
  tone(fxBus,bodyF*2.2*j,t,bodyLen,'square',.22*vol,bodyF*.45);tone(fxBus,subF*2*j,t,subLen,'sine',sub*vol,subF*.5);
  burst_(fxBus,t+len*.55,.025,clack*vol*.6,'bandpass',2600*j,0,6);
- if(i===4){burst_(fxBus,t+.38,.05,.45*vol,'bandpass',1400,0,4);burst_(fxBus,t+.52,.05,.55*vol,'bandpass',900,0,4)} // pump
+ if(i===4){if(!rackPlay(t,vol)){burst_(fxBus,t+.38,.05,.45*vol,'bandpass',1400,0,4);burst_(fxBus,t+.52,.05,.55*vol,'bandpass',900,0,4)}} // pump: the recorded re-rack, timed to finish just as the next shot is ready (fire pause .748 s)
  if(i===5){burst_(fxBus,t+.08,.9,.3*vol,'lowpass',900,120);burst_(fxBus,t+.42,.05,.5*vol,'bandpass',1800,0,5);burst_(fxBus,t+.58,.05,.5*vol,'bandpass',1200,0,5)}} // echo, then the bolt
 // melee: a heavy whoosh as the arm comes over, a wet thud when it lands, a steel scrape when it is drawn
 function knifeSound(){if(!kit())return;const t=ac.currentTime;burst_(fxBus,t+.05,.2,.75,'bandpass',420,3600,1.4);burst_(fxBus,t+.1,.12,.4,'highpass',2600);tone(fxBus,120,t+.03,.16,'triangle',.18,70)}
