@@ -244,8 +244,12 @@ function pjSpec(name){const o=FIT[name],{cone:C,oval:O,block:B,join:U,cut:X,wrin
  return{tag:-1,skin,body:BODY.face({skin:SKIN,iris:0x3a2417,brow:HAIR,scowl:.12}),paint,decal,decalMat}}
 // ---------- Sky Shred: surfer-skater, boxy tee, baggy jorts, tube socks, checkered slip-ons ----------
 const SKY={skyshred:{tee:0x32353b,pants:0x4f769f,black:0},skyshredB:{tee:0x3a3d44,pants:0x2f2f32,black:1}};
-function skySpec(name){const o=SKY[name],{cone:C,oval:O,block:B,join:U,cut:X}=BODY.sdf,SKIN=0xc68e66,HAIR=0x2a2019,
- skin=[...BODY.human({skin:SKIN,top:o.tee,sleeve:.5,loose:.03,hem:-.1,flare:1.2,pants:o.pants,pants_len:.56,baggy:.012,jaw:.9,shinC:0xf2efe8,shoe:0xe8dfc6,boot:.2,shoeK:1.05,arm:.72,leg:.78,wide:.86,waist:.8,neck:.95})];
+function skySpec(name){const o=SKY[name],{cone:C,oval:O,block:B,join:U,cut:X,wrinkle:Wr}=BODY.sdf,SKIN=0xc68e66,HAIR=0x2a2019,
+ skin=[...BODY.human({skin:SKIN,top:o.tee,sleeve:.55,loose:.05,hem:-.16,flare:1.02,pants:null,pants_len:.56,baggy:.012,jaw:.9,shinC:0xf2efe8,shoe:0xe8dfc6,boot:.2,shoeK:1.05,arm:.72,leg:.78,wide:.86,waist:.8,neck:.95})];
+ // straight, square-cut jorts: waist block plus two tubes that keep the same width to a flat hem just below the knee
+ {const tube=sx=>C([sx*.1,1.0,0],[sx*.118,.53,-.004],.108,.114),f=U(.035,B([0,1.04,0],[.17,.1,.115],.03),tube(1),tube(-1)),hem=.526,
+  kn=(x,y,z)=>Math.sin(y*60+z*14)*Math.exp(-((y-.95)*(y-.95))/.01)+.5*Math.sin(y*26+z*30)*Math.exp(-((y-.6)*(y-.6))/.02);
+  skin.push({f:Wr(X(f,B([0,hem-.6,0],[1,.6,1],.001)),.006,kn),lo:[-.3,hem,-.2],hi:[.3,1.19,.2],s:.024,bones:['hips','thighR','thighL','shinR','shinL'],c:o.pants,soft:.045,pid:6})}
  // buzz cut: a thin cap lying on the skull, cut off at the forehead and ears
  const cap=X(O([0,1.995,.012],[.146,.15,.156]),U(.02,B([0,1.86,-.15],[.22,.135,.1],.04),O([0,1.79,0],[.2,.12,.22])));
  skin.push({f:cap,lo:[-.19,1.84,-.2],hi:[.19,2.18,.2],s:.0165,bones:['head'],c:HAIR,dy:BODY.HEAD_DROP});
