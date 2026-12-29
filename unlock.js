@@ -3,7 +3,7 @@
 const UNLOCK=(()=>{
  const LIST={
   amethyst:{kind:'chief',name:'Amethyst',alias:'???',pic:'boss8e.jpg',lockPic:'boss8lock.jpg',earned:()=>typeof hasChief==='function'&&hasChief('amethyst'),
-   how:'Complete the Special Event: beat the mystery boss in Original mode. Solo she comes in wave 9, a duo meets her in wave 12 and a trio in wave 16. Beat her to unlock her as a playable survivor.'},
+   how:'Complete the Special Event: beat the mystery boss in Original mode. Solo it appears in wave 9, a duo meets it in wave 12 and a trio in wave 16. Beat it to unlock a new playable survivor.'},
   bazooka:{kind:'gun',name:'Big Top Bazooka',alias:'???',earned:()=>false,
    how:'Earned inside a Free For All match with a 5 elimination streak. It is not a loadout pick.'}};
  const get=id=>LIST[id],locked=id=>!!LIST[id]&&!LIST[id].earned();
