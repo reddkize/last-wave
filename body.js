@@ -55,6 +55,8 @@ function* skinPiece(bag,q,res){const s=q.s*res,f=res>3?(x,y,z)=>q.f(x,y,z)-.006:
  // open cloth: whatever lies past a cut is drawn back onto it and the end is left off, so hems and cuffs are clean open edges
  if(q.trim){const past=new Uint8Array(g.pos.length/3);for(let i=0;i<past.length;i++)for(const t of q.trim){const p=g.pos,j=i*3,o=t(p[j],p[j+1],p[j+2]);if(!o)continue;past[i]=1;p[j]-=o[0];p[j+1]-=o[1];p[j+2]-=o[2]}
   const keep=[];for(let i=0;i<g.idx.length;i+=3)if(!(past[g.idx[i]]&&past[g.idx[i+1]]&&past[g.idx[i+2]]))keep.push(g.idx[i],g.idx[i+1],g.idx[i+2]);g.idx=keep}
+ // two legs that stand close together: no cloth may join one to the other, however coarse the grid
+ if(q.split){const k=[],p=g.pos,I=g.idx;for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,A=p[a]>0;if(Math.min(p[a+1],p[b+1],p[c+1])<q.split&&(A!==p[b]>0||A!==p[c]>0))continue;k.push(I[i],I[i+1],I[i+2])}g.idx=k}
  const wt=q.w?(x,y,z)=>{for(const d of q.nets||[]){const w=swayW(d,x,y,z);if(w)return w}return q.w(x,y,z)}:q.bones.length>1?(x,y,z)=>hold(q,x,y,z):()=>[[ID[q.bones[0]],1]];
  for(let i=0;i<g.pos.length;i+=3){if(i%192===0)yield;const x=g.pos[i],y=g.pos[i+1],z=g.pos[i+2];bag.vert(x,y+h,z,g.nor[i],g.nor[i+1],g.nor[i+2],col,g.ao[i/3],q.glow||0,q.pid||0,wt(x,y,z))}
  bag.tris(g.idx,base,q.line!==false)}
@@ -276,7 +278,9 @@ function* shape(id,spec,lod,tag){const S=spec(),bag=new Bag(),nets=panelsOf(S),W
  let line=null;if(lod===0){line=new THREE.BufferGeometry();for(const k of['position','normal','skinIndex','skinWeight'])line.setAttribute(k,g.attributes[k]);line.setIndex(new THREE.BufferAttribute(new I(bag.line),1));line.boundingSphere=g.boundingSphere}
  shapes[id]={g,line,tris:(bag.idx.length+(line?bag.line.length:0))/3}}
 // ---------- pose data handed to the graphics card: one small texture of bone matrices per character ----------
-class Rig{constructor(){this.boneMatrices=new Float32Array(16*16*4);this.boneTextureSize=16;this.boneTexture=new THREE.DataTexture(this.boneMatrices,16,16,THREE.RGBAFormat,THREE.FloatType);this.bones=NAMES;this.frame=-1;this.dirty=true;this.sc=new Float32Array(N).fill(1);this.pos=REST.map(v=>v.clone());this.q=NAMES.map(()=>new THREE.Quaternion())}
+class Rig{constructor(){this.boneMatrices=new Float32Array(16*16*4);this.boneTextureSize=16;this.boneTexture=new THREE.DataTexture(this.boneMatrices,16,16,THREE.RGBAFormat,THREE.FloatType);this.bones=NAMES;this.frame=-1;this.dirty=true;this.sc=new Float32Array(N).fill(1);this.tall=0;this.long=null;this.pos=REST.map(v=>v.clone());this.q=NAMES.map(()=>new THREE.Quaternion())}
+ // `h`: how much taller than everyone else, all of it in the legs. Looks only
+ stretch(h){this.tall=h;if(h){const k=1+h/(THIGH+SHIN);this.long=new Float32Array(N);for(const n of['thighR','thighL','shinR','shinL'])this.long[ID[n]]=k}return this}
  update(){if(this.dirty){this.boneTexture.needsUpdate=true;this.dirty=false}}
  computeBoneTexture(){return this}
  bake(){const m=this.boneMatrices;for(let i=0;i<N;i++){const q=this.q[i],p=this.pos[i],r=REST[i],o=i*16,x2=q.x+q.x,y2=q.y+q.y,z2=q.z+q.z,xx=q.x*x2,xy=q.x*y2,xz=q.x*z2,yy=q.y*y2,yz=q.y*z2,zz=q.z*z2,wx=q.w*x2,wy=q.w*y2,wz=q.w*z2;
@@ -284,13 +288,16 @@ class Rig{constructor(){this.boneMatrices=new Float32Array(16*16*4);this.boneTex
    const sc=this.sc[i];if(sc!==1){ // thinner across the bone (first person arms only): scale the rest pose across the bone's own axis before turning it
     const u=AX[i],t=1-sc,ux=u.x,uy=u.y,uz=u.z,rx_=a*ux+d*uy+g*uz,ry_=b*ux+e*uy+h*uz,rz_=c*ux+f*uy+k*uz;
     a=sc*a+t*ux*rx_;b=sc*b+t*ux*ry_;c=sc*c+t*ux*rz_;d=sc*d+t*uy*rx_;e=sc*e+t*uy*ry_;f=sc*f+t*uy*rz_;g=sc*g+t*uz*rx_;h=sc*h+t*uz*ry_;k=sc*k+t*uz*rz_}
+   const lg=this.long&&this.long[i];if(lg){ // a taller character: the leg bones are longer, not thicker
+    const u=AX[i],t=lg-1,ux=u.x,uy=u.y,uz=u.z,rx_=a*ux+d*uy+g*uz,ry_=b*ux+e*uy+h*uz,rz_=c*ux+f*uy+k*uz;
+    a+=t*ux*rx_;b+=t*ux*ry_;c+=t*ux*rz_;d+=t*uy*rx_;e+=t*uy*ry_;f+=t*uy*rz_;g+=t*uz*rx_;h+=t*uz*ry_;k+=t*uz*rz_}
    m[o]=a;m[o+1]=b;m[o+2]=c;m[o+3]=0;m[o+4]=d;m[o+5]=e;m[o+6]=f;m[o+7]=0;m[o+8]=g;m[o+9]=h;m[o+10]=k;m[o+11]=0;
    m[o+12]=p.x-a*r.x-d*r.y-g*r.z;m[o+13]=p.y-b*r.x-e*r.y-h*r.z;m[o+14]=p.z-c*r.x-f*r.y-k*r.z;m[o+15]=1}
   this.dirty=true}
  dispose(){this.boneTexture.dispose()}}
 // every body part of a character: groups the game already moves (g, b, legs, knees, gun, models) plus the smooth body
 let made=0;
-function build(o,key,spec,tag){const S=spec(),rig=new Rig(),L=[0,1,2].map(i=>null),top=geometry(key,spec,S.crowd?1:0,tag),m=new THREE.SkinnedMesh(top.g,material(S.paint)),l=new THREE.SkinnedMesh(top.line||top.g,ink);
+function build(o,key,spec,tag){const S=spec(),rig=new Rig().stretch(S.tall||0),L=[0,1,2].map(i=>null),top=geometry(key,spec,S.crowd?1:0,tag),m=new THREE.SkinnedMesh(top.g,material(S.paint)),l=new THREE.SkinnedMesh(top.line||top.g,ink);
  for(const q of[m,l]){q.bindMode='detached';q.bind(rig,new THREE.Matrix4());q.frustumCulled=true;o.g.add(q)}m.castShadow=true;l.visible=!!top.line;
  o.body={cloth:hangCloth(S),rig,mesh:m,line:l,key,spec,tag,lod:S.crowd?1:0,crowd:!!S.crowd,tris:top.tris,phase:Math.random(),run:0,gait:1,vx:0,vz:0,ax:0,az:0,px:null,pz:0,py:0,dir:[0,-1],hand:[V3(),V3()],fresh:true,flinch:0,seed:(made++*2.399)%6.283,style:S.gait||{}};
  // cloth and other loose things hang from the chest
@@ -345,7 +352,7 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
  if(b.scale.x>1.01&&p.was<=1.01)p.flinch=1;p.was=b.scale.x;p.flinch*=Math.exp(-9*dt);const fl=p.flinch,fs=Math.sin(p.seed*7);
  const bq=b.quaternion,bp=b.position;
  // --- hips and spine: lean into speed changes, shoulders counter the hips, chest hinges up in the belly slide ---
- r.pos[0].set(0,-.1,0).applyQuaternion(bq).add(bp);r.pos[0].x+=Math.sin(ph)*.016*run*w;
+ r.pos[0].set(0,-.1,0).applyQuaternion(bq).add(bp);r.pos[0].x+=Math.sin(ph)*.016*run*w;const lk=1+r.tall/(THIGH+SHIN);if(r.tall)r.pos[0].add(va.set(0,r.tall,0).applyQuaternion(bq));
  const side=o.gun.scale.x<0?-1:1,lift=(o.bent||0)*.75,lean=clamp(-p.az*.009,-.22,.22)*w,bank=clamp(-p.ax*.008,-.2,.2)*w,twist=Math.sin(ph)*.16*run*w*(1-.4*sprint),breath=Math.sin(p.t*1.9)*.014*(1-run),tumble=st===1||st===2||st===7||dead>0,square=x.dual?0:-side*(1-.6*((o.tac||0)))*(o.knife&&!tumble?strikeAt(SWING.square,o.strike):tumble?.12:x.square===undefined?.4:x.square)*(1-dead);
  r.q[0].copy(bq).multiply(rot(0,twist*.8,-Math.sin(ph)*.045*run));place(r,1);
  r.q[1].copy(bq).multiply(rot(lift*.4+lean*.5+fl*.05,square*.4,bank*.5));place(r,2);
@@ -363,7 +370,7 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
   const wide=sx*(.14-.04*run)*(G.wide||1);
   vd.set(wide+p.dir[0]*along*run,.08+up*run,p.dir[1]*along*run+(1-run)*sx*(low?.22:.1)+(low?.06:0));vd.lerp(vc,1-w); // where the ankle goes
   ve.copy(root).lerp(vc,.5).negate().add(vb);if(ve.lengthSq()<.004)ve.set(0,0,-1);ve.normalize();vf.set(sx*.12,.05,-1).normalize();ve.lerp(vf,w).normalize();
-  ik(root,vd,ve,THIGH,SHIN);vf.copy(sideOut);vg.copy(kneeOut);vh.copy(endOut);
+  ik(root,vd,ve,THIGH*lk,SHIN*lk);vf.copy(sideOut);vg.copy(kneeOut);vh.copy(endOut);
   aim(r,T,va.copy(vg).sub(root),vf);r.pos[K].copy(vg);vk.copy(vh).sub(vg);aim(r,K,vk,vf);r.pos[F].copy(vh);
   // feet lie flat while planted and follow the shin otherwise
   va.set(0,-.12,-1).applyQuaternion(r.q[K]);vb.set(sx*.08,0,-1).normalize().applyAxisAngle(X_,toe*run);va.lerp(vb,w).normalize();vc.copy(vk).negate().normalize().lerp(UP,w).normalize();aim(r,F,va,vc)}
