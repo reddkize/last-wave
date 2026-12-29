@@ -193,7 +193,7 @@ function human(d){const L=[],arm=d.arm||1,leg=d.leg||1,w=d.wide||1,belly=d.belly
  const bottom=prof[0][0];trunk=cut(trunk,block([0,bottom-.5,0],[2,.5,2],.001));
  const cr=(x,y,z)=>Math.sin(y*46+x*9+Math.sin(x*21)*1.2)*(y<1.36?1:.35)+Math.sin(y*30-x*26+z*12)*.55;
  // --- arms ---
- const armOf=(s,ra,fat)=>{const a=J['uarm'+s],e=J['farm'+s],h=J['hand'+s];return join(.035,oval([a[0]*(s==='R'?1:1),a[1]-.012,0],[.088*ra+fat,.086*ra+fat,.082*ra+fat]),cone(a,mid(a,e,.5),.07*ra+fat,.071*ra+fat),cone(mid(a,e,.42),e,.071*ra+fat,.052*ra+fat),cone(e,mid(e,h,.33),.054*ra+fat,.062*ra+fat),cone(mid(e,h,.3),h,.062*ra+fat,.039*ra+fat))};
+ const armOf=(s,ra,fat)=>{const a=J['uarm'+s],e=J['farm'+s],h=J['hand'+s];return join(.035,oval([a[0]*(s==='R'?1:1),a[1]-.012,0],[.088*ra+fat,.086*ra+fat,.082*ra+fat]),...(d.armLin?[cone(a,e,.07*ra+fat,.056*ra+fat),cone(e,h,.056*ra+fat,.036*ra+fat)]:[cone(a,mid(a,e,.5),.07*ra+fat,.071*ra+fat),cone(mid(a,e,.42),e,.071*ra+fat,.052*ra+fat),cone(e,mid(e,h,.33),.054*ra+fat,.062*ra+fat),cone(mid(e,h,.3),h,.062*ra+fat,.039*ra+fat)]))};
  const span=(s,k0,k1)=>{const a=J['uarm'+s],e=J['farm'+s],h=J['hand'+s],pts=[a,e,h],P=k=>k<=1?mid(a,e,k):mid(e,h,k-1),p=P(k0),q=P(k1),dir=[(s==='R'?1:-1)*ARM[0],ARM[1],0],dl=len(...dir);
   return(x,y,z)=>{const u=((x-p[0])*dir[0]+(y-p[1])*dir[1])/dl,v=((x-q[0])*dir[0]+(y-q[1])*dir[1])/dl;return Math.max(-u,v)}};
  const slice=(f,g)=>(x,y,z)=>Math.max(f(x,y,z),g(x,y,z)),armBox=s=>{const a=J['uarm'+s],t=J['tip'+s];return[[Math.min(a[0],t[0])-.13,t[1]-.08,-.13],[Math.max(a[0],t[0])+.13,a[1]+.13,.13]]};
