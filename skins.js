@@ -273,7 +273,7 @@ const wildW=V=>({...nomad,paint:WILD_PAINT,base:{...nomad.base,head:true,skin:0x
 // ---- Amethyst (Chief): glossy black bodysuit on a slender hourglass shape, matte hair, boots, straps and holsters, black sunglasses
 const amethyst=(()=>{
 const SUIT=0x0c0c10,GLOVE=0x0a0a0d,LEATH=0x1d1815,LEATH2=0x28211d,BUCK=0x8e929c,GUN=0x17171c,GEM=0x9b4fe0,PURP=0xb04cff,SK=0xad7650;
-const HAIRS=[0x28170f,0x34200f,0x21130d,0x3a2418,0x25150e,0x432a1c];
+const HAIRS=[0x1a100e,0x22150f,0x140c0b,0x1d1310,0x120a09,0x271a14];
 const dr=(c,pts,r0,r1)=>pts.slice(1).map((p,i)=>({...limb(c,pts[i],p,r0+(r1-r0)*i/(pts.length-1),r0+(r1-r0)*(i+1)/(pts.length-1)),on:'head'}));
 const NET=[[-1.55,34,3.2,9,.5,1.7,0],[-.66,48,4.2,11.5,.4,2.3,1.7],[0,40,3.6,10,.45,1.9,3.1],[.66,52,4.4,12.5,.4,2.6,4.6],[1.55,38,3.0,8.5,.5,2.1,5.9]].map(([az,k,damp,fr,a,gf,ph],i)=>({id:'m'+i,at:[Math.sin(az)*.13,.012+Math.cos(az)*.13],ys:[1.9,1.78,1.66],k,damp,g:11+i%3,fr,a,gf,ph}));
 const grp=az=>{const a=az%6.28319,n=a>3.14159?a-6.28319:a;return NET[n<-1?0:n<-.33?1:n<.33?2:n<1?3:4]};
@@ -319,8 +319,6 @@ const AMETHYST={tag:PURP,paint:'//GLOSS',base:{skin:SK,top:SUIT,glove:GLOVE,pant
   {...ring(SUIT,.072,.03,0,.665,0,.9),pid:1},{...ring(SUIT,.066,.026,0,.705,0,.9),pid:1},
   ...hair(),
   // sunglasses: black lenses, a little wider than tall and tilted up at the outer corners, thin dark frame, arms to the ears
-  // curtain bangs: strands from the part sweep down and out over the forehead corners
-  ...[-1,1].flatMap(s=>[0,1,2,3].map(i=>{const x=s*(.024+i*.026),y=.905-i*.004-(i>1?.01:0),z=-.146+i*.0045;return {...ball(HAIRS[i%6],.0145,.046-i*.004,.0085,x,y,z),quat:new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,s*(.28+i*.12))),on:'head'}})),
   // thin arched brows, earrings with purple gems, nose stud, gold necklace with a gem
   ...[-1,1].flatMap(s=>[{...ball(0x1a100d,.02,.0042,.008,s*.043,.8715,-.1475)},{...ball(0x1a100d,.019,.0042,.008,s*.068,.8765,-.1415)},{...ball(0x1a100d,.012,.0038,.007,s*.085,.8715,-.135)},
    {...ball(0xc9a24a,.0045,.0045,.0045,s*.14,.79,.012)},{...ball(GEM,.0075,.0105,.0075,s*.14,.771,.012)},...(s>0?[{...ball(0xe0b84e,.0055,.0055,.0045,s*.0275,.7955,-.1505)}]:[])].map(p=>({...p,on:'head'}))),
