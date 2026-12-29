@@ -114,13 +114,14 @@ const paint=(c,pts,w)=>({...strap(c,pts,w,{up:.0025}),face:true,size:.07});
 const capeW=(x,y)=>{if(y>1.5){const k=smooth((Math.abs(x)-.14)/.14)*.6;return[[ID.chest,1-k],[ID[x>0?'clavR':'clavL'],k]]}const t=smooth((1.5-y)/.35),h=smooth((1.0-y)/.6)*.35;return[[ID.chest,1-t],[ID.spine,t*.6*(1-h)],[ID.hips,t*(.4+.6*h)]]};
 const skirtW=(x,y)=>{const t=smooth((1.04-y)/.36)*.86,r=clamp(.5+x/.2,0,1);return[[ID.hips,1-t],[ID.thighR,t*r],[ID.thighL,t*(1-r)]]};
 // an oversized sleeve: a loose tube hung from the shoulder, a ring of cloth points that swing with the arm
-function sleeve(c,sx,o={}){const side=sx>0?'R':'L',S=[sx*.245,1.61,0],a=[sx*ARM[0],ARM[1],0],U=[-ARM[1]*sx,ARM[0],0].map((v,i)=>i?v:v),Lt=o.len||.29,r0=o.r0||.1,r1=o.r1||.138,t0=-.025,cols=o.cols||5,rad=t=>r0+(r1-r0)*clamp((t-t0)/(Lt-t0),0,1);
+function sleeve(c,sx,o={}){const side=sx>0?'R':'L',S=[sx*.245,1.61,0],a=[sx*ARM[0],ARM[1],0],U=[-ARM[1]*sx,ARM[0],0].map((v,i)=>i?v:v),Lt=o.len||.29,r0=o.r0||.105,r1=o.r1||.138,t0=-.05,cols=o.cols||5,rad=t=>r0+(r1-r0)*clamp((t-t0)/(Lt-t0),0,1);
  const U_=[ARM[1]*-1*sx*-1,0,0];const ux=-ARM[1]*sx*-1;// in-plane unit vector across the arm
  const up=[sx*.785,.62,0],pt=(t,ang,r)=>{const R=r===undefined?rad(t):r,ca=Math.cos(ang),sa=Math.sin(ang);return[S[0]+a[0]*t+R*ca*up[0],S[1]+a[1]*t+R*ca*up[1],R*sa]};
  const ysN=[S[1]+a[1]*t0,S[1]+a[1]*Lt];
  return{c,size:1,line:o.line,wrap:function*(W,lod){const n=lod>1?8:lod?10:14,m=lod>1?3:5,v=[],idx=[];
    for(let j=0;j<=m;j++){const t=t0+(Lt-t0)*j/m;for(let i=0;i<=n;i++){if(i%6===0)yield;v.push(pt(t,i/n*6.28319))}}
    for(let j=0;j<m;j++)for(let i=0;i<n;i++){const k=j*(n+1)+i;idx.push(k,k+1,k+n+2,k,k+n+2,k+n+1)}
+   const cx=v.length;v.push(pt(t0,0,0));for(let i=0;i<n;i++)idx.push(cx,i+1,i);
    return{v,idx,open:true}},
   panel:{cols,ys:ysN,skirt:true,k:o.k||[150,45],w:()=>[[ID['uarm'+side],1]],at:(u,y)=>{const t=(S[1]-y)/-a[1];return pt(t,u*6.28319)},
    uv:(x,y,z)=>{const dx=x-S[0]-a[0]*(0),dy=y-S[1],dz=z,t=(dx*a[0]+dy*a[1]),px=dx-a[0]*t,py=dy-a[1]*t;return Math.atan2(dz,px*up[0]+py*up[1])/6.28319},

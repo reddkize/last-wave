@@ -254,7 +254,7 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,block:B,join:U,cut:X,wri
  const cap=X(U(.03,O([0,1.995,.012],[.15,.152,.158]),O([0,2.06,-.07],[.1,.07,.1])),U(.02,B([0,1.86,-.15],[.22,.135,.1],.04),O([0,1.79,0],[.2,.12,.22])));
  skin.push({f:cap,lo:[-.19,1.84,-.2],hi:[.19,2.2,.2],s:.0165,bones:['head'],c:HAIR,dy:BODY.HEAD_DROP});
  // the tee: flat and boxy, hanging from the shoulders and the sleeves
- const tee=[BODY.drape(o.tee,[[.58,.11,.72],[.52,.22,.66],[.455,.345,.6],[.36,.345,.58],[.1,.315,.6],[-.19,.315,.62]],0,6.28319,{skirt:true,cols:22,free:9,gap:.012,w:BODY.capeW,k:[130,32],net:[7,[.42,.1,-.19]]}),BODY.sleeve(o.tee,1),BODY.sleeve(o.tee,-1)];
+ const tee=[BODY.drape(o.tee,[[.58,.11,.72],[.52,.22,.66],[.455,.36,.6],[.36,.36,.58],[.1,.315,.6],[-.19,.315,.62]],0,6.28319,{skirt:true,cols:22,free:9,gap:.012,w:BODY.capeW,k:[130,32],net:[7,[.42,.1,-.19]]}),BODY.sleeve(o.tee,1),BODY.sleeve(o.tee,-1)];
 
  const paint=`if(pid==10.0){diffuseColor.rgb=diffuseColor.rgb;}
  else if(pid==6.0){vec3 b=diffuseColor.rgb;float mo=sin(vBind.x*30.0+vBind.y*9.0)*sin(vBind.y*23.0+vBind.z*19.0)*.5+.5;
