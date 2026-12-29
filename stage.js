@@ -14,24 +14,29 @@ const STAGE=(()=>{
   const floor=new THREE.Mesh(new THREE.CircleGeometry(40,40),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0}));floor.rotation.x=-Math.PI/2;sc.add(floor);
   pad=document.createElement('div');pad.id='stagepad';labels=document.createElement('div');labels.id='stagel';labels.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.char)return;const v=b.dataset.char;startAudio();cfg.character=v;if(PJ_FITS[v])cfg.pjFit=v;saveCfg();setCharacter();window.show('char')});
   const m=document.getElementById('menu');m.insertBefore(pad,m.firstChild);m.insertBefore(cv,pad.nextSibling);m.insertBefore(labels,cv.nextSibling);
-  addEventListener('resize',()=>{if(raf)fit()});return true}
- function fit(){const w=Math.max(2,innerWidth),h=Math.max(2,innerHeight);if(w===W&&h===H)return;W=w;H=h;R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+  addEventListener('resize',()=>{if(raf){fit();layout()}});return true}
+ function fit(){const w=Math.max(2,innerWidth),h=Math.max(2,innerHeight);if(w===W&&h===H)return;W=w;H=h;for(const it of items)it.lw=it.lh=0;R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
  const mkRig=(who,glow,weapon)=>{const o=soldier(0x5f8799,0xffb340,glow,undefined,who);try{RIG.setup(o)}catch(e){}try{showWeapon(o,weapon)}catch(e){}o.sw=weapon;return o};
  function build(list){const prev={};for(const it of items)prev[it.d.label]={x:it.cx,z:it.cz,s:it.cs};for(const it of items){sc.remove(it.o.g);sc.remove(it.ring)}items=[];labels.innerHTML='';
   list.forEach((d,i)=>{const o=mkRig(d.who,d.glow,d.weapon===undefined?0:d.weapon);if(d.skin!==undefined&&o.sw===3){try{setSmgSkin(o,d.skin)}catch(e){}}if(d.locked)o.g.traverse(m=>{if(m.isMesh||m.isSkinnedMesh)m.material=new THREE.MeshBasicMaterial({color:0x070606,skinning:!!m.isSkinnedMesh})});const r=ring(d.glow||0xffc23a);o.g.visible=true;sc.add(o.g);sc.add(r);
    const el=document.createElement(d.pick?'button':'div');el.className='sl'+(d.sel?' on':'');el.innerHTML='<b>'+d.label+'</b>'+(d.sub?'<small>'+d.sub+'</small>':'');if(d.pick)el.dataset.char=d.pick;labels.appendChild(el);
    const pv=mode==='char'?prev[d.label]:null;items.push({o,ring:r,d,el,ph:i*1.3+.4,cx:pv?pv.x:undefined,cz:pv?pv.z:undefined,cs:pv?pv.s:undefined})})}
  // lay out: n models in a row across the right part of the screen
- function layout(){const n=items.length,wheel=mode==='char'&&n>1,sp=n===1?0:mode==='lobby'&&n>4?1.25:1.45,spread=(n-1)*sp,share=n===1?.5:mode==='lobby'?.54:.64,asp=W/H,t=Math.tan(14*Math.PI/180);
-  const need=wheel?7.2:Math.max(3.2,spread+1.7),dist=Math.max(wheel?8.6:5.2,need/(share*2*t*asp)),cx=n===1?.74:mode==='char'?.64:.70;
+ function layout(){const n=items.length,wheel=mode==='char'&&n>1,card=document.getElementById('card'),edge=Math.min(W*.62,card?card.getBoundingClientRect().right:W*.28),free=(W-edge)/W,sp=n===1?0:mode==='lobby'&&n>4?1.25:1.45,spread=(n-1)*sp,share=n===1?.5:mode==='lobby'?Math.min(.62,free*.94):Math.min(.64,free*.9),asp=W/H,t=Math.tan(14*Math.PI/180);
+  const need=wheel?7.2:Math.max(3.2,spread+1.7),dist=Math.max(wheel?8.6:5.2,need/(share*2*t*asp)),cx=n===1?.74:1-free/2;
   cam.position.set(0,wheel?2.3:1.45,dist);cam.lookAt(0,wheel?1.25:1.0+Math.min(.3,dist*.01),0);cam.updateMatrixWorld();
   cam.setViewOffset(W,H,-(cx-.5)*W,0,W,H);
   if(wheel){
-   // wheel: the chosen survivor stands at the front and centre at 150%; the rest sit on an arc behind at 65%, in lineup order starting after the chosen one
-   const si=Math.max(0,items.findIndex(it=>it.d.sel)),others=items.map((it,i)=>i).filter(i=>i!==si).sort((a,b)=>((a-si+n)%n)-((b-si+n)%n)),m=others.length;
+   // the chosen survivor stands at the front and centre at 150%; the rest stand at 65% to the left and right, never behind, every other one a step back
+   const si=Math.max(0,items.findIndex(it=>it.d.sel)),others=items.map((it,i)=>i).filter(i=>i!==si).sort((a,b)=>((a-si+n)%n)-((b-si+n)%n)),m=others.length,left=Math.ceil(m/2);
    items[si].tx=0;items[si].tz=.9;items[si].ts=1.5;
-   others.forEach((i,k)=>{const a=(m===1?0:(k/(m-1)-.5))*2*1.2;items[i].tx=Math.sin(a)*3.1;items[i].tz=-.9-Math.cos(a)*1.0;items[i].ts=.65})}
+   // how far out they may go: the free space between the panel and the edge of the screen
+   const room=Math.min(W*(1-cx),W*cx-edge)-Math.max(34,W*.03),unit=z=>H/(2*(dist-z)*t);
+   others.forEach((i,k)=>{const L=k<left,c=L?left:m-left,q=L?left-1-k:k-left,z=-1-(q&1)*.95,out=Math.max(1,room/unit(z)),inn=Math.min(1.3,out*.45)*(dist-z)/(dist+1); // q counts outward from the middle
+    const x=c>1?inn+(out-inn)*q/(c-1):(inn+out)/2;items[i].tx=(L?-1:1)*x;items[i].tz=z;items[i].ts=.65})}
   else items.forEach((it,i)=>{it.tx=-spread/2+i*sp;it.tz=0;it.ts=it.d.sel&&n>1?1.1:1});
+  // in a full lobby a name may be as wide as two places, so names never need more than two lines
+  if(mode==='lobby')items.forEach(it=>{it.el.style.maxWidth=n>1?Math.max(84,Math.floor(sp*H/(2*dist*t)*2-6))+'px':'';it.lw=it.lh=0});
   items.forEach(it=>{if(it.cx===undefined){it.cx=it.tx;it.cz=it.tz;it.cs=it.ts}})}
  function frame(now){raf=requestAnimationFrame(frame);if(!items.length)return;const dt=Math.min(.05,Math.max(.001,(now-last)/1000||.016));last=now;fit();
   if(typeof BODY!=='undefined'&&BODY.UT)BODY.UT.value=performance.now()/1000%600;
@@ -41,11 +46,15 @@ const STAGE=(()=>{
    try{animate(o,0,0,0,0,1,dt);RIG.step(o,dt,o.sw||0)}catch(e){}
    it.ring.material.opacity=it.mark==='ready'?.75:sel&&items.length>1?.55+.2*Math.sin(tt*3):items.length===1?.35:0;it.ring.scale.setScalar(sel?1.25*it.cs:it.cs);
    const v=new THREE.Vector3(it.cx,0,it.cz).project(cam);it.el.style.left=((v.x*.5+.5)*W)+'px';it.el.style.top=((-v.y*.5+.5)*H+8)+'px'});
-  R.render(sc,cam)}
- function show(list,k,m){if(!init())return;mode=m;cv.style.display=labels.style.display='block';pad.style.display=m==='main'?'block':'none';
+  spread_();R.render(sc,cam)}
+ // no two names may touch: any label that would run into its neighbour drops to a line of its own
+ function spread_(){const L=items.map(it=>{const w=it.lw||(it.lw=it.el.offsetWidth),h=it.lh||(it.lh=it.el.offsetHeight),x=Math.max(w/2+4,Math.min(W-w/2-4,parseFloat(it.el.style.left)));it.el.style.left=x+'px';return{it,x,y:parseFloat(it.el.style.top),w,h}}).sort((a,b)=>(b.it.d.sel?1:0)-(a.it.d.sel?1:0)||a.x-b.x),done=[];
+  for(const a of L){for(let n=0;n<6;n++){const hit=done.find(b=>Math.abs(a.x-b.x)<(a.w+b.w)/2-8&&a.y<b.y+b.h&&b.y<a.y+a.h);if(!hit)break;a.y=hit.y+hit.h+1}
+   a.it.el.style.top=a.y+'px';done.push(a)}}
+ function show(list,k,m){if(!init())return;mode=m;labels.className=m;cv.style.display=labels.style.display='block';pad.style.display=m==='main'?'block':'none';
   if(k!==key){key=k;build(list);W=0;fit();layout()}else{W=0;fit();layout()}
   // who is ready changes without rebuilding anybody
-  if(m==='lobby')items.forEach((it,i)=>{const mk=list[i]&&list[i].mark;if(!mk||it.mark===mk)return;it.mark=mk;let e=it.el.querySelector('.rmk');if(!e){e=document.createElement('span');it.el.appendChild(e)}e.className='rmk '+mk;e.innerHTML='<i>'+(mk==='ready'?'✓':mk==='host'?'★':'')+'</i>'+(mk==='ready'?'Ready':mk==='host'?'Leader':'Not ready');it.ring.material.color.setHex(mk==='ready'?0x4fce5d:it.d.glow||0xffc23a)});
+  if(m==='lobby')items.forEach((it,i)=>{const mk=list[i]&&list[i].mark;if(!mk||it.mark===mk)return;it.mark=mk;let e=it.el.querySelector('.rmk');if(!e){e=document.createElement('span');it.el.appendChild(e)}e.className='rmk '+mk;e.innerHTML='<i>'+(mk==='ready'?'✓':mk==='host'?'★':'')+'</i>'+(mk==='ready'?'Ready':mk==='host'?'Leader':'Not ready');it.lh=it.lw=0;it.ring.material.color.setHex(mk==='ready'?0x4fce5d:it.d.glow||0xffc23a)});
   if(!raf){t0=performance.now();last=t0;raf=requestAnimationFrame(frame)}}
  function hide(){if(!R)return;if(raf){cancelAnimationFrame(raf);raf=0}cv.style.display=labels.style.display=pad.style.display='none';key=''}
  // which menu wants what

@@ -376,3 +376,6 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 #menu.pre button.rdyb:not(.sw):not(.sl):not(.wk){background:#2f8a3b;color:#fff;border-left-color:#b9f5bf}
 #menu.pre button.rdyb.set:not(.sw):not(.sl):not(.wk){background:#173d1d;color:#9cf2a5;border-left-color:#4fce5d}
 #menu.pre button.rdyb:not(.sw):not(.sl):not(.wk):hover,#menu.pre button.rdyb:not(.sw):not(.sl):not(.wk):focus{background:#3fae4c;color:#fff;border-left-color:#fff}
+#stagel.char .sl{font-size:clamp(8px,.82vw,17px);letter-spacing:.08em;padding:3px 8px}
+#stagel.char .sl.on{font-size:clamp(11px,1.3vw,24px);padding:4px 14px}
+#stagel.lobby .sl{padding:3px 5px;font-size:clamp(9px,1vw,19px);letter-spacing:.06em}#stagel.lobby .sl b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
