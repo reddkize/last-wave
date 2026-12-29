@@ -243,35 +243,14 @@ function pjSpec(name){const o=FIT[name],{cone:C,oval:O,block:B,join:U,cut:X,wrin
   return dm=new THREE.MeshPhongMaterial({map:new THREE.CanvasTexture(c),transparent:true,alphaTest:.4,skinning:true,polygonOffset:true,polygonOffsetFactor:-2,emissive:0x202020,shininess:8})};
  return{tag:-1,skin,body:BODY.face({skin:SKIN,iris:0x3a2417,brow:HAIR,scowl:.12}),paint,decal,decalMat}}
 // ---------- Sky Shred: surfer-skater, boxy tee, baggy jorts, tube socks, checkered slip-ons ----------
-const SKY={skyshred:{tee:0x32353b,pants:0x4f769f,black:0},skyshredB:{tee:0x3a3d44,pants:0x2f2f32,black:1}};
-function skySpec(name){const o=SKY[name],{cone:C,oval:O,block:B,join:U,cut:X,wrinkle:Wr}=BODY.sdf,SKIN=0xc68e66,HAIR=0x2a2019,
- skin=[...BODY.human({skin:SKIN,top:o.tee,sleeve:.55,loose:.05,hem:-.14,flare:2.2,pants:null,pants_len:.56,baggy:.012,jaw:.9,shinC:0xf2efe8,shoe:0xe8dfc6,boot:.2,shoeK:1.05,arm:.72,leg:.78,wide:.86,waist:.8,neck:.95})];
- // straight, square-cut jorts: waist block plus two tubes that keep the same width to a flat hem just below the knee
- {const tube=sx=>C([sx*.108,1.0,0],[sx*.142,.53,-.004],.1,.098),f=U(.02,B([0,1.0,0],[.14,.085,.11],.03),tube(1),tube(-1)),hem=.526,
-  kn=(x,y,z)=>Math.sin(y*60+z*14)*Math.exp(-((y-.95)*(y-.95))/.01)+.5*Math.sin(y*26+z*30)*Math.exp(-((y-.6)*(y-.6))/.02);
-  skin.push({f:Wr(X(f,B([0,hem-.6,0],[1,.6,1],.001)),.006,kn),lo:[-.3,hem,-.2],hi:[.3,1.19,.2],s:.024,bones:['hips','thighR','thighL','shinR','shinL'],c:o.pants,soft:.045,pid:6})}
- // buzz cut: a thin cap lying on the skull, cut off at the forehead and ears
- // flame beanie: black knit dome pulled down over the forehead and ears, red rolled band, flame tongues picked out in yellow
- const cap=X(U(.03,O([0,2.0,.005],[.172,.17,.182]),O([0,1.9,.005],[.176,.115,.186])),U(.001,B([0,1.99-.5,-.13],[1,.5,.13],.001),B([0,1.88-.5,.12],[1,.5,.13],.001)));
- skin.push({f:cap,lo:[-.2,1.78,-.23],hi:[.2,2.2,.23],s:.0165,bones:['head'],c:0x15141a,dy:BODY.HEAD_DROP,pid:10});
- const dr=(c,pts,r0,r1)=>pts.slice(1).map((p,i)=>({...limb(c,pts[i],p,r0,r1),on:'head'})),FR=0x14161a,glasses=[...[-1,1].flatMap(s=>[box(FR,.088,.046,.01,s*.06,.838,-.1655),box(0x1c2733,.074,.036,.007,s*.06,.838,-.1715),...dr(FR,[[s*.108,.843,-.16],[s*.15,.848,-.07],[s*.153,.838,.02]],.0055,.0055)]),box(FR,.034,.011,.012,0,.848,-.1665)].map(p=>p.on?p:{...p,on:'head'});
- const paint=`if(pid==10.0){float an=atan(vBind.x,vBind.z+.0);float fl=pow(sin(an*3.5+.6)*.5+.5,1.4)*.5+pow(sin(an*6.0+2.0)*.5+.5,2.0)*.5;float bo=mix(1.88,1.99,smoothstep(.04,-.06,vBind.z));float tp=bo+.008+.06*fl;vec3 b=diffuseColor.rgb;
-  if(vBind.y<tp-.011)b=vec3(.78,.07,.06);else if(vBind.y<tp)b=vec3(.97,.78,.1);
-  if(vBind.y<bo+.012)b=vec3(.72,.06,.06)*(.92+.08*sin(vBind.y*420.0));
-  b*=.94+.06*sin(vBind.x*300.0+vBind.z*40.0);diffuseColor.rgb=b;}
- else if(pid==1.0){diffuseColor.rgb*=.98;if(vBind.y<1.075&&vBind.y>1.045&&abs(vBind.x)<.4)diffuseColor.rgb*=.85;}
- else if(pid==6.0){vec3 b=diffuseColor.rgb;float mo=sin(vBind.x*30.0+vBind.y*9.0)*sin(vBind.y*23.0+vBind.z*19.0)*.5+.5;
-  ${o.black?`b=mix(b*.8,vec3(.5,.5,.52),mo*.42*smoothstep(.45,1.0,vBind.y+mo*.1));
-  vec2 q=vec2(abs(vBind.x)-.105,vBind.y-.88);if(vBind.z>.05&&abs(q.x)<.07&&abs(q.y)<.04){float w1=abs(q.y-sin(q.x*70.0)*.016*(1.0+q.x*10.0)),w2=abs(q.y+sin(q.x*55.0+1.0)*.012);if(min(w1,w2)<.0035)b=vec3(.83,.8,.72);}`:
-  `float wh=smoothstep(.0,.9,sin(vBind.y*85.0+vBind.z*30.0))*smoothstep(1.14,1.0,vBind.y)*smoothstep(.8,.98,vBind.y);
-  b*=.88+.22*mo;b=mix(b,b*1.15+vec3(.04,.04,.0),wh*.4);b=mix(b,vec3(.7,.68,.5),.2*smoothstep(.85,.6,vBind.y)*mo);
-  float h=fract(sin(dot(floor(vBind.xy*55.0)+floor(vBind.z*55.0),vec2(12.9898,78.233)))*43758.5453);if(h>.992)b=vec3(.93);`}
-  if(abs(vBind.y-.538)<.004||(abs(vBind.z)<.004&&abs(vBind.x)>.12))b=vec3(.55,.38,.18);
-  diffuseColor.rgb=b;}
- else if(pid==7.0){if(vBind.y>.4)diffuseColor.rgb=${glsl(SKIN)};else diffuseColor.rgb*=.93+.07*sin(vBind.y*220.0);}
- else if(pid==8.0){vec3 cr=vec3(.93,.89,.8);float ck=mod(floor(vBind.z*36.0)+floor(vBind.y*36.0)+floor(vBind.x*36.0),2.0);
-  if(vBind.y<.035)diffuseColor.rgb=vec3(.96,.95,.92);else if(vBind.y<.048)diffuseColor.rgb=vec3(.07);else if(vBind.y>.115)diffuseColor.rgb=cr*.95;else diffuseColor.rgb=mix(cr,vec3(.07,.07,.08),ck);}`;
- return{tag:-1,skin,body:[...BODY.face({skin:SKIN,iris:0x3a2417,brow:HAIR,scowl:.08}),...glasses],paint}}
+const SKY={skyshred:{tee:0x8d9199,pants:0x5a7fa8},skyshredB:{tee:0x1d1e22,pants:0x9a8a6c}};
+// Sky Shred: a tall-looking, slim young man, light tan skin. Same skeleton and hit boxes as everyone (so no real extra height); the long narrow build, small head, high waist and long legs make him read taller than PJ.
+function skySpec(name){const o=SKY[name],{cone:C,oval:O,block:B,join:U,cut:X}=BODY.sdf,SKIN=0xe3bb96,HAIR=0x3e2c20,
+ skin=[...BODY.human({skin:SKIN,top:o.tee,sleeve:.5,loose:.012,hem:-.1,flare:1.04,pants:o.pants,pants_len:.6,baggy:.012,shinC:0xf4f4f2,jaw:.88,shoe:0xf1f0ec,sole:0xdcd8cf,boot:.12,shoeK:1.0,arm:.66,leg:.74,wide:.8,waist:.64,neck:.92})];
+ // short hair: a cap lying on the skull with a little lift at the front, cut off at the forehead and ears
+ const cap=X(U(.03,O([0,1.995,.012],[.15,.152,.158]),O([0,2.06,-.07],[.1,.07,.1])),U(.02,B([0,1.86,-.15],[.22,.135,.1],.04),O([0,1.79,0],[.2,.12,.22])));
+ skin.push({f:cap,lo:[-.19,1.84,-.2],hi:[.19,2.2,.2],s:.0165,bones:['head'],c:HAIR,dy:BODY.HEAD_DROP});
+ return{tag:-1,skin,body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.05})]}}
 const potstickerG=(()=>{
 const SKIN=0x30221a,HAIR=0x20150f,BOOT=0x0a0b10,SOLE=0x17120e,LEATHER=0xd8a63c,BRASS=0xd8a63c,STEEL=0x9a9ea0,TAG=0xf0c85a,BLK=0x141214;
 const beard=0x0a0a0e,face=()=>[box(beard,.15,.03,.03,0,.776,-.135),ball(beard,.1,.06,.085,0,.725,-.055),box(beard,.035,.08,.06,-.1,.755,-.075),box(beard,.035,.08,.06,.1,.755,-.075)];
