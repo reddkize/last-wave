@@ -305,7 +305,7 @@ const hol=(o,x,y,z,tilt=0)=>{const T=(dx,dy,dz)=>[x+dx,y+dy,z+dz];
   {...box(0x34343c,.03,.012,.046,x,y+.142,z-.006),rot:[tilt-.2,0,0]},
   {...ring(LEATH2,.05,.011,x,y+.04,z,1),rot:[Math.PI/2+tilt,0,0]},
   box(BUCK,.022,.026,.012,x,y+.04,z-.05),ball(GEM,.011,.011,.008,x,y-.09,z-.04)]};
-const AMETHYST={tag:PURP,paint:'//GLOSS',base:{skin:SK,top:SUIT,glove:GLOVE,pants:SUIT,shoe:0x1c1815,sole:0x0e0c0b,boot:.38,shoeK:.84,deep:.6,wide:1,waist:1,belly:1,chest:1.3,arm:.78,leg:.95,neck:.8,iris:0x2a1a10,brow:0x1a100d,scowl:.05,jaw:.92,nose:.95,mouth:0x8a403f,lip:0xa5544f,lid:0x95653f,folds:.002,
+const AMETHYST={tag:PURP,paint:'//GLOSS',base:{skin:SK,top:SUIT,glove:GLOVE,pants:SUIT,shoe:0x1c1815,sole:0x0e0c0b,boot:.38,shoeK:.84,deep:.6,wide:1,waist:1,belly:1,chest:1.3,arm:.78,leg:.95,neck:.8,iris:0x2a1a10,brow:0x1a100d,scowl:.05,jaw:.92,nose:.95,mouth:null,lid:0x95653f,folds:.002,
   torso:[[-.17,.14],[-.1,.178],[-.03,.2],[.08,.15],[.2,.103],[.32,.127],[.44,.162],[.53,.162],[.6,.124],[.66,.086]]},
  thigh:o=>[...hol(o,o*.158,-.3,.0,0),ring(LEATH,.118,.015,0,-.36,0,.4),box(BUCK,.03,.034,.014,o*.06,-.36,-.105)],
  shin:o=>[ring(0x120e0c,.066,.012,0,-.06,0,.95),...[-.12,-.19].flatMap(y=>[ring(LEATH2,.062,.009,0,y,0,.95),box(BUCK,.024,.026,.012,o*.01,y,-.064)]),
@@ -321,9 +321,8 @@ const AMETHYST={tag:PURP,paint:'//GLOSS',base:{skin:SK,top:SUIT,glove:GLOVE,pant
   // sunglasses: black lenses, a little wider than tall and tilted up at the outer corners, thin dark frame, arms to the ears
   // lips: lip line, upper lip with cupid's bow, full lower lip, soft gloss highlight
   ...[{...ball(0x4a1a1e,.04,.005,.011,0,.7525,-.1335)},
-   {...ball(0xa8323f,.02,.0105,.0135,.0135,.7595,-.1345)},{...ball(0xa8323f,.02,.0105,.0135,-.0135,.7595,-.1345)},
-   {...ball(0xa8323f,.0165,.0085,.0125,.0315,.7565,-.1305)},{...ball(0xa8323f,.0165,.0085,.0125,-.0315,.7565,-.1305)},
-   {...ball(0xb83c48,.0405,.0165,.016,0,.7405,-.1345)},{...ball(0xd9606a,.014,.004,.005,.005,.7415,-.1495)}].map(p=>({...p,on:'head'})),
+   {...ball(0xa8323f,.038,.0095,.0135,0,.7585,-.1335)},
+   {...ball(0xb83c48,.0405,.0165,.016,0,.7405,-.1345)}].map(p=>({...p,on:'head'})),
   ...[-1,1].flatMap(s=>{const q=[0,-s*.14,-s*.06];return [box(0x060607,.088,.026,.009,s*.062,.838,-.1675,q),box(0x060607,.074,.037,.009,s*.062,.838,-.1675,q),
    box(0x1a1a1e,.096,.032,.007,s*.062,.838,-.1645,q),box(0x1a1a1e,.082,.043,.007,s*.062,.838,-.1645,q),
    ...dr(0x15151a,[[s*.103,.843,-.16],[s*.148,.848,-.07],[s*.152,.838,.02]],.0055,.0055)].map(p=>({...p,on:'head'}))}),
