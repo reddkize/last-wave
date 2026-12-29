@@ -434,7 +434,9 @@ function drapeStep(o,dt,st){const p=o.body,r=p.rig,m=r.boneMatrices,C=p.cloth,g=
      for(let i=K;i<n;i++){const j=i*3,a=j-K*3,L=c.ly[i],u=X[j]-X[a],v=X[j+1]-X[a+1],w=X[j+2]-X[a+2],D=Math.sqrt(u*u+v*v+w*w)||1e-5;if(D>L||D<L*.9){const q=((D>L?L:L*.9)-D)/D,s=i<2*K?1:.6,e_=1-s;X[j]+=u*q*s;X[j+1]+=v*q*s;X[j+2]+=w*q*s;if(e_){X[a]-=u*q*e_;X[a+1]-=v*q*e_;X[a+2]-=w*q*e_}}}}
     for(let i=K;i<n;i++){const j=i*3;V[j]=(X[j]-c.o[j])/h+ax;V[j+1]=(X[j+1]-c.o[j+1])/h+ay;V[j+2]=(X[j+2]-c.o[j+2])/h+az}
     // take up the last of the slack without turning it into speed, or the hem would whip about on its own
-    for(let i=K;i<n;i++){const j=i*3,a=j-K*3,L=c.ly[i],u=X[j]-X[a],v=X[j+1]-X[a+1],w=X[j+2]-X[a+2],D=Math.sqrt(u*u+v*v+w*w)||1e-5;if(D>L){const q=L/D;X[j]=X[a]+u*q;X[j+1]=X[a+1]+v*q;X[j+2]=X[a+2]+w*q}}}
+    for(let i=K;i<n;i++){const j=i*3,a=j-K*3,L=c.ly[i],u=X[j]-X[a],v=X[j+1]-X[a+1],w=X[j+2]-X[a+2],D=Math.sqrt(u*u+v*v+w*w)||1e-5;if(D>L){const q=L/D;X[j]=X[a]+u*q;X[j+1]=X[a+1]+v*q;X[j+2]=X[a+2]+w*q}}
+    // a sleeve: along the arm it may slide a little, but across the arm it stays round it, whatever the swing
+    if(d.round_)for(let i=K;i<n;i++){const j=i*3;let u=X[j]-T[j],v=X[j+1]-T[j+1],w=X[j+2]-T[j+2];const D=Math.sqrt(u*u+v*v+w*w),M=d.round_;if(D>M){const q=M/D;X[j]=T[j]+u*q;X[j+1]=T[j+1]+v*q;X[j+2]=T[j+2]+w*q}}}
    }
   // points and velocities back into the world for the next frame
   if(live)for(let i=0;i<n;i++){const j=i*3,a=X[j]*sx,b=X[j+2]*sx,u=V[j],w=V[j+2];c.g[j]=P.x+cs*a+sn*b;c.g[j+1]=P.y+X[j+1]*sy;c.g[j+2]=P.z-sn*a+cs*b;V[j]=cs*u+sn*w;V[j+2]=-sn*u+cs*w}

@@ -277,10 +277,10 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  const lerp=(T,y)=>{let i=1;while(i<T.length-1&&y>T[i][0])i++;const a=T[i-1],b=T[i],t=smooth((y-a[0])/(b[0]-a[0]));return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
  // a tube with squared-off sides: half width and half depth by height
  const tube=(T,n,cx=()=>0)=>(x,y,z)=>{const[w,d]=lerp(T,y),X_=x-cx(y),q=Math.pow(Math.pow(Math.abs(X_)/w,n)+Math.pow(Math.abs(z)/d,n),1/n),r=hyp(X_,z);return r<1e-4?-d:r*(1-1/(q||1e-6))};
- const skin=[...BODY.human({skin:SKIN,top:null,sleeve:.34,pants:null,pants_len:.5,shinC:SKIN,jaw:.92,arm:.84,leg:.86,neck:.98,hand:.96})].filter(q=>q.pid!==8&&q.pid!==9);
+ const skin=[...BODY.human({skin:SKIN,top:null,sleeve:.8,pants:null,pants_len:.5,shinC:SKIN,jaw:.92,arm:.84,leg:.86,neck:.98,hand:.96})].filter(q=>q.pid!==8&&q.pid!==9);
  for(const q of skin){const f=q.f;if(q.pid===5&&!q.dy)q.f=(x,y,z)=>Math.max(f(x,y,z),1.675-y);else if(q.pid===7)q.f=(x,y,z)=>Math.max(f(x,y,z),.3-y)} // nothing kept under the clothes
  // ----- the tee: one piece of cloth from collar to hem to cuffs, so there is no seam to open at the shoulder -----
- const HEM=.93,CUFF=.325,A=[.62,-.785],body=tube([[.8,.25,.178],[.93,.245,.172],[1.12,.23,.152],[1.32,.23,.138],[1.48,.255,.146],[1.62,.262,.14],[1.8,.25,.142]],2.7);
+ const HEM=.93,CUFF=.3,A=[.62,-.785],body=tube([[.8,.25,.178],[.93,.245,.172],[1.12,.23,.152],[1.32,.23,.138],[1.48,.255,.146],[1.62,.262,.14],[1.8,.25,.142]],2.7);
  const core=(x,y,z)=>{const s=(y-(1.752-.3*Math.abs(x)-.9*Math.max(0,.09-Math.abs(x))*0-.35*z*z/.02*.02))*.957,d=body(x,y,z),h=clamp(.5+.5*(s-d)/.05,0,1);return d+(s-d)*h+.05*h*(1-h)};
  const arm=sx=>{const p=t=>[sx*(.245+A[0]*t),1.61+A[1]*t,0];return U(.05,O([sx*.25,1.606,0],[.098,.09,.098]),C(p(.02),p(.17),.092,.104),C(p(.15),p(.5),.103,.137))};
  const tee=U(.055,U(.075,core,arm(1),arm(-1)),O([.1,1.5,-.088],[.105,.085,.07]),O([-.1,1.5,-.088],[.105,.085,.07]),O([.11,1.52,.07],[.105,.12,.075]),O([-.11,1.52,.07],[.105,.12,.075]));
@@ -290,12 +290,13 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
   return[[ID['uarm'+S],a],[ID['clav'+S],(1-a)*c],[ID.chest,b*(1-t)],[ID.spine,b*t*.6*(1-h)],[ID.hips,b*t*(.4+.6*h)*(1-g)],[ID['thigh'+S],b*t*(.4+.6*h)*g*(.5+Math.min(.5,Math.abs(x)*4))],[ID['thigh'+(x>0?'L':'R')],b*t*(.4+.6*h)*g*(.5-Math.min(.5,Math.abs(x)*4))]].filter(q=>q[1]>.004).sort((p,q)=>q[1]-p[1]).slice(0,4).map((q,i,l)=>[q[0],q[1]/l.reduce((m,e)=>m+e[1],0)])};
  const turn=(a,b)=>{const v=Math.atan2(a,b)/6.28319;return v<0?v+1:v},HY=[1.25,1.09,HEM];
  const hemNet={skirt:true,pad:.024,cols:8,ys:HY,w:teeW,k:130,ring:(u,r)=>{const a=u*6.28319,[w,d]=lerp([[.93,.245,.172],[1.12,.23,.152],[1.32,.23,.138],[1.48,.255,.146]],HY[r]);return[Math.sin(a)*w,HY[r],Math.cos(a)*d]},round:(x,y,z)=>turn(x/.24,z/.15),down:(x,y,z)=>y>=HY[0]||out(x,y,z)>.5?0:y>HY[1]?(HY[0]-y)/(HY[0]-HY[1]):1+(HY[1]-y)/(HY[1]-HY[2])};
- const T0=.1,cuffNet=sx=>({skirt:true,free:true,cols:5,ys:[1.53,1.36],w:teeW,k:60,
+ const T0=.1,cuffNet=sx=>({skirt:true,free:true,cols:5,ys:[1.53,1.36],w:teeW,k:110,reach:.03,round_:.026, // the cuff may swing, but never further than the gap between sleeve and arm
+ 
   ring:(u,r)=>{const a=u*6.28319,t=r?CUFF:T0,q=(r?.12:.1)*Math.cos(a);return[sx*(.245+A[0]*t+.785*q),1.61+A[1]*t+.62*q,(r?.12:.1)*Math.sin(a)]},
   round:(x,y,z)=>turn(z,(Math.abs(x)-.245)*.785+(y-1.61)*.62),down:(x,y,z)=>x*sx<=0?0:Math.min((along(x,y)-T0)/(CUFF-T0),(core(x,y,z)-.04)/.09)});
  const neck=(x,y,z)=>Math.max(hyp(x/1.06,z-.008)-.086,1.6-y);
  skin.push({f:(x,y,z)=>Math.max(tee(x,y,z),-neck(x,y,z),Math.abs(x)>.3?along(x,y)-CUFF-.045:-1),lo:[-.6,HEM-.06,-.24],hi:[.6,1.8,.24],s:.0205,bones:['chest'],w:teeW,nets:[hemNet,cuffNet(1),cuffNet(-1)],c:o.tee,pid:1,
-  trim:[(x,y)=>y<HEM&&Math.abs(x)<.32?[0,y-HEM,0]:null,(x,y)=>{const t=along(x,y)-CUFF;return t>0&&Math.abs(x)>.33&&y>1.12?[Math.sign(x)*A[0]*t,A[1]*t,0]:null}]});
+  trim:[(x,y)=>y<HEM&&Math.abs(x)<.32?[0,y-HEM,0]:null,(x,y)=>{const t=along(x,y)-CUFF;return t>0&&Math.abs(x)>.32&&y>1.12?[Math.sign(x)*A[0]*t,A[1]*t,0]:null}]});
  // ----- jorts: straight wide legs to the knee, cut square, with daylight between them -----
  const LEG=.47,hips=tube([[.88,.2,.13],[.97,.186,.112],[1.03,.165,.095],[1.2,.15,.08]],2.6),pant=sx=>tube([[.3,.119,.128],[.47,.116,.126],[.75,.11,.124],[.9,.103,.122],[1.0,.09,.1]],2.7,y=>sx*(.139-.034*clamp((y-.47)/.5,0,1)));
  const pl=pant(1),pr=pant(-1),jort=(x,y,z)=>{const h=Math.max(hips(x,y,z),.88-y,y-1.04),l=Math.max(Math.min(pl(x,y,z),pr(x,y,z)),y-.98);return U(.03,()=>h,()=>l)(0,0,0)};
@@ -316,7 +317,7 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  else if(pid==1.0){float ct=(abs(vBind.x)-.245)*.62-(vBind.y-1.61)*.785,nk=length(vec2(vBind.x/1.06,vBind.z-.012));vec3 b=diffuseColor.rgb;
   if(vBind.y>1.6&&nk<.112)b*=nk>.107?.66:.86;
   if(abs(vBind.x)<.3&&vBind.y<1.2){if(abs(vBind.y-${(HEM+.028).toFixed(3)})<.0022)b*=.74;}
-  else if(abs(ct-${(CUFF-.026).toFixed(3)})<.0022&&abs(vBind.x)>.33)b*=.74;
+  else if(abs(ct-${(CUFF-.026).toFixed(3)})<.0022&&abs(vBind.x)>.32)b*=.74;
   if(!gl_FrontFacing)b*=.5;diffuseColor.rgb=b;}
  else if(pid==6.0){vec3 b=diffuseColor.rgb;float ax=abs(vBind.x),cx=.139-.034*clamp((vBind.y-.47)/.5,0.,1.),lx=ax-cx;
   float gr=sin(vBind.x*41.+vBind.y*13.)*sin(vBind.y*37.+vBind.z*29.)*.5+.5;b*=.93+.1*gr;
