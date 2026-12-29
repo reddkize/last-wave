@@ -15,8 +15,8 @@ function startAudio(){try{if(ac){ac.resume();return}
 // on top, and everything else steps back while they play
 let duckGain,prioIn,prioOut;
 function wireMix(){duckGain=ac.createGain();sfxGain.connect(duckGain);duckGain.connect(mOut());
- prioIn=ac.createGain();const clip=ac.createWaveShaper(),c=new Float32Array(512);for(let i=0;i<512;i++){const x=i/255.5-1;c[i]=Math.tanh(x*1.7)*.95}clip.curve=c;
- prioOut=ac.createGain();prioOut.gain.value=cfg.sfx;prioIn.connect(clip);clip.connect(prioOut);prioOut.connect(mOut())}
+ prioIn=ac.createGain();const pshelf=ac.createBiquadFilter();pshelf.type='lowshelf';pshelf.frequency.value=130;pshelf.gain.value=5;prioIn.connect(pshelf);const clip=ac.createWaveShaper(),c=new Float32Array(512);for(let i=0;i<512;i++){const x=i/255.5-1;c[i]=Math.tanh(x*1.7)*.95}clip.curve=c;
+ prioOut=ac.createGain();prioOut.gain.value=cfg.sfx;pshelf.connect(clip);clip.connect(prioOut);prioOut.connect(mOut())}
 function spotlight(dur){const g=duckGain.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(.32,t+.03,.015);g.setTargetAtTime(1,t+dur,.12)}
 function setVolumes(){if(!ac)return;sfxGain.gain.value=cfg.sfx;prioOut.gain.value=cfg.sfx;musicGain.gain.value=musicOn?cfg.music*.55:0}
 function setMusic(on){musicOn=on;setVolumes()}
@@ -39,10 +39,22 @@ function kit(){if(!ac)return false;if(fxBus)return true;
  // one shared chain: grit (soft clipping) into a compressor, so guns hit hard without blowing out
  const drive=ac.createWaveShaper(),curve=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;curve[i]=Math.tanh(x*2.4)}drive.curve=curve;
  const comp=ac.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=6;comp.attack.value=.002;comp.release.value=.12;
- fxBus=ac.createGain();fxBus.gain.value=.8;fxBus.connect(drive);drive.connect(comp);comp.connect(sfxGain);
- ambBus=ac.createGain();ambBus.gain.value=0;ambBus.connect(mOut());
+ const shelf=ac.createBiquadFilter();shelf.type='lowshelf';shelf.frequency.value=130;shelf.gain.value=5.5; // more weight under everything that has bass in it
+ const mud=ac.createBiquadFilter();mud.type='highshelf';mud.frequency.value=4500;mud.gain.value=-2.5; // takes the tin off the top
+ fxBus=ac.createGain();fxBus.gain.value=.8;fxBus.connect(drive);drive.connect(comp);comp.connect(shelf);shelf.connect(mud);mud.connect(sfxGain);
+ ambBus=ac.createGain();ambBus.gain.value=0;
+ // atmosphere: a dark lowpass, then a long dim hall behind it (big, empty, cinematic) instead of thin dry noise
+ const aTone=ac.createBiquadFilter();aTone.type='lowpass';aTone.frequency.value=3800;aTone.Q.value=.3;ambBus.connect(aTone);aTone.connect(mOut());
+ const aVerb=ac.createConvolver(),aLen=Math.floor(ac.sampleRate*4.2),aIr=ac.createBuffer(2,aLen,ac.sampleRate);
+ for(let c=0;c<2;c++){const d=aIr.getChannelData(c);let lp=0;for(let i=0;i<aLen;i++){lp+=.12*((Math.random()*2-1)-lp);d[i]=lp*3.2*Math.pow(1-i/aLen,2.6)}}aVerb.buffer=aIr;
+ const aWet=ac.createGain();aWet.gain.value=.55;aTone.connect(aVerb);aVerb.connect(aWet);aWet.connect(mOut());
  brown=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate);const d=brown.getChannelData(0);let v=0;for(let i=0;i<d.length;i++){v=(v+.02*(Math.random()*2-1))/1.02;d[i]=v*3.2}
- const wind=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),lfo=ac.createOscillator(),depth=ac.createGain();wind.buffer=brown;wind.loop=true;f.type='lowpass';f.frequency.value=420;g.gain.value=.3;lfo.frequency.value=.07;depth.gain.value=260;lfo.connect(depth);depth.connect(f.frequency);wind.connect(f);f.connect(g);g.connect(ambBus);wind.start();lfo.start();
+ const wind=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),lfo=ac.createOscillator(),depth=ac.createGain();wind.buffer=brown;wind.loop=true;f.type='lowpass';f.frequency.value=300;g.gain.value=.24;lfo.frequency.value=.07;depth.gain.value=260;lfo.connect(depth);depth.connect(f.frequency);wind.connect(f);f.connect(g);g.connect(ambBus);wind.start();lfo.start();
+ // the low bed: two slightly detuned drones a fifth apart that slowly breathe, and a deep rumble
+ const dg=ac.createGain(),dl=ac.createBiquadFilter(),breath=ac.createOscillator(),bd=ac.createGain();dg.gain.value=.065;dl.type='lowpass';dl.frequency.value=170;breath.frequency.value=.045;bd.gain.value=.028;breath.connect(bd);bd.connect(dg.gain);
+ for(const[fq,ty,gv]of[[36.7,'sine',1],[36.95,'triangle',.7],[55.2,'sine',.55],[73.6,'triangle',.22]]){const o=ac.createOscillator(),og=ac.createGain();o.type=ty;o.frequency.value=fq;og.gain.value=gv;o.connect(og);og.connect(dg);o.start()}
+ dg.connect(dl);dl.connect(ambBus);breath.start();
+ const rum=ac.createBufferSource(),rl=ac.createBiquadFilter(),rg=ac.createGain();rum.buffer=brown;rum.loop=true;rum.playbackRate.value=.5;rl.type='lowpass';rl.frequency.value=85;rg.gain.value=.36;rum.connect(rl);rl.connect(rg);rg.connect(ambBus);rum.start();
  return true}
 // a burst of filtered noise
 function burst_(out,t,dur,vol,type,f0,f1,q=.8){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1||f0,t+dur);
@@ -54,7 +66,7 @@ function rackPlay(t,vol){if(!rackBuf){if(!rackReq&&ac){rackReq=true;fetch('shotr
  const src=ac.createBufferSource(),g=ac.createGain();src.buffer=rackBuf;g.gain.value=1.4*vol;src.connect(g);g.connect(fxBus);src.start(t+Math.max(0,WEAPONS[4].rate-.46));return true}
 function gunSound(i,vol=1){if(!kit()||!GUNS[i])return;const[len,crack,cf,bodyLen,bodyF,sub,subF,subLen,clack]=GUNS[i],t=ac.currentTime,j=.94+Math.random()*.12;
  burst_(fxBus,t,len,crack*vol,'bandpass',cf*j,cf*.25,.5);burst_(fxBus,t,.022,.9*vol,'highpass',5000*j);
- tone(fxBus,bodyF*2.2*j,t,bodyLen,'square',.22*vol,bodyF*.45);tone(fxBus,subF*2*j,t,subLen,'sine',sub*vol,subF*.5);
+ tone(fxBus,bodyF*2.2*j,t,bodyLen,'square',.22*vol,bodyF*.45);tone(fxBus,subF*2*j,t,subLen,'sine',sub*vol*1.35,subF*.5);tone(fxBus,subF*1.1,t+.008,subLen*1.7,'sine',sub*vol*.55,subF*.4);
  burst_(fxBus,t+len*.55,.025,clack*vol*.6,'bandpass',2600*j,0,6);
  if(i===4){if(!rackPlay(t,vol)){burst_(fxBus,t+.38,.05,.45*vol,'bandpass',1400,0,4);burst_(fxBus,t+.52,.05,.55*vol,'bandpass',900,0,4)}} // pump: the recorded re-rack, the rack ends as the fire pause ends (loudest hit of the clip is 0.22 s in)
  if(i===5){burst_(fxBus,t+.08,.9,.3*vol,'lowpass',900,120);burst_(fxBus,t+.42,.05,.5*vol,'bandpass',1800,0,5);burst_(fxBus,t+.58,.05,.5*vol,'bandpass',1200,0,5)}} // echo, then the bolt
@@ -85,9 +97,11 @@ function bossDown(){if(!kit())return;const t=ac.currentTime;spotlight(1.2);[523,
 function ambience(on){if(!ac||!kit())return;const t=ac.currentTime,vol=on?(cfg.ambient??.6):0;
  if(on!==ambOn||ambBus.vol!==vol){ambOn=on;ambBus.vol=vol;ambBus.gain.setTargetAtTime(vol,t,.4)}
  if(!vol||t<ambT)return;ambT=t+.09;
- if(Math.random()<.35)burst_(ambBus,t+Math.random()*.09,.012+Math.random()*.02,.03+Math.random()*.1,'bandpass',1200+Math.random()*2600,0,2);
+ if(Math.random()<.2)burst_(ambBus,t+Math.random()*.09,.012+Math.random()*.02,.02+Math.random()*.05,'bandpass',700+Math.random()*1500,0,2);
  const roll_=Math.random();
- if(roll_<.011){burst_(ambBus,t,1.8,.55,'lowpass',260,50);tone(ambBus,70,t,1.1,'sine',.3,28)}
- else if(roll_<.021){const n=3+(Math.random()*6|0);for(let i=0;i<n;i++)burst_(ambBus,t+i*.09,.11,.09,'bandpass',700,250,1)}
- else if(roll_<.0245){tone(ambBus,520,t,1.6,'sine',.035,780);tone(ambBus,780,t+1.6,1.9,'sine',.03,470)}
- else if(roll_<.031){tone(ambBus,190+Math.random()*90,t,.9,'sawtooth',.025,120);burst_(ambBus,t,.7,.06,'bandpass',800,420,9)}}
+ if(roll_<.011){burst_(ambBus,t,2.4,.6,'lowpass',200,40);tone(ambBus,48,t,2.2,'sine',.55,24);tone(ambBus,96,t,1.2,'sine',.14,40)}
+ else if(roll_<.021){const n=3+(Math.random()*6|0);for(let i=0;i<n;i++){burst_(ambBus,t+i*.09,.14,.08,'bandpass',420,160,1);tone(ambBus,70,t+i*.09,.18,'sine',.1,40)}}
+ else if(roll_<.0245){// a far-off horn that swells and falls, low and brassy
+  for(const[fq,v]of[[98,.07],[147,.045],[196,.02]]){const o=ac.createOscillator(),g=ac.createGain(),l=ac.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(fq,t);o.frequency.linearRampToValueAtTime(fq*1.06,t+2.4);o.frequency.linearRampToValueAtTime(fq*.97,t+5);l.type='lowpass';l.frequency.value=420;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+2.2);g.gain.exponentialRampToValueAtTime(.0001,t+5);o.connect(l);l.connect(g);g.connect(ambBus);o.start(t);o.stop(t+5.1)}}
+ else if(roll_<.031){tone(ambBus,62+Math.random()*30,t,1.4,'sawtooth',.05,44);burst_(ambBus,t,1,.05,'bandpass',300,170,7)}
+ else if(roll_<.034){const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=30+Math.random()*8;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.5,t+1.8);g.gain.exponentialRampToValueAtTime(.0001,t+4.5);o.connect(g);g.connect(ambBus);o.start(t);o.stop(t+4.6)}} // slow sub swell

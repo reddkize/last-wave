@@ -248,6 +248,7 @@ function poseMe(dt){me.moved=true;const turned=(P.roll&&!P.flip)||(P.slide&&!P.s
  me.g.rotation.y=face+me.swing;
  const armed=P.weapon!==KNIFE&&!P.down,kick=armed?Math.max(0,Math.min(1,(flashSpread-.45)/.55)):0;
  me.knife=P.weapon===KNIFE&&!P.down;me.strike=me.knife&&P.strike?Math.max(.01,Math.min(1,P.strike.t/MELEE.time)):0;
+ me.pumpK=shotPump();const pm=me.models[SHOTGUN]&&me.models[SHOTGUN].pump;if(pm)pm.position.z=me.pumpK*PUMP_TRAVEL;
  showWeapon(me,P.weapon);animate(me,P.anim,P.kn?.5:P.mantle?Math.min(1,P.mantle.t/P.mantle.dur):P.down?1-P.down/TACKLE.down:P.roll?1-P.roll/P.rollLen:P.slide?1-P.slide/.75:0,P.vel.length(),P.anim===9?P.slideSide:P.flip,shoulder,dt,{ads:armed&&playing()&&held('aim'),firing:armed&&playing()&&held('fire'),reload:P.reload>0,pitch,kick});
  RIG.step(me,dt,P.weapon);
  spinRevolver(dt);
@@ -326,6 +327,10 @@ function blast(r){const got=new Map(),w=WEAPONS[SHOTGUN];
   if(c.foe){const g=got.get(c.foe)||{n:0,head:false};g.n+=power(w,c.t,c.head,c.legs);g.head=g.head||c.head;got.set(c.foe,g)}});
  for(const[foe,g]of got)landed(foe,Math.round(g.n),g.head);
  return got.size>0}
+// shotgun pump after a shot: the forend (and the support hand) slide back, reaching the bottom of the stroke when the rack sound is loudest (0.22 s into the clip, which starts RACK_AT after the shot), then forward again by the time you can fire
+const RACK_AT=.09,RACK_PEAK=.31;
+function shotPump(){if(P.weapon!==SHOTGUN||P.reload)return 0;const t=T-(P.ready[SHOTGUN]-WEAPONS[SHOTGUN].rate),e=x=>x*x*(3-2*x);
+ if(t<RACK_AT||t>=WEAPONS[SHOTGUN].rate)return 0;return t<RACK_PEAK?e((t-RACK_AT)/(RACK_PEAK-RACK_AT)):e(1-(t-RACK_PEAK)/(WEAPONS[SHOTGUN].rate-RACK_PEAK))}
 function fire(){if(P.weapon===ROCKET){if(P.rocket&&ffaOn())fireRocket();return}const i=P.weapon,w=WEAPONS[i],r=trace(i===SNIPER&&!scoped);P.mag[i]--;tally.shots++;P.twirl=0;buzz('hzFire');
  P.cool=w.auto?Math.max(P.cool,-.02)+w.rate:w.rate;P.ready[i]=T+w.rate;flashSpread=1;
  gunSound(i);

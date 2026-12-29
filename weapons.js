@@ -151,11 +151,10 @@ function smgBuild(noMag,sk){const k=Kit();if(!noMag)smgMag(k,sk);
 function shotgunGeo(){const k=Kit();
  k.side(GUNMETAL,[[-.1,-.01],[.17,-.01],[.17,.08],[-.07,.084],[-.1,.06]],.066)
   .tube(BLACK,.17,.66,.058,.023).tube(EDGE,.648,.664,.058,.027).tube(GUNMETAL,.17,.56,.012,.021).tube(EDGE,.55,.565,.012,.025)
-  .tube(WOOD,.27,.45,.012,.038,0,10).box(GOLD,.64,.087,.008,.012,.008)
+  .box(GOLD,.64,.087,.008,.012,.008)
   .side(WOOD,[[-.1,.06],[-.2,.045],[-.42,.03],[-.43,-.11],[-.37,-.118],[-.17,-.04],[-.09,-.075],[-.05,-.075],[-.025,-.012],[-.1,-.01]],.056)
   .box(BLACK,-.437,-.042,.016,.15,.06).box(GUNMETAL,.035,-.035,.085,.008,.016).box(GUNMETAL,.076,-.022,.008,.03,.016).box(BLACK,.02,-.02,.01,.026,.01,0,.3)
   .box(BLACK,.05,.035,.07,.028,.07);
- for(let u=.285;u<.44;u+=.03)k.tube(WOODHI,u,u+.012,.012,.041,0,10);
  for(let i=0;i<4;i++)k.tube(0x9a2f22,-.06+i*.042,-.026+i*.042,.03,.013,-.046,8);
  // ejection port, loading gate, safety, twin action bars, barrel band and sights, stock checkering, recoil pad, swivels
  k.box(BLACK,.06,.04,.09,.03,.004,.0345).box(EDGE,.12,.028,.036,.016,.004,.0345).box(EDGE,.0,-.04,.02,.012,.01,.0).tube(EDGE,.0,.012,-.044,.006,0,8)
@@ -165,6 +164,10 @@ function shotgunGeo(){const k=Kit();
  for(const s of[-1,1])for(let y=-.01;y>-.08;y-=.014)for(let u=-.2;u>-.35;u-=.026)k.box(0x4a2a15,u+(-.01-y)*.2,y-(-.2-u)*.04,.014,.005,.003,s*.0285);
  k.pin(EDGE,-.43,.02,.01,.03,.03,8).pin(EDGE,.17,-.015,.01,.016,0,8).pin(GUNMETAL,.5,.0,.014,.012,0,8);
  return k.geo()}
+// the pump forend is its own mesh so it can slide back and forth after every shot (body.js `pumpM`)
+function shotgunPumpGeo(){const k=Kit();k.tube(WOOD,.27,.45,.012,.038,0,10);for(let u=.285;u<.44;u+=.03)k.tube(WOODHI,u,u+.012,.012,.041,0,10);return k.geo()}
+const PUMP_TRAVEL=.12; // in the shotgun's own measurements: how far the forend slides back
+let _pg=null;const pumpGeo=()=>_pg||(_pg=shotgunPumpGeo());
 function sniperGeo(){const k=Kit();
  k.side(GUNMETAL,[[-.1,0],[.24,0],[.24,.07],[-.07,.07],[-.1,.052]],.06)
   .side(0x4a4c38,[[-.46,.055],[-.11,.055],[-.09,0],[-.04,-.01],[-.075,-.13],[-.135,-.122],[-.12,-.045],[-.2,-.03],[-.34,-.1],[-.46,-.105]],.052)
