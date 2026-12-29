@@ -38,30 +38,125 @@ const POTSTICKER={tag:0x2f9d98,base:{skin:SKIN,top:0x49552c,glove:0x2a2a18,pants
  skin:()=>[...face(),...[-1,1].flatMap(s=>[paint(0x2f5a1e,[[s*.05,.8],[s*.115,.83]],.03),paint(0x141a0c,[[s*.045,.775],[s*.11,.795]],.014)]),paint(0x3f6a22,[[-.05,.905],[.05,.905]],.026)],
  arm:(a,e,h)=>{const f=(u,v,t)=>u.map((x,i)=>x+(v[i]-x)*t);return[...[.25,.45,.65].map(t=>torusV(0x6a8a2a,.07-t*.016,.011,...f(e,h,t),[1.2,0,.5])),...Array.from({length:18},(_,i)=>{const q=f(a,e,rnd());return leaf([0x54802a,0x76a034,0x34581c][i%3],q[0]+(rnd()-.5)*.16,q[1]+(rnd()-.3)*.12,(rnd()-.5)*.18,rnd()*2,rnd()*6,rnd()*2,.8)})]}};
 return POTSTICKER})();
-const norobo=(()=>{const f=(u,v,t)=>u.map((x,i)=>x+(v[i]-x)*t);
-const GUN=0x56606f,PLATE=0x363d4a,DARK=0x1d2027,BRIGHT=0x929cac,RUST=0x7c4628,BLUE=0x3f86f0,AMBER=0xffa12a,RED=0xff3a24,BRONZE=0x86623a,SHAWL=0x3c2c26;
-const hipBlock=c=>[box(c,.34,.14,.22,0,-.07,0),cyl(BRIGHT,.07,.07,.42,0,-.1,0,[0,0,1.5708])];
-const spine=(n)=>Array.from({length:n},(_,i)=>[cyl(BRIGHT,.055,.055,.04,0,i*.06,.02),cyl(DARK,.035,.035,.03,0,i*.06+.033,.02)]).flat();
-const piston=(a,b,r=.022)=>{const m=f(a,b,.55);return[limb(DARK,a,m,r*1.5,r*1.5),limb(BRIGHT,m,b,r*.75,r*.75),ball(GUN,r*1.7,r*1.7,r*1.7,...a),ball(GUN,r*1.4,r*1.4,r*1.4,...b)]};
-// B — Iron Relic: War Relic's bulk, in gunmetal
-const NOROBO={tag:0x3f86f0,slung:.49,plates:true,base:{head:false,skin:DARK,top:DARK,glove:0x2a2f39,pants:DARK,shoe:PLATE,sole:0x14161b,shoeK:1.12,wide:1.12,waist:1.05,arm:.88,hand:1.08,leg:1.0,folds:0},
- thigh:o=>[rbox(o<0?PLATE:GUN,.23,.36,.27,0,-.22,0),rbox(DARK,.24,.045,.28,0,-.38,0),rbox(o<0?GUN:PLATE,.05,.28,.2,o*.135,-.2,0),...[[-.08,-.08],[.08,-.08],[-.08,-.33],[.08,-.33]].map(([x,y])=>stud(BRIGHT,x,y,-.14,.018)),cyl(BRIGHT,.085,.085,.26,0,-.51,0,[0,0,1.5708])],
- shin:o=>[lathe(o<0?GUN:PLATE,[[.001,-.48],[.15,-.47],[.16,-.38],[.11,-.18],[.12,-.05],[.001,-.04]],0,0,0),rbox(o<0?PLATE:BRONZE,.2,.17,.1,0,-.02,-.11,-.18),...[-.39,-.43].map(y=>box(DARK,.22,.018,.03,0,y,-.155)),...piston([o*.12,-.02,.06],[o*.13,-.44,.04],.027),
-   ball(GUN,.075,.05,.075,0,-.53,-.165),box(BRIGHT,.13,.018,.03,0,-.47,-.13)],
- body:()=>[...hipBlock(PLATE),...spine(3),cyl(DARK,.16,.18,.13,0,.08,0),
-   rbox(PLATE,.58,.36,.34,0,.37,0),rbox(GUN,.25,.28,.05,-.14,.38,-.185,0,0,.04),rbox(GUN,.27,.22,.06,.15,.42,-.19,0,0,-.05),rbox(DARK,.24,.07,.05,.14,.25,-.185),...[.06,.1,.14,.18,.22].map(x=>box(BRIGHT,.014,.06,.02,x,.25,-.21)),
-   ...[[-.25,.5],[-.04,.5],[-.25,.26],[-.04,.26],[.04,.51],[.26,.51]].map(([x,y])=>stud(BRIGHT,x,y,-.224,.017)),
-   ...[0,1,2,3].map(i=>box(BRIGHT,.012,.075,.006,-.21+i*.03,.38,-.218)),rbox(BRIGHT,.13,.012,.008,-.165,.38,-.222,0,0,.45),
-   ...[ball(GUN,.17,.14,.21,-.33,.58,0),torusV(DARK,.15,.022,-.33,.55,0,[1.57,0,0]),...[-.1,0,.1].map(z=>cone(BRIGHT,.032,.09,-.36,.72,z))].map(q=>({...q,on:'clavL'})),
-   ...[rbox(BRONZE,.2,.12,.3,.35,.55,0,0,0,-.25),rbox(DARK,.22,.05,.32,.375,.47,0,0,0,-.25),stud(BRIGHT,.3,.58,-.15,.018),stud(BRIGHT,.41,.55,-.15,.018)].map(q=>({...q,on:'clavR'})),
-   cyl(DARK,.09,.09,.1,0,.63,0),rbox(GUN,.34,.2,.32,0,.82,0),rbox(PLATE,.36,.08,.34,0,.945,.005),rbox(PLATE,.3,.07,.06,0,.73,-.15,.25),rbox(0x0a0a0c,.29,.055,.02,0,.845,-.163),...[-.09,-.03,.03,.09].map(x=>box(BRIGHT,.016,.075,.02,x,.73,-.19)),
-   cyl(BRIGHT,.07,.07,.07,-.2,.83,0,[0,0,1.5708]),cyl(BRIGHT,.07,.07,.07,.2,.83,0,[0,0,1.5708]),rbox(BRONZE,.04,.11,.2,0,1.02,.05,.15),cyl(DARK,.012,.008,.3,.19,1.0,.08),
-   rbox(PLATE,.46,.42,.2,0,.3,.27),...[-.12,0,.12].map(z=>box(DARK,.3,.035,.03,0,.3+z,.385)),...[-.16,.16].flatMap(x=>[cyl(GUN,.065,.065,.46,x,.6,.33),cyl(DARK,.075,.075,.05,x,.84,.33),cyl(RUST,.072,.072,.04,x,.58,.33)].map(q=>({...q,on:'chest'}))),
-   ...tube(DARK,[[-.24,.2,.3],[-.31,.1,.16],[-.24,.02,-.02]],.028),...tube(DARK,[[.24,.2,.3],[.31,.1,.16],[.24,.02,-.02]],.028),
-   torusV(BLUE,.11,.032,0,.66,0,[1.57,0,0]),{...rbox(BLUE,.13,.3,.016,.1,-.2,-.19,0,0,.05),flap:true}],
- glow:()=>[box(AMBER,.2,.022,.012,0,.846,-.176),stud(AMBER,.25,.33,-.22,.02),...[-.16,.16].map(x=>({...cyl(0xff6a14,.045,.045,.008,x,.868,.33),ride:'chest'}))],
- arm:(a,e,h,o)=>[limb(o<0?PLATE:GUN,f(a,e,.28),f(a,e,.82),.093,.084),ball(BRIGHT,.07,.07,.075,...e),limb(o<0?GUN:PLATE,f(e,h,.12),f(e,h,.86),.098,.068),torusV(BRIGHT,.09,.014,...f(e,h,.3),[1.57,-.9*o,0]),torusV(BRONZE,.078,.014,...f(e,h,.68),[1.57,-.9*o,0]),box(GUN,.075,.075,.1,h[0]+.045*o,h[1]-.035,h[2],[0,0,.9*o])]};
-return NOROBO})();
+const norobo={slung:.49}; // his body is built by roboSpec
+// ---------- No Robo: a war machine. Bevelled armour bolted to real joints: every part rides one bone whole, so nothing on him ever bends like skin ----------
+const ROBO=(()=>{const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+ // flat faces with their own normals, joined by thin bevels that carry the light round the edge. `F` is a list of loops of points; `J` joins them
+ const solid=(pos,nor,quads)=>{const idx=[],P=i=>V(pos[i*3],pos[i*3+1],pos[i*3+2]),N=i=>V(nor[i*3],nor[i*3+1],nor[i*3+2]),T=(a,b,c)=>{const A=P(a),n=P(b).sub(A).cross(P(c).sub(A));if(n.lengthSq()<1e-14)return;if(n.dot(N(a).add(N(b)).add(N(c)))<0)idx.push(a,c,b);else idx.push(a,b,c)};for(const q of quads){T(q[0],q[1],q[2]);if(q.length>3)T(q[0],q[2],q[3])}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setIndex(idx);return g};
+ // a block: w,h,d, how much its top and bottom shrink [x,z], how far the top leans [x,z], bevel
+ const block=(w,h,d,o={})=>()=>{const t=o.top||[1,1],u=o.bot||[1,1],l=o.lean||[0,0],e=Math.min(o.r||.018,Math.min(w,h,d)*.34),H=[w/2,h/2,d/2],pos=[],nor=[],q=[],at={},S=[-1,1];
+  const warp=p=>{const k=p[1]/h+.5,sx=u[0]+(t[0]-u[0])*k,sz=u[1]+(t[1]-u[1])*k;return[p[0]*sx+l[0]*k,p[1],p[2]*sz+l[1]*k]};
+  for(let a=0;a<3;a++)for(const s of S){const b=(a+1)%3,c=(a+2)%3,v=[];for(const[i,j]of[[-1,-1],[1,-1],[1,1],[-1,1]]){const p=[0,0,0],k=[0,0,0];p[a]=s*H[a];p[b]=i*(H[b]-e);p[c]=j*(H[c]-e);k[a]=s;k[b]=i;k[c]=j;at[a+':'+k]=pos.length/3+v.length;v.push(V(...warp(p)))}
+   const n=v[2].clone().sub(v[0]).cross(v[3].clone().sub(v[1])).normalize(),f=V(0,0,0);f.setComponent(a,s);if(n.dot(f)<0)n.negate();for(const p of v){pos.push(p.x,p.y,p.z);nor.push(n.x,n.y,n.z)}const m=pos.length/3-4;q.push([m,m+1,m+2,m+3])}
+  const K=(a,k)=>at[a+':'+k];for(let a=0;a<3;a++){const b=(a+1)%3,c=(a+2)%3,k=(s,i,j)=>{const z=[0,0,0];z[a]=s;z[b]=i;z[c]=j;return z};for(const s of S)for(const i of S)q.push([K(a,k(s,i,-1)),K(a,k(s,i,1)),K(b,k(s,i,1)),K(b,k(s,i,-1))])}
+  for(const x of S)for(const y of S)for(const z of S)q.push([K(0,[x,y,z]),K(1,[x,y,z]),K(2,[x,y,z])]);return solid(pos,nor,q)};
+ // a turned part: [radius,height] from the bottom of the axis to the top, crisp steps
+ const lathe_=(pr,e=.007)=>n=>{const N=n>8?20:n>5?12:8,pos=[],nor=[],q=[],R=[];for(let i=0;i<pr.length-1;i++){const[a,b]=[pr[i],pr[i+1]],l=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.min(e,l*.35)/l,nx=(b[1]-a[1])/l,ny=-(b[0]-a[0])/l;
+   for(const[t,cut]of[[a[0]<1e-4?0:k],[b[0]<1e-4?1:1-k]].map(v=>[v[0]])){R.push(pos.length/3);const rr=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t;for(let j=0;j<N;j++){const s=j/N*6.28319;pos.push(Math.cos(s)*rr,y,Math.sin(s)*rr);nor.push(Math.cos(s)*nx,ny,Math.sin(s)*nx)}}}
+  for(let i=0;i<R.length-1;i++)for(let j=0;j<N;j++)q.push([R[i]+j,R[i]+(j+1)%N,R[i+1]+(j+1)%N,R[i+1]+j]);return solid(pos,nor,q)};
+ const orb=(r,sy=1)=>n=>new THREE.SphereGeometry(r,n>8?18:n>5?12:8,n>8?12:8).scale(1,sy,1);
+ return{block,lathe:lathe_,orb}})();
+function roboSpec(){const{block:B,lathe:L,orb:O}=ROBO,{cone:C,join:U}=BODY.sdf,J=BODY.J,hyp=Math.hypot,STEEL=0x687382,PLATE=0x3d4553,DARK=0x1a1d24,BRIGHT=0xa3adbc,BRONZE=0x9a6c3a,RUST=0x7c4628,BLUE=0x3f86f0,AMBER=0xffa12a,X90=[0,0,Math.PI/2],Z90=[Math.PI/2,0,0];
+ // shine by part: 1 steel, 2 dark plate, 4 bright steel, 6 bronze; 3 is rubber and shadow
+ const PID={[STEEL]:1,[PLATE]:2,[BRIGHT]:4,[BRONZE]:6,[RUST]:7,[DARK]:3},out=[];
+ const put=(on,c,geo,at,size,rot,o={})=>out.push({on,c,geo,at:[at[0],at[1]-1.14,at[2]],rot,size,pid:PID[c]||0,...o});
+ const bolt=(on,x,y,z,rot=Z90,r=.013)=>put(on,BRIGHT,L([[0,-.006],[r,-.006],[r*.8,.007],[0,.007]],.003),[x,y,z],r*2,rot,{line:false});
+ // ----- head: one hard helmet, visor sunk under a brow, grille below -----
+ const H='head';
+ put(H,STEEL,B(.325,.23,.305,{top:[.97,.97],bot:[.9,.94],r:.026}),[0,1.95,.004],.33);
+ put(H,PLATE,B(.365,.07,.35,{top:[.8,.8],r:.02}),[0,2.092,.002],.36);
+ put(H,PLATE,B(.335,.034,.07,{bot:[.96,.7],r:.012}),[0,2.043,-.152],.33);
+ put(H,DARK,B(.292,.08,.03,{r:.012}),[0,1.985,-.146],.29,[0,0,0],{line:false});
+ put(H,PLATE,B(.27,.095,.12,{bot:[.8,.8],r:.018}),[0,1.866,-.108],.27);
+ put(H,DARK,B(.212,.062,.02,{r:.006}),[0,1.872,-.166],.21,[0,0,0],{line:false});
+ for(const x of[-.08,-.04,0,.04,.08])put(H,BRIGHT,B(.017,.066,.022,{r:.006}),[x,1.872,-.176],.06,[0,0,0],{far:true,line:false});
+ for(const s of[-1,1]){put(H,BRIGHT,L([[0,-.036],[.074,-.036],[.074,.004],[.052,.016],[.052,.036],[0,.036]]),[s*.186,1.968,.012],.15,[0,0,-s*Math.PI/2]);put(H,DARK,L([[0,-.006],[.03,-.006],[.03,.008],[0,.008]],.003),[s*.224,1.968,.012],.06,[0,0,-s*Math.PI/2],{line:false});
+  put(H,PLATE,B(.022,.05,.12,{r:.008}),[s*.166,1.875,.02],.12)}
+ put(H,BRONZE,B(.042,.105,.235,{top:[.7,.62],lean:[0,.05],r:.012}),[0,2.158,.005],.23);
+ put(H,DARK,L([[0,-.02],[.02,-.02],[.02,.02],[.007,.03],[.0045,.2],[0,.2]],.003),[.176,2.13,.09],.2);put(H,AMBER,O(.012),[.176,2.335,.09],.06,undefined,{glow:1,line:false});
+ put(H,DARK,B(.2,.1,.02,{r:.008}),[0,1.95,.156],.2,[0,0,0],{line:false});for(const y of[1.925,1.95,1.975])put(H,PLATE,B(.17,.012,.02,{r:.004}),[0,y,.166],.17,[.3,0,0],{line:false});
+ put(H,AMBER,B(.236,.026,.012,{r:.005}),[0,1.985,-.163],.24,[0,0,0],{glow:1,pid:24,line:false,far:true});
+ // ----- neck: rubber bellows -----
+ put('neck',DARK,L([[0,1.62],[.09,1.62],[.09,1.655],[.072,1.665],[.09,1.675],[.09,1.705],[.072,1.715],[.088,1.725],[.088,1.75],[.07,1.76],[.084,1.77],[.084,1.8],[0,1.8]].map(([r,y])=>[r,y-1.71]),.005),[0,1.71,.004],.2);
+ // ----- chest -----
+ const K='chest';
+ put(K,PLATE,B(.5,.35,.29,{bot:[.72,.82],top:[.94,.86],r:.03}),[0,1.525,.004],.5);
+ put(K,STEEL,B(.33,.05,.25,{top:[.8,.8],r:.014}),[0,1.7,.004],.33);
+ for(const s of[-1,1]){put(K,STEEL,B(.222,.2,.055,{bot:[.84,.8],top:[.97,.8],r:.016}),[s*.123,1.588,-.158],.24,[-.05,s*-.16,0]);
+  for(const[x,y]of[[.045,1.662],[.2,1.662],[.055,1.512],[.186,1.512]])bolt(K,s*x,y,-.187+x*.17-(y<1.6?-.004:0));
+  put(K,DARK,B(.04,.13,.16,{r:.01}),[s*.226,1.5,.005],.16,[0,0,s*-.16]);for(const y of[1.465,1.5,1.535])put(K,STEEL,B(.026,.016,.14,{r:.005}),[s*(.243+(y-1.5)*.16),y,.005],.14,[0,0,0],{line:false})}
+ put(K,DARK,B(.032,.22,.03,{r:.008}),[0,1.58,-.158],.22,[0,0,0],{line:false});
+ put(K,PLATE,B(.262,.105,.05,{bot:[.82,1],r:.014}),[0,1.415,-.136],.26);put(K,DARK,B(.2,.062,.02,{r:.006}),[0,1.417,-.158],.2,[0,0,0],{line:false});
+ for(const x of[-.075,-.045,-.015,.015,.045,.075])put(K,BRIGHT,B(.013,.066,.02,{r:.004}),[x,1.417,-.166],.06,[0,0,0],{line:false});
+ put(K,BRIGHT,L([[0,-.012],[.034,-.012],[.034,.01],[0,.01]],.004),[-.128,1.578,-.19],.07,[-Math.PI/2-.05,0,-.16]);put(K,AMBER,L([[0,-.004],[.021,-.004],[.021,.006],[0,.006]],.002),[-.13,1.578,-.2],.06,[-Math.PI/2-.05,0,-.16],{glow:1,line:false,far:true,pid:25});
+ // painted-on tally: a hundred years of kills, struck on the other plate
+ for(let i=0;i<4;i++)put(K,BRIGHT,B(.009,.062,.006,{r:.002}),[.088+i*.022,1.585,-.1865+(.088+i*.022)*.055],.05,[0,-.16,0],{line:false});put(K,BRIGHT,B(.095,.009,.006,{r:.002}),[.121,1.585,-.183],.09,[0,-.16,.5],{line:false});
+ // ----- back: pack, vents, twin stacks -----
+ put(K,PLATE,B(.42,.4,.17,{top:[.9,.75],bot:[.86,.8],r:.028}),[0,1.5,.215],.42);
+ put(K,DARK,B(.24,.2,.02,{r:.01}),[0,1.45,.297],.24,[-.0,0,0],{line:false});for(const y of[1.385,1.43,1.475,1.52])put(K,STEEL,B(.225,.02,.034,{r:.007}),[0,y,.303],.22,[-.5,0,0],{line:false});
+ put(K,STEEL,B(.36,.055,.12,{r:.014}),[0,1.665,.255],.36);
+ for(const s of[-1,1]){put(K,STEEL,L([[0,-.24],[.05,-.24],[.062,-.22],[.062,.2],[0,.2]]),[s*.152,1.79,.29],.44);put(K,RUST,L([[0,-.02],[.069,-.02],[.069,.02],[0,.02]],.005),[s*.152,1.755,.29],.14);
+  put(K,DARK,L([[0,-.03],[.074,-.03],[.074,.03],[.056,.03],[.05,.016],[0,.016]],.006),[s*.152,2.012,.29],.15);put(K,0xff6a14,L([[0,-.004],[.048,-.004],[.048,.004],[0,.004]],.002),[s*.152,2.03,.29],.1,undefined,{glow:1,line:false,pid:25});
+  for(const y of[1.85,1.89,1.93])put(K,DARK,B(.05,.014,.02,{r:.004}),[s*.152,y,.346],.05,[0,0,0],{line:false});
+  bolt(K,s*.15,1.36,.296);bolt(K,s*.165,1.6,.29);
+  for(const q of tube(DARK,[[s*.19,.22,.25],[s*.245,.1,.19],[s*.2,.02,.08]],.024))out.push({...q,on:'spine',pid:3})}
+ // ----- waist: rubber bellows down to an armoured pelvis -----
+ put('spine',DARK,L([[0,0],[.128,0],[.14,.012],[.14,.03],[.12,.042],[.14,.054],[.14,.074],[.12,.086],[.14,.098],[.14,.118],[.12,.13],[.138,.142],[.138,.17],[0,.17]].map(([r,y])=>[r,y-.085]),.006),[0,1.27,.004],.28);
+ const P='hips';
+ put(P,PLATE,B(.32,.15,.225,{bot:[.56,.72],top:[.98,.96],r:.024}),[0,1.075,.004],.32);
+ put(P,STEEL,B(.335,.05,.25,{r:.014}),[0,1.162,.004],.33);put(P,BRONZE,B(.085,.06,.03,{r:.01}),[0,1.162,-.127],.09);
+ put(P,STEEL,B(.17,.15,.045,{bot:[.7,.8],r:.014}),[0,1.045,.128],.17,[.12,0,0]);
+ for(const s of[-1,1]){put(P,BRIGHT,L([[0,-.045],[.068,-.045],[.068,.02],[.046,.034],[.046,.044],[0,.044]]),[s*.172,1.07,.004],.14,[0,0,-s*Math.PI/2]);bolt(P,s*.125,1.162,-.126)}
+ // ----- legs -----
+ for(const[S,s]of[['R',1],['L',-1]]){const T='thigh'+S,N='shin'+S,F='foot'+S,A_=s>0?STEEL:PLATE,B_=s>0?PLATE:STEEL,X=s*.138;
+  put(T,DARK,L([[0,-.2],[.06,-.2],[.072,.2],[0,.2]]),[s*.133,.8,0],.4);
+  put(T,A_,B(.2,.31,.235,{top:[.94,.92],bot:[.86,.86],r:.026}),[X,.845,-.002],.31);
+  put(T,B_,B(.034,.21,.15,{top:[1,.86],bot:[1,.8],r:.012}),[X+s*.105,.85,0],.21,[0,0,s*.02]);bolt(T,X+s*.124,.92,0,[0,0,-s*Math.PI/2]);bolt(T,X+s*.12,.78,0,[0,0,-s*Math.PI/2]);
+  put(T,B_,B(.13,.2,.024,{bot:[.8,1],r:.009}),[X,.855,-.119],.2,[.03,0,0]);for(const[x,y]of[[-.045,.93],[.045,.93],[-.036,.785],[.036,.785]])bolt(T,X+x,y,-.133);
+  put(T,DARK,B(.184,.028,.215,{r:.008}),[X,.683,-.002],.2);
+  // knee: a drum hinge with a cap over it
+  put(N,BRIGHT,L([[0,-.092],[.05,-.092],[.05,-.076],[.074,-.066],[.074,.066],[.05,.076],[.05,.092],[0,.092]]),[s*.135,.55,0],.18,X90);
+  put(N,s>0?BRONZE:PLATE,B(.148,.135,.052,{top:[.78,.8],bot:[.84,.8],r:.016}),[s*.135,.562,-.093],.15,[.06,0,0]);bolt(N,s*.135,.565,-.122);
+  // shin: flared greave with a front plate, a calf housing and a working piston down the outside
+  put(N,DARK,L([[0,-.06],[.05,-.06],[.056,.06],[0,.06]]),[s*.136,.49,0],.12);
+  put(N,B_,B(.245,.33,.27,{top:[.66,.62],r:.028}),[s*.139,.31,.008],.33);
+  put(N,A_,B(.13,.27,.03,{top:[.74,1],r:.011}),[s*.138,.312,-.107],.27,[.153,0,0]);for(const y of[.215,.41])bolt(N,s*.138,y,-.146+(y-.215)*.1545);
+  put(N,DARK,B(.252,.03,.278,{r:.01}),[s*.139,.158,.008],.27);
+  const p0=[s*.236,.505,.03],p1=[s*.277,.2,.03];for(const q of[limb(DARK,p0,[s*.255,.36,.03],.024,.024),limb(BRIGHT,[s*.254,.37,.03],p1,.0125,.0125)])out.push({...q,on:N,at:[q.at[0],q.at[1]-1.14,q.at[2]],pid:q.c===DARK?3:4,size:.2});put(N,BRIGHT,O(.03),p0,.08);put(N,BRIGHT,O(.024),p1,.08);
+  // foot: ankle ball, armoured upper, bright toe cap, a thick treaded sole
+  const f=s*.142;put(F,DARK,O(.066),[s*.14,.125,.01],.13);
+  put(F,A_,B(.182,.1,.3,{top:[.78,.66],lean:[0,.03],r:.022}),[f,.098,-.035],.3);
+  put(F,BRIGHT,B(.186,.066,.1,{top:[.84,.6],lean:[0,.022],r:.018}),[f,.078,-.192],.19);
+  put(F,DARK,B(.202,.046,.392,{bot:[.96,.97],r:.012}),[f,.027,-.046],.39);for(const z of[-.2,-.13,-.06,.01,.08])put(F,PLATE,B(.21,.018,.028,{r:.005}),[f,.02,z],.2,[0,0,0],{line:false})}
+ // ----- arms -----
+ const mid=BODY.sdf.mid;for(const[S,s]of[['R',1],['L',-1]]){const a=J['uarm'+S],e=J['farm'+S],h=J['hand'+S],t=J['tip'+S],A_=s>0?PLATE:STEEL,B_=s>0?STEEL:PLATE,rz=[0,0,s*.6686],U_='uarm'+S,W='farm'+S,side=(p,d,z=0)=>[p[0]+s*.785*d,p[1]+.62*d,p[2]+z],c=mid;
+  put(U_,BRIGHT,O(.078),a,.16);put(U_,DARK,L([[0,-.15],[.046,-.15],[.052,.15],[0,.15]]),c(a,e,.55),.3,rz);
+  put(U_,B_,B(.142,.17,.15,{bot:[.84,.86],r:.02}),c(a,e,.56),.17,rz);put(U_,DARK,B(.128,.022,.138,{r:.007}),c(a,e,.83),.14,rz);
+  // elbow drum, then the forearm housing
+  put(W,BRIGHT,L([[0,-.066],[.036,-.066],[.036,-.054],[.054,-.046],[.054,.046],[.036,.054],[.036,.066],[0,.066]]),e,.13,Z90);
+  put(W,A_,B(.142,.22,.148,{bot:[.76,.78],top:[.9,.9],r:.02}),c(e,h,.52),.22,rz);
+  put(W,B_,B(.022,.15,.09,{bot:[1,.8],r:.008}),side(c(e,h,.5),.067),.15,[0,0,s*.6686-s*.09]);for(const k of[.36,.62])bolt(W,...side(c(e,h,k),.084-(k-.36)*.06),[0,0,s*(.6686-Math.PI/2-.09)],.011);
+  put('hand'+S,BRONZE,B(.112,.03,.118,{r:.009}),c(e,h,.93),.13,rz);
+  put('hand'+S,PLATE,B(.02,.075,.07,{r:.008}),side(c(h,t,.3),.05),.08,[0,0,s*.6686]);}
+ // ----- shoulders: a spiked dome on the left, layered bronze plate on the right -----
+ {const c='clavL',z=[0,0,.42];put(c,STEEL,L([[0,-.05],[.13,-.05],[.152,-.03],[.15,.02],[.128,.075],[.086,.115],[.036,.134],[0,.134]],.02),[-.318,1.675,0],.3,z);put(c,PLATE,L([[0,-.02],[.162,-.02],[.162,.016],[0,.016]],.006),[-.306,1.634,0],.32,z);
+  for(const[u,w]of[[-.5,0],[.02,-.52],[.02,.52]]){const q=new THREE.Vector3(Math.sin(u),Math.cos(u)*Math.cos(w),Math.sin(w)).normalize(),m=new THREE.Vector3(-.318,1.675,0).add(q.clone().multiplyScalar(.122).applyAxisAngle(new THREE.Vector3(0,0,1),.42));const d=q.clone().applyAxisAngle(new THREE.Vector3(0,0,1),.42),E_=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d));put(c,BRIGHT,L([[0,-.01],[.026,-.01],[.024,.012],[.0015,.085],[0,.085]],.003),m.toArray(),.1,[E_.x,E_.y,E_.z])}
+  const k='clavR',y=[0,0,-.3];put(k,PLATE,B(.22,.045,.27,{r:.013}),[.35,1.63,0],.27,[0,0,-.42]);put(k,BRONZE,B(.24,.095,.3,{top:[.8,.82],r:.024}),[.322,1.7,0],.3,y);put(k,BRONZE,B(.05,.05,.24,{top:[.6,.9],r:.012}),[.25,1.755,0],.24,y);
+  for(const z of[-.115,.115])for(const x of[.27,.39])bolt(k,x,1.748-(x-.322)*.31+.002,z*.88,[0,0,-.3],.014)}
+ // ----- hands, scarf and cloth are the only soft shapes on him -----
+ const skin=BODY.human({skin:DARK,top:null,sleeve:0,pants:null,pants_len:1,head:false,glove:0x363d4a,hand:1.06}).filter(q=>q.pid===4).map(q=>({...q,pid:26}));
+ const wrap=(x,y,z)=>{const a=Math.atan2(x,z),q=hyp(x,z*1.04)-.122-.006*Math.sin(a*3+1),v=y-1.758-.014*Math.cos(a)+.006*Math.sin(a*2);return hyp(q,v*.86)-.04-.0055*Math.sin(v*150+a*3)};
+ skin.push({f:wrap,lo:[-.19,1.69,-.19],hi:[.19,1.83,.19],s:.0135,bones:['neck'],c:BLUE,pid:8});
+ const cl=(x,y,z)=>Math.max(Math.abs(z+.155+.012*Math.sin(x*42+y*9)*Math.min(1,(1.13-y)*5))-.0145,Math.abs(x-.002)-.066-.02*(1.12-y),y-1.135,.66+.028*Math.abs(Math.sin(x*48+.6))-y);
+ skin.push({f:cl,lo:[-.1,.65,-.19],hi:[.1,1.14,-.115],s:.0128,bones:['hips'],w:()=>[[BODY.ID.hips,1]],nets:[{strip:[0,-.155],ys:[1.1,.94,.8,.67],pad:.085}],c:BLUE,pid:9});
+ const paint=`//GLOSS //METAL
+ if(pid==24.0){float x=vBind.x/.118,s=sin(uT*1.7);diffuseColor.rgb*=.72+.75*exp(-pow((x-s*.8)/.3,2.));}
+ else if(pid==26.0){if(abs(fract((vBind.z+.0525)/.026)-.5)>.42)diffuseColor.rgb*=.5;}
+ else if(pid==25.0)diffuseColor.rgb*=.8+.2*sin(uT*5.+vBind.x*20.)*sin(uT*3.1);
+ else if(pid==9.0){if(vBind.y<.735&&vBind.y>.718||abs(abs(vBind.x-.002)-.056-.02*(1.12-vBind.y))<.003)diffuseColor.rgb*=.62;if(!gl_FrontFacing)diffuseColor.rgb*=.7;}
+ else if(pid==1.0||pid==2.0||pid==6.0){vec3 q=vBind*vec3(1.,.35,1.);float n=sin(q.x*61.+sin(q.y*47.)*2.)*sin(q.z*57.+q.y*31.)*.5+.5;diffuseColor.rgb*=.93+.1*n;}`;
+ return{tag:BLUE,skin,body:out,paint}}
 const nomad=(()=>{
 const DARK=0x302c2a,STEEL=0x8c847a,SAND=0xd0b282,TAN=0xa88654,RUST=0x9a4e22,BONE=0xded0ae,CLOTH=0x8a6e48,BLUE=0x3f86f0,EYE=0x6fd8ff,AMBER=0xffa12a;
 const rivets=(c,pts,r=.012)=>pts.map(([x,y,z])=>stud(c,x,y,z,r));
@@ -567,10 +662,10 @@ function amySpec(){const{cone:C,oval:O,block:B,join:U,cut:X}=BODY.sdf,{smooth,cl
 const CAST={potsticker,potstickerG,robo:norobo,nomad,redskies,nomadW:wildW('B')};
 const C=new THREE.Color(),specs={};
 const dyed=hex=>{const h={};C.setHex(hex).getHSL(h);return C.setHSL(h.h,h.s*.55,h.l*.62).getHex()};
-function spec(name){return specs[name]||(specs[name]=FIT[name]?pjSpec(name):SKY[name]?skySpec(name):TALL[name]?tallSpec(name):name==='amethyst'?amySpec():(S=>{const skin=BODY.human(S.base);seed=11;const once=f=>{const m={};return(...a)=>{const k=JSON.stringify(a);return m[k]||(m[k]=f(...a))}};
+function spec(name){return specs[name]||(specs[name]=FIT[name]?pjSpec(name):SKY[name]?skySpec(name):TALL[name]?tallSpec(name):name==='amethyst'?amySpec():name==='robo'?roboSpec():(S=>{const skin=BODY.human(S.base);seed=11;const once=f=>{const m={};return(...a)=>{const k=JSON.stringify(a);return m[k]||(m[k]=f(...a))}};
  return{paint:S.paint,tag:S.tag,cape:S.cape,skin,wear:skin,hard:S.plates,thigh:once(S.thigh),shin:once(S.shin),arm:S.arm&&once(S.arm),body:[...S.body(),...(S.skin?S.skin():[]),...(S.base.head===false?[]:BODY.face(S.base)),...(S.glow?S.glow().map(p=>({...p,glow:1,on:'head',far:true,size:.2,y:p.at[1]})).map(p=>p.ride?{...p,on:p.ride}:p.y<.7?{...p,on:'chest'}:p):[])]}})(CAST[name]))}
 function make(name,colour){if(!CAST[name]&&!FIT[name]&&!SKY[name]&&!TALL[name]&&name!=='amethyst')name='potsticker';const S=CAST[name]||{},tag=colour&&colour!==0x22e6ff?dyed(colour):0,o=BODY.actor(name,()=>spec(name),tag,[0,1,2,3,4,5,6]);
  // the bots carry the rifle on their back when it isn't in their hands
  if(S.slung){const s=o.slung=new THREE.Mesh(gunGeo(0),gunMat);s.castShadow=true;s.scale.setScalar(.85);s.position.set(-.14,.25,S.slung);s.rotation.order='ZYX';s.rotation.set(0,Math.PI/2,.95);s.visible=false;o.body.hook.add(s)}
  o.char=name;if(S.extra)S.extra(o);BODY.pose(o,.016,0,{hands:BODY.GRIP[0]});return o}
-return{make,spec,BEANIE,names:{potsticker:'Potsticker',potstickerG:'Potsticker',robo:'No Robo',nomad:'Dune Nomad',nomadW:'Dune Nomad',amethyst:'Amethyst',redskies:'Red Skies',pj:'PJ',pjB:'PJ',pjC:'PJ',skyshred:'Sky Shred',skyshredB:'Sky Shred',tallboy:'Pot'}}})();
+return{make,spec,BEANIE,names:{potsticker:'Chumlee',potstickerG:'Chumlee',robo:'No Robo',nomad:'Dune Nomad',nomadW:'Dune Nomad',amethyst:'Amethyst',redskies:'Red Skies',pj:'PJ',pjB:'PJ',pjC:'PJ',skyshred:'Sky Shred',skyshredB:'Sky Shred',tallboy:'Pot'}}})();

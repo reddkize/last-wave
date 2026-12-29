@@ -50,7 +50,7 @@ const STAGE=(()=>{
  function hide(){if(!R)return;if(raf){cancelAnimationFrame(raf);raf=0}cv.style.display=labels.style.display=pad.style.display='none';key=''}
  // which menu wants what
  const SCARFS=()=>typeof SCARF!=='undefined'?SCARF:[0x22e6ff,0xff2bd6,0xb6ff3b,0xffa21f,0xff3b3b,0x3b6bff,0xf5e63b,0xffffff];
- const LINEUP0=[['potsticker','Potsticker'],['robo','No Robo'],['nomad','Dune Nomad'],['redskies','Red Skies'],['pj','PJ'],['skyshred','Sky Shred'],['tallboy',SKINS.names.tallboy]],LINEUP=()=>hasChief('amethyst')?[...LINEUP0,['amethyst','Amethyst']]:[...LINEUP0,['amethyst','LOCKED',true]];
+ const LINEUP0=[['potsticker',SKINS.names.potsticker],['robo','No Robo'],['nomad','Dune Nomad'],['redskies','Red Skies'],['pj','PJ'],['skyshred','Sky Shred'],['tallboy',SKINS.names.tallboy]],LINEUP=()=>hasChief('amethyst')?[...LINEUP0,['amethyst','Amethyst']]:[...LINEUP0,['amethyst','LOCKED',true]];
  function sync(name){
   try{
    if(name==='main'){const w=SKINS.names[cfg.character]?cfg.character:'potsticker';const wp=loadout()[0];show([{who:w,glow:0x22e6ff,weapon:wp,skin:cfg.smgSkin||'',label:(()=>{try{const u=ACCT.user;return u?cleanDn(u.dn||u.name):''}catch(e){return''}})()||SKINS.names[w]}],'m:'+w+wp+(cfg.smgSkin||'')+((typeof ACCT!=='undefined'&&ACCT.user&&(ACCT.user.dn||ACCT.user.name))||''),'main');return}
