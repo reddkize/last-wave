@@ -222,7 +222,7 @@ function human(d){const L=[],arm=d.arm||1,leg=d.leg||1,w=d.wide||1,belly=d.belly
   add(join(.05,cone([0,1.66,.022],[0,1.87,.018],.078*nk,.07*nk),cone([0,1.74,.02],[0,1.6,.03],.074*nk,.12*nk)),[-.2,1.5,-.15],[.2,1.9,.17],.022,['chest','neck','head'],d.skin,{soft:.03,pid:5})}
  // --- trousers ---
  const pl=d.pants_len===undefined?1:d.pants_len,bag_=d.baggy||0,lr=(r)=>r*leg+bag_;
- const legOf=(sx,fat)=>{const h=[sx*.098,1.03,0],k=[sx*.135,.56,-.004],a=[sx*.14,.14,0];return join(.03,cone(h,mid(h,k,.55),.118*leg+fat,.1*leg+fat),cone(mid(h,k,.5),k,.1*leg+fat,.077*leg+fat),cone(k,mid(k,a,.32),.074*leg+fat,.076*leg+fat),cone(mid(k,a,.3),a,.076*leg+fat,.052*leg+fat))};
+ const legOf=(sx,fat)=>{const h=[sx*.098,1.03,0],k=[sx*.135,.56,-.004],a=[sx*.14,.14,0];return d.legLin?join(.03,cone(h,k,.118*leg+fat,.074*leg+fat),cone(k,a,.07*leg+fat,.046*leg+fat)):join(.03,cone(h,mid(h,k,.55),.118*leg+fat,.1*leg+fat),cone(mid(h,k,.5),k,.1*leg+fat,.077*leg+fat),cone(k,mid(k,a,.32),.074*leg+fat,.076*leg+fat),cone(mid(k,a,.3),a,.076*leg+fat,.052*leg+fat))};
  if(d.pants!==null){const end=pl>=1?.13:1.03-.9*pl;let f=join(.05,cone([-.055,1.04,0],[.055,1.04,0],.13*waist+bag_*.6,.13*waist+bag_*.6),legOf(1,bag_+.004),legOf(-1,bag_+.004));
   const tp=d.pants_top||1.18;f=cut(f,block([0,tp+.42,0],[1,.42,1],.001));f=cut(f,block([0,end-.6,0],[1,.6,1],.001));
   const kn=(x,y,z)=>{const k=Math.exp(-((y-.55)*(y-.55))/.012)+Math.exp(-((y-.95)*(y-.95))/.006)+.8*Math.exp(-((y-.2)*(y-.2))/.01);return Math.sin(y*75+x*14*Math.sign(x)+z*18)*k+Math.sin(y*22+z*30)*.35};

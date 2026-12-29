@@ -305,7 +305,7 @@ const hol=(o,x,y,z,tilt=0)=>{const T=(dx,dy,dz)=>[x+dx,y+dy,z+dz];
   {...box(0x34343c,.03,.012,.046,x,y+.142,z-.006),rot:[tilt-.2,0,0]},
   {...ring(LEATH2,.05,.011,x,y+.04,z,1),rot:[Math.PI/2+tilt,0,0]},
   box(BUCK,.022,.026,.012,x,y+.04,z-.05),ball(GEM,.011,.011,.008,x,y-.09,z-.04)]};
-const AMETHYST={tag:PURP,paint:'//GLOSS',base:{skin:SK,top:SUIT,glove:GLOVE,pants:SUIT,shoe:0x1c1815,sole:0x0e0c0b,boot:.38,shoeK:.84,deep:.6,wide:1,waist:1,belly:1,chest:1.3,arm:.62,armLin:1,leg:.95,neck:.5,iris:0x2a1a10,scowl:.05,jaw:.87,brow:null,nose:.95,mouth:null,lid:0x95653f,folds:.002,
+const AMETHYST={tag:PURP,paint:'//GLOSS',base:{skin:SK,top:SUIT,glove:GLOVE,pants:SUIT,shoe:0x1c1815,sole:0x0e0c0b,boot:.38,shoeK:.84,deep:.6,wide:1,waist:1,belly:1,chest:1.3,arm:.62,armLin:1,legLin:1,leg:.95,neck:.5,iris:0x2a1a10,scowl:.05,jaw:.87,brow:null,nose:.95,mouth:null,lid:0x95653f,folds:.002,
   torso:[[-.17,.14],[-.1,.178],[-.03,.212],[.08,.148],[.2,.093],[.32,.125],[.44,.162],[.53,.162],[.6,.124],[.66,.086]]},
  thigh:o=>[...hol(o,o*.158,-.3,.0,0),ring(LEATH,.118,.015,0,-.36,0,.4),box(BUCK,.03,.034,.014,o*.06,-.36,-.105)],
  shin:o=>[ring(0x120e0c,.066,.012,0,-.06,0,.95),...[-.12,-.19].flatMap(y=>[ring(LEATH2,.062,.009,0,y,0,.95),box(BUCK,.024,.026,.012,o*.01,y,-.064)]),
