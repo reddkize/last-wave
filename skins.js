@@ -243,14 +243,30 @@ function pjSpec(name){const o=FIT[name],{cone:C,oval:O,block:B,join:U,cut:X,wrin
   return dm=new THREE.MeshPhongMaterial({map:new THREE.CanvasTexture(c),transparent:true,alphaTest:.4,skinning:true,polygonOffset:true,polygonOffsetFactor:-2,emissive:0x202020,shininess:8})};
  return{tag:-1,skin,body:BODY.face({skin:SKIN,iris:0x3a2417,brow:HAIR,scowl:.12}),paint,decal,decalMat}}
 // ---------- Sky Shred: surfer-skater, boxy tee, baggy jorts, tube socks, checkered slip-ons ----------
-const SKY={skyshred:{tee:0x8d9199,pants:0x5a7fa8},skyshredB:{tee:0x1d1e22,pants:0x9a8a6c}};
-// Sky Shred: a tall-looking, slim young man, light tan skin. Same skeleton and hit boxes as everyone (so no real extra height); the long narrow build, small head, high waist and long legs make him read taller than PJ.
-function skySpec(name){const o=SKY[name],{cone:C,oval:O,block:B,join:U,cut:X}=BODY.sdf,SKIN=0xe3bb96,HAIR=0x3e2c20,
- skin=[...BODY.human({skin:SKIN,top:o.tee,sleeve:.5,loose:.012,hem:-.1,flare:1.04,pants:o.pants,pants_len:.6,baggy:.012,shinC:0xf4f4f2,jaw:.88,shoe:0xf1f0ec,sole:0xdcd8cf,boot:.12,shoeK:1.0,arm:.66,leg:.74,wide:.8,waist:.64,neck:.92})];
- // short hair: a cap lying on the skull with a little lift at the front, cut off at the forehead and ears
+const SKY={skyshred:{tee:0x56667a,pants:0x4a6c93,black:0},skyshredB:{tee:0x1d1e22,pants:0x2f2f32,black:1}},SKIN_=0xe3bb96;
+// Sky Shred: slim light-tan guy. The oversized tee is cloth: a ring hung off the shoulders plus a loose sleeve on each arm, all moving with him. Wide knee-length jorts, mid-shin tube socks, slim checkered slip-ons.
+function skySpec(name){const o=SKY[name],{cone:C,oval:O,block:B,join:U,cut:X,wrinkle:Wr}=BODY.sdf,SKIN=SKIN_,HAIR=0x3e2c20,
+ skin=[...BODY.human({skin:SKIN,top:o.tee,sleeve:.12,loose:.0,hem:-.06,flare:1,pants:null,pants_len:.6,baggy:.01,shinC:0xf4f4f2,jaw:.88,shoe:0xf3f1ea,sole:0xf6f4ee,boot:.12,shoeK:.78,shoeL:1.32,arm:.66,leg:.74,wide:.8,waist:.62,neck:.92})];
+ // jorts: waist block plus two wide straight tubes, flared a touch, flat hem below the knee
+ {const tube=sx=>C([sx*.1,1.0,0],[sx*.138,.47,-.004],.115,.133),f=U(.02,B([0,1.0,0],[.14,.085,.11],.03),tube(1),tube(-1)),hem=.45,
+  kn=(x,y,z)=>Math.sin(y*60+z*14)*Math.exp(-((y-.95)*(y-.95))/.01)+.5*Math.sin(y*26+z*30)*Math.exp(-((y-.7)*(y-.7))/.03);
+  skin.push({f:Wr(X(f,B([0,hem-.6,0],[1,.6,1],.001)),.0045,kn),lo:[-.32,hem,-.22],hi:[.32,1.19,.22],s:.024,bones:['hips','thighR','thighL','shinR','shinL'],c:o.pants,soft:.045,pid:6})}
  const cap=X(U(.03,O([0,1.995,.012],[.15,.152,.158]),O([0,2.06,-.07],[.1,.07,.1])),U(.02,B([0,1.86,-.15],[.22,.135,.1],.04),O([0,1.79,0],[.2,.12,.22])));
  skin.push({f:cap,lo:[-.19,1.84,-.2],hi:[.19,2.2,.2],s:.0165,bones:['head'],c:HAIR,dy:BODY.HEAD_DROP});
- return{tag:-1,skin,body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.05})]}}
+ // the tee: flat and boxy, hanging from the shoulders and the sleeves
+ const tee=[BODY.drape(o.tee,[[.6,.15,.7],[.5,.24,.62],[.4,.285,.58],[.1,.295,.6],[-.19,.3,.62]],0,6.28319,{skirt:true,cols:22,free:9,gap:.012,w:BODY.capeW,k:[130,32],net:[7,[.42,.1,-.19]]}),BODY.sleeve(o.tee,1),BODY.sleeve(o.tee,-1)];
+
+ const paint=`if(pid==10.0){diffuseColor.rgb=diffuseColor.rgb;}
+ else if(pid==6.0){vec3 b=diffuseColor.rgb;float mo=sin(vBind.x*30.0+vBind.y*9.0)*sin(vBind.y*23.0+vBind.z*19.0)*.5+.5;
+  ${o.black?`b=mix(b*.8,vec3(.5,.5,.52),mo*.4*smoothstep(.45,1.0,vBind.y+mo*.1));`:`float wh=smoothstep(.0,.9,sin(vBind.y*85.0+vBind.z*30.0))*smoothstep(1.14,1.0,vBind.y)*smoothstep(.8,.98,vBind.y);
+  b*=.9+.18*mo;b=mix(b,b*1.12+vec3(.04,.04,.0),wh*.35);b=mix(b,vec3(.72,.69,.5),.22*smoothstep(.75,.45,vBind.y)*mo);
+  float h=fract(sin(dot(floor(vBind.xy*55.0)+floor(vBind.z*55.0),vec2(12.9898,78.233)))*43758.5453);if(h>.993)b=vec3(.94);`}
+  if(abs(vBind.y-.455)<.0035)b=vec3(.62,.46,.24);
+  diffuseColor.rgb=b;}
+ else if(pid==7.0){if(vBind.y>.31)diffuseColor.rgb=${glsl(SKIN_)};else{diffuseColor.rgb*=.9+.1*sin(vBind.y*260.0);if(vBind.y>.285)diffuseColor.rgb*=.9;}}
+ else if(pid==8.0){vec3 w=vec3(.96,.95,.92);float ck=mod(floor(vBind.z*40.0)+floor(vBind.y*40.0)+floor(vBind.x*40.0),2.0);
+  if(vBind.y<.05)diffuseColor.rgb=vec3(.07);else diffuseColor.rgb=mix(w,vec3(.07,.07,.08),ck);}`;
+ return{tag:-1,skin,body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.05}),...tee],paint,wear:skin}}
 const potstickerG=(()=>{
 const SKIN=0x30221a,HAIR=0x20150f,BOOT=0x0a0b10,SOLE=0x17120e,LEATHER=0xd8a63c,BRASS=0xd8a63c,STEEL=0x9a9ea0,TAG=0xf0c85a,BLK=0x141214;
 const beard=0x0a0a0e,face=()=>[box(beard,.15,.03,.03,0,.776,-.135),ball(beard,.1,.06,.085,0,.725,-.055),box(beard,.035,.08,.06,-.1,.755,-.075),box(beard,.035,.08,.06,.1,.755,-.075)];
