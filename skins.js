@@ -272,7 +272,7 @@ const BEANIE=(()=>{const{oval:O,join:U,cut:X}=BODY.sdf,cy=1.985,W=172,H=64;
   worn:()=>{const g=geo(),n=g.attributes.position.count,p=g.attributes.position;for(let i=0;i<n;i++)p.setY(i,p.getY(i)+BODY.HEAD_DROP);const si=new Uint8Array(n*4),sw=new Float32Array(n*4);for(let i=0;i<n;i++){si[i*4]=BODY.ID.head;sw[i*4]=1}g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));return g},
   mat:()=>{if(mat)return mat;const t=new THREE.CanvasTexture(paint(8));t.wrapS=THREE.RepeatWrapping;t.anisotropy=8;return mat=new THREE.MeshPhongMaterial({map:t,skinning:true,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.13,specular:0x0c0a0a,shininess:6})}}})();
 // a slim, low slip-on on a flat sole
-function slipOn(skin,s,sx,upper,sole){const{cone:C,join:U}=BODY.sdf,{smooth,clamp}=BODY,X0=sx*.14;
+function slipOn(skin_,s,sx,upper,sole,k=1){const skin={push:q=>{const f=q.f,X=sx*.14,g=v=>[X+(v[0]-X)*k,v[1]*k,v[2]*k];skin_.push(k===1?q:{...q,f:(x,y,z)=>k*f(X+(x-X)/k,y/k,z/k),lo:g(q.lo),hi:g(q.hi)})}};const{cone:C,join:U}=BODY.sdf,{smooth,clamp}=BODY,X0=sx*.14;
   const plan=(x,z)=>{const a=C([X0,0,.055],[X0+sx*.004,0,-.05],.05,.054),b=C([X0+sx*.004,0,-.05],[X0+sx*.002,0,-.168],.054,.05);return U(.02,a,b)(x,0,z)};
   const top=z=>.05+.062*smooth((z+.2)/.17),up=(x,y,z)=>{const a=plan(x,z)+.003+Math.max(0,y-.045)*.24,b=y-top(z),h=clamp(.5+.5*(b-a)/.035,0,1);return a+(b-a)*h+.035*h*(1-h)};
   skin.push({f:(x,y,z)=>Math.max(up(x,y,z),.02-y),lo:[X0-.08,.015,-.24],hi:[X0+.08,.135,.13],s:.0125,bones:['foot'+s],c:upper,pid:8});
@@ -349,29 +349,65 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  return{tag:-1,skin,body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.07})],paint,decal:()=>BEANIE.worn(),decalMat:BEANIE.mat}}
 // ---------- the tall one: a lean ballplayer's build. Black ribbed tank, huge 90s jeans stacking on two-tone slip-ons, choppy dark fringe, stubble ----------
 const TALL={tallboy:{tank:0x17171b,denim:0x34588f,shoe:0xb0202b,sole:0xf5f2ea}};
+const tattooMat=(()=>{let m=null;return()=>{if(m)return m;const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');x.strokeStyle='#23262b';x.lineCap=x.lineJoin='round';
+ // smooth line through points
+ const ln=(p,w=15)=>{x.lineWidth=w;x.beginPath();x.moveTo(...p[0]);for(let i=1;i<p.length-1;i++){const e=i===p.length-2?p[i+1]:[(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2];x.quadraticCurveTo(...p[i],...e)}if(p.length===2)x.lineTo(...p[1]);x.stroke()};
+ // the relaxed hand, from the elbow side: limp wrist, first finger lifted
+ ln([[40,190],[130,165],[205,150],[262,160],[310,185],[356,198],[402,196],[448,205],[474,222]]);ln([[474,222],[462,236],[420,232],[384,232]]);
+ ln([[384,232],[418,262],[430,296],[414,306],[388,282],[356,258]]);ln([[356,258],[384,296],[388,330],[370,338],[346,306],[322,272]]);ln([[322,272],[344,310],[342,342],[324,346],[304,314],[286,282]]);
+ ln([[286,282],[246,286],[190,284],[120,300],[44,318]]);ln([[262,176],[300,214],[330,236],[344,252]],11);ln([[205,205],[240,222],[262,240]],10);
+ // the reaching hand, from the wrist side: straight first finger
+ ln([[986,176],[900,170],[836,152],[776,146],[716,160],[660,184],[604,200],[552,208],[524,218]]);ln([[524,218],[530,234],[572,234],[634,228]]);
+ ln([[634,228],[606,250],[592,276],[606,288],[634,268],[668,250]]);ln([[668,250],[640,280],[632,308],[648,318],[676,292],[704,268]]);ln([[704,268],[682,300],[682,326],[698,332],[722,304],[744,282]]);
+ ln([[744,282],[800,296],[870,292],[984,300]]);ln([[776,166],[744,196],[712,214],[690,232]],11);ln([[846,200],[806,218],[782,236]],10);
+ const t=new THREE.CanvasTexture(c);t.anisotropy=8;return m=new THREE.MeshPhongMaterial({map:t,transparent:true,depthWrite:false,skinning:true,polygonOffset:true,polygonOffsetFactor:-2,shininess:4,specular:0x000000})}})();
 function tallSpec(name){const o=TALL[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{smooth,clamp,ID}=BODY,SKIN=0xdba382,HAIR=0x20150f,hyp=Math.hypot,HD=BODY.HEAD_DROP;
  const lerp=(T,y)=>{let i=1;while(i<T.length-1&&y>T[i][0])i++;const a=T[i-1],b=T[i],t=smooth((y-a[0])/(b[0]-a[0]));return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
  const tube=(T,n,cx=()=>0)=>(x,y,z)=>{const[w,d]=lerp(T,y),X_=x-cx(y),q=Math.pow(Math.pow(Math.abs(X_)/w,n)+Math.pow(Math.abs(z)/d,n),1/n),r=hyp(X_,z);return r<1e-4?-d:r*(1-1/(q||1e-6))};
- // chest, shoulders and arms in one piece of skin: wide at the shoulder, narrow at the waist
- const skin=BODY.human({skin:SKIN,top:SKIN,sleeve:2.05,folds:0,pants:null,pants_len:1,arm:.94,wide:1.03,neck:.95,jaw:.86,nose:1.04,hand:1.02,torso:[[-.17,.108],[-.1,.13],[-.03,.144],[.08,.146],[.2,.172],[.32,.212],[.44,.243],[.53,.238],[.6,.165],[.66,.095]]}).filter(q=>q.pid!==8&&q.pid!==9);
- const B4=['hips','spine','chest',...['R','L'].flatMap(s=>['clav'+s,'uarm'+s,'farm'+s])],bare=skin.find(q=>q.pid===1),F=bare.f;
+ // chest, back, shoulders and arms in one piece of skin: Potsticker's arms and shoulder line, a narrower waist
+ const build_=sleeve=>BODY.human({skin:SKIN,top:SKIN,sleeve,folds:0,pants:null,pants_len:1,arm:1.17,loose:.014,wide:1.08,neck:.95,jaw:.86,nose:1.04,hand:1.08,torso:[[-.17,.108],[-.1,.132],[-.03,.146],[.08,.15],[.2,.178],[.32,.218],[.43,.242],[.5,.228],[.555,.16],[.59,.09]]}).filter(q=>q.pid!==8&&q.pid!==9),skin=build_(2.05);
+ const B4=['hips','spine','chest',...['R','L'].flatMap(s=>['clav'+s,'uarm'+s,'farm'+s])],bare=skin.find(q=>q.pid===1),F0=bare.f,FT=build_(0).find(q=>q.pid===1).f;
+ // shoulder blades, and the slope from the neck out to the shoulder
+ const backed=f=>U(.05,f,C([.075,1.67,-.012],[.085,1.555,-.085],.05,.075),C([-.075,1.67,-.012],[-.085,1.555,-.085],.05,.075),O([.105,1.5,.075],[.088,.105,.048]),O([-.105,1.5,.075],[.088,.105,.048]),C([.04,1.735,.028],[.19,1.645,.016],.034,.05),C([-.04,1.735,.028],[-.19,1.645,.016],.034,.05)),F=backed(F0),Ft=backed(FT);
  // skin and tank are carried by exactly the same bones, so one can never slide through the other
- const bodyW=(x,y,z)=>{const w=BODY.near(x,y,z,B4,.045),g=smooth((1.12-y)/.18)*.62;if(!g)return w;const o=[],r=clamp(.5+x*4,0,1);for(const[b,k]of w)if(b===ID.hips)o.push([b,k*(1-g)],[ID.thighR,k*g*r],[ID.thighL,k*g*(1-r)]);else o.push([b,k]);const l=o.filter(q=>q[1]>.004).sort((a,b)=>b[1]-a[1]).slice(0,4),t=l.reduce((a,b)=>a+b[1],0);return l.map(q=>[q[0],q[1]/t])};
- bare.f=(x,y,z)=>Math.max(F(x,y,z),Math.abs(x)<.31?1.36-y:-1);bare.lo=[-.74,1.0,-.3];bare.w=bodyW;
- // ----- the tank: close on the chest, falling free from the ribs -----
- const HEM=.955,loose=tube([[.9,.242,.184],[1.0,.231,.172],[1.14,.201,.142],[1.28,.186,.124],[1.42,.19,.12]],2.35),neck=g=>O([0,1.75,-.1],[.106+g,.215+g,.24]),neckB=g=>O([0,1.75,.1],[.106+g,.12+g,.2]),hole=g=>(x,y,z)=>O([.293,1.595,0],[.142+g,.172+g,.4])(Math.abs(x),y,z);
- const n0=neck(.011),n1=neckB(.011),h0=hole(.01),cloth=U(.05,(x,y,z)=>F(x,y,z)-.011,(x,y,z)=>Math.max(loose(x,y,z),y-1.4)),tank=(x,y,z)=>Math.max(cloth(x,y,z),Math.abs(x)-.29,y-1.735,-n0(x,y,z),-n1(x,y,z),-h0(x,y,z));
+ const bodyW=(x,y,z)=>{const w=BODY.near(x,y,z,B4,.045,true),g=smooth((1.12-y)/.18)*.62;if(!g)return w;const o=[],r=clamp(.5+x*4,0,1);for(const[b,k]of w)if(b===ID.hips)o.push([b,k*(1-g)],[ID.thighR,k*g*r],[ID.thighL,k*g*(1-r)]);else o.push([b,k]);const l=o.sort((a,b)=>b[1]-a[1]).map((q,i,m)=>m[4]?[q[0],q[1]-m[4][1]]:q).slice(0,4).filter(q=>q[1]>1e-4),t=l.reduce((a,b)=>a+b[1],0);return l.map(q=>[q[0],q[1]/t])};
+ for(const q of skin)if(q.pid===5&&!q.dy){const f=q.f;q.f=(x,y,z)=>Math.max(f(x,y,z),1.6-y,hyp(x,z-.02)-.084)} // the neck stands inside the collar, never over the straps
+ bare.f=(x,y,z)=>Math.max(F(x,y,z),Math.abs(x)<.31?1.36-y:-1);bare.lo=[-.76,1.0,-.3];bare.hi=[.76,1.84,.27];bare.w=bodyW;
+ // ----- the tank: hangs from the shoulders, close on the chest, falling free from the ribs in long soft folds -----
+ const HEM=.955,loose=tube([[.9,.242,.184],[1.0,.231,.172],[1.14,.203,.144],[1.28,.196,.132],[1.42,.205,.13]],2.35);
+ const hang=(x,y,z)=>{const a=Math.atan2(x,z),k=smooth((1.4-y)/.35);return Math.sin(a*9+y*4)*k};
+ const over=f=>U(.06,(x,y,z)=>f(x,y,z)-.0125,(x,y,z)=>{const d=Math.max(loose(x,y,z),y-1.4);return Math.abs(d)>.05?d:d-.005*hang(x,y,z)}),clothA=over(F),clothT=over(Ft),cloth=(x,y,z)=>Math.max(clothA(x,y,z),clothT(x,y,z)-.012); // never past the body itself, or scraps of it would ride on the arms
+ // both openings are drawn as seen from the front: a scoop for the neck, a deep oval for each arm. Below 0 is cut away
+ const NA=.1,NY=1.76,ND=.235,NB=.125,AX=.305,AY=1.6,AW=.142,AH=.19;
+ const scoop=(x,y,z)=>{const q=Math.max(0,NY-y)/(z<.012?ND:NB);return(Math.pow(Math.pow(Math.abs(x)/NA,2.3)+Math.pow(q,2.3),1/2.3)-1)*NA},arm=(x,y)=>Math.min((hyp((Math.abs(x)-AX)/AW,(y-AY)/AH)-1)*AW,y>1.3?.262-Math.abs(x):1);
+ const edge=f=>(x,y,z)=>{if(y<1.3||f(x,y,z)>=0)return null;let X=x,Y=y,Z=z;const e=.002;for(let i=0;i<7;i++){const d=f(X,Y,z)-.0012,gx=(f(X+e,Y,z)-f(X-e,Y,z))/(2*e),gy=(f(X,Y+e,z)-f(X,Y-e,z))/(2*e),l=gx*gx+gy*gy;if(l<1e-6)break;const s=clamp(d/l,-.03,.03);X-=gx*s;Y-=gy*s} // onto the cut
+  for(let i=0;i<5;i++){const d=cloth(X,Y,Z),gz=(cloth(X,Y,Z+e)-cloth(X,Y,Z-e))/(2*e);if(Math.abs(gz)<.25)break;Z-=clamp(d/gz,-.02,.02)} // and back onto the cloth
+  return[x-X,y-Y,z-Z]};
  const turn=(a,b)=>{const v=Math.atan2(a,b)/6.28319;return v<0?v+1:v},HY=[1.2,HEM];
  const hemNet={skirt:true,pad:.062,cols:8,ys:HY,w:bodyW,k:130,reach:.11,round_:.09,ring:(u,r)=>{const a=u*6.28319,[w,d]=r?[.236,.178]:[.194,.132];return[Math.sin(a)*w,HY[r],Math.cos(a)*d]},round:(x,y,z)=>turn(x/.236,z/.178),down:(x,y)=>(HY[0]-y)/(HY[0]-HY[1])};
- skin.push({f:tank,lo:[-.3,HEM-.05,-.24],hi:[.3,1.8,.24],s:.019,bones:['chest'],w:bodyW,nets:[hemNet],c:o.tank,pid:2,trim:[(x,y)=>y<HEM?[0,y-HEM,0]:null]});
+ skin.push({f:(x,y,z)=>Math.max(cloth(x,y,z),Math.abs(x)-.34),lo:[-.35,HEM-.05,-.25],hi:[.35,1.84,.25],s:.0185,bones:['chest'],w:bodyW,nets:[hemNet],c:o.tank,pid:2,trim:[(x,y)=>y<HEM?[0,y-HEM,0]:null,edge(scoop),edge(arm)]});
+ // the rib band sewn round an opening: walk the cut over the front of the cloth and back over the rear, then sweep a flat rounded strip along it
+ const zOn=(x,y,sg)=>{const z0=.012;if(clothT(x,y,z0)>0)return null;const to=f=>{let b=.3;while(b>.004&&f(x,y,z0+sg*(b-.004))>0)b-=.004;let a=Math.max(0,b-.004);for(let i=0;i<22;i++){const m=(a+b)/2;if(f(x,y,z0+sg*m)<0)a=m;else b=m}return a},t=to(clothT),k=smooth((.235-Math.abs(x))/.04);return z0+sg*(t+(Math.max(t,to(cloth))-t)*k)};
+ const loop=at=>{const side=sg=>{const l=[];for(let i=0;i<=400;i++){const[x,y]=at(i/400,sg),z=zOn(x,y,sg);if(z!==null)l.push([x,y,z])}return l},P=[...side(-1),...side(1).reverse()],D=[0];for(let i=1;i<=P.length;i++){const a=P[i-1],b=P[i%P.length];D.push(D[i-1]+hyp(a[0]-b[0],a[1]-b[1],a[2]-b[2]))}
+  const n=96,L=D[P.length];let out=[],k=0;for(let i=0;i<n;i++){const s=i/n*L;while(D[k+1]<s)k++;const t=(s-D[k])/(D[k+1]-D[k]||1),a=P[k],b=P[(k+1)%P.length];out.push(a.map((v,c)=>v+(b[c]-v)*t))}
+  for(let e=0;e<5;e++)out=out.map((p,i)=>p.map((v,c)=>(out[(i+n-1)%n][c]+2*v+out[(i+1)%n][c])/4));return out};
+ const band=(path,cutf)=>{let memo=null;return res=>{const all=memo||(memo=path()),st=res>3?4:res>2?3:2-(res<2),pts=all.filter((p,i)=>i%st===0),N=pts.length,M=res>2?6:8,pos=[],nor=[],ao=[],idx=[],nm=(x,y,z)=>{const e=.006,g=[clothT(x+e,y,z)-clothT(x-e,y,z),clothT(x,y+e,z)-clothT(x,y-e,z),clothT(x,y,z+e)-clothT(x,y,z-e)],l=hyp(...g)||1;return g.map(v=>v/l)};
+  for(let i=0;i<N;i++){const p=pts[i],a=pts[(i+N-1)%N],c=pts[(i+1)%N],t=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],tl=hyp(...t)||1,n=nm(...p),T=t.map(v=>v/tl);let s=[n[1]*T[2]-n[2]*T[1],n[2]*T[0]-n[0]*T[2],n[0]*T[1]-n[1]*T[0]];const sl=hyp(...s)||1;s=s.map(v=>v/sl);
+   if(cutf(p[0]+s[0]*.01,p[1]+s[1]*.01,p[2])<cutf(p[0]-s[0]*.01,p[1]-s[1]*.01,p[2]))s=s.map(v=>-v); // toward the cloth
+   for(let e=0;e<M;e++){const q=e/M*6.28319,C_=Math.cos(q),S_=Math.sin(q),u=Math.sign(C_)*Math.pow(Math.abs(C_),.7)*.0125,v=Math.sign(S_)*Math.pow(Math.abs(S_),.7)*.0062;for(let k=0;k<3;k++){pos.push(p[k]+s[k]*(.007+u)+n[k]*(v-.0005));nor.push(0)}const w=[C_*.0062,S_*.0125],wl=hyp(...w);for(let k=0;k<3;k++)nor[nor.length-3+k]=(s[k]*w[0]+n[k]*w[1])/wl;ao.push(1)}}
+  for(let i=0;i<N;i++)for(let e=0;e<M;e++){const A=i*M+e,B=i*M+(e+1)%M,c=(i+1)%N*M+e,d=(i+1)%N*M+(e+1)%M;for(const t of[[A,c,B],[B,c,d]]){const g=n=>[pos[n*3],pos[n*3+1],pos[n*3+2]],[p,q,r_]=t.map(g),u=q.map((v,k)=>v-p[k]),v=r_.map((w,k)=>w-p[k]),j=t[0]*3,z=(u[1]*v[2]-u[2]*v[1])*nor[j]+(u[2]*v[0]-u[0]*v[2])*nor[j+1]+(u[0]*v[1]-u[1]*v[0])*nor[j+2];idx.push(...(z<0?[t[0],t[2],t[1]]:t))}}
+  return{pos,nor,ao,idx}}};
+ const sup=(v,p)=>Math.sign(v)*Math.pow(Math.abs(v),p),neckPath=()=>loop((t,sg)=>{const a=t*Math.PI,D=sg<0?ND:NB;return[-NA*sup(Math.cos(a),2/2.3),NY-D*sup(Math.sin(a),2/2.3)]}),armPath=sx=>()=>loop(t=>{const a=Math.PI/2+t*Math.PI;return[sx*(AX+Math.cos(a)*AW),AY+Math.sin(a)*AH]});
+ const bnd={lo:[-.3,1.35,-.2],hi:[.3,1.85,.2],s:.02,bones:['chest'],w:bodyW,line:false,c:o.tank,pid:23};
+ skin.push({...bnd,made:band(neckPath,scoop)},{...bnd,made:band(armPath(1),arm)},{...bnd,made:band(armPath(-1),arm)});
  // ----- the jeans: straight from the hip and enormous, stacking over the shoe -----
- const LEG=.055,CX=y=>.17-.06*clamp((y-.5)/.5,0,1),hips=tube([[.84,.212,.158],[.95,.2,.142],[1.03,.18,.115],[1.2,.15,.08]],2.5),pant=sx=>tube([[.0,.147,.136],[.14,.149,.138],[.3,.143,.14],[.55,.137,.143],[.8,.126,.144],[.95,.11,.13],[1.02,.09,.1]],2.6,y=>sx*CX(y));
- const back=y=>.02*smooth((.3-y)/.25),pl0=pant(1),pr0=pant(-1),pl=(x,y,z)=>pl0(x,y,z-back(y)),pr=(x,y,z)=>pr0(x,y,z-back(y)),fold=(x,y,z)=>{const a=Math.atan2(Math.abs(x)-CX(y),z),k=smooth((.36-y)/.2),m=Math.exp(-Math.pow((y-.55)/.12,2));return(Math.sin(y*58+Math.sin(a*2+x*3)*1.5)*(k*.9+m*.4)+Math.sin(a*4+y*9)*.45)};
+ const LEG=.068,CX=y=>.17-.06*clamp((y-.5)/.5,0,1)-.014*smooth((.4-y)/.35),hips=tube([[.84,.212,.158],[.95,.2,.142],[1.03,.18,.115],[1.2,.15,.08]],2.5),pant=sx=>tube([[.0,.118,.114],[.14,.123,.119],[.3,.129,.129],[.55,.134,.141],[.8,.126,.144],[.95,.11,.13],[1.02,.09,.1]],2.6,y=>sx*CX(y));
+ const back=y=>.03*smooth((.3-y)/.25),pl0=pant(1),pr0=pant(-1),pl=(x,y,z)=>pl0(x,y,z-back(y)),pr=(x,y,z)=>pr0(x,y,z-back(y)),fold=(x,y,z)=>{const a=Math.atan2(Math.abs(x)-CX(y),z),k=smooth((.36-y)/.2),m=Math.exp(-Math.pow((y-.55)/.12,2));return(Math.sin(y*58+Math.sin(a*2+x*3)*1.5)*(k*.9+m*.4)+Math.sin(a*4+y*9)*.45)};
  const jean=(x,y,z)=>{const h=Math.max(hips(x,y,z),.85-y,y-1.04),l=Math.max(Math.min(pl(x,y,z),pr(x,y,z)),y-.98,(y<.8?.024:.024-(y-.8)*.4)-Math.abs(x)),d=U(.035,()=>h,()=>l)(0,0,0);return Math.abs(d)>.05?d:d-.0075*fold(x,y,z)};
  const jeanW=(x,y,z)=>{const h=smooth((y-.84)/.18),S=x>0?'R':'L',T=x>0?'L':'R',c=clamp(.5+Math.abs(x)/.05,0,1),k=smooth((.76-y)/.4),f=smooth((.2-y)/.17)*.5;return[[ID.hips,h],[ID['thigh'+S],(1-h)*c*(1-k)],[ID['shin'+S],(1-h)*c*k*(1-f)],[ID['foot'+S],(1-h)*c*k*f],[ID['thigh'+T],(1-h)*(1-c)]].filter(q=>q[1]>.004).slice(0,4)};
- const LY=[.4,LEG],legNet=sx=>({skirt:true,free:true,cols:6,ys:LY,w:jeanW,k:95,reach:.05,round_:.045,ring:(u,r)=>{const a=u*6.28319;return[sx*CX(LY[r])+Math.sin(a)*.146,LY[r],Math.cos(a)*.138+back(LY[r])]},round:(x,y,z)=>turn(x-sx*CX(y),z-back(y)),down:(x,y)=>x*sx<=0?0:(LY[0]-y)/(LY[0]-LY[1])});
+ const LY=[.4,LEG],legNet=sx=>({skirt:true,free:true,cols:6,ys:LY,w:jeanW,k:95,reach:.05,round_:.045,ring:(u,r)=>{const a=u*6.28319;return[sx*CX(LY[r])+Math.sin(a)*(r?.12:.132),LY[r],Math.cos(a)*(r?.116:.134)+back(LY[r])]},round:(x,y,z)=>turn(x-sx*CX(y),z-back(y)),down:(x,y)=>x*sx<=0?0:(LY[0]-y)/(LY[0]-LY[1])});
  skin.push({f:jean,lo:[-.34,LEG-.05,-.2],hi:[.34,1.2,.2],s:.0215,bones:['hips'],w:jeanW,nets:[legNet(1),legNet(-1)],c:o.denim,pid:6,split:.8,trim:[(x,y)=>y<LEG?[0,y-LEG,0]:null]});
- for(const[s,sx]of[['R',1],['L',-1]]){const X0=sx*.14;skin.push({f:C([X0,.1,.004],[sx*.1385,.27,0],.05,.058),lo:[X0-.08,.05,-.08],hi:[X0+.08,.33,.08],s:.02,bones:['shin'+s,'foot'+s],soft:.03,c:0xf4f3ef,pid:13});slipOn(skin,s,sx,o.shoe,o.sole)}
+ for(const[s,sx]of[['R',1],['L',-1]]){const X0=sx*.14;skin.push({f:C([X0,.1,.004],[sx*.1385,.27,0],.05,.058),lo:[X0-.08,.05,-.08],hi:[X0+.08,.33,.08],s:.02,bones:['shin'+s,'foot'+s],soft:.03,c:0xf4f3ef,pid:13});slipOn(skin,s,sx,o.shoe,o.sole,1.07)}
  // ----- hair: thick and choppy, pushed forward into a broken fringe, ears out, longer at the nape -----
  const cap=X(U(.03,O([0,2.0,.018],[.157,.152,.163]),O([0,2.075,-.03],[.125,.07,.125])),U(.018,O([0,1.915,-.16],[.125,.108,.12]),O([0,1.78,-.02],[.2,.13,.15]),O([.155,1.945,-.004],[.05,.062,.046]),O([-.155,1.945,-.004],[.05,.062,.046])));
  const lock=(a,b,c,r0,r1)=>U(.012,C(a,b,r0,r0*.95),C(b,c,r0*.95,r1)),L=[];
@@ -380,14 +416,15 @@ function tallSpec(name){const o=TALL[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf
   for(const[a,y]of[[.38,1.848],[.85,1.862]])L.push(lock([Math.sin(a)*q*.09,2.05,.12],[Math.sin(a)*q*.135,1.95,.02+Math.cos(a)*.136],[Math.sin(a)*q*.115,y,.015+Math.cos(a)*.098],.031,.01))}
  L.push(lock([0,2.06,.12],[0,1.95,.158],[.006,1.84,.11],.032,.011),lock([.05,2.115,.06],[-.02,2.145,-.02],[-.085,2.115,-.1],.022,.007),lock([-.06,2.11,.06],[.03,2.146,-.01],[.1,2.105,-.075],.022,.007),lock([.01,2.11,.1],[.05,2.14,.0],[.045,2.12,-.115],.022,.007),lock([-.02,2.11,.1],[-.055,2.138,.01],[-.03,2.12,-.12],.022,.007));
  skin.push({f:U(.01,cap,...L),lo:[-.21,1.79,-.21],hi:[.21,2.2,.23],s:.0128,bones:['head'],c:HAIR,dy:HD,pid:22});
- const TK=`float ax=abs(vBind.x);float nk=length(vec3(ax/.106,(vBind.y-1.75)/(vBind.z<0.?.215:.12),vBind.z<0.?(vBind.z+.1)/.24:(vBind.z-.1)/.2)),ah=length(vec2((ax-.293)/.142,(vBind.y-1.595)/.172));`;
- const paint=`if(pid==1.0||pid==2.0||(pid==5.0&&vBind.y<1.745)){${TK}bool tk=pid==2.0||(vBind.y<1.745&&nk>1.&&ah>1.&&ax<.29);
-  if(tk){vec3 b=${glsl(o.tank)};float an=atan(vBind.x,vBind.z);b*=.9+.16*smoothstep(-.2,.6,sin(an*62.));if(nk<1.09||ah<1.075)b=${glsl(o.tank)}*1.45;if(pid==2.0&&abs(vBind.y-${(HEM+.024).toFixed(3)})<.0022)b*=.55;if(pid==2.0&&!gl_FrontFacing)b*=.5;diffuseColor.rgb=b;}
+ const TK=`float ax=abs(vBind.x);float nk=pow(pow(ax/.1,2.3)+pow(max(0.,1.76-vBind.y)/(vBind.z<.012?.235:.125),2.3),1./2.3),ah=length(vec2((ax-.305)/.142,(vBind.y-1.6)/.19));`;
+ const paint=`if(pid==23.0){diffuseColor.rgb=${glsl(o.tank)}*1.5;}
+ else if(pid==1.0||pid==2.0||(pid==5.0&&vBind.y<1.7)){${TK}bool tk=pid==2.0||(vBind.y<1.76&&nk>1.09&&ah>1.07&&ax<(vBind.y<1.5?.225:.255));
+  if(tk){vec3 b=${glsl(o.tank)};float an=atan(vBind.x,vBind.z);b*=.92+.13*smoothstep(-.2,.6,sin(an*62.));if(pid==2.0&&abs(vBind.y-${(HEM+.024).toFixed(3)})<.0022)b*=.55;if(pid==2.0&&!gl_FrontFacing)b*=.5;diffuseColor.rgb=b;}
   else if(vBind.y>1.6&&vBind.z<0.&&ax<.16){float cb=abs(vBind.y-(1.672+.1*(ax-.02)));diffuseColor.rgb*=1.-.13*smoothstep(.012,.0,cb)*smoothstep(.015,.04,ax);}}
  else if(pid==5.0){float X=abs(vBind.x),Y=vBind.y,fr=smoothstep(.012,-.012,vBind.z);
   float jaw=smoothstep(1.838,1.808,Y)*smoothstep(1.735,1.75,Y),side=smoothstep(.082,.102,X-.25*max(0.,Y-1.87))*smoothstep(1.9,1.86,Y),mu=smoothstep(.054,.03,X)*smoothstep(1.849+.0-X*.12,1.854-X*.12,Y)*smoothstep(1.871-X*.12,1.862-X*.12,Y)*smoothstep(-.095,-.115,vBind.z),cor=.8*smoothstep(.024,.006,abs(X-.054))*smoothstep(1.862,1.835,Y);
   float gn=.86+.14*sin(vBind.x*310.)*sin(Y*330.+vBind.z*290.);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.18,.12),clamp(max(max(jaw,side),max(mu,cor)),0.,1.)*fr*.56*gn);}
- else if(pid==6.0){vec3 b=diffuseColor.rgb;float x_=abs(vBind.x),cx=.17-.06*clamp((vBind.y-.5)/.5,0.,1.),lx=x_-cx;
+ else if(pid==6.0){vec3 b=diffuseColor.rgb;float x_=abs(vBind.x),cx=.17-.06*clamp((vBind.y-.5)/.5,0.,1.)-.014*smoothstep(0.,1.,(.4-vBind.y)/.35),lx=x_-cx;
   float gr=sin(vBind.x*41.+vBind.y*13.)*sin(vBind.y*37.+vBind.z*29.)*.5+.5;b*=.92+.11*gr;
   float fade=exp(-pow(lx/.075,2.)-pow((vBind.y-.66)/.26,2.));b=mix(b,vec3(.56,.68,.82),fade*.5);
   float whisk=smoothstep(.55,1.,sin(vBind.y*70.+lx*24.))*smoothstep(.14,.05,abs(vBind.y-.86))*step(vBind.z,-.02);b=mix(b,vec3(.62,.73,.85),whisk*.16);
@@ -398,7 +435,13 @@ function tallSpec(name){const o=TALL[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf
   if(vBind.z>.08){vec2 q=vec2(lx,vBind.y-.86);float bx=max(abs(q.x)-.062,max(q.y-.062,-q.y-.062-.35*(.062-abs(q.x))));if(abs(bx)<.0021)b=mix(b,th,.85);if(bx<0.&&abs(q.y-.012-.3*abs(q.x))<.0019)b=mix(b,th,.7);}
   if(!gl_FrontFacing)b*=.35;diffuseColor.rgb=b;}
  else if(pid==22.0){float an=atan(vBind.x,vBind.z-.03);diffuseColor.rgb*=.86+.3*smoothstep(.1,1.,sin(an*26.+vBind.y*20.+sin(vBind.y*31.+an*5.)*1.3));}`;
- return{tag:-1,tall:.13,skin,body:BODY.face({skin:SKIN,iris:0x6f93ab,brow:0x24170f,scowl:.05,mouth:0x9c4f46,lip:0xc27d6b}),paint}}
+ // ----- line tattoo on the left forearm: two hands reaching for each other -----
+ const E_=BODY.J.farmL,H_=BODY.J.handL,ax_=[H_[0]-E_[0],H_[1]-E_[1]],al=hyp(...ax_),ux=ax_[0]/al,uy=ax_[1]/al;
+ const decal=geo=>{const P=geo.attributes.position,N=geo.attributes.normal,A=geo.attributes.aux,ix=geo.index.array,out={position:[],normal:[],uv:[],skinIndex:[],skinWeight:[]},uvOf=i=>{const x=P.getX(i)-E_[0],y=P.getY(i)-E_[1],t=(x*ux+y*uy)/al,s=x*-uy+y*ux,a=Math.atan2(P.getZ(i),-s);let d=a-TA;d=Math.atan2(Math.sin(d),Math.cos(d));return[(t-.04)/.88,.5+d*.07/.142]};
+  for(let t=0;t<ix.length;t+=3){const tri=[ix[t],ix[t+1],ix[t+2]];if(!tri.every(i=>Math.round(A.getZ(i)*32)===1&&P.getX(i)<-.4))continue;const uv=tri.map(uvOf);if(uv.every(q=>q[0]<0)||uv.every(q=>q[0]>1)||uv.every(q=>q[1]<0)||uv.every(q=>q[1]>1)||Math.max(...uv.map(q=>q[1]))-Math.min(...uv.map(q=>q[1]))>1.2)continue;
+   tri.forEach((i,n)=>{for(let k=0;k<3;k++){out.position.push(P.array[i*3+k]+N.array[i*3+k]*.0022);out.normal.push(N.array[i*3+k])}out.uv.push(...uv[n]);for(let k=0;k<4;k++){out.skinIndex.push(geo.attributes.skinIndex.array[i*4+k]);out.skinWeight.push(geo.attributes.skinWeight.array[i*4+k])}})}
+  const g=new THREE.BufferGeometry();for(const k in out)g.setAttribute(k,k==='skinIndex'?new THREE.Uint8BufferAttribute(out[k],4):new THREE.Float32BufferAttribute(out[k],k==='uv'?2:k==='skinWeight'?4:3));return g},TA=-1.1;
+ return{tag:-1,tall:.13,decal,decalMat:tattooMat,skin,body:BODY.face({skin:SKIN,iris:0x6f93ab,brow:0x24170f,scowl:.05,mouth:0x9c4f46,lip:0xc27d6b}),paint}}
 const potstickerG=(()=>{
 const SKIN=0x30221a,HAIR=0x20150f,BOOT=0x0a0b10,SOLE=0x17120e,LEATHER=0xd8a63c,BRASS=0xd8a63c,STEEL=0x9a9ea0,TAG=0xf0c85a,BLK=0x141214;
 const beard=0x0a0a0e,face=()=>[box(beard,.15,.03,.03,0,.776,-.135),ball(beard,.1,.06,.085,0,.725,-.055),box(beard,.035,.08,.06,-.1,.755,-.075),box(beard,.035,.08,.06,.1,.755,-.075)];

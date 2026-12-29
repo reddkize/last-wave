@@ -46,7 +46,7 @@ class Bag{constructor(){this.p=[];this.n=[];this.c=[];this.x=[];this.si=[];this.
  get count(){return this.p.length/3}
  vert(x,y,z,nx,ny,nz,col,shade,glow,pid,w){this.p.push(x,y,z);this.n.push(nx,ny,nz);this.c.push(col.r,col.g,col.b);this.x.push(shade,glow,pid);for(let k=0;k<4;k++){this.si.push(w[k]?w[k][0]:0);this.sw.push(w[k]?w[k][1]:0)}}
  tris(list,base,line){for(const i of list){this.idx.push(i+base);if(line)this.line.push(i+base)}}}
-const near=(x,y,z,bones,soft)=>{const d=bones.map(b=>segs[b](x,y,z)),m=Math.min(...d),w=d.map((v,k)=>[ID[bones[k]],Math.exp(-(v-m)/soft)]).filter(a=>a[1]>.01).sort((a,b)=>b[1]-a[1]).slice(0,4),t=w.reduce((a,b)=>a+b[1],0);w.forEach(a=>a[1]/=t);return w};
+const near=(x,y,z,bones,soft,even)=>{const d=bones.map(b=>segs[b](x,y,z)),m=Math.min(...d),w=d.map((v,k)=>[ID[bones[k]],Math.exp(-(v-m)/soft)]).filter(a=>a[1]>(even?0:.01)).sort((a,b)=>b[1]-a[1]).map((a,i,l)=>even&&l[4]?[a[0],a[1]-l[4][1]]:a).slice(0,4),t=w.reduce((a,b)=>a+b[1],0);w.forEach(a=>a[1]/=t);return w};
 // bones for a point of a smooth piece. Trousers hand over to the hips below the belt, so a waistband stays level whatever the legs do
 const hold=(q,x,y,z)=>{const w=near(x,y,z,q.bones,q.soft||.04);if(q.pid!==6&&q.pid!==12)return w;const t=smooth((y-.97)/.1);if(t<=0)return w;const o=[[ID.hips,t]];for(const[b,k]of w)if(b===ID.hips)o[0][1]+=k*(1-t);else if(k*(1-t)>.004)o.push([b,k*(1-t)]);return o.slice(0,4)};
 const K=new THREE.Color();
