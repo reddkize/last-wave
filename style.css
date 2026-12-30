@@ -2,7 +2,7 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-
 canvas#view{display:block;width:100vw;height:100vh;height:100dvh}
 #hud div{position:fixed;pointer-events:none;text-shadow:0 1px 2px #000}
 #cross{position:fixed;left:50%;top:50%;margin:-80px;pointer-events:none}
-#hit{left:50%;top:50%;transform:translate(-50%,-50%);font:bold 30px/1 monospace;opacity:0}
+#hit{left:50%;top:50%;transform:translate(-50%,-50%);font:bold calc(30px*var(--hitk,1))/1 monospace;opacity:0}
 #blocked{display:none!important}
 /* muzzle blocked: a second crosshair, colours inverted against whatever is behind it, stays on the object in the way */
 #blockx{position:fixed;left:0;top:0;width:36px;height:36px;margin:-18px 0 0 -18px;pointer-events:none;display:none;z-index:6;mix-blend-mode:difference}

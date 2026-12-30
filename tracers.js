@@ -33,9 +33,9 @@ const TRC=(()=>{const N=160,V3=THREE.Vector3,g=new THREE.BufferGeometry(),F=(n,k
  let at=0,now=0,lo=1e9,hi=-1;const c0=new THREE.Color(),c1=new THREE.Color(),seq={};
  function put(kind,life,w,a,b){const i=at++%N;for(let k=0;k<4;k++){const o=i*4+k;A.aA.setXYZ(o,a.x,a.y,a.z);A.aB.setXYZ(o,b.x,b.y,b.z);A.aC.setXYZ(o,c0.r,c0.g,c0.b);A.aD.setXYZ(o,c1.r,c1.g,c1.b);A.aI.setXYZW(o,now,life,w,kind)}lo=Math.min(lo,i);hi=Math.max(hi,i)}
  // hit: 0 a wall, 1 a body, 2 a head, -1 nothing (open sky)
- function shot(a,b,gun,hit,char,foe=false,quiet=false){const G=GUN[gun]||GUN[0],P=COL[char]||COL.potsticker,n=seq[char]=((seq[char]||0)+(quiet?0:1));c0.setHex(P[n&1]);c1.setHex(P[1-(n&1)]);
-  put(G[0]+(foe?5:0),G[1]*(foe?1.5:1),G[2]*(foe?1.35:1),a,b);if(hit>=0)put(10+hit,hit===2?.34:hit===1?.24:.16,G[3]*(hit===2?1.9:hit===1?1.5:1),a,b)}
- function step(){now=performance.now()/1000%3600;U.uT.value=now;U.uPx.value=Math.tan(cam.fov*Math.PI/360)*2/Math.max(1,R.domElement.height);
+ function shot(a,b,gun,hit,char,foe=false,quiet=false){const K=cfg.trSize;if(!(K>0))return;const G=GUN[gun]||GUN[0],P=COL[char]||COL.potsticker,n=seq[char]=((seq[char]||0)+(quiet?0:1));c0.setHex(P[n&1]);c1.setHex(P[1-(n&1)]);
+  put(G[0]+(foe?5:0),G[1]*(foe?1.5:1),G[2]*(foe?1.35:1)*K,a,b);if(hit>=0)put(10+hit,hit===2?.34:hit===1?.24:.16,G[3]*(hit===2?1.9:hit===1?1.5:1)*K,a,b)}
+ function step(){now=performance.now()/1000%3600;U.uT.value=now;U.uPx.value=Math.tan(cam.fov*Math.PI/360)*2/Math.max(1,R.domElement.height)*Math.max(.05,cfg.trSize);
   if(hi>=0){for(const k in A){const q=A[k];q.updateRange.offset=lo*4*q.itemSize;q.updateRange.count=(hi-lo+1)*4*q.itemSize;q.needsUpdate=true}lo=1e9;hi=-1}}
  // where the barrel of a drawn gun really is
  const tip=new V3();
