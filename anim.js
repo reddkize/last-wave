@@ -72,7 +72,7 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
   else{rate=28;const k=(prog-.3)/.7,over=sm((k-.3)/.28),stand=sm((k-.68)/.32),knee=sm((k-.46)/.2),hang=sm(k/.12),kick=Math.sin(k*19)*(1-over)*.42; // legs dangle and kick while the arms pull, chest over the edge on the forearms, one knee up, stand
    T.bx=L(L(-.02,-1.05,over),-.08,stand);T.py=L(L(1.13,1.02,over),1.14,stand);const w=1-stand;
    T.h0=L(L(L(.5,.12+kick,hang),1.9,knee),.12,stand)-T.bx*w;T.k0=L(L(-.45-Math.max(0,-kick)*1.6,-2.2,knee),-.12,stand);
-   T.h1=L(L(.35,-kick,hang),-.12-.25*over,over)*w-T.bx*w;T.k1=L(-.4-Math.max(0,kick)*1.6,-.12,stand);T.z0=-.12*w;T.z1=.1*w;T.by=.18*over*w}}
+   T.h1=L(L(.35,-kick,hang),-.12-.25*over,over)*w-T.bx*w;T.k1=L(-.4-Math.max(0,kick)*1.6,-.12,stand);T.z0=-.12*w-.62*Math.sin(Math.PI*sm((k-.44)/.42));T.z1=.1*w;T.by=.18*over*w}} // the first knee swings out and round the edge, not through the wall
  else if(st===4){const w=moving?Math.sin(ph)*.3:0;T.bx=-.35;T.py=.7;T.h0=1.5+w;T.k0=-2.1;T.h1=.45-w;T.k1=-1.6}
  else if(air){const d=Math.max(0,Math.min(1,.5-a.vy/9)); // 0 rising, 1 falling
   const mix=(u,v)=>u+(v-u)*d;T.bx=mix(-.2,.04);T.py=mix(1.19,1.14);T.h0=mix(1.15,.5)-T.bx;T.k0=mix(-1.85,-.65);T.h1=mix(-.25,.18)-T.bx;T.k1=mix(-.75,-.45);T.z0=mix(0,-.08);T.z1=mix(0,.08);T.gx=mix(.08,-.12);T.oy=mix(.03,.07)}

@@ -119,7 +119,7 @@ function stepMantle(dt){const m=P.mantle,e=x=>x*x*(3-2*x),hold=held('jump');m.t+
  if(m.phase===1){const q=Math.min(1,m.t/MANTLE.sag);P.p.set(m.hx-m.ix*.12*(1-e(q)),m.hy+(m.low-m.hy)*e(q),m.hz-m.iz*.12*(1-e(q)));if(hold||q<1)return;m.phase=2;m.t=0;beep(180,.1,'triangle',.05,260)}
  // the pull-up: chest to the edge, forearms over it, then the feet
  const k=Math.min(1,m.t/m.dur),R=m.y-m.low,seg=(a,b)=>e(Math.max(0,Math.min(1,(k-a)/(b-a)))),r1_=Math.min(R,1.28),r2=Math.min(r1_,.92),
-  drop=R-(R-r1_)*seg(0,.4)-(r1_-r2)*seg(.34,.62)-r2*seg(.58,.94),fw=.34*seg(.34,.62)+.66*seg(.6,1);
+  drop=R-(R-r1_)*seg(0,.4)-(r1_-r2)*seg(.34,.62)-r2*seg(.58,.94),fw=.2*seg(.36,.62)+.8*seg(.6,1);
  P.p.y=m.y-drop;P.p.x=m.hx+(m.x-m.hx)*fw;P.p.z=m.hz+(m.z-m.hz)*fw;
  if(k>=1){P.p.set(m.x,m.y,m.z);P.mantle=null;P.ground=true;P.fy=m.y;P.landed=-9;P.vel.set(m.ix*2.2,m.iz*2.2);beep(120,.08,'sine',.05)}}
 function stepWall(){if(P.mantle)return;if(P.ground){P.wall=P.wallUsed=P.wallPress=null;P.wallLock=0;return}

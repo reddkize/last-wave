@@ -2,7 +2,7 @@
 // Built from scratch in code the first time it is picked (nothing to download). The east half is the west half turned half a turn, so both sides play the same.
 // Everything solid is a straight block, as on the other maps. The water is fenced off by FENCE (world.js): a wall for bodies only, as tall as the sky.
 const CANAL=(()=>{
- const T=THREE,INK=0x1c0b08,TAU=Math.PI*2,FAR=99,F=4.1,HT=8.2,DH=3.5,NIGHT=20.6;let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,pick=a=>a[rnd()*a.length|0];
+ const T=THREE,INK=0x1c0b08,TAU=Math.PI*2,FAR=99,F=4.1,HT=8.2,DH=3.66,NIGHT=20.6;let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647,pick=a=>a[rnd()*a.length|0];
  const V=(x,y,z)=>new T.Vector3(x,y,z),css=h=>'#'+h.toString(16).padStart(6,'0');let root=null,mats={},FL=false;const S=[],EDGES=[],RAMPS=[],glowAt=[],webQ=[],artQ=[],flagQ=[],strings=[];
  const paint=(w,h,draw,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.anisotropy=8;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;return t};
  // a solid block, corner to corner, turned with the east half
@@ -97,10 +97,10 @@ const CANAL=(()=>{
 
  function half(k,s,c){FL=s<0;k.base=FL?new T.Matrix4().makeRotationY(Math.PI):null;k.at(null);const tr=0xfff3dc,D={h:.9,c:c.dado};
   // the house: walls with real openings on both floors
-  wall(k,'z',-12,-10,2,0,HT,[[-5.2,-2.8,0,DH,tr],[-9,-7,1.1,2.8,tr],[-1.4,.6,1.1,2.8,tr],[-5.1,-2.9,F,F+3.2,tr],[-9,-6.9,F+1,F+2.8,tr],[-1.2,.8,F+1,F+2.8,tr]],c.w,.3,D);
+  wall(k,'z',-12,-10,2,0,HT,[[-5.2,-2.8,0,DH,tr],[-9,-7,1.1,2.8,tr],[-1.4,.6,1.1,2.8,tr],[-5.1,-2.9,F,F+3.66,tr],[-9,-6.9,F+1,F+2.8,tr],[-1.2,.8,F+1,F+2.8,tr]],c.w,.3,D);
   wall(k,'z',-23,-10,2,0,HT,[[-8.6,-6.2,0,DH,tr],[-7.6,-5.8,F+1,F+2.8,tr],[-2.6,-.8,F+1,F+2.8,tr]],c.w,.3,D);
   wall(k,'x',-10,-23,-12,0,HT,[[-18.7,-16.3,0,DH,tr],[-15,-13.2,1.1,2.8,tr],[-20.4,-18.6,F+1,F+2.8,tr],[-15.2,-13.4,F+1,F+2.8,tr]],c.w,.3,D);
-  wall(k,'x',2,-23,-12,0,HT,[[-19.2,-16,0,DH,tr],[-18.7,-16.3,F,F+3.2,tr],[-14.6,-13,F+1,F+2.8,tr]],c.w,.3,D);
+  wall(k,'x',2,-23,-12,0,HT,[[-19.2,-16,0,DH,tr],[-18.7,-16.3,F,F+3.66,tr],[-14.6,-13,F+1,F+2.8,tr]],c.w,.3,D);
   // side wing, a terrace on top
   wall(k,'z',-14,2.15,7,0,3.8,[[3.4,5.8,1.1,2.8,tr]],c.w2,.3,D);wall(k,'z',-21,2.15,7,0,3.8,[[2.3,4.5,0,DH,tr]],c.w2,.3,D);wall(k,'x',7,-21,-14,0,3.8,[[-18.4,-16,1.1,2.8,tr]],c.w2,.3,D);
   SB(k,-17.5,3.8,4.72,7.6,.3,5.14,c.trim,{top:c.floor});SB(k,-13.85,F,4.72,.35,1.1,5.14,c.w2);SB(k,-17.5,F,7.15,7.6,1.1,.35,c.w2);SB(k,-21.1,F,3.35,.35,1.1,2.4,c.w2);
