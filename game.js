@@ -18,7 +18,7 @@ let FFA_TIME=360;const DUEL_WINS=3,DUEL_HP=150,DUEL_LIVES=1,DUEL_SHIELD=250,duel
 const ffaSub=()=>ffaOn()?net.msub||'':'',msize=i=>ffaSub()==='chamber'&&i===1?1:WEAPONS[i].size,SUBS={'':'Normal',gun:'Gun Game',chamber:'One in the Chamber'};
 const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,tough=()=>EVO[evoTier][1]*squadUp()*(henWaves()&&!BB.on?BOSS_UP[evoTier].hp:1);
 // Original, Co-op and Survival bosses: extra health and shield, and the skill (aim, leading, dodging, burst length) they already have on wave 1. Evolved and Boss Battle are not touched
-const BOSS_UP={easy:{hp:1.2,sk:.2},normal:{hp:1.6,sk:.5},hard:{hp:1.55,sk:.62},hardcore:{hp:1.5,sk:.75}},
+const BOSS_UP={easy:{hp:1.2,sk:.2},normal:{hp:1.6,sk:.42},hard:{hp:1.55,sk:.52},hardcore:{hp:1.5,sk:.6}},
  // each extra player: +50% boss health in Evolved, +75% in Co-op Original. Survival sends two bosses instead
  squadUp=()=>!net.match||BB.on||dbl()?1:1+(evoMode?.5:.75)*(party-1),
  bossSkillAt=()=>{const g=Math.min(1,(Math.max(1,dw(wave))-1)/9),k=henWaves()&&!BB.on?BOSS_UP[evoTier].sk:0;return k+(1-k)*g};
@@ -47,8 +47,8 @@ function resetMatch(spawnAt){whirl(null,false);sirenStop();foes.splice(0).forEac
 
 // ---------- movement ----------
 // PACE scales everything a player does on foot. HOP is on top of that, for bunny hop strafing only. Bosses and raiders have their own speeds
-const PACE=.9507*.98,HOP=PACE*.983,SPEED={walk:7.26*PACE,sprint:12.7*PACE,aim:3.85*PACE,crouch:3.3*PACE,roll:14.3*PACE,sprintRoll:21.2*PACE,slide:9.7*PACE,slideKick:10.9*PACE,wallKick:6.5*PACE,hopMin:8.5*HOP,hopGain:1.2*HOP,hopTurn:.9*HOP,hopMax:17.5*HOP};
-const AIR=2*7.6/22,EARLY=.16*.9,LATE=.14*.9,DEAD_EARLY=.40,DEAD_LATE=.35;
+const MOVE=.97,JUMPV=.985,PACE=.9507*.98*MOVE,HOP=PACE*.983,SPEED={walk:7.26*PACE,sprint:12.7*PACE,aim:3.85*PACE,crouch:3.3*PACE,roll:14.3*PACE,sprintRoll:21.2*PACE,slide:9.7*PACE,slideKick:10.9*PACE,wallKick:6.5*PACE,hopMin:8.5*HOP,hopGain:1.2*HOP,hopTurn:.9*HOP,hopMax:17.5*HOP};
+const AIR=2*7.6*JUMPV/22,EARLY=.16*.9,LATE=.14*.9,DEAD_EARLY=.40,DEAD_LATE=.35;
 let T=0,lastYaw=0;
 function inputDir(){const{f,s}=axes(),v=new THREE.Vector2(-Math.sin(yaw)*f+Math.cos(yaw)*s,-Math.cos(yaw)*f-Math.sin(yaw)*s);return v.length()>1?v.normalize():v}
 function intentDir(){const{f,s}=intentAxes(),v=new THREE.Vector2(-Math.sin(yaw)*f+Math.cos(yaw)*s,-Math.cos(yaw)*f-Math.sin(yaw)*s);return v.length()>1?v.normalize():v}
@@ -66,7 +66,7 @@ function slide(){if(P.tased||P.held)return;if(P.st>=18*STAM*SLR){spend(18*STAM*S
  // which way the slide goes compared with where you look: forward, backward or out to one side
  const ahead=-Math.sin(yaw)*P.dir.x-Math.cos(yaw)*P.dir.y,across=Math.cos(yaw)*P.dir.x-Math.sin(yaw)*P.dir.y;
  P.slideSide=Math.abs(across)>Math.abs(ahead)+.05?Math.sign(across):0;P.slideBack=!P.slideSide&&ahead<0;beep(120,.3,'sawtooth',.03);buzz('hzMove')}}
-function leap(v){P.vy=v;P.ground=false;P.slide=0;P.press=null;P.landed=-9}
+function leap(v){P.vy=v*JUMPV;P.ground=false;P.slide=0;P.press=null;P.landed=-9}
 function jump(){if(P.down||P.held||P.tased||P.mantle)return;if(P.crouch&&P.ground&&!stand())return;
  if(!P.ground){if(startMantle())return;if(P.wall&&T-P.wall.at<=LATE*AIR)return wallJump();P.wallPress=T;if(P.vy<0&&(P.press===null||T-P.press>DEAD_EARLY*AIR))P.press=T;return}
  if(P.roll)return;const since=T-P.landed;
@@ -438,20 +438,20 @@ function stepBoss(f,dt,targets){
  // pick a trick: how often, and how many are open to him, grows with the wave
  if(f.next<=0&&f.ground&&!f.move&&!f.act&&(flee||sees&&dist<34)){
   f.next=Math.max(.45,2.73-2.1*skill)*(.7+Math.random()*.6)*(flee?.35:1)/ag;const pick=flee?.3+Math.random()*.4:Math.random(),side=Math.random()<.5?1:-1,sx=flee?mx:-nz*side,sz=flee?mz:nx*side;
-  if(pick<.28){f.vy=7.6;f.ground=false}
+  if(pick<.28){f.vy=7.6*JUMPV;f.ground=false}
   else if(pick<.5){f.anim=3;f.move=f.len=.7;f.mx=flee?sx:sx*.8+nx*.4;f.mz=flee?sz:sz*.8+nz*.4}
   else if(pick<.74){f.anim=1;f.move=f.len=.5;f.mx=sx;f.mz=sz}
   else{f.hops=2+Math.floor(skill*4);f.hopV=run+.95}}
  // bunny hop strafing: each landing jumps again, flips direction and gains speed
- if(f.hops&&f.ground&&!f.move&&!f.act){f.hops--;f.side*=-1;f.strafeT=.8;f.vy=8;f.ground=false;f.hopV=Math.min((8.075+6*skill)*tm,f.hopV+1.2)}
+ if(f.hops&&f.ground&&!f.move&&!f.act){f.hops--;f.side*=-1;f.strafeT=.8;f.vy=8*JUMPV;f.ground=false;f.hopV=Math.min((8.075+6*skill)*tm,f.hopV+1.2)}
  let tx,tz,sp;
  if(f.move){tx=f.mx;tz=f.mz;sp=(f.anim===3?9.025+4*skill+5.7*f.move:11.4+4*skill)*(f.kind===8?1.05:1)*tm}
  else{tx=mx;tz=mz;sp=!f.ground&&f.hopV?f.hopV*(f.kind===8?1.05:1):run}
  if(f.act===7||f.act===12){const n=sees?null:nextStep(f);tx=n?n.x-f.p.x:nx;tz=n?n.z-f.p.z:nz;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;sp=dist<(f.act===12?2:1.3)||f.act===7&&f.actT>rushRun(f)?0:rush*(f.act===12?2.5:3)} // Granny Dash and Doug's rush: three times her running speed. Expell's charge: two and a half times
  else if(f.act===8)sp=rush*.35;else if(f.act===9||f.act===10||f.act===11||f.act===13||f.act===14||f.act===15)sp=0;
- const k=f.move||f.act===7||f.act===12?1:1-Math.exp(-(5.7+10*skill)*dt);f.vx+=(tx*sp-f.vx)*k;f.vz+=(tz*sp-f.vz)*k;
+ sp*=MOVE;const k=f.move||f.act===7||f.act===12?1:1-Math.exp(-(5.7+10*skill)*dt);f.vx+=(tx*sp-f.vx)*k;f.vz+=(tz*sp-f.vz)*k;
  const h=isLow(f)?1.4:2.1;
- if(move(f,f.vx*dt,f.vz*dt,.4,h)){f.side*=-1;f.hops=0;if(f.ground&&!f.move&&Math.random()<dt*6){f.vy=7.6;f.ground=false}}
+ if(move(f,f.vx*dt,f.vz*dt,.4,h)){f.side*=-1;f.hops=0;if(f.ground&&!f.move&&Math.random()<dt*6){f.vy=7.6*JUMPV;f.ground=false}}
  f.vy-=22*dt;const oy=f.p.y;f.p.y+=f.vy*dt;
  if(f.vy>0&&hits(f.p.x,f.p.y,f.p.z,.4,h).length){f.p.y=oy;f.vy=0}
  const floor=floorAt({x:f.p.x,z:f.p.z,y:Math.max(oy,f.p.y)},.4);

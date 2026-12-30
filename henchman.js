@@ -36,7 +36,7 @@ function henStart(f,q,tp){f.last=q;f.moves.push(q);f.dodge=0;const k=f.kind;
  else{f.act=27;f.actT=f.len=k===3?TACKLE.wind:k===4?YO.wind:k===0||k===EXPELL?LASSO.wind:k===8?CHIEF.call:.8}}
 function henAct(f,dt,tp,dist,dx,dz){f.actT-=dt;const a=f.act,done=f.actT<=0,end=r=>{f.act=0;f.cool=Math.max(f.cool,r);f.skillT=HEN.every/hup()},rush=a===25||a===35;
  if(!(a===23||a===21||a===28))f.face=Math.atan2(-dx,-dz);
- if(rush){const l=dist||1,sp=11;if(dist>HEN.grab.touch)move(f,dx/l*sp*dt,dz/l*sp*dt,.4,2.1);
+ if(rush){const l=dist||1,sp=11*MOVE;if(dist>HEN.grab.touch)move(f,dx/l*sp*dt,dz/l*sp*dt,.4,2.1);
   if(dist<=HEN.grab.touch+.15||done){if(dist<2.2){f.act=a+1;f.actT=a===35&&f.kind===1?1.25:a===35?.35:HEN.grab.hold}else end(.6)}}
  else if(a===26||a===36){if(done){if(a===26)henGap=1.2;end(.8)}}
  else if(done){
@@ -64,7 +64,7 @@ function stepHench(f,dt,targets){const b=foes.filter(o=>o.boss).sort((p,q)=>f.p.
   if(b){const ba=Math.atan2(b.p.z-tp.z,b.p.x-tp.x),guard=(b.hp+b.shield)<(b.max+b.smax)*.35;const want=guard?ba:ba+f.flank*2;let d=Math.atan2(Math.sin(want-a),Math.cos(want-a));a+=Math.max(-.7,Math.min(.7,d));r=guard?5:8}
   const sx=tp.x+Math.cos(a)*r-f.p.x,sz=tp.z+Math.sin(a)*r-f.p.z,l=Math.hypot(sx,sz);if(l>1){mx=sx/l;mz=sz/l}else{mx=-nz*f.side*.5;mz=nx*f.side*.5}}
  else{const n=nextStep(f);if(n){const ax=n.x-f.p.x,az=n.z-f.p.z,l=Math.hypot(ax,az)||1;mx=ax/l;mz=az/l}else{mx=nx;mz=nz}}
- const w7=dw(HEN.wave),sk=(w7-1)/9;let sp=((3.3+w7*.2)*raid('m')+(4.56+4*sk)*TIER_MOVE[evoTier])/2*g;if(f.dodge>0){f.dodge-=dt;mx=-nz*f.side;mz=nx*f.side;sp*=2}
+ const w7=dw(HEN.wave),sk=(w7-1)/9;let sp=((3.3+w7*.2)*raid('m')+(4.56+4*sk)*TIER_MOVE[evoTier])/2*g*MOVE;if(f.dodge>0){f.dodge-=dt;mx=-nz*f.side;mz=nx*f.side;sp*=2}
  const ox=f.p.x,oz=f.p.z;if(move(f,mx*sp*dt,mz*sp*dt,.4,2.1)&&Math.random()<dt*2){f.side*=-1;f.flank*=-1}
  f.stuck=Math.hypot(f.p.x-ox,f.p.z-oz)<sp*dt*.3?f.stuck+dt:0;if(f.stuck>.6){f.stuck=0;f.side*=-1;f.flank*=-1;move(f,-mz*f.side*.5,mx*f.side*.5,.4,2.1)}
  f.face=Math.atan2(-dx,-dz);
