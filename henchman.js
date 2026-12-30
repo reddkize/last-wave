@@ -3,11 +3,11 @@
 // and has four moves: a ground slam, a shoulder charge, a grab, and that boss's own trick at half strength. He uses one at a time and picks whatever helps the boss most.
 // Raider numbers stop growing on wave 7; from then on raiders and henchman get 1.5% better each wave instead.
 // The rules that keep it fair: moves hurt and warn the same on every difficulty, he never starts one during a boss special, and the boss waits for him to finish.
-const HEN={wave:7,grow:1.015,cap:1.4,every:5.5,
- slam:{wind:1,time:.42,r:5,dmg:20,rest:.5,high:.35},charge:{wind:1,reach:12,speed:18,dmg:20,wide:.9,rest:.45},grab:{wind:.6,run:1.3,hold:1,touch:1.7},mini:.5};
+const HEN={wave:7,grow:1.015,cap:1.2,every:5.5,
+ slam:{wind:1,time:.42,r:5,dmg:25,rest:.5,high:.35},charge:{wind:1,reach:12,speed:18,dmg:25,wide:.9,rest:.45},grab:{wind:.6,run:1.3,hold:1,touch:1.7},mini:.6};
 const henWaves=()=>!evoMode&&!duelOn()&&!ffaOn(),hup=()=>henWaves()?Math.pow(HEN.grow,Math.max(0,wave-HEN.wave)):1;
 const cw=()=>henWaves()?Math.min(wave,HEN.wave):wave; // the wave raider numbers, pace and fire are read from
-const henCap=()=>Math.min(HEN.cap,hup()),henDmg=n=>n*henCap(),henHalf=f=>f&&f.hench?HEN.mini*henCap():1; // slam and charge: 20, never more than 28
+const henCap=()=>Math.min(HEN.cap,hup()),henDmg=n=>n*henCap(),henHalf=f=>f&&f.hench?HEN.mini*henCap():1; // slam and charge: 25, never more than 30 (a boss trick tops out at 30)
 // anim codes, shared with guests: 20 slam wind-up, 21 shockwave, 22 charge wind-up, 23 charge, 24 rush wind-up, 25 rush, 26 holding you, 27 mini wind-up, 28 mini release. +10 on 24..26: the rush is the boss's trick (Doug, Phylis)
 const henchHP=()=>Math.round((100*raid('n')+(bossHP(HEN.wave)+bossShield(HEN.wave))*EVO[evoTier][1])/2*hup()); // his own numbers: the tougher bosses and squad size do not change him
 let henchLeft=0,henKind=0;
