@@ -171,7 +171,7 @@ function knifeHead(f){try{const r=trace(false),p=f.p,hy=f.hy||1;return rayBox(r.
 function stepStrike(dt){const s=P.strike;if(!s)return;const t0=s.t;s.t+=dt;
  s.go=s.v*Math.max(0,Math.min(s.t,MELEE.land)-Math.max(t0,MELEE.wind))/dt; // the same distance at any frame rate
  if(!s.hit&&s.t>=MELEE.land){s.hit=true;const f=s.f&&(foes.includes(s.f)||duelT.includes(s.f))&&Math.hypot(s.f.p.x-P.p.x,s.f.p.z-P.p.z)<=MELEE.reach&&Math.abs(s.f.p.y-P.p.y)<1.6&&openTo(s.f)?s.f:meleeTarget(MELEE.reach);
-  if(f&&f.range){punch=1;RANGE.shot(f)}else if(f){hitT=.14;const hd=f.duel&&knifeHead(f);hitFeedback(f,hd);stabSound();buzz('hzFlesh');punch=1;f.flash=.09;hurtFoe(f,f.duel?(hd?KNIFE_PVP*2:KNIFE_PVP):WEAPONS[KNIFE].dmg,hd,KNIFE)}}
+  if(f&&f.range===true){punch=1;RANGE.shot(f)}else if(f){hitT=.14;const hd=f.duel&&knifeHead(f);hitFeedback(f,hd);stabSound();buzz('hzFlesh');punch=1;f.flash=.09;hurtFoe(f,f.duel?(hd?KNIFE_PVP*2:KNIFE_PVP):WEAPONS[KNIFE].dmg,hd,KNIFE)}}
  if(s.t>=MELEE.time)P.strike=null}
 let punch=0; // the camera takes the impact
 const turn=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);v.set(v.x*c+v.y*s,-v.x*s+v.y*c)}; // same sense as yaw
@@ -321,7 +321,7 @@ function stepBreak(dt){if(breakT<=0)return;breakT-=dt;const k=Math.max(0,breakT/
  for(const s of shards){s.v.y-=9*dt;s.m.position.addScaledVector(s.v,dt);s.m.scale.setScalar(.14*k*cfg.brkFx);s.m.rotation.x+=dt*14;s.m.rotation.y+=dt*11;s.m.visible=k>0}
  if(rainbow)halo.material.color.setHSL((T*2.2)%1,1,.6);halo.quaternion.copy(cam.quaternion);halo.scale.setScalar((.5+(1-k)*1.8)*cfg.brkFx);halo.material.opacity=k*.8;halo.visible=k>0}
 function stepBursts(dt){stepBreak(dt);for(const b of bursts)if(b.m.visible){b.t-=dt;b.m.scale.setScalar(.05+(.14-b.t)*1.3);if(b.t<=0)b.m.visible=false}}
-function landed(foe,dmg,head){if(foe.range)return RANGE.shot(foe);hitT=.12;hitFeedback(foe,head);foe.flash=.06;hurtFoe(foe,dmg,head)}
+function landed(foe,dmg,head){if(foe.range===true)return RANGE.shot(foe);hitT=.12;hitFeedback(foe,head);foe.flash=.06;hurtFoe(foe,dmg,head)}
 // ten pellets: one dead centre, three close round it, six wide
 // ten rays: one dead centre, three close round it, six wide. The shotgun and Johnny's lasso both use it
 function pellets(dir,spread,turn){const right=V().crossVectors(dir,V().set(0,1,0)).normalize(),up=V().crossVectors(right,dir),out=[];
@@ -647,17 +647,17 @@ function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overla
     // turn the drawn body so the gun points where you look (the aim is already correct, this is only how it is drawn)
     if(!(tac||free)){me.g.rotation.y+=dy*(fpAds>.5?1:rel?.3:.7);me.g.updateMatrixWorld(true);me.gun.getWorldPosition(fpG);me.gun.getWorldQuaternion(fpQ)}}
    const key=P.weapon+'|'+(me.sk||'')+'|'+(me.rk||'')+'|'+cfg.character;let sp_=fpSight[key];
-   if(!sp_){const inv=me.gun.matrixWorld.clone().invert(),bb=new THREE.Box3();me.gun.traverse(o=>{if(!o.isMesh)return;let v=true,q=o;while(q&&q!==me.gun.parent){if(!q.visible)v=false;q=q.parent}if(v){o.updateMatrixWorld(true);bb.union(new THREE.Box3().setFromObject(o))}});
-    if(bb.isEmpty())me.gun.traverse(o=>{if(o.isMesh){o.updateMatrixWorld(true);bb.union(new THREE.Box3().setFromObject(o))}});
-    const mn=bb.min.clone().applyMatrix4(inv),mx=bb.max.clone().applyMatrix4(inv);
-    // sight point: middle of the gun's width, just under its highest point, 30% back from the muzzle. centre: middle of the gun
-    const ok=!bb.isEmpty()&&isFinite(mn.x+mx.x+mn.y+mx.y+mn.z+mx.z);if(ok)sp_=fpSight[key]={s:V().set((mn.x+mx.x)/2,mx.y-.035,mn.z+(mx.z-mn.z)*.3),c:V().set((mn.x+mx.x)/2,(mn.y+mx.y)/2,(mn.z+mx.z)/2)}}
+   // measured in the gun's own space from its body mesh, so it is the same whichever way you face or pose when the gun is first drawn
+   if(!sp_){let g=null;me.gun.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position||o.material.blending===THREE.AdditiveBlending)return;let v=true,q=o;while(q&&q!==me.gun.parent){if(!q.visible)v=false;q=q.parent}if(v&&(!g||o.geometry.attributes.position.count>g.geometry.attributes.position.count))g=o});
+    if(g){if(!g.geometry.boundingBox)g.geometry.computeBoundingBox();const m=me.gun.matrixWorld.clone().invert().multiply(g.matrixWorld),bb=g.geometry.boundingBox,mn=bb.min,mx=bb.max;
+     // sight point: the middle of the rifle's sight window; on the others just under the highest point, 30% back from the muzzle. centre: middle of the gun
+     const s=P.weapon===0?V().set(0,.1825,-.046):V().set(0,mx.y-.035,mn.z+(mx.z-mn.z)*.3),c=V().set(0,(mn.y+mx.y)/2,(mn.z+mx.z)/2);s.applyMatrix4(m);c.applyMatrix4(m);if(isFinite(s.x+s.y+s.z+c.x+c.y+c.z))sp_=fpSight[key]={s,c}}}
    if(sp_){
    // [screen x, screen y (down), distance in metres at 105 FOV, use the gun centre, follow strength, lag seconds]
-   const ST=fpAds>.5?[0,(P.weapon===SMG||P.weapon===SHOTGUN)?.06:P.weapon===0?.017:.05,1.05,0,1,.07]:tac?[.64,.0,.95,1,1,.14]:rel?[.42,.3,.95,1,.55,.28]:[.26,.1,.98,0,1,.12];
+   const ST=fpAds>.5?[0,(P.weapon===SMG||P.weapon===SHOTGUN)?.06:P.weapon===0?0:.05,1.05,0,1,.07]:tac?[.64,.0,.95,1,1,.14]:rel?[.42,.3,.95,1,.55,.28]:[.26,.1,.98,0,1,.12];
    const tanV=Math.tan(cam.fov*Math.PI/360),tanH=tanV*cam.aspect,tanRef=Math.tan(52.5*Math.PI/180),k=(1/(cfg.fpw||1))*tanRef/tanH; // the gun keeps its on-screen size whatever the FOV is set to
-   const d=ST[2]*k,cr=V().set(1,0,0).applyQuaternion(cam.quaternion),cu=V().set(0,1,0).applyQuaternion(cam.quaternion),cf=V().set(0,0,-1).applyQuaternion(cam.quaternion);
-   const loc=ST[3]?sp_.c:sp_.s,at=loc.clone().applyQuaternion(fpQ).add(fpG);
+   const d=ST[2]*k-(P.weapon===0&&!ST[3]?.2575:0),cr=V().set(1,0,0).applyQuaternion(cam.quaternion),cu=V().set(0,1,0).applyQuaternion(cam.quaternion),cf=V().set(0,0,-1).applyQuaternion(cam.quaternion);
+   const loc=ST[3]?sp_.c:sp_.s,at=me.gun.localToWorld(loc.clone());
    const tgt=cam.position.clone().addScaledVector(cf,d).addScaledVector(cr,ST[0]*tanH*d).addScaledVector(cu,-ST[1]*tanV*d);
    tgt.sub(at).multiplyScalar(free?0:ST[4]);if(!isFinite(tgt.x+tgt.y+tgt.z))tgt.set(0,0,0);if(!isFinite(fpOff.x+fpOff.y+fpOff.z))fpOff.set(0,0,0);fpOff.lerp(tgt,1-Math.exp(-dt/ST[5]));me.g.position.add(fpOff)}}
   ART.tick();return}
