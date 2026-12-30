@@ -707,7 +707,7 @@ const EXP={pause:.5,reach:15,spin:.6,hit:3.6,run:1.8,turns:3};
 // ---------- Eugene's yoyo: 10 m whip, the same damage as the knife ----------
 const YO={every:3.4,reach:10,wind:.5,throw:.4,dmg:50,half:.9}; // Eugene: inside 10 m (clear line) he winds up, then takes a share of your health; then a 3.4 s rest
 // ---------- Amethyst's phone: a glitching ring, the flip phone at her ear, then she is 15 m behind you (anywhere in a 75 degree cone) ----------
-const CHIEF={hello:3.6,call:2,cool:5,dist:15,cone:75*Math.PI/180};
+const CHIEF={hello:3.45,call:2,cool:5,dist:15,cone:75*Math.PI/180};
 const glMat=[0xb04cff,0xff4fd8].map(c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending})),glGeo=new THREE.BoxGeometry(1,.06,.04),glitches=[];
 function glitchFx(p){for(let i=0;i<16;i++){const m=new THREE.Mesh(glGeo,glMat[i&1]);m.position.set(p.x+(Math.random()-.5)*.6,p.y+Math.random()*2.1,p.z+(Math.random()-.5)*.6);m.scale.x=.4+Math.random()*1.2;m.rotation.y=Math.random()*3;scene.add(m);glitches.push({m,t:.45,x:(Math.random()-.5)*4})}}
 function stepGlitch(dt){for(let i=glitches.length-1;i>=0;i--){const g=glitches[i];g.t-=dt;g.m.position.x+=g.x*dt;g.m.scale.y=Math.max(.01,g.t/.45*(Math.random()<.3?2:1));if(g.t<=0){scene.remove(g.m);glitches.splice(i,1)}}}

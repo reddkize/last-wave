@@ -1,6 +1,6 @@
 // Boss voice lines: Johnny (kind 0) and Officer Doug (kind 1). One line at a time; spawn and hit lines never talk over each other,
 // death and kill lines cut in. Hit lines count that boss's bullets landing on YOU.
-const VOICE={0:{spawn:'jv1',hit:{1:'jv2',3:'jv3'},die:'jv4',kill:null},1:{spawn:'dv1',hit:{1:'dv2',5:'dv3'},die:'dv4',kill:'dv5'},8:{spawn:'av1',wait:2450,hit:{},die:null,kill:null}},VA={};let vNow=null,vHurtBy=null,vHurtAt=0;
+const VOICE={0:{spawn:'jv1',hit:{1:'jv2',3:'jv3'},die:'jv4',kill:null},1:{spawn:'dv1',hit:{1:'dv2',5:'dv3'},die:'dv4',kill:'dv5'},8:{spawn:'av1',wait:2300,hit:{},die:null,kill:null}},VA={};let vNow=null,vHurtBy=null,vHurtAt=0;
 function vLoad(k){return VA[k]||(VA[k]=Object.assign(new Audio(k+'.mp3'),{preload:'auto'}))}
 function vPlay(k,force){if(!k)return;const a=vLoad(k);if(vNow&&!vNow.paused&&!vNow.ended){if(!force)return;vNow.pause()}
  a.volume=Math.max(0,Math.min(1,(cfg.sfx===undefined?1:cfg.sfx)*.75));a.currentTime=0;vNow=a;const p=a.play();if(p&&p.catch)p.catch(()=>{})}

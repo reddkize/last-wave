@@ -155,10 +155,10 @@ function bossTheme(i){themeLog.push(i);if(!kit())return;stopTheme();const bus=th
  if(i===7){const B=100; // funk: slap bass, clipped clav stabs, a fat backbeat
   [[36,0],[48,.5],[36,1.25],[39,1.75],[41,2],[43,2.75],[46,3.5],[48,3.75],[36,4],[48,4.5],[36,5.25],[39,5.75],[41,6],[43,6.75],[34,7.25],[36,7.75]].forEach(([n,b])=>note(n,at(b,B),.17,'sawtooth',.22,n-.5));
   for(let b=0;b<8;b++){if(b%2){snare(at(b,B),.35);for(const n of[63,67,70])note(n,at(b+.5,B),.07,'square',.04)}else kick(at(b,B),.8);for(let k=0;k<4;k++)hat(at(b+k*.25,B),k===2?.1:.05)}}
- if(i===8){ // Amethyst: her flip phone rings once, a click as she answers, a beat of silence, she says her line (voice.js, 2.45 s in), then a slinky bass with finger snaps
+ if(i===8){ // Amethyst: her flip phone rings once, a click as she answers, a beat of silence, she says her line (voice.js, 2.3 s in), then a slinky bass with finger snaps
   const ph=ac.createBiquadFilter();ph.type='bandpass';ph.frequency.value=1900;ph.Q.value=.6;ph.connect(bus); // a small tinny speaker
   for(const r of[0])[[76,0],[83,.09],[88,.18],[87,.27],[83,.36],[80,.45],[83,.54],[88,.63]].forEach(([n,b])=>{tone(ph,hz(n),t0+r+b,.11,'square',.3,hz(n));tone(ph,hz(n+12),t0+r+b,.08,'triangle',.22,hz(n+12))});
   for(const r of[0])for(let k=0;k<11;k++)tone(bus,150,t0+r+k*.068,.05,'triangle',.07,140); // it buzzes in her hand
   hiss(t0+.92,.02,.3,3200,'bandpass',3);hiss(t0+.99,.035,.4,1700,'bandpass',4);tone(bus,1480,t0+1.1,.09,'sine',.09,1480);
-  const S=t0+3.55,q=.27;[[0,33,.4],[1.5,36,.18],[2,38,.3],[3,33,.18],[3.5,31,.16],[4,33,1]].forEach(([b,n,d])=>{tone(bus,hz(n),S+b*q,d,'sine',.55,hz(n)*.99);tone(bus,hz(n+12),S+b*q,d*.7,'sawtooth',.05,hz(n+12)*.99)});
+  const S=t0+3.4,q=.27;[[0,33,.4],[1.5,36,.18],[2,38,.3],[3,33,.18],[3.5,31,.16],[4,33,1]].forEach(([b,n,d])=>{tone(bus,hz(n),S+b*q,d,'sine',.55,hz(n)*.99);tone(bus,hz(n+12),S+b*q,d*.7,'sawtooth',.05,hz(n+12)*.99)});
   for(const b of[1,3,5])hiss(S+b*q,.045,.34,2300,'bandpass',5);for(const n of[60,64,67,71])tone(bus,hz(n),S+4*q,1.1,'triangle',.05,hz(n)*.998)}}
