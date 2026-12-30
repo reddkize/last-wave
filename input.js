@@ -5,12 +5,28 @@ const keys={},padHeld={},stick={mx:0,my:0,lx:0,ly:0};
 let bindT=0,pad=null,padPrev=[],padBlocked=false,sprintLatch=false,waiting=null,swallow=false;
 const playing=()=>state==='play'&&!overlay&&P.alive;
 const held=a=>overlay?false:usingPad()?!!padHeld[cfg.pad[a]]:!!keys[cfg.kb[a]];
+// ---------- use ----------
+// One Use button: revive a teammate, take a gun off the rack, leave the tent. On a controller it shares the reload button (X) and tap or hold tells them apart.
+// Only when something usable is in reach: anywhere else the button reloads the instant you press it. With its own key (E) Use simply works on the press.
+const USE={HOLD:.25,target:null,pend:null,on:false,
+ dev:()=>usingPad()?cfg.pad:cfg.kb,shared(){const d=this.dev();return d.revive===d.reload},
+ // the reload press: true means "wait and see", because Use wants the same button
+ claim(){if(!this.shared()||!this.target)return false;this.pend={t:0,done:false};return true},
+ // t: {hold:true} for a revive (runs as long as it is held) or {run} for something that happens once
+ step(dt,t){this.target=t;const down=playing()&&held('revive'),first=cfg.useMode==='use';this.on=false;
+  if(!this.shared()){this.pend=null;if(!down)this.was=false;else if(t&&t.hold)this.on=true;else if(t&&!this.was)t.run();if(down)this.was=true;return}
+  const p=this.pend;if(!p)return;
+  if(!down){this.pend=null;if(!p.done&&p.t<this.HOLD){if(first&&t&&t.run)t.run();else reload()}return}
+  p.t+=dt;if(t&&t.hold){if(first||p.t>=this.HOLD){this.on=true;if(p.t>=this.HOLD)p.done=true}return}
+  if(p.done||p.t<this.HOLD)return;p.done=true;if(first)reload();else if(t&&t.run)t.run()},
+ // "HOLD X", "TAP X" or "PRESS E", with the button's name on the controller in your hands
+ hint(t){const d=this.dev(),v=d.revive,ps=pad&&/playstation|dualsense|dualshock|054c/i.test(pad.id),n=usingPad()?padName(v).split(' / ')[ps?1:0]||padName(v):keyName(v);return(t.hold?'HOLD ':!this.shared()?'PRESS ':cfg.useMode==='use'?'TAP ':'HOLD ')+n.toUpperCase()}};
 function axes(){if(overlay)return{f:0,s:0};if(usingPad())return{f:-stick.my,s:stick.mx};return{f:(held('forward')?1:0)-(held('back')?1:0),s:(held('right')?1:0)-(held('left')?1:0)}}
 // sprinting works in every direction
 const moveAmount=()=>{const{f,s}=axes();return Math.hypot(f,s)};
 const wantsSprint=()=>usingPad()?sprintLatch&&moveAmount()>.38:held('sprint')&&moveAmount()>0;
 function act(a){if(a==='pause')return pause();if(!playing())return;
- if(a==='jump')jump();else if(a==='crouch')crouchPress();else if(a==='roll')roll();else if(a==='reload')reload();else if(a==='shoulder')swapShoulder();else if(a==='view')toggleView();else if(a==='sprint'&&usingPad())sprintLatch=true;else if(a==='fire')P.tapped=true;else if(a==='weapon'&&!usingPad())switchWeapon(1)}
+ if(a==='jump')jump();else if(a==='crouch')crouchPress();else if(a==='roll')roll();else if(a==='reload'){if(!USE.claim())reload()}else if(a==='shoulder')swapShoulder();else if(a==='view')toggleView();else if(a==='sprint'&&usingPad())sprintLatch=true;else if(a==='fire')P.tapped=true;else if(a==='weapon'&&!usingPad())switchWeapon(1)}
 let lastCrouchTap=0,lastWheel=0,tapSnap=null;
 // controller only: a second tap of the crouch button becomes a dodge roll.
 // The first tap already crouched or started a slide (and paid its stamina); the second tap undoes that first, so the roll starts clean and can't be refused for lack of stamina
@@ -21,8 +37,8 @@ addEventListener('wheel',e=>{const now=performance.now();if(state==='play'&&!ove
  if(waiting){if(waiting.dev==='kb'){e.preventDefault();lastWheel=now;finishBind('Wheel')}return}
  if(state!=='play'||overlay||usingPad()||cfg.kb.weapon!=='Wheel')return;e.preventDefault();lastDevice='kb';
  if(now-lastWheel>150&&playing())switchWeapon(Math.sign(e.deltaY));lastWheel=now},{passive:false});
-function clearInput(){stickLog.length=0;for(const k in keys)keys[k]=false;for(const k in padHeld)padHeld[k]=false;stick.mx=stick.my=stick.lx=stick.ly=0;sprintLatch=false}
-function setBind(dev,a,v){const m=cfg[dev],other=Object.keys(m).find(k=>k!==a&&m[k]===v);if(other)m[other]=m[a];m[a]=v;saveCfg()}
+function clearInput(){USE.pend=null;stickLog.length=0;for(const k in keys)keys[k]=false;for(const k in padHeld)padHeld[k]=false;stick.mx=stick.my=stick.lx=stick.ly=0;sprintLatch=false}
+function setBind(dev,a,v){const m=cfg[dev],pair=k=>k==='reload'||k==='revive',was=m[a];for(const k of Object.keys(m))if(k!==a&&m[k]===v&&!(pair(k)&&pair(a)))m[k]=was;m[a]=v;saveCfg()} // Use and Reload may share a button; anything else swaps
 function finishBind(v){const w=waiting;waiting=null;if(v!==undefined)setBind(w.dev,w.a,v);show('settings');const b=document.querySelector(`[data-bind="${w.a}"]`);if(b)b.focus()}
 function press(code,e){startAudio();
  if(waiting){e.preventDefault();if(code==='Escape')finishBind();else if(waiting.dev==='kb'&&!/^(Meta|OS)/.test(code)){if(code.startsWith('Mouse')){swallow=true;bindT=performance.now()}finishBind(code)}return}

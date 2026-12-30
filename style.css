@@ -388,3 +388,5 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 #rcall span{display:block;margin-top:calc(8*var(--u));font:calc(13*var(--u)) 'Press Start 2P',monospace;text-shadow:calc(2*var(--u)) calc(2*var(--u)) 0 #000c}
 #rcall.go{animation:rcall 2.2s ease-out both}@keyframes rcall{0%{opacity:0;transform:scale(1.25)}7%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){@keyframes rcall{0%,70%{opacity:1}100%{opacity:0}}}
+/* use prompts sit under the crosshair, not over the thing you are looking at */
+#hud #msg.use{top:64%}
