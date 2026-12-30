@@ -407,7 +407,7 @@ function leech(id,n){if(net.role==='client'){net.leech[id]=(net.leech[id]||0)+n;
 // the tile next to you that is furthest from every player
 function fleeStep(f){const n=nodeAt(f.p);if(!n)return null;let best=null,bd=n.d;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])for(const m of cellAt(n.i+a,n.j+b))if(m.d<1e8&&m.d>bd&&walkable(n,m)){bd=m.d;best=m}return best}
 function spawnBoss(targets,i=0){flow(targets);const n=spawnPoint(targets,14,30);
- const[kind,evolved]=pickBoss(wave,i);lastKind=kind===8?-1:kind;if(kind===8)chiefSeen=true;const f=makeFoe(++foeId,V().set(n.x,n.y,n.z),true,kind,evolved);Object.assign(f,{vx:0,vz:0,vy:0,ground:true,move:0,len:1,next:1,strafeT:0,hops:0,mx:0,mz:0,cool:1.5,burst:0});if(kind===8)f.cool=1} // Amethyst comes in shooting, phone or no phone
+ const[kind,evolved]=pickBoss(wave,i);lastKind=kind===8?-1:kind;if(kind===8)chiefSeen=true;const f=makeFoe(++foeId,V().set(n.x,n.y,n.z),true,kind,evolved);Object.assign(f,{vx:0,vz:0,vy:0,ground:true,move:0,len:1,next:1,strafeT:0,hops:0,mx:0,mz:0,cool:1.5,burst:0});if(kind===8){f.cool=1;f.next=1.2}} // Amethyst comes in shooting, phone or no phone
 function stepBoss(f,dt,targets){
  const w=Math.max(1,dw(wave)),skill=Math.min(1,(w-1)/9); // 0 on wave 1, full from wave 10
  let tp=targets[0];for(const t of targets)if(f.p.distanceToSquared(t)<f.p.distanceToSquared(tp))tp=t;
