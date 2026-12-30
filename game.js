@@ -16,12 +16,13 @@ const EVO={easy:['Easy',.75],normal:['Normal',1],hard:['Hard',1.25],hardcore:['H
 let FFA_TIME=360;const DUEL_WINS=3,DUEL_HP=150,DUEL_LIVES=1,DUEL_SHIELD=250,duelT=[],duelOn=()=>(net.mode==='duel'||net.mode==='ffa')&&!!net.match,ffaOn=()=>net.mode==='ffa'&&!!net.match,FFA_RESPAWN=3;
 // Free For All styles: '' normal, 'gun' Gun Game (one gun, each kill moves you up a ladder), 'chamber' One in the Chamber (revolver only, one round, reload after every shot)
 const ffaSub=()=>ffaOn()?net.msub||'':'',msize=i=>ffaSub()==='chamber'&&i===1?1:WEAPONS[i].size,SUBS={'':'Normal',gun:'Gun Game',chamber:'One in the Chamber'};
-const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,tough=()=>EVO[evoTier][1]*squadUp()*(henWaves()&&!BB.on?BOSS_UP[evoTier].hp:1);
+const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,BB_TIER={easy:{hp:.6,sk:0},normal:{hp:1,sk:.35},hard:{hp:1.35,sk:.55},hardcore:{hp:1.7,sk:.8}}, // Boss Battle: its own steps, on the whole bar (health and the shield you also have), and the skill the boss starts with
+ tough=()=>BB.on?BB_TIER[evoTier].hp:EVO[evoTier][1]*squadUp()*(henWaves()?BOSS_UP[evoTier].hp:1);
 // Original, Co-op and Survival bosses: extra health and shield, and the skill (aim, leading, dodging, burst length) they already have on wave 1. Evolved and Boss Battle are not touched
 const BOSS_UP={easy:{hp:1.2,sk:.2},normal:{hp:1.6,sk:.42},hard:{hp:1.55,sk:.52},hardcore:{hp:1.5,sk:.6}},
  // each extra player: +50% boss health in Evolved, +75% in Co-op Original. Survival sends two bosses instead
  squadUp=()=>!net.match||BB.on||dbl()?1:1+(evoMode?.5:.75)*(party-1),
- bossSkillAt=()=>{const g=Math.min(1,(Math.max(1,dw(wave))-1)/9),k=henWaves()&&!BB.on?BOSS_UP[evoTier].sk:0;return k+(1-k)*g};
+ bossSkillAt=()=>{const g=Math.min(1,(Math.max(1,dw(wave))-1)/9),k=BB.on?BB_TIER[evoTier].sk:henWaves()?BOSS_UP[evoTier].sk:0;return k+(1-k)*g};
 const score=(k,t)=>k*1.35*t;
 const NUM=new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),fmt=n=>NUM.format(n); // one formatter, not a new one every frame
 const SHOT_SPEED=26.4;
@@ -350,7 +351,7 @@ function fire(){if(P.weapon===ROCKET){if(P.rocket&&ffaOn())fireRocket();return}c
  if(i===SHOTGUN){if(blast(r))tally.hits++} // a shell counts once, however many pellets land
  else{tracer(r.m,r.end,1);
   if(r.foe)tally.hits++;
-  if(r.foe)landed(r.foe,w.half&&r.foe.boss?Math.ceil((r.foe.max+r.foe.smax-(BB.on?BB_SHIELD:0))/2/(evoMode?1:squadUp())):Math.round(power(w,r.dist,r.head,r.legs)),r.head)}
+  if(r.foe)landed(r.foe,w.half&&r.foe.boss?Math.ceil((r.foe.max+r.foe.smax-(BB.on?BB_SHIELD*tough():0))/2/(evoMode?1:squadUp())):Math.round(power(w,r.dist,r.head,r.legs)),r.head)}
  if(!P.mag[i])reload()}
 // a shield soaks damage first; whatever is left over reaches health
 function soak(f,n){const s=Math.min(f.shield||0,n);if(s)f.shield-=s;f.hp-=n-s}
@@ -383,7 +384,7 @@ const bossShield=w=>Math.round(250*Math.pow(1.02,Math.max(0,dw(w)-1))); // two s
 const shieldBars=f=>BB.bars(f.shield,f.smax,f.bars||2);
 const bossTitle=f=>(f.kind===8?'CHIEF ':f.evolved?'EVOLVED ':'')+BOSSES[f.kind].name.toUpperCase()+(f.healing>0?' · HEALING':f.jk?' · JACKED YA!'+(f.jkTot?' +'+f.jkTot:''):'');
 function makeFoe(id,p,boss,kind=0,evolved=false){const f=boss?BM.model(kind,evolved):RAIDERS.make(raiderStyle,bandana);
- Object.assign(f,{id,born:T,p:p.clone(),to:p.clone(),face:0,boss:!!boss,kind,evolved:!!evolved,hp:boss?Math.round(bossHP(wave)*tough()):Math.round(RAID_HP*raid('n')*hup()),shield:boss?Math.round(bossShield(wave)*tough())+(BB.on?BB_SHIELD:0):0,bars:BB.on?4:2,skillT:kind===NINER?TACKLE.every:8,act:0,actT:0,lashT:0,smacked:false,anim:0,prog:0,dir:0,cool:1.5+Math.random()*2,flash:0,side:Math.random()<.5?1:-1,healT:0,healing:0,jacked:false});
+ Object.assign(f,{id,born:T,p:p.clone(),to:p.clone(),face:0,boss:!!boss,kind,evolved:!!evolved,hp:boss?Math.round(bossHP(wave)*tough()):Math.round(RAID_HP*raid('n')*hup()),shield:boss?Math.round((bossShield(wave)+(BB.on?BB_SHIELD:0))*tough()):0,bars:BB.on?4:2,skillT:kind===NINER?TACKLE.every:8,act:0,actT:0,lashT:0,smacked:false,anim:0,prog:0,dir:0,cool:1.5+Math.random()*2,flash:0,side:Math.random()<.5?1:-1,healT:0,healing:0,jacked:false});
  f.max=f.hp;f.lastHp=f.hp;f.smax=f.lastShield=f.shield;if(boss){$('boss').classList.remove('broke');$('angry').classList.remove('on');if(BB.on){f.born=-99;if(BB.speaks(f))voiceSpawn(f)}else{bossTheme(kind);showIntro(f)}buzz('hzBoss')}else vary(f);f.g.position.copy(p);foes.push(f);return f}
 function spawn(targets){flow(targets);const n=spawnPoint(targets,24,48);makeFoe(++foeId,V().set(n.x,n.y,n.z))}
 // ---------- the wave boss: a raider who moves like you do. Everything he does scales with the wave ----------
