@@ -390,3 +390,6 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 @media (prefers-reduced-motion:reduce){@keyframes rcall{0%,70%{opacity:1}100%{opacity:0}}}
 /* use prompts sit under the crosshair, not over the thing you are looking at */
 #hud #msg.use{top:64%}
+/* four difficulties: two rows of two, so the small print stays readable */
+#menu.home #card .drop.tiers{display:grid;grid-template-columns:1fr 1fr;gap:6px}#menu.home #card .drop.tiers button{width:auto;min-width:0;margin:0;flex:none}
+#menu.home #card .tiers button:nth-child(1){border-left-color:#5cc8ff}#menu.home #card .tiers button:nth-child(2){border-left-color:#4fd84a}#menu.home #card .tiers button:nth-child(3){border-left-color:#ffd23b}#menu.home #card .tiers button:nth-child(4){border-left-color:#ff3b2a} /* the same colours as that tier's enemy bullets */

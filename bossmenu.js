@@ -1,6 +1,6 @@
 // Meet Your Bosses: a clickable guide. Health, shield, damage and bullet speed come from the game's own numbers; the attack notes are written here.
 const BOSSUI=(()=>{
- const GUNS={0:'Rifle',1:'Revolver',3:'SMG',5:'Sniper rifle'},TIERS=[['normal','Normal',1,1,1],['hard','Hard',1.25,1.15,1.05],['hardcore','Hardcore',1.5,1.3,1.1]];
+ const GUNS={0:'Rifle',1:'Revolver',3:'SMG',5:'Sniper rifle'},TIERS=[['easy','Easy',.75,.85,.95],['normal','Normal',1,1,1],['hard','Hard',1.25,1.15,1.05],['hardcore','Hardcore',1.5,1.3,1.1]];
  // special: [name, what it does], beat: how to deal with it
  const INFO=[
   {tag:'Lasso',sp:['Lasso','Every 8 seconds, within 20 metres. A 1 second warning, then the rope flies. If it catches you he reels you in, smashes you and leaves you on 10 health.'],beat:['Roll as the rope flies, or break the line of sight.','He twirls his revolver between shots: that is the moment to shoot.']},
@@ -12,7 +12,7 @@ const BOSSUI=(()=>{
   {tag:'Heals',sp:['Mushroom heal','Below 75 percent health he heals back to full in 0.6 seconds, then cannot heal again for 15 seconds.'],beat:['Save your big hits for the window after a heal.','Burst him down from 75 percent to zero before the 15 seconds are up.']},
   {tag:'Life steal',sp:['Jacked Ya!','Below 40 percent health he steals health from every hit he lands on you, up to 75 percent of his maximum. The lower his health, the more aggressive he gets: up to about 50 percent faster at the end, with quicker shooting and weaving.'],beat:['Finish him with one big hit, such as the sniper or shotgun.','Do not trade shots at 40 percent: he gets stronger when you do.']}
   ,{tag:'Phone teleport',sp:['Phone teleport','She takes a call: 1.5 seconds of ring tone with a flip phone at her ear, still running and weaving, then she appears about 15 metres behind you. She chooses when. It is more likely when she cannot see you, when you are far away, and when her health is low.'],beat:['Listen for the ring tone and watch for the glitch. When it ends she is behind you: turn.','She holds fire during the call, so that is a free window to shoot her.']}];
- let sel=-1,ev=false,tier=0,cmp=false,chief=false;
+ let sel=-1,ev=false,tier=1,cmp=false,chief=false;
  const wave1=()=>({hp:bossHP(1),sh:bossShield(1)});
  const per=(k,e)=>{const g=BOSSES[k].gun,G=GUNPLAY[e&&g===5?1:g],T=TIERS[tier];return{G,dmg:BOSS_DMG*G.dmg*1.075*T[4],spd:SHOT_SPEED*G.speed*1.1*T[3]}};
  const gunName=(k,e)=>{const g=BOSSES[k].gun;return e?(g===5?'Two revolvers':g===3?'Two SMGs':'Two '+GUNS[g].toLowerCase()+'s'):GUNS[g]};

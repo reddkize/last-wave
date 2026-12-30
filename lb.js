@@ -1,7 +1,7 @@
 // Leaderboards for the solo and squad modes. No accounts: a name, plus a secret the browser keeps (never shown).
 // Only works where the game is served with the relay server (the same place Free For All and public lobbies appear).
 const LB=(()=>{
- const BOARDS=[['Original',[['orig-normal','Normal'],['orig-hard','Hard'],['orig-hardcore','Hardcore']]],['Evolved',[['evo-normal','Normal'],['evo-hard','Hard'],['evo-hardcore','Hardcore']]],['Co-op',[['coop','Normal'],['coop-hard','Hard'],['coop-hardcore','Hardcore']]],['Survival',[['survival','Normal'],['survival-hard','Hard'],['survival-hardcore','Hardcore']]]];
+ const BOARDS=[['Original',[['orig-easy','Easy'],['orig-normal','Normal'],['orig-hard','Hard'],['orig-hardcore','Hardcore']]],['Evolved',[['evo-easy','Easy'],['evo-normal','Normal'],['evo-hard','Hard'],['evo-hardcore','Hardcore']]],['Co-op',[['coop-easy','Easy'],['coop','Normal'],['coop-hard','Hard'],['coop-hardcore','Hardcore']]],['Survival',[['survival-easy','Easy'],['survival','Normal'],['survival-hard','Hard'],['survival-hardcore','Hardcore']]]];
  const HOW={'orig':'Score = kills × 1.35 × seconds alive. Highest wins.','evo':'Score = seconds to clear × 100 ÷ accuracy %. Lowest wins.','coop':'Team score of your squad. Highest wins.','survival':'Your score in a Survival lobby. Highest wins.'};
  const base=()=>{const s=window.LW_SERVER;if(s)return s.replace(/^wss:/,'https:').replace(/^ws:/,'http:').replace(/\/ws$/,'');return/\.workers\.dev$/.test(location.hostname)||/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&location.port?location.origin:null};
  const on=()=>!!base()&&!!(window.P2P&&P2P.server&&P2P.server());
@@ -35,7 +35,7 @@ const LB=(()=>{
   msg='Saving…';show('lb');msg=await setName(v);if(!msg&&pending)await flush();msg=msg||'Saved.';if(screen_==='lb')show('lb')}
  // ---- end of a run ----
  let pending=null;
- const sfx=t=>t==='hard'||t==='hardcore'?'-'+t:''; // the Normal boards keep their old ids
+ const sfx=t=>t==='easy'||t==='hard'||t==='hardcore'?'-'+t:''; // the Normal boards keep their old ids
  const boardFor=(mode,evo,tier,done)=>mode==='solo'?(evo?(done?'evo-'+tier:null):'orig-'+tier):mode==='coop'?(evo?null:'coop'+sfx(tier)):mode==='survival'?'survival'+sfx(tier):null;
  function rankLine(r,b){if(!r||!r.me)return'';const g=BOARDS.find(g=>g[1].some(x=>x[0]===b)),n=g[0]+' · '+g[1].find(x=>x[0]===b)[1];return`<div class="acc">${r.improved?'<b>New personal best.</b> ':''}Ranked <b>#${r.me.r}</b> of ${r.total} on ${n}</div>`}
  async function flush(){const p=pending;if(!p)return;pending=null;const box=$('lbbox');
