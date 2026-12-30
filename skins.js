@@ -374,6 +374,30 @@ function slipOn(skin_,s,sx,upper,sole,k=1){const skin={push:q=>{const f=q.f,X=sx
   skin.push({f:(x,y,z)=>{const a=plan(x,z)-.006,b=Math.abs(y-.021)-.021;return Math.max(a,b)},lo:[X0-.085,-.005,-.245],hi:[X0+.085,.05,.135],s:.0145,bones:['foot'+s],c:sole,pid:9})}
 // ---------- Sky Shred: surfer-skater, lean and square-shouldered. Oversized tee, wide jorts, tube socks, checkered slip-ons, flame beanie ----------
 const SKY={skyshred:{tee:0x586a82,pants:0x5b81a8,black:0},skyshredB:{tee:0x1c1d22,pants:0x5e6066,black:1}};
+// Sky Shred's back print, in the style of an old surf-resort tee: arched varsity lettering over a wave, a sun and a deck. Both outfits, back only
+const shredMat=(()=>{let m=null;const draw=c=>{const x=c.getContext('2d'),W=1024,H=1152;x.clearRect(0,0,W,H);x.lineJoin=x.lineCap='round';x.textBaseline='alphabetic';x.textAlign='center';
+ const RED='#e0483f',CREAM='#f6e9c8',GOLD='#f0b23c',TEAL='#2fa39a',DEEP='#17665f',INK='#121216';
+ // lettering on an arch: tall slab capitals with a cream edge, growing toward the ends
+ {const T='SKY SHRED',R=900,cy=1130;x.font='900 190px "Rockwell","Roboto Slab",Georgia,"Times New Roman",serif';const w=[...T].map(q=>q===' '?64:x.measureText(q).width*.84+9),tot=w.reduce((a,b)=>a+b,0);let at=-tot/2;[...T].forEach((q,i)=>{const mid=at+w[i]/2,a=mid/R,g=1+.34*Math.pow(Math.abs(mid)/(tot/2),1.6);at+=w[i];x.save();x.translate(W/2+Math.sin(a)*R,cy-Math.cos(a)*R+56*g-26);x.rotate(a*.5);x.scale(.84,g);x.lineWidth=24;x.strokeStyle=INK;x.strokeText(q,0,0);x.lineWidth=13;x.strokeStyle=CREAM;x.strokeText(q,0,0);x.fillStyle=RED;x.fillText(q,0,0);x.restore()})}
+ const X=512,Y=640,R=262;
+ // sun with rays, set in a round badge
+ x.save();x.beginPath();x.arc(X,Y,R,0,7);x.clip();x.fillStyle='#232a44';x.fillRect(0,0,W,H);x.fillStyle=GOLD;for(let i=0;i<22;i++){const a=i/22*6.2832;x.beginPath();x.moveTo(X-20,Y+30);x.arc(X-20,Y+30,560,a,a+.13);x.fill()}x.fillStyle=CREAM;x.beginPath();x.arc(X-20,Y+30,122,0,7);x.fill();x.fillStyle=RED;x.beginPath();x.arc(X-20,Y+30,104,0,7);x.fill();
+ // the wave: swell from the left, lip curling over to the right
+ x.fillStyle=DEEP;x.beginPath();x.moveTo(X-300,Y+120);x.bezierCurveTo(X-190,Y+100,X-120,Y-60,X+20,Y-120);x.bezierCurveTo(X+130,Y-160,X+226,Y-86,X+206,Y+14);x.bezierCurveTo(X+176,Y-52,X+96,Y-52,X+66,Y+16);x.bezierCurveTo(X+42,Y+90,X+110,Y+150,X+300,Y+140);x.lineTo(X+300,Y+300);x.lineTo(X-300,Y+300);x.fill();
+ x.fillStyle=TEAL;x.beginPath();x.moveTo(X-300,Y+170);x.bezierCurveTo(X-170,Y+150,X-90,Y+20,X+16,Y-50);x.bezierCurveTo(X-20,Y+60,X+40,Y+190,X+300,Y+196);x.lineTo(X+300,Y+300);x.lineTo(X-300,Y+300);x.fill();
+ x.strokeStyle=CREAM;x.lineWidth=13;for(const d of[0,38,78]){x.beginPath();x.moveTo(X-210+d*.9,Y+190+d*.5);x.bezierCurveTo(X-120+d*.8,Y+140+d*.4,X-64+d*.6,Y+66+d*.5,X-14+d*.35,Y+12+d*.75);x.stroke()}
+ x.lineWidth=20;x.beginPath();x.moveTo(X-120,Y+2);x.bezierCurveTo(X-60,Y-70,X+10,Y-122,X+60,Y-130);x.bezierCurveTo(X+146,Y-140,X+220,Y-80,X+206,Y+14);x.stroke();x.fillStyle=CREAM;for(const[a,b,r]of[[206,18,17],[184,-14,15],[226,46,10],[150,-36,13],[236,-10,8],[196,64,8]]){x.beginPath();x.arc(X+a,Y+b,r,0,7);x.fill()}x.restore();
+ x.lineWidth=16;x.strokeStyle=CREAM;x.beginPath();x.arc(X,Y,R,0,7);x.stroke();x.lineWidth=7;x.strokeStyle=RED;x.beginPath();x.arc(X,Y,R+21,0,7);x.stroke();
+ // the deck across the bottom of the badge, with a checker grip like his shoes
+ x.save();x.translate(X,Y+232);x.rotate(-.07);const deck=()=>{x.beginPath();x.moveTo(-330,-30);x.quadraticCurveTo(-392,-32,-404,-66);x.quadraticCurveTo(-424,6,-330,30);x.lineTo(330,30);x.quadraticCurveTo(424,6,404,-66);x.quadraticCurveTo(392,-32,330,-30);x.closePath()};x.fillStyle=INK;for(const q of[-232,232]){x.fillRect(q-42,24,84,26);for(const e of[-34,34]){x.fillStyle=GOLD;x.beginPath();x.arc(q+e,62,27,0,7);x.fill();x.lineWidth=8;x.strokeStyle=INK;x.stroke();x.fillStyle=INK;x.beginPath();x.arc(q+e,62,8,0,7);x.fill()}}
+ deck();x.fillStyle=CREAM;x.fill();x.save();deck();x.clip();x.fillStyle=INK;for(let i=-15;i<15;i++)for(let j=0;j<2;j++)if((i+j)&1)x.fillRect(i*30,-30+j*30,30,30);x.restore();deck();x.lineWidth=12;x.strokeStyle=INK;x.stroke();x.lineWidth=5;x.strokeStyle=CREAM;x.stroke();x.restore();
+ x.fillStyle=CREAM;x.font='italic 700 112px "Brush Script MT","Segoe Script","Snell Roundhand",Georgia,cursive';x.fillText('Drop In Club',X,1062);x.font='800 46px "Trebuchet MS",Arial,sans-serif';x.fillStyle=GOLD;x.fillText('S U R F   +   S K A T E',X,1130)};
+ return()=>{if(m)return m;const c=document.createElement('canvas');c.width=1024;c.height=1152;draw(c);const t=new THREE.CanvasTexture(c);t.anisotropy=8;return m=new THREE.MeshPhongMaterial({map:t,transparent:true,alphaTest:.3,skinning:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,emissive:0x161616,shininess:5,specular:0x000000})}})();
+// a copy of the shirt's own back triangles, a hair above the cloth, moving with the same bones
+function backPrint(geo){const P=geo.attributes.position,N=geo.attributes.normal,A=geo.attributes.aux,ix=geo.index.array,out={position:[],normal:[],uv:[],skinIndex:[],skinWeight:[]},w=.425,h=w*1.125,y0=1.635-h,uv=i=>[.5+P.getX(i)/w,(P.getY(i)-y0)/h];
+ for(let t=0;t<ix.length;t+=3){const T=[ix[t],ix[t+1],ix[t+2]];if(!T.every(i=>Math.round(A.getZ(i)*32)===1&&P.getZ(i)>.02&&N.getZ(i)>.12&&Math.abs(P.getX(i))<.29))continue;const q=T.map(uv);if([0,1].some(k=>q.every(u=>u[k]<0)||q.every(u=>u[k]>1)))continue;
+  T.forEach((i,n)=>{for(let k=0;k<3;k++){out.position.push(P.array[i*3+k]+N.array[i*3+k]*.0025);out.normal.push(N.array[i*3+k])}out.uv.push(...q[n]);for(let k=0;k<4;k++){out.skinIndex.push(geo.attributes.skinIndex.array[i*4+k]);out.skinWeight.push(geo.attributes.skinWeight.array[i*4+k])}})}
+ const g=new THREE.BufferGeometry();for(const k in out)g.setAttribute(k,k==='skinIndex'?new THREE.Uint8BufferAttribute(out[k],4):new THREE.Float32BufferAttribute(out[k],k==='uv'?2:k==='skinWeight'?4:3));return g}
 function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{smooth,clamp,ID,J}=BODY,SKIN=0xdba57c,HAIR=0x2c1d14,hyp=Math.hypot;
  const lerp=(T,y)=>{let i=1;while(i<T.length-1&&y>T[i][0])i++;const a=T[i-1],b=T[i],t=smooth((y-a[0])/(b[0]-a[0]));return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
  // a tube with squared-off sides: half width and half depth by height
@@ -441,12 +465,12 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  else if(pid==8.0){float X=vBind.x-sign(vBind.x)*.142,tp=.05+.062*smoothstep(0.,1.,(vBind.z+.2)/.17);float u=abs(X)+max(0.,tp-vBind.y)*1.1,c=.0165;
   float ck=mod(floor(u/c+.5)+floor((vBind.z+.3)/c),2.);diffuseColor.rgb=mix(vec3(.93,.9,.82),vec3(.055,.055,.06),ck);}
  else if(pid==9.0){if(abs(vBind.y-.034)<.0022)diffuseColor.rgb=vec3(.08);}`;
- return{tag:-1,skin,body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.07})],paint,decal:()=>BEANIE.worn(),decalMat:BEANIE.mat}}
+ return{tag:-1,skin,body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.07})],paint,decal:()=>BEANIE.worn(),decalMat:BEANIE.mat,print:geo=>backPrint(geo),printMat:shredMat}}
 // ---------- the tall one: a lean ballplayer's build. Black ribbed tank, huge 90s jeans stacking on two-tone slip-ons, choppy dark fringe, stubble ----------
 const TALL={tallboy:{tank:0x17171b,denim:0x34588f,shoe:0xb0202b,sole:0xf5f2ea}};
-const tattooMat=(()=>{let m=null;return()=>{if(m)return m;const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');x.strokeStyle='#23262b';x.lineCap=x.lineJoin='round';
+const tattooMat=(()=>{let m=null;return()=>{if(m)return m;const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');x.strokeStyle='#1b1d22';x.lineCap=x.lineJoin='round';
  // smooth line through points
- const ln=(p,w=15)=>{x.lineWidth=w;x.beginPath();x.moveTo(...p[0]);for(let i=1;i<p.length-1;i++){const e=i===p.length-2?p[i+1]:[(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2];x.quadraticCurveTo(...p[i],...e)}if(p.length===2)x.lineTo(...p[1]);x.stroke()};
+ const ln=(p,w=15)=>{x.lineWidth=w*1.4;x.beginPath();x.moveTo(...p[0]);for(let i=1;i<p.length-1;i++){const e=i===p.length-2?p[i+1]:[(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2];x.quadraticCurveTo(...p[i],...e)}if(p.length===2)x.lineTo(...p[1]);x.stroke()};
  // the relaxed hand, from the elbow side: limp wrist, first finger lifted
  ln([[40,190],[130,165],[205,150],[262,160],[310,185],[356,198],[402,196],[448,205],[474,222]]);ln([[474,222],[462,236],[420,232],[384,232]]);
  ln([[384,232],[418,262],[430,296],[414,306],[388,282],[356,258]]);ln([[356,258],[384,296],[388,330],[370,338],[346,306],[322,272]]);ln([[322,272],[344,310],[342,342],[324,346],[304,314],[286,282]]);
@@ -455,7 +479,7 @@ const tattooMat=(()=>{let m=null;return()=>{if(m)return m;const c=document.creat
  ln([[986,176],[900,170],[836,152],[776,146],[716,160],[660,184],[604,200],[552,208],[524,218]]);ln([[524,218],[530,234],[572,234],[634,228]]);
  ln([[634,228],[606,250],[592,276],[606,288],[634,268],[668,250]]);ln([[668,250],[640,280],[632,308],[648,318],[676,292],[704,268]]);ln([[704,268],[682,300],[682,326],[698,332],[722,304],[744,282]]);
  ln([[744,282],[800,296],[870,292],[984,300]]);ln([[776,166],[744,196],[712,214],[690,232]],11);ln([[846,200],[806,218],[782,236]],10);
- const t=new THREE.CanvasTexture(c);t.anisotropy=8;return m=new THREE.MeshPhongMaterial({map:t,transparent:true,depthWrite:false,skinning:true,polygonOffset:true,polygonOffsetFactor:-2,shininess:4,specular:0x000000})}})();
+ const t=new THREE.CanvasTexture(c);t.anisotropy=8;return m=new THREE.MeshPhongMaterial({map:t,transparent:true,depthWrite:false,skinning:true,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,shininess:4,specular:0x000000})}})();
 function tallSpec(name){const o=TALL[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{smooth,clamp,ID}=BODY,SKIN=0xdba382,HAIR=0x20150f,hyp=Math.hypot,HD=BODY.HEAD_DROP;
  const lerp=(T,y)=>{let i=1;while(i<T.length-1&&y>T[i][0])i++;const a=T[i-1],b=T[i],t=smooth((y-a[0])/(b[0]-a[0]));return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
  const tube=(T,n,cx=()=>0)=>(x,y,z)=>{const[w,d]=lerp(T,y),X_=x-cx(y),q=Math.pow(Math.pow(Math.abs(X_)/w,n)+Math.pow(Math.abs(z)/d,n),1/n),r=hyp(X_,z);return r<1e-4?-d:r*(1-1/(q||1e-6))};
@@ -532,11 +556,11 @@ function tallSpec(name){const o=TALL[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf
  else if(pid==22.0){float an=atan(vBind.x,vBind.z-.03);diffuseColor.rgb*=.86+.3*smoothstep(.1,1.,sin(an*26.+vBind.y*20.+sin(vBind.y*31.+an*5.)*1.3));}`;
  // ----- line tattoo on the left forearm: two hands reaching for each other -----
  const E_=BODY.J.farmL,H_=BODY.J.handL,ax_=[H_[0]-E_[0],H_[1]-E_[1]],al=hyp(...ax_),ux=ax_[0]/al,uy=ax_[1]/al;
- const decal=geo=>{const P=geo.attributes.position,N=geo.attributes.normal,A=geo.attributes.aux,ix=geo.index.array,out={position:[],normal:[],uv:[],skinIndex:[],skinWeight:[]},uvOf=i=>{const x=P.getX(i)-E_[0],y=P.getY(i)-E_[1],t=(x*ux+y*uy)/al,s=x*-uy+y*ux,a=Math.atan2(P.getZ(i),-s);let d=a-TA;d=Math.atan2(Math.sin(d),Math.cos(d));return[(t-.04)/.88,.5+d*.07/.142]};
+ const decal=geo=>{const P=geo.attributes.position,N=geo.attributes.normal,A=geo.attributes.aux,ix=geo.index.array,out={position:[],normal:[],uv:[],skinIndex:[],skinWeight:[]},uvOf=i=>{const x=P.getX(i)-E_[0],y=P.getY(i)-E_[1],t=(x*ux+y*uy)/al,s=x*-uy+y*ux,a=Math.atan2(P.getZ(i),-s);let d=a-TA;d=Math.atan2(Math.sin(d),Math.cos(d));return[(t-.01)/.93,.5+d*.07/.162]};
   for(let t=0;t<ix.length;t+=3){const tri=[ix[t],ix[t+1],ix[t+2]];if(!tri.every(i=>Math.round(A.getZ(i)*32)===1&&P.getX(i)<-.4))continue;const uv=tri.map(uvOf);if(uv.every(q=>q[0]<0)||uv.every(q=>q[0]>1)||uv.every(q=>q[1]<0)||uv.every(q=>q[1]>1)||Math.max(...uv.map(q=>q[1]))-Math.min(...uv.map(q=>q[1]))>1.2)continue;
-   tri.forEach((i,n)=>{for(let k=0;k<3;k++){out.position.push(P.array[i*3+k]+N.array[i*3+k]*.0022);out.normal.push(N.array[i*3+k])}out.uv.push(...uv[n]);for(let k=0;k<4;k++){out.skinIndex.push(geo.attributes.skinIndex.array[i*4+k]);out.skinWeight.push(geo.attributes.skinWeight.array[i*4+k])}})}
-  const g=new THREE.BufferGeometry();for(const k in out)g.setAttribute(k,k==='skinIndex'?new THREE.Uint8BufferAttribute(out[k],4):new THREE.Float32BufferAttribute(out[k],k==='uv'?2:k==='skinWeight'?4:3));return g},TA=-1.1;
- return{tag:-1,tall:.13,decal,decalMat:tattooMat,skin,body:BODY.face({skin:SKIN,iris:0x6f93ab,brow:0x24170f,scowl:.05,mouth:0x9c4f46,lip:0xc27d6b}),paint}}
+   tri.forEach((i,n)=>{for(let k=0;k<3;k++){out.position.push(P.array[i*3+k]+N.array[i*3+k]*.003);out.normal.push(N.array[i*3+k])}out.uv.push(...uv[n]);for(let k=0;k<4;k++){out.skinIndex.push(geo.attributes.skinIndex.array[i*4+k]);out.skinWeight.push(geo.attributes.skinWeight.array[i*4+k])}})}
+  const g=new THREE.BufferGeometry();for(const k in out)g.setAttribute(k,k==='skinIndex'?new THREE.Uint8BufferAttribute(out[k],4):new THREE.Float32BufferAttribute(out[k],k==='uv'?2:k==='skinWeight'?4:3));return g},TA=-.25;
+ return{tag:-1,tall:.13,decal,decalMat:tattooMat,sleeveArt:tattooMat,skin,body:BODY.face({skin:SKIN,iris:0x6f93ab,brow:0x24170f,scowl:.05,mouth:0x9c4f46,lip:0xc27d6b}),paint}}
 const potstickerG=(()=>{
 const SKIN=0x30221a,HAIR=0x20150f,BOOT=0x0a0b10,SOLE=0x17120e,LEATHER=0xd8a63c,BRASS=0xd8a63c,STEEL=0x9a9ea0,TAG=0xf0c85a,BLK=0x141214;
 const beard=0x0a0a0e,face=()=>[box(beard,.15,.03,.03,0,.776,-.135),ball(beard,.1,.06,.085,0,.725,-.055),box(beard,.035,.08,.06,-.1,.755,-.075),box(beard,.035,.08,.06,.1,.755,-.075)];

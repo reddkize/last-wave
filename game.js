@@ -578,7 +578,13 @@ function fpArms(on){
    const mat=bm.clone();mat.skinning=false;mat.needsUpdate=true;const im=ink.clone();im.skinning=false;im.needsUpdate=true;
    const gt=make(.8,.04,.05,fi),gc=make(.07,.047,.047,hi),t=new THREE.Mesh(gt,mat),c=new THREE.Mesh(gc,mat),ti=new THREE.Mesh(gt,im),ci=new THREE.Mesh(gc,im);
    for(const m of[t,c,ti,ci]){m.frustumCulled=false;me.g.add(m);ms.push(m)}tubes.push([t,ti]);cuffs.push([c,ci]);rest.push({Wr,dr})}
-  fpA={g:me.g,m:ms,tubes,cuffs,rest,I:[ID.farmR,ID.farmL],H:[ID.handR,ID.handL]}}
+  // a forearm tattoo: his real arm is hidden in this view, so the same drawing goes on the left sleeve, on the side that faces you
+  let art=null;const am=SKINS.spec(me.char).sleeveArt;if(am){const L=.35,a0=.98,t0=.085,n=[12,10],g=new THREE.BufferGeometry(),p=[],no=[],uv=[],ix=[];
+   for(let i=0;i<=n[0];i++)for(let j=0;j<=n[1];j++){const f=i/n[0],e=(j/n[1]*2-1)*a0,y=t0+f*L,r=.04+.01*y/.8+.0016;p.push(Math.sin(e)*r,y,Math.cos(e)*r);no.push(Math.sin(e),0,Math.cos(e));uv.push(1-f*.97-.015,.755-j/n[1]*.49)}
+   for(let i=0;i<n[0];i++)for(let j=0;j<n[1];j++){const a=i*(n[1]+1)+j,b=a+1,c=a+n[1]+1,d=c+1;ix.push(a,b,c,b,d,c)}
+   g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(no,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);
+   const m=am().clone();m.skinning=false;m.needsUpdate=true;art=new THREE.Mesh(g,m);art.frustumCulled=false;art.renderOrder=2;me.g.add(art);ms.push(art)}
+  fpA={art,g:me.g,m:ms,tubes,cuffs,rest,I:[ID.farmR,ID.farmL],H:[ID.handR,ID.handL]}}
  for(const m of fpA.m)m.visible=true}
 const fpE=V(),fpW=V(),fpD=V(),fpDn=V(),fpGQ=new THREE.Quaternion(),fpD1=V(),fpP=V(),fpCf=V(),fpCr=V(),fpInv=new THREE.Matrix4(),fpQa=new THREE.Quaternion(),fpT=V();
 function fpArmPlace(){if(!fpA||!me.body)return;const r=me.body.rig;
@@ -587,9 +593,11 @@ function fpArmPlace(){if(!fpA||!me.body)return;const r=me.body.rig;
   fpP.copy(cam.position).addScaledVector(fpCf.set(0,0,-1).applyQuaternion(cam.quaternion),-.1).addScaledVector(fpDn.set(0,-1,0).applyQuaternion(cam.quaternion),.95).addScaledVector(fpCr.set(1,0,0).applyQuaternion(cam.quaternion),s?-.25:.35);
   fpP.applyMatrix4(fpInv.copy(me.g.matrixWorld).invert());fpD1.copy(fpP).sub(fpW).normalize();
   const R=fpA.rest[s];fpQa.setFromUnitVectors(R.dr,fpD1);fpT.copy(R.Wr).applyQuaternion(fpQa);fpT.negate().add(fpW);
-  for(const m of[fpA.tubes[s][0],fpA.tubes[s][1],fpA.cuffs[s][0],fpA.cuffs[s][1]]){m.quaternion.copy(fpQa);m.position.copy(fpT)}}}
-const UPV=new THREE.Vector3(0,1,0);
-function fpMesh(on,lvl=0){fpOn0=on;const ID=BODY.ID;fpArms(on);for(const c of me.g.children){if(!c.isSkinnedMesh&&!c.isMesh)continue;const u=c.userData;
+  for(const m of[fpA.tubes[s][0],fpA.tubes[s][1],fpA.cuffs[s][0],fpA.cuffs[s][1]]){m.quaternion.copy(fpQa);m.position.copy(fpT)}
+  if(s&&fpA.art){fpCf.copy(cam.position).applyMatrix4(fpInv).sub(fpW);fpCf.addScaledVector(fpD1,-fpCf.dot(fpD1)).normalize();fpCr.crossVectors(fpD1,fpCf);fpAM.makeBasis(fpCr,fpD1,fpCf);fpA.art.quaternion.setFromRotationMatrix(fpAM);fpA.art.position.copy(fpW)}}}
+const UPV=new THREE.Vector3(0,1,0),fpAM=new THREE.Matrix4();
+function fpMesh(on,lvl=0){fpOn0=on;const ID=BODY.ID;fpArms(on);if(me.body)for(const k of['decal','print'])if(me.body[k])me.body[k].visible=!on; // drawn on the hidden parts of you
+ for(const c of me.g.children){if(!c.isSkinnedMesh&&!c.isMesh)continue;const u=c.userData;
  if(!on){if(u.fpOrig){for(const g of u.fpGeo||[])g&&g.dispose();u.fpGeo=null;c.geometry=u.fpOrig;u.fpOrig=null;u.fpLvl=-1}continue}
  const o=u.fpOrig||c.geometry;if(!o.attributes.skinIndex||!o.index)continue;
  if(!u.fpOrig){u.fpOrig=o;u.fpGeo=[null,null]}
