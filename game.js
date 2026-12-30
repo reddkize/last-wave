@@ -469,6 +469,8 @@ function stepBoss(f,dt,targets){
    aimAt.x+=(Math.random()-.5)*spread;aimAt.y+=(Math.random()-.5)*spread*.6;aimAt.z+=(Math.random()-.5)*spread;aimAt.normalize();
    addShot(++shotId,from.addScaledVector(aimAt,.8),aimAt.multiplyScalar(speed),BOSS_DMG*G.dmg*dmgBoost()*(hand?.7:1),f.id)}}}
 // solo and co-op: a new wave starts with full health and stamina (so a run's time is about speed, not about who limps through)
+let bossHold=0; // seconds the boss has waited for everyone's health to reach 100 (gives up after 30 so a stuck bar can never stall the wave)
+const teamFull=()=>(!P.alive||P.kn||P.hp>=99.5)&&(!net.mates||[...net.mates.values()].every(m=>!m.alive||m.kn||(m.H===undefined?100:m.H)>=99.5));
 function refreshAll(){if(P.alive&&!P.kn&&(!net.match||net.mode==='coop')&&!duelOn()){P.hp=Math.max(P.hp,100);P.st=100;P.tired=false;P.hurtAt=9}}
 let pending=0;
 function stepRaiders(dt,targets){
@@ -477,7 +479,7 @@ function stepRaiders(dt,targets){
  // each wave ends with its boss; the next wave starts only when he is down
  if(henGap>0)henGap-=dt;
  if(!BB.on&&!foes.length&&!pending&&!bossLeft&&!henchLeft){
-  if(wave&&!bossDone){bossWait-=dt;if(bossWait<=0){bossDone=true;spawnBoss(targets);if(henWaves()&&wave>=HEN.wave){henchLeft=dbl()?10.4:4.9;henKind=foes[foes.length-1].kind}if(dbl()){bossLeft=1;bossGap=5.5}}}
+  if(wave&&!bossDone){bossWait-=dt;if(bossWait<=0&&!duelOn()){bossHold+=dt}if(bossWait<=0&&(duelOn()||teamFull()||bossHold>=30)){bossHold=0;bossDone=true;spawnBoss(targets);if(henWaves()&&wave>=HEN.wave){henchLeft=dbl()?10.4:4.9;henKind=foes[foes.length-1].kind}if(dbl()){bossLeft=1;bossGap=5.5}}}
   else{waveWait-=dt;if(waveWait<=0){if(evoDone){if(net.match)net.evoWin=true;else completed();return}wave++;refreshAll();raiderStyle=lastKind; // the boss just beaten, never the next one
    (chiefWave(wave)?[8]:dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>{if(henWaves()&&wave>=HEN.wave)HENCH.warm(k,true);BM.warm(k,true)});waveWait=1.5;bossDone=false;bossWait=.6;pending=evoMode?0:Math.round(raidCount()+1e-6)*party*(dbl()?2:1)}}}
  if(henchLeft){henchLeft=Math.max(0,henchLeft-dt);if(!henchLeft)spawnHench(targets)}
