@@ -345,7 +345,7 @@ function fire(){if(P.weapon===ROCKET){if(P.rocket&&ffaOn())fireRocket();return}c
  if(i===SHOTGUN){if(blast(r))tally.hits++} // a shell counts once, however many pellets land
  else{tracer(r.m,r.end,1);
   if(r.foe)tally.hits++;
-  if(r.foe)landed(r.foe,w.half&&r.foe.boss?Math.ceil((r.foe.max+r.foe.smax)/2):Math.round(power(w,r.dist,r.head,r.legs)),r.head)}
+  if(r.foe)landed(r.foe,w.half&&r.foe.boss?Math.ceil((r.foe.max+r.foe.smax-(BB.on?BB_SHIELD:0))/2):Math.round(power(w,r.dist,r.head,r.legs)),r.head)}
  if(!P.mag[i])reload()}
 // a shield soaks damage first; whatever is left over reaches health
 function soak(f,n){const s=Math.min(f.shield||0,n);if(s)f.shield-=s;f.hp-=n-s}
@@ -353,7 +353,7 @@ function hitFeedback(foe,head){if(!foe.boss){buzz('hzHit');head?tokenSound():hit
  if(foe.shield>0){shieldSound();buzz('hzShield');$('hit').style.color='#46d6ff'}else{fleshSound();if(head)tokenSound();buzz('hzFlesh');$('hit').style.color=head?'#ff5040':'#ffb060'}}
 function hurtFoe(f,n,head,w){f.myHitT=performance.now();if(f.duel)return net.hitMate(f,n,head,w);if(net.role==='client')return net.report(f.id,n,head);
  soak(f,n);if(f.hp<=0){removeFoe(f);kills++;if(head)hkills++;feedKill('You',f,w===undefined?P.weapon:w,head,true,net.role==='host'?myself()?.peer:null)}} // hkills: kills whose last hit was a headshot (pays double coins)
-function removeFoe(f){const i=foes.indexOf(f);if(i<0)return;foes.splice(i,1);die(f);if(f.boss){bossDown();if(f.kind===8)chiefBeaten();else if(!evoMode)RAIDERS.warm(f.kind,bandana,true);
+function removeFoe(f){const i=foes.indexOf(f);if(i<0)return;foes.splice(i,1);die(f);if(f.boss){bossDown();if(BB.on)BB.downs++;else if(f.kind===8)chiefBeaten();else if(!evoMode)RAIDERS.warm(f.kind,bandana,true);
  // the eighth Evolved boss ends the run: stop the clock here and make the player safe while he falls
  if(evoMode&&wave>=8&&net.role!=='client'&&(P.alive||net.match)){evoDone=matchTime;waveWait=2.5;P.caught=null;for(const s of shots.splice(0))scene.remove(s.m);clearAbilities()}}}
 // dead raiders are out of the game at once (no hit box, no shooting); what is left only plays out on screen
@@ -372,14 +372,14 @@ function stepCorpses(dt){for(let i=corpses.length-1;i>=0;i--){const c=corpses[i]
 
 // ---------- raiders (simulated by you when solo, by the host in a lobby) ----------
 // Original, Hard, Hardcore, co-op and Survival climb 8/15 as fast: wave 16 is as hard as wave 9 used to be. Evolved keeps its old curve.
-const dw=w=>evoMode?w:1+(Math.max(1,w)-1)*8/15;
+const dw=w=>BB.on?1:evoMode?w:1+(Math.max(1,w)-1)*8/15;
 const bossHP=w=>Math.round(150*Math.pow(1.02,Math.max(0,dw(w)-1))); // +2% each wave
 const bossShield=w=>Math.round(250*Math.pow(1.02,Math.max(0,dw(w)-1))); // two shield bars of 125 on top of health (+2% each wave, like health)
-const shieldBars=f=>f.shield<=0?0:f.shield>f.smax/2?2:1;
+const shieldBars=f=>BB.bars(f.shield,f.smax,f.bars||2);
 const bossTitle=f=>(f.kind===8?'CHIEF ':f.evolved?'EVOLVED ':'')+BOSSES[f.kind].name.toUpperCase()+(f.healing>0?' · HEALING':f.jk?' · JACKED YA!'+(f.jkTot?' +'+f.jkTot:''):'');
 function makeFoe(id,p,boss,kind=0,evolved=false){const f=boss?BM.model(kind,evolved):RAIDERS.make(raiderStyle,bandana);
- Object.assign(f,{id,born:T,p:p.clone(),to:p.clone(),face:0,boss:!!boss,kind,evolved:!!evolved,hp:boss?Math.round(bossHP(wave)*tough()):Math.round(100*raid('n')*hup()),shield:boss?Math.round(bossShield(wave)*tough()):0,smax:boss?Math.round(bossShield(wave)*tough()):0,lastShield:boss?Math.round(bossShield(wave)*tough()):0,skillT:kind===NINER?TACKLE.every:8,act:0,actT:0,lashT:0,smacked:false,anim:0,prog:0,dir:0,cool:1.5+Math.random()*2,flash:0,side:Math.random()<.5?1:-1,healT:0,healing:0,jacked:false});
- f.max=f.hp;f.lastHp=f.hp;if(boss){$('boss').classList.remove('broke');$('angry').classList.remove('on');bossTheme(kind);showIntro(f);buzz('hzBoss')}else vary(f);f.g.position.copy(p);foes.push(f);return f}
+ Object.assign(f,{id,born:T,p:p.clone(),to:p.clone(),face:0,boss:!!boss,kind,evolved:!!evolved,hp:boss?Math.round(bossHP(wave)*tough()):Math.round(100*raid('n')*hup()),shield:boss?Math.round(bossShield(wave)*tough())+(BB.on?BB_SHIELD:0):0,bars:BB.on?4:2,skillT:kind===NINER?TACKLE.every:8,act:0,actT:0,lashT:0,smacked:false,anim:0,prog:0,dir:0,cool:1.5+Math.random()*2,flash:0,side:Math.random()<.5?1:-1,healT:0,healing:0,jacked:false});
+ f.max=f.hp;f.lastHp=f.hp;f.smax=f.lastShield=f.shield;if(boss){$('boss').classList.remove('broke');$('angry').classList.remove('on');if(BB.on){f.born=-99;if(BB.speaks(f))voiceSpawn(f)}else{bossTheme(kind);showIntro(f)}buzz('hzBoss')}else vary(f);f.g.position.copy(p);foes.push(f);return f}
 function spawn(targets){flow(targets);const n=spawnPoint(targets,24,48);makeFoe(++foeId,V().set(n.x,n.y,n.z))}
 // ---------- the wave boss: a raider who moves like you do. Everything he does scales with the wave ----------
 // beating Amethyst unlocks her (kept on this device; co-op teammates each get her when she falls on their screen)
@@ -407,7 +407,7 @@ function leech(id,n){if(net.role==='client'){net.leech[id]=(net.leech[id]||0)+n;
 // the tile next to you that is furthest from every player
 function fleeStep(f){const n=nodeAt(f.p);if(!n)return null;let best=null,bd=n.d;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])for(const m of cellAt(n.i+a,n.j+b))if(m.d<1e8&&m.d>bd&&walkable(n,m)){bd=m.d;best=m}return best}
 function spawnBoss(targets,i=0){flow(targets);const n=spawnPoint(targets,14,30);
- const[kind,evolved]=pickBoss(wave,i);lastKind=kind===8?-1:kind;if(kind===8)chiefSeen=true;const f=makeFoe(++foeId,V().set(n.x,n.y,n.z),true,kind,evolved);Object.assign(f,{vx:0,vz:0,vy:0,ground:true,move:0,len:1,next:1,strafeT:0,hops:0,mx:0,mz:0,cool:1.5,burst:0});if(kind===8){f.cool=1;f.next=1.2}} // Amethyst comes in shooting, phone or no phone
+ const[kind,evolved]=BB.on?[BB.picks[i],BB.picks[i]===8]:pickBoss(wave,i);lastKind=kind===8?-1:kind;if(kind===8)chiefSeen=true;const f=makeFoe(++foeId,V().set(n.x,n.y,n.z),true,kind,evolved);Object.assign(f,{vx:0,vz:0,vy:0,ground:true,move:0,len:1,next:1,strafeT:0,hops:0,mx:0,mz:0,cool:1.5,burst:0});if(kind===8){f.cool=1;f.next=1.2}} // Amethyst comes in shooting, phone or no phone
 function stepBoss(f,dt,targets){
  const w=Math.max(1,dw(wave)),skill=Math.min(1,(w-1)/9); // 0 on wave 1, full from wave 10
  let tp=targets[0];for(const t of targets)if(f.p.distanceToSquared(t)<f.p.distanceToSquared(tp))tp=t;
@@ -426,7 +426,7 @@ function stepBoss(f,dt,targets){
  else{const n=nextStep(f);if(n){mx=n.x-f.p.x;mz=n.z-f.p.z}else{mx=nx;mz=nz}}
  const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
  if(f.move){f.move-=dt;if(f.move<=0){f.move=0;f.anim=0}}
- if(!f.act&&henBusy())f.skillT=Math.max(f.skillT,.25); // never two special attacks at once
+ if(!f.act&&(henBusy()||BB.on&&foes.some(o=>o!==f&&o.boss&&o.act!==16&&bossBusy(o))))f.skillT=Math.max(f.skillT,.25); // never two special attacks at once
  bossSkill(f,dt,tp,dist,sees,len);
  if(f.kind===NINER&&f.act){f.move=f.hops=0;f.vx=f.vz=0;f.anim=f.act===8?8:f.charging?7:0;f.prog=f.act===8?1-f.actT/TACKLE.wind:0;if(f.act===8)f.face=Math.atan2(-dx,-dz);return}
  f.next-=dt;
@@ -467,10 +467,11 @@ function stepBoss(f,dt,targets){
 function refreshAll(){if(P.alive&&!P.kn&&(!net.match||net.mode==='coop')&&!duelOn()){P.hp=Math.max(P.hp,100);P.st=100;P.tired=false;P.hurtAt=9}}
 let pending=0;
 function stepRaiders(dt,targets){
+ if(BB.on)BB.run(dt,targets);
  if(!targets.length)return;
  // each wave ends with its boss; the next wave starts only when he is down
  if(henGap>0)henGap-=dt;
- if(!foes.length&&!pending&&!bossLeft&&!henchLeft){
+ if(!BB.on&&!foes.length&&!pending&&!bossLeft&&!henchLeft){
   if(wave&&!bossDone){bossWait-=dt;if(bossWait<=0){bossDone=true;spawnBoss(targets);if(henWaves()&&wave>=HEN.wave){henchLeft=dbl()?10.4:4.9;henKind=foes[foes.length-1].kind}if(dbl()){bossLeft=1;bossGap=5.5}}}
   else{waveWait-=dt;if(waveWait<=0){if(evoDone){if(net.match)net.evoWin=true;else completed();return}wave++;refreshAll();raiderStyle=lastKind; // the boss just beaten, never the next one
    (chiefWave(wave)?[8]:dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>{if(henWaves()&&wave>=HEN.wave)HENCH.warm(k,true);BM.warm(k,true)});waveWait=1.5;bossDone=false;bossWait=.6;pending=evoMode?0:Math.round(Math.min(3+dw(cw()),12)*raid('n')*party*(dbl()?2:1))}}}
@@ -532,7 +533,7 @@ function stepShots(dt){stepGlitch(dt);for(let i=shots.length-1;i>=0;i--){const s
  const w=rayWorld(s.m.position,d,len),b=P.alive&&!s.done?hitMe(s.m.position,d,len):Infinity;
  if(b<=len&&b<w&&P.roll<=.08){if(s.own){voiceHurt(s.own);leech(s.own,Math.min(s.dmg,P.hp))}damage(s.dmg,{x:P.p.x-d.x*10,z:P.p.z-d.z*10});s.done=true;s.m.visible=false}else if(w<len){s.done=true;s.m.visible=false;if(net.role!=='client')s.t=0}
  s.m.position.addScaledVector(d,len);if(s.t<=0){scene.remove(s.m);shots.splice(i,1)}}}
-function damage(n,src){if(duelOn())return duelDamage(n);if(!P.alive||evoDone||T<(P.grace||0))return;if(n>0)markHit(src&&src.x,src&&src.z);P.hp-=n;P.hurtAt=0;hurt=.8;buzz('hzHurt');beep(90,.2,'sawtooth',.1);if(P.hp<=0){P.hp=0;P.alive=false;voiceKill();if(net.match&&net.mode==='coop')knockMe();else died()}}
+function damage(n,src){if(duelOn())return duelDamage(n);if(BB.on)return BB.hurtMe(n,src);if(CINE.on)return;if(!P.alive||evoDone||T<(P.grace||0))return;if(n>0)markHit(src&&src.x,src&&src.z);P.hp-=n;P.hurtAt=0;hurt=.8;buzz('hzHurt');beep(90,.2,'sawtooth',.1);if(P.hp<=0){P.hp=0;P.alive=false;voiceKill();if(net.match&&net.mode==='coop')knockMe();else died()}}
 // co-op: at 0 health you are knocked, not out. You crawl, enemies ignore you, and a teammate can bring you back (see REV).
 const REV={speed:2.4,time:3,range:2.2,hp:50,prot:2}; // crawl speed m/s, seconds to revive, reach in metres, health on getting up, seconds of protection
 function knockMe(){P.mantle=null;knockSound();buzz('hzHurt');P.kn=true;P.rv=0;P.caught=null;P.tased=null;P.slide=P.roll=0;P.crouch=false;P.tapped=false;P.strike=null;stopReload();P.reload=0;scoped=false;clearInput();P.vel.set(0,0);hurt=1}
@@ -622,13 +623,13 @@ let eye=2.2,zoom=0,eyeF=1.84,fpOn=false,fpAds=0,fpBob=0,fpOff=V();const fpG=V(),
 function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overlay&&held('aim'),fast=P.vel.length()>9;
  zoom+=((ads?.65:fast?1.08:1)-(zoom||1))*(1-Math.exp(-14*dt));if(!zoom)zoom=1;
  // sniper scope: the only first-person view. A dodge roll drops you back out of it
- scoped=!focus&&state==='play'&&!overlay&&P.alive&&P.weapon===SNIPER&&held('aim')&&!P.roll&&!P.down;
+ scoped=!focus&&!CINE.on&&state==='play'&&!overlay&&P.alive&&P.weapon===SNIPER&&held('aim')&&!P.roll&&!P.down;
  if(!focus&&screen_==='char')return showroom();
  const t=scoped?Math.tan(14*Math.PI/180):Math.tan(cfg.fov*Math.PI/360)*zoom; // FOV setting is horizontal, measured at 16:9
  cam.fov=2*Math.atan(t*9/16)*180/Math.PI;cam.updateProjectionMatrix();cam.rotation.set(pitch,yaw,0);
   if(scoped){cam.position.set(p.x,p.y+(P.slide?.95:P.crouch?1.35:1.9),p.z);me.g.visible=false;cam.updateMatrixWorld();ART.tick();return}
  // first person: the camera sits at the eyes (a little ahead of the face so the head never fills the view); your body, arms and gun stay drawn below the view
- const fp=!focus&&cfg.fp&&state==='play'&&P.alive&&!P.kn;fpOn=fp;if(!fp&&fpOn0)fpMesh(false);
+ const fp=!focus&&!CINE.on&&cfg.fp&&state==='play'&&P.alive&&!P.kn;fpOn=fp;if(!fp&&fpOn0)fpMesh(false);
  if(fp){eyeF+=((P.slide||P.down?1.0:P.roll?1.4:P.crouch?1.5:1.84)-eyeF)*(1-Math.exp(-18*dt));
   const fx=-Math.sin(yaw)*.17,fz=-Math.cos(yaw)*.17,ey=V().set(p.x,p.y+eyeF,p.z),fd=V().set(fx,0,fz),fl=fd.length();fd.normalize();
   const cl=Math.min(fl,Math.max(0,rayWorld(ey,fd,fl+.25)-.25));cam.position.set(p.x+fd.x*cl,p.y+eyeF,p.z+fd.z*cl);

@@ -43,7 +43,7 @@ function minimap(){const t=performance.now();if(t-last<33)return;last=t;if(!off|
 const rows={};let rowKey='';
 function mateHud(){const on=state==='play'&&net.match&&net.mode==='coop'&&!duelOn(),me_=myself()?.peer,ids=on?(net.party||[]).filter(id=>id!==me_&&net.mates.get(id)&&!net.mates.get(id).gone):[],k=ids.join();
  if(k!==rowKey){rowKey=k;mt.innerHTML='';for(const q in rows)delete rows[q];ids.forEach((id,i)=>{const e=mk('div',null,'mrow',`<span class="px mn"></span><span class="g mh" data-t="100">100</span><span class="mb"><b></b></span>`);e.style.bottom='calc('+(i*66)+'*var(--u))';mt.append(e);rows[id]={e,n:e.children[0],h:e.children[1],b:e.children[2].firstChild}})}
- for(const id of ids){const r=rows[id],m=net.mates.get(id),kn=!!m.kn,hv=kn?0:Math.max(0,Math.min(100,Math.ceil(m.H===undefined?100:m.H))),nm=pname(id),q=id+':';
+ for(const id of ids){const r=rows[id],m=net.mates.get(id),kn=!!m.kn,hv=kn?0:Math.max(0,Math.min(100,Math.ceil(m.H===undefined?100:m.H))),nm=pname(id)+(BB.on&&!kn&&m.SH>0?' '+'\u25C6'.repeat(BB.bars(m.SH,BB_SHIELD,2)):''),q=id+':';
   if(cache[q+'n']!==nm){cache[q+'n']=nm;r.n.textContent=nm}
   const t=kn?'DOWN':String(hv);if(cache[q+'h']!==t){cache[q+'h']=t;r.h.textContent=t;r.h.dataset.t=t}
   const w=Math.round(hv/4)*4;if(cache[q+'b']!==w){cache[q+'b']=w;r.b.style.width=w+'%'}
@@ -58,7 +58,7 @@ function update(){const play=state==='play';if(state==='menu')return;
  const q=Math.round(Math.max(0,Math.min(100,hpv))/4)*4;if(cache.hq!==q){cache.hq=q;hd.style.width=q+'%'}
  const s=Math.round(P.st);if(cache.st!==s||cache.tr!==P.tired){cache.st=s;cache.tr=P.tired;stb.style.width=s+'%';stb.style.background=P.tired?'#d07a3a':'#fff1d0'}
  const solo=!ff&&!dl&&!RANGE.on;wv.style.display=solo?'':'none';
- if(solo){txt(wvn,'wv',two(wave||1));txt($('wvk'),'k',String(kills));const t=Math.floor(matchTime);txt($('wvt'),'t',Math.floor(t/60)+':'+two(t%60));txt($('wvs'),'s',fmt(score(kills,matchTime)))}
+ if(solo){const bb=BB.on;if(cache.bb!==bb){cache.bb=bb;const d=wv.querySelectorAll('.dim');d[0].textContent=bb?'ROUND':'WAVE';d[1].textContent=bb?'YOU':'KILLS';d[3].textContent=bb?'BOSSES':'SCORE'}txt(wvn,'wv',two(wave||1));txt($('wvk'),'k',bb?BB.w+' / 3':String(kills));const t=Math.floor(matchTime);txt($('wvt'),'t',Math.floor(t/60)+':'+two(t%60));txt($('wvs'),'s',bb?BB.l+' / 3':fmt(score(kills,matchTime)))}
  // ammo
  const w=WEAPONS[P.weapon],kn=P.weapon===KNIFE,L=carried();
  const lh=L.map((g,i)=>`<span class="${g===P.weapon?'on':''}${g===ROCKET?' gg':''}">${g===P.weapon?'&#9654; ':''}${i+1} ${WEAPONS[g].name}</span>`).join('')+`<span class="${kn?'on':''}">${kn?'&#9654; ':''}F KNIFE</span>`;

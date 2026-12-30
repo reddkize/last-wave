@@ -21,7 +21,7 @@ function hostClutch(){const live=foes.some(f=>f.hp>0)||pending>0||bossLeft>0||he
  wasLive=live}
 // everyone sees it: the banner reads from my side (saved them, or carried by them)
 let clSeen=0;
-function showClutch(c){if(!c||c.w===clSeen)return;clSeen=c.w;const me_=myself()?.peer,mine=c.A.includes(me_),big=c.N.length>1,e=$('clutch');if(!e)return;
+function showClutch(c){if(!c||c.w===clSeen)return;clSeen=c.w;if(BB.on)return;const me_=myself()?.peer,mine=c.A.includes(me_),big=c.N.length>1,e=$('clutch');if(!e)return;
  e.querySelector('b').textContent=big?'LAST ONE STANDING':'CLUTCH';
  e.querySelector('i').textContent=mine?'SAVED '+c.N.length+' TEAMMATE'+(c.N.length>1?'S':'')+' · BONUS COINS':'CARRIED BY '+c.A.map(pname).join(' + ').toUpperCase();
  e.className=mine?'go':'go lost';void e.offsetWidth;e.classList.remove('go');void e.offsetWidth;e.classList.add('go');

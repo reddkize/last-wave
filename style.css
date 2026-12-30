@@ -403,3 +403,34 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 @keyframes hcard{0%,90%{opacity:1}100%{opacity:0}}
 @keyframes hstamp{0%{opacity:0;transform:scale(2.1)}12%{opacity:1;transform:none}18%{transform:translate(-3px,3px) rotate(-.5deg)}26%,70%{transform:none}75%{transform:scale(1.07)}84%{transform:translate(3px,2px) rotate(.4deg)}100%{transform:none}}
 @keyframes hsub{0%{opacity:0;transform:translateY(-.8em)}100%{opacity:1;transform:none}}
+/* ---------- Boss Battle ---------- */
+#hud #rcard{position:fixed;left:0;right:0;top:27%;text-align:center;pointer-events:none;opacity:0;white-space:nowrap;line-height:1.1;font-size:68px;text-shadow:none}
+#rcard b{display:inline-block;font:400 1em/1.05 'Metal Mania','Black Ops One',Impact,sans-serif;letter-spacing:.03em;margin-right:-.03em}
+#rcard small,#rcard i{display:block;font:800 clamp(13px,.16em,28px)/1.5 system-ui,sans-serif;letter-spacing:.4em;margin-right:-.4em;color:#e8dcc4;text-shadow:0 2px 4px #000,0 0 2px #000}
+#rcard small:empty{display:none}
+#rcard.r1 b{color:#f0d9a8;filter:drop-shadow(.05em .05em 0 #4a3018)}
+#rcard.r2 b{color:#f2b45c;filter:drop-shadow(.05em .05em 0 #5a2a10)}
+#rcard.r3 b{color:#ea7c36;filter:drop-shadow(.05em .055em 0 #4a140a) drop-shadow(0 0 .06em #000)}
+#rcard.r4 b{color:#d6402a;filter:drop-shadow(.055em .06em 0 #2c0806) drop-shadow(0 0 .12em #6a0c08)}
+#rcard.r5 b{color:#b3140f;filter:drop-shadow(.06em .07em 0 #120202) drop-shadow(0 0 .22em #7a0705)}
+#rcard.r5 small{color:#ff5a48}
+#rcard.won b{color:#ffcf5a;filter:drop-shadow(.05em .05em 0 #4a2c08)}#rcard.lost b{color:#a8a29a;filter:drop-shadow(.05em .05em 0 #1c1614)}
+#hud #rcard.on{animation:slam 2.9s ease both}
+#rcard.r3.on b,#rcard.r4.on b{animation:rshake 2.9s linear both}#rcard.r5.on b{animation:rdread 2.9s linear both}
+@keyframes rshake{0%,7%{transform:none}8%{transform:translate(-.03em,.02em)}10%{transform:translate(.03em,-.02em)}12%{transform:translate(-.02em,.01em)}15%,100%{transform:none}}
+@keyframes rdread{0%,7%{transform:none}8%{transform:translate(-.04em,.03em) rotate(-.6deg)}10%{transform:translate(.04em,-.03em) rotate(.5deg)}13%{transform:translate(-.02em,.01em)}16%{transform:scale(1)}50%{transform:scale(1.05) rotate(-.3deg)}52%{transform:scale(1.07) translate(.02em,0)}100%{transform:scale(1.1)}}
+#bbtop{position:fixed;left:0;right:0;top:calc(26px + var(--hy));display:none;justify-content:center;gap:26px;pointer-events:none}
+#hud .bbp,#hud .bbp *{position:static}#hud .bbp{width:min(230px,18vw);text-align:center;transition:opacity .4s}.bbp.out{opacity:.35}
+.bbp b{display:block;font:400 19px/1.2 'Black Ops One',Impact,sans-serif;letter-spacing:.08em;color:#fff1d0;text-shadow:0 2px 3px #000}
+.bbp .sh{display:flex;gap:4px;margin:3px 0}.bbp .sh i{flex:1;height:7px;background:#46d6ff;transform-origin:0 50%;box-shadow:0 0 0 1px #0008}
+.bbp .hp{display:block;height:8px;background:#0007;box-shadow:0 0 0 1px #0008}.bbp .hp i{display:block;height:100%;background:#d8542e;transform-origin:0 50%}
+#hud.cine>*{opacity:0!important;visibility:hidden!important}
+#lbox i{position:fixed;left:0;right:0;height:9vh;background:#000;pointer-events:none;z-index:5;transform:scaleY(0)}#lbox i:first-child{top:0;transform-origin:50% 0}#lbox i:last-child{bottom:0;transform-origin:50% 100%}
+#lbox.on i{transform:none}#lbox b{position:fixed;left:0;right:0;bottom:0;height:9vh;display:flex;align-items:center;justify-content:center;font:400 clamp(18px,4.2vh,46px) 'Black Ops One',Impact,sans-serif;letter-spacing:.12em;color:#ffcf5a;z-index:6;pointer-events:none}#lbox.off b{display:none}#lbox.on::before{content:'';position:fixed;inset:0;background:#000;pointer-events:none;z-index:4;animation:cinefade .3s ease-out both}@keyframes cinefade{to{opacity:0}}
+#lbox.off i{transition:transform .35s ease-in}
+.bbgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:8px;margin:8px 0}
+.bbgrid button{width:auto;margin:0;padding:0 2px 6px!important;text-align:center;border:3px solid #0000;clip-path:none;transform:none}
+.bbgrid button.on{border-color:#ffc23a}.bbgrid button:disabled{opacity:.42}
+.bbgrid .pic,.bbgrid .rnd{display:block;width:100%;aspect-ratio:1/1;background:#2b221d no-repeat 50% 9%/240%}
+.bbgrid .rnd{display:flex;align-items:center;justify-content:center;font:400 54px 'Black Ops One',Impact,sans-serif;color:#ffc23a}
+.bbgrid b{display:block;letter-spacing:0;font:400 12.5px/1.2 'Black Ops One',Impact,sans-serif;padding-top:5px}.bbgrid small{display:block;font:600 11px/1.3 system-ui;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
