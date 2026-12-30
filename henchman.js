@@ -11,11 +11,11 @@ const henCap=()=>Math.min(HEN.cap,hup()),henDmg=n=>n*henCap(),henHalf=f=>f&&f.he
 // anim codes, shared with guests: 20 slam wind-up, 21 shockwave, 22 charge wind-up, 23 charge, 24 rush wind-up, 25 rush, 26 holding you, 27 mini wind-up, 28 mini release. +10 on 24..26: the rush is the boss's trick (Doug, Phylis)
 const henchHP=()=>Math.round((100*raid('n')+(bossHP(HEN.wave)+bossShield(HEN.wave))*tough())/2*hup());
 let henchLeft=0,henKind=0;
-function makeHench(id,p,kind){const f=RAIDERS.make(kind,bandana);f.ws=f.hy=1.07;f.g.scale.set(1.07,1.07,1.07);
- Object.assign(f,{id,p:p.clone(),to:p.clone(),face:0,boss:false,hench:true,kind,evolved:false,hp:henchHP(),shield:0,smax:0,lastShield:0,anim:0,prog:0,act:0,actT:0,dir:0,cool:1.5,burst:0,flash:0,side:Math.random()<.5?1:-1,skillT:2.5,last:'',weave:0,dodge:0,stuck:0,elite:{},jacked:false,jackT:0,healed:false,flank:Math.random()<.5?1:-1,quiet:0,moves:[]});floatNote('HENCHMAN INCOMING',1600);
+function makeHench(id,p,kind){const f=HENCH.make(kind);
+ Object.assign(f,{id,p:p.clone(),to:p.clone(),face:0,boss:false,hench:true,kind,evolved:false,hp:henchHP(),shield:0,smax:0,lastShield:0,anim:0,prog:0,act:0,actT:0,dir:0,cool:1.5,burst:0,flash:0,side:Math.random()<.5?1:-1,skillT:2.5,last:'',weave:0,dodge:0,stuck:0,elite:{},jacked:false,jackT:0,healed:false,flank:Math.random()<.5?1:-1,quiet:0,moves:[]});HENCH.card(kind);HENCH.sting();buzz('hzBoss');
  f.max=f.hp;f.g.position.copy(p);
- const S=(c,w,h)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({color:c,depthWrite:false}));s.scale.set(w,h,1);s.position.y=2.5;f.g.add(s);return s};
- f.bar=[S(0x14110f,.8,.1),S(0xd8892e,.76,.06)];f.bar[1].renderOrder=2;f.bar[0].renderOrder=1;foes.push(f);beep(110,.35,'sawtooth',.08,70);return f}
+ const S=(c,w,h)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({color:c,depthWrite:false}));s.scale.set(w,h,1);s.position.y=2.42;f.g.add(s);return s};
+ f.bar=[S(0x14110f,.8,.1),S(0xd8892e,.76,.06)];f.bar[1].renderOrder=2;f.bar[0].renderOrder=1;foes.push(f);return f}
 function spawnHench(targets){flow(targets);const n=spawnPoint(targets,14,30);makeHench(++foeId,V().set(n.x,n.y,n.z),henKind)}
 // ----- who may act -----
 const bossBusy=b=>!!b&&(!!b.act||!!b.charging||rains.some(r=>r.boss===b.id)||lassos.some(l=>l.boss===b.id)||!!(P.caught&&P.caught.boss===b.id)||!!(P.tased&&P.tased.boss===b.id));
@@ -77,28 +77,29 @@ const HF=(()=>{const mat=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent
  const zone=new THREE.Mesh(flat(new THREE.RingGeometry(.94,1,48)),mat(0xe08a2a,.8)),fill=new THREE.Mesh(flat(new THREE.CircleGeometry(1,48)),mat(0xb5521c,.25)),wave_=new THREE.Mesh(new THREE.CylinderGeometry(1,1.04,.42,40,1,true),mat(0xd8c4a0,.7)),yo=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),new THREE.MeshBasicMaterial({color:0xd63a2e})),st=new THREE.Mesh(new THREE.BoxGeometry(.015,.015,1),new THREE.MeshBasicMaterial({color:0xf0ece0})),lane=new THREE.Mesh(flat(new THREE.PlaneGeometry(1,1).translate(0,.5,0)),mat(0xb5521c,.3));
  const all={zone,fill,wave:wave_,yo,st,lane};for(const k in all){all[k].visible=false;all[k].frustumCulled=false;scene.add(all[k])}return all})();
 function henHide(){for(const k in HF)HF[k].visible=false}
-function henReset(){henHide();henchLeft=0;henGap=0;P.held=null}
-function henDown(f){henHide();if(P.held&&P.held.id===f.id)P.held=null;for(const s of f.bar)s.visible=false;fleshSound()}
+function henReset(){henHide();HENCH.hush();henchLeft=0;henGap=0;P.held=null}
+function henDown(f){henHide();HENCH.drop(f);if(P.held&&P.held.id===f.id)P.held=null;for(const s of f.bar)s.visible=false;fleshSound()}
 const henNear=(f,r)=>P.alive&&!P.kn&&Math.abs(f.p.y-P.p.y)<1.6&&Math.hypot(f.p.x-P.p.x,f.p.z-P.p.z)<r&&clearTo(f.p,P.p);
-function henLook(f,dt){const a=f.anim,p=f.prog,fresh=a!==f.seen;f.seen=a;let tilt=0,raise=0;henHide();
+function henLook(f,dt){const a=f.anim,p=f.prog,fresh=a!==f.seen;f.seen=a;let tilt=0;henHide();
  const k=Math.max(.001,Math.min(1,f.hp/f.max));f.bar[1].scale.x=.76*k;f.bar[1].center.x=.5/k;
  f.bar[1].material.color.setHex(a===20||a===22||a===24||a===34||a===27?(Math.sin(T*22)>0?0xff3a22:0xffd9a0):0xd8892e); // his bar flashes red all through a warning
  if(fresh&&(a===20||a===22||a===24||a===34||a===27)){f.done=false;beep(a===20?150:a===22?95:210,.45,'sawtooth',.12*near_(f),a===20?320:a===22?190:420)}
- if(a===20){raise=1.25*Math.min(1,p*1.6);tilt=.16*p;const y=f.p.y+.06;HF.zone.visible=HF.fill.visible=true;HF.zone.position.set(f.p.x,y,f.p.z);HF.fill.position.set(f.p.x,y,f.p.z);HF.zone.scale.set(HEN.slam.r,1,HEN.slam.r);const q=Math.max(.05,HEN.slam.r*p);HF.fill.scale.set(q,1,q)}
- else if(a===21){if(fresh){f.wv=0;f.done=false;beep(55,.4,'square',.2*near_(f),30);if(henNear(f,12))punch=.5}f.wv+=dt;const r=HEN.slam.r*Math.min(1,f.wv/HEN.slam.time);raise=-.75;tilt=-.4;
+ if(a===20){tilt=.16*p;const y=f.p.y+.06;HF.zone.visible=HF.fill.visible=true;HF.zone.position.set(f.p.x,y,f.p.z);HF.fill.position.set(f.p.x,y,f.p.z);HF.zone.scale.set(HEN.slam.r,1,HEN.slam.r);const q=Math.max(.05,HEN.slam.r*p);HF.fill.scale.set(q,1,q)}
+ else if(a===21){if(fresh){f.wv=0;f.done=false;beep(55,.4,'square',.2*near_(f),30);beep(1187,.5,'triangle',.12*near_(f),1180);beep(1913,.35,'sine',.08*near_(f),1900);if(henNear(f,12))punch=.5}f.wv+=dt;const r=HEN.slam.r*Math.min(1,f.wv/HEN.slam.time);tilt=-.4;
   if(f.wv<HEN.slam.time){HF.wave.visible=true;HF.wave.position.set(f.p.x,f.p.y+.21,f.p.z);HF.wave.scale.set(r+.05,1,r+.05);HF.wave.material.opacity=.75*(1-f.wv/HEN.slam.time*.6)}
   const d=Math.hypot(P.p.x-f.p.x,P.p.z-f.p.z);if(!f.done&&r>=d&&d<=HEN.slam.r){f.done=true;if(henNear(f,HEN.slam.r+.01)&&P.p.y-f.p.y<HEN.slam.high){damage(henDmg(HEN.slam.dmg),f.p);hurt=1;punch=1.2}}}
- else if(a===22||a===27&&f.kind===3){tilt=-.42*Math.min(1,p*2)+Math.sin(T*34)*.02;raise=-.3;const L=a===22?HEN.charge.reach:TACKLE.reach;HF.lane.visible=true;HF.lane.position.set(f.p.x,f.p.y+.06,f.p.z);HF.lane.rotation.y=f.face;HF.lane.scale.set(1.3,1,L*Math.min(1,p*1.3))}
- else if(a===23){tilt=-.62;raise=-.3}
- else if(a===24||a===34){tilt=-.2-.1*p;raise=-.5*p}
- else if(a===25||a===26||a===35||a===36){tilt=-.32;raise=a===36?1.1*Math.abs(Math.sin(T*9)):-.45;
+ else if(a===22||a===27&&f.kind===3){tilt=-.42*Math.min(1,p*2)+Math.sin(T*34)*.02;const L=a===22?HEN.charge.reach:TACKLE.reach;HF.lane.visible=true;HF.lane.position.set(f.p.x,f.p.y+.06,f.p.z);HF.lane.rotation.y=f.face;HF.lane.scale.set(1.3,1,L*Math.min(1,p*1.3))}
+ else if(a===23){tilt=-.62}
+ else if(a===24||a===34){tilt=-.2-.1*p}
+ else if(a===25||a===26||a===35||a===36){tilt=-.32;
   if(!f.done&&(a%10===5||p<.3)&&henNear(f,2.3)&&!P.down){f.done=true;if(P.roll>.08);else
    if(a<30){P.held={id:f.id,t:HEN.grab.hold};grabbed()}else if(f.kind===1){if(!P.tased){tase(f);P.tased.t=1.25;P.tased.n=5;P.tased.total*=henCap()}}else{damage(henDmg(specDmg(GRANNY.dmg)*HEN.mini),f.p);punch=.9;batonSound()}}}
- else if(a===27){raise=.55+.12*Math.sin(T*16);if(f.kind===8&&fresh)chiefRing(f)}
- else if(a===28){raise=.2;if(fresh){f.done=false;if(f.kind===4)yoyoSound();if(f.kind===8)glitchFx(f.p);if(f.kind===SHAMAN)healFx(f);if(f.kind===BANDIT)jackedSound()}
+ else if(a===27){if(f.kind===8&&fresh)chiefRing(f)}
+ else if(a===28){if(fresh){f.done=false;if(f.kind===4)yoyoSound();if(f.kind===8)glitchFx(f.p);if(f.kind===SHAMAN)healFx(f);if(f.kind===BANDIT)jackedSound()}
   if(f.kind===4){const s=Math.sin(Math.min(1,p)*Math.PI),h=V().set(f.p.x,f.p.y+1.4,f.p.z),t=V().set(P.p.x,P.p.y+1.1,P.p.z).sub(h),l=Math.min(YO.reach,t.length());t.setLength(l*s).add(h);HF.yo.visible=HF.st.visible=true;HF.yo.position.copy(t);HF.st.position.lerpVectors(h,t,.5);HF.st.scale.z=Math.max(.05,h.distanceTo(t));HF.st.lookAt(t);
    if(!f.done){f.done=true;if(P.roll<=.08&&henNear(f,YO.reach)){damage(henDmg(specDmg(P.hp/2)*HEN.mini),f.p);punch=.8;batonSound()}}}}
- f.hands=[tilt,raise];return f.hands}
+ const pose_=a===20?'up':a===21?'down':a===22||a===23||a===27&&f.kind===3?'ram':a>=24&&a<=26||a>=34?(a===36?'up':'reach'):a===27||a===28?'wind':'rest';
+ f.tilt=tilt;f.actNow=HENCH.arms(f,pose_,dt,a===20?p:a===21?1:a===22||a===23?.6:0)}
 function grabbed(){stopReload();P.reload=0;P.slide=P.roll=0;P.crouch=false;P.press=null;P.tapped=false;P.vel.set(0,0);buzz('hzHurt');beep(120,.25,'square',.14,60);floatNote('HELD! KEEP SHOOTING')}
 function floatNote(t,ms=900){chiefNote=t;setTimeout(()=>{if(chiefNote===t)chiefNote=''},ms)}
 // held: your feet are stuck, your gun is not

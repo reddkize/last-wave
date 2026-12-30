@@ -471,9 +471,9 @@ function stepRaiders(dt,targets){
  // each wave ends with its boss; the next wave starts only when he is down
  if(henGap>0)henGap-=dt;
  if(!foes.length&&!pending&&!bossLeft&&!henchLeft){
-  if(wave&&!bossDone){bossWait-=dt;if(bossWait<=0){bossDone=true;spawnBoss(targets);if(henWaves()&&wave>=HEN.wave){henchLeft=2.5;henKind=foes[foes.length-1].kind}if(dbl()){bossLeft=1;bossGap=5.5}}}
+  if(wave&&!bossDone){bossWait-=dt;if(bossWait<=0){bossDone=true;spawnBoss(targets);if(henWaves()&&wave>=HEN.wave){henchLeft=dbl()?10.4:4.9;henKind=foes[foes.length-1].kind}if(dbl()){bossLeft=1;bossGap=5.5}}}
   else{waveWait-=dt;if(waveWait<=0){if(evoDone){if(net.match)net.evoWin=true;else completed();return}wave++;refreshAll();raiderStyle=lastKind; // the boss just beaten, never the next one
-   (chiefWave(wave)?[8]:dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>{BM.warm(k,true);if(henWaves()&&wave>=HEN.wave-1)RAIDERS.warm(k,bandana,true)});waveWait=1.5;bossDone=false;bossWait=.6;pending=evoMode?0:Math.round(Math.min(3+dw(cw()),12)*raid('n')*party*(dbl()?2:1))}}}
+   (chiefWave(wave)?[8]:dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>{if(henWaves()&&wave>=HEN.wave)HENCH.warm(k,true);BM.warm(k,true)});waveWait=1.5;bossDone=false;bossWait=.6;pending=evoMode?0:Math.round(Math.min(3+dw(cw()),12)*raid('n')*party*(dbl()?2:1))}}}
  if(henchLeft){henchLeft=Math.max(0,henchLeft-dt);if(!henchLeft)spawnHench(targets)}
  if(bossLeft){bossGap-=dt;if(bossGap<=0){bossLeft=0;spawnBoss(targets,1)}}
  while(pending&&foes.length<36){spawn(targets);pending--}
@@ -517,7 +517,7 @@ function drawRaiders(dt){stepCorpses(dt);stepLasso(dt);for(const f of foes){
  if(net.role==='client'&&!f.charging)f.p.lerp(f.to,1-Math.exp(-14*dt));
  detail(f,f.p.distanceTo(cam.position));
  if(f.boss){{const nb=shieldBars(f);if(f.lastBars===undefined)f.lastBars=nb;if(nb<f.lastBars){const n=f.lastBars-nb;if(f.p.distanceTo(P.p)<=20||performance.now()-(f.myHitT||0)<4000)for(let i=0;i<n;i++){const last=nb===0&&i===n-1;if(i)setTimeout(()=>{shieldBreak(last);breakFx(f,last)},210*i);else{shieldBreak(last);breakFx(f,last)}}}f.lastBars=nb}bossLook(f,dt);if(f.kind===BANDIT)banditFx(f,dt);if(f.kind===SHAMAN&&f.hp>f.lastHp+15)healFx(f);f.lastHp=f.hp;f.g.position.copy(f.p);f.g.rotation.y=f.face+(f.kind===EXPELL&&f.anim===13?f.prog*6.2832*EXP.turns:0);const rush=f.anim===7||f.anim===12;animate(f,rush?6:f.anim>7?0:f.anim,f.prog,f.anim>7&&!rush?0:9,f.dir,1,dt);if(f.kind===NINER)ninerPose(f);f.flash-=dt;f.b.scale.setScalar(f.flash>0?1.08:1);const act=f.actModel&&f.actModel.visible?f.actModel:null;BODY.pose(f,dt,rush?6:f.anim>7?0:f.anim,{hands:act?act.hands:f.grip,act,dual:f.dual});if(isLow(f)||(f.kind===NINER&&f.anim===7))pose(f);else f.vol=null;continue}
- f.g.position.copy(f.p);f.g.rotation.y=f.face;f.flash-=dt;f.b.scale.setScalar(f.flash>0?1.08:1);if(f.hench){const h=henLook(f,dt);BODY.pose(f,dt,0,{hands:BODY.GRIP[0],crowd:true,tilt:h[0],raise:h[1]});if(f.anim===22||f.anim===23)pose(f);else f.vol=null}else BODY.pose(f,dt,0,{hands:BODY.GRIP[0],crowd:true})}}
+ f.g.position.copy(f.p);f.g.rotation.y=f.face;f.flash-=dt;f.b.scale.setScalar(f.flash>0?1.08:1);if(f.hench){henLook(f,dt);BODY.pose(f,dt,0,{hands:f.actNow.hands,act:f.actNow,dual:true,crowd:true,tilt:f.tilt});if(f.anim===22||f.anim===23)pose(f);else f.vol=null}else BODY.pose(f,dt,0,{hands:BODY.GRIP[0],crowd:true})}}
 // DeBandit's Jacked Ya, seen and heard the same on every screen (judged from his health, which is already shared): the chain glows, coins burst out when it starts, and every steal sends coins from you to him with a ching, a rumble, a +number and a flash on his bar
 function banditFx(f,dt){const was=!!f.jk;if(f.hp<=0)f.jk=false;else if(f.hp<f.max*.4)f.jk=true;else if(f.hp>=f.max*.75)f.jk=false;
  if(f.jk&&!was){f.jkTot=0;f.jkN=0;jackBurst(f);jackedSound();buzz('hzJack');setTimeout(()=>buzz('hzJack'),150);floatTxt(f,'JACKED YA!')}

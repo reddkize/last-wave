@@ -393,3 +393,13 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 /* four difficulties: two rows of two, so the small print stays readable */
 #menu.home #card .drop.tiers{display:grid;grid-template-columns:1fr 1fr;gap:6px}#menu.home #card .drop.tiers button{width:auto;min-width:0;margin:0;flex:none}
 #menu.home #card .tiers button:nth-child(1){border-left-color:#5cc8ff}#menu.home #card .tiers button:nth-child(2){border-left-color:#4fd84a}#menu.home #card .tiers button:nth-child(3){border-left-color:#ffd23b}#menu.home #card .tiers button:nth-child(4){border-left-color:#ff3b2a} /* the same colours as that tier's enemy bullets */
+/* the henchman's name card: stamped steel, half a boss card, lands on his two hammer blows */
+#hud #hcard{position:fixed;left:0;right:0;top:max(15%,calc(88px + var(--hy)));text-align:center;pointer-events:none;opacity:0;white-space:nowrap;font-size:clamp(24px,3.1vw,84px);line-height:1.05;text-shadow:none}
+#hcard b{display:inline-block;font:400 1em/1.05 'Black Ops One',Impact,sans-serif;letter-spacing:.05em;margin-right:-.05em;padding:0 .12em;color:#b9bbbd;background:repeating-linear-gradient(97deg,rgba(0,0,0,.18) 0 2px,transparent 2px 9px,rgba(255,255,255,.1) 9px 10px,transparent 10px 17px),linear-gradient(#e6e4df 8%,#9a9c9f 46%,#5f6266 54%,#a9a7a2 92%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 .03em 0 #1a1512) drop-shadow(.05em .07em 0 #4a2413)}
+#hcard small{display:block;font:800 clamp(12px,.3em,24px)/1.6 system-ui,sans-serif;letter-spacing:.42em;margin-right:-.42em;text-shadow:0 2px 4px #000,0 0 2px #000}
+#hud #hcard.two{top:max(15%,calc(162px + var(--hy)))}
+#hud #hcard.on{animation:hcard 3.1s linear both}
+#hcard.on b{animation:hstamp .62s both}#hcard.on small{animation:hsub .3s .47s both}
+@keyframes hcard{0%,90%{opacity:1}100%{opacity:0}}
+@keyframes hstamp{0%{opacity:0;transform:scale(2.1)}12%{opacity:1;transform:none}18%{transform:translate(-3px,3px) rotate(-.5deg)}26%,70%{transform:none}75%{transform:scale(1.07)}84%{transform:translate(3px,2px) rotate(.4deg)}100%{transform:none}}
+@keyframes hsub{0%{opacity:0;transform:translateY(-.8em)}100%{opacity:1;transform:none}}
