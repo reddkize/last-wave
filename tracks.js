@@ -1,8 +1,8 @@
 // ---------- music and opening cinematic ----------
-// Track 1 (the mashup) belongs to the opening cinematic only: it fades out as the main menu appears.
+// The opening has its own ten-second mix (intro.mp3): the "last wave" chorus slowed down, the film's sounds, and Amethyst's phone and line. It is made to match opening.mp4 frame for frame.
 // Main menu rotation (shuffled, no repeats until all have played): Track 2 and Menu 1-5. Pause menus play Track 2 only.
 // Defeat recap: one of the end songs, even odds (lose.mp3, death1.mp3). Victory recap: win.mp3.
-const TR={t1:new Audio('track1.mp3'),t2:new Audio('track2.mp3'),lose:new Audio('lose.mp3'),win:new Audio('win.mp3'),d1:new Audio('death1.mp3')};
+const TR={t1:new Audio('intro.mp3'),t2:new Audio('track2.mp3'),lose:new Audio('lose.mp3'),win:new Audio('win.mp3'),d1:new Audio('death1.mp3')};
 for(let n=1;n<=5;n++)TR['m'+n]=new Audio('menu'+n+'.mp3');
 const TR_MENU=['t2','m1','m2','m3','m4','m5'],TR_DEATH=['lose','d1'],TR_ENDS=['lose','d1','win'];
 Object.entries(TR).forEach(([k,a])=>{a.preload=k==='t1'||k==='t2'?'auto':'none'});
@@ -35,7 +35,7 @@ function trSet(m){
   const m=n==='dead'?(/YOU WIN|CLEARED|VICTORY|TIED FOR FIRST/.test(result)?'win':'lose'):(n==='pause'||(n==='settings'&&returnTo==='pause'))?'game':'rot';trSet(m)}}
 {const hm=hideMenu;hideMenu=function(){hm();trStop();trMode=''}}
 // ---------- the cinematic ----------
-const CUT=33.37,START_AT=3;
+const CUT=9.97,START_AT=3;
 {const el=document.createElement('div');el.id='cine';
  el.innerHTML='<video id="cv" muted playsinline preload="auto" src="opening.mp4"></video><div id="cgate"><b>LAST WAVE</b><span>CLICK OR PRESS ANY BUTTON</span></div><div id="cps">PRESS ANY BUTTON TO START</div>';
  document.body.appendChild(el);
@@ -43,16 +43,15 @@ const CUT=33.37,START_AT=3;
  let began=false,done=false,pad0=false;
  function end(){if(done)return;done=true;cine.on=false;v.pause();trMode='rot';
   // the intro song does not follow you into the menu: it fades out while the first menu song fades in
-  {const t1=TR.t1;trFade(t1,0,1.8,()=>{t1.pause();t1._f=1});const k=nextMenu(),a=TR[k];a.loop=false;a.currentTime=0;a._f=0;trPlay(a);trFade(a,1,2.6)}
+  {const t1=TR.t1;trFade(t1,0,.8,()=>{t1.pause();t1._f=1});const k=nextMenu(),a=TR[k];a.loop=false;a.currentTime=0;a._f=0;trPlay(a);trFade(a,1,2.6)}
  
   el.style.opacity=0;setTimeout(()=>el.remove(),700);screen_='';show(typeof welcomeNeeded==='function'&&welcomeNeeded()?'welcome':'main')}
  function begin(){if(began)return;began=true;cine.on=true;gate.style.display='none';try{startAudio()}catch(e){}
   TR.t1.currentTime=0;TR.t1._f=1;trVol();TR.t1.play().catch(()=>{});TR_MENU.forEach(k=>{if(TR[k].preload==='none'){TR[k].preload='auto';TR[k].load()}});v.currentTime=0;v.play().catch(()=>{});
   v.addEventListener('error',end);
   (function tick(){if(done)return;const t=TR.t1.currentTime;
-   if(!TR.t1.paused&&Math.abs(v.currentTime-t)>.2&&t<CUT)v.currentTime=t;
+   if(!TR.t1.paused&&Math.abs(v.currentTime-t)>.15&&t<CUT)v.currentTime=t;
    ps.classList.toggle('on',t>=START_AT);
-   if(t>CUT-2.5&&t<CUT){TR.t1._f=Math.max(.15,(CUT-t)/2.5);trVol()}
    if(t>=CUT||(TR.t1.ended))return end();
    requestAnimationFrame(tick)})()}
  function cinePress(e){if(done)return;if(e&&e.stopPropagation)e.stopPropagation();
