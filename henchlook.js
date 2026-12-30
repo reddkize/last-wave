@@ -32,8 +32,8 @@ const HENCH=(()=>{const{ball,box,cone,ring,limb}=CHARS.kit,{sheet,strap,drape,di
    const bits=[[.17,.18,.07,0,.66,-.165],[.17,.18,.07,0,.66,.165],[.162,.018,.12,0,.7,0],[.162,.018,.12,0,.62,0]].map(([w,h,d,x,y,z])=>new THREE.BoxGeometry(w,h,d).translate(x,y,z)),n=bits.reduce((a,b)=>a+b.index.count,0),p=[],u=[];for(const b of bits){const q=b.toNonIndexed();p.push(...q.attributes.position.array);u.push(...q.attributes.uv.array)}
    hotG=new THREE.BufferGeometry();hotG.setAttribute('position',new THREE.Float32BufferAttribute(p,3));hotG.setAttribute('uv',new THREE.Float32BufferAttribute(u,2))}
   const h=new THREE.Group(),s=new THREE.Mesh(steelG,steelMat),t=new THREE.Mesh(hotG,hotMat),g=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));s.castShadow=true;g.position.y=.66;g.scale.set(.95,.95,1);h.add(s,t,g);h.glow=g;return h}
- const AT=[.37,.29,-.42];
- function make(kind){const o=BODY.actor('hench',spec,TRIM[kind]||TRIM[0],[1],[AT]);const act=new THREE.Group();act.position.set(0,0,0);act.hands=[new THREE.Vector3(),new THREE.Vector3()];const h=hammer();act.add(h);act.hammer=h;o.b.add(act);o.act_=act;o.grip=[BODY.gripAt(1,AT),new THREE.Vector3(-.3,.2,-.25)];
+ const AT=[.37,.29,-.42],GAT=[.3,.3,-.4]; // GAT: where his SMG sits; its pistol grip is .095 under and .071 behind that point
+ function make(kind){const o=BODY.actor('hench',spec,TRIM[kind]||TRIM[0],[3],[GAT]);const act=new THREE.Group();act.position.set(0,0,0);act.hands=[new THREE.Vector3(),new THREE.Vector3()];const h=hammer();act.add(h);act.hammer=h;o.b.add(act);o.act_=act;o.grip=[new THREE.Vector3(GAT[0],GAT[1]-.095,GAT[2]+.071),new THREE.Vector3(-.3,.2,-.25)];
   o.ws=1.16;o.hy=1.05;o.g.scale.set(1.16,1.05,1.16);o.k=null;return o}
  const warm=(kind,now)=>BODY.prepare('hench',spec,TRIM[kind]||TRIM[0],now);
  // where the hammer and both hands are, for each thing he does. h: hammer grip point, r: hammer turn (x, z), two: both hands on it. Blended, so moves flow into each other
@@ -41,7 +41,7 @@ const HENCH=(()=>{const{ball,box,cone,ring,limb}=CHARS.kit,{sheet,strap,drape,di
  const q=new THREE.Quaternion(),e=new THREE.Euler(),v=new THREE.Vector3();
  function arms(o,want,dt,heat){const w=P[want],A=o.act_,H=A.hammer;if(!o.k)o.k={h:[...w.h],r:[...w.r],two:w.two};const k=o.k,s=1-Math.exp(-(want==='down'?34:14)*dt);for(let i=0;i<3;i++)k.h[i]+=(w.h[i]-k.h[i])*s;for(let i=0;i<2;i++)k.r[i]+=(w.r[i]-k.r[i])*s;k.two+=(w.two-k.two)*s;
   H.position.set(k.h[0],k.h[1],k.h[2]);H.rotation.set(k.r[0],0,k.r[1]);H.updateMatrix();q.setFromEuler(H.rotation);
-  // left hand at the grip; the right one on his revolver, or further up the shaft when the hammer needs both
+  // left hand at the grip; the right one on his SMG, or further up the shaft when the hammer needs both
   A.hands[1].set(0,-.3,0).applyQuaternion(q).add(H.position);H.position.sub(v.set(0,-.3,0).applyQuaternion(q));H.position.x+=0;A.hands[1].set(0,-.3,0).applyQuaternion(q).add(H.position);
   const gun=o.grip[0].clone().applyQuaternion(o.gun.quaternion).add(o.gun.position);A.hands[0].set(0,.02,0).applyQuaternion(q).add(H.position).lerp(gun,1-k.two);o.gun.visible=k.two<.5;
   const f=.8+.1*Math.sin(T*7)+.06*Math.sin(T*17.3)+heat*.9;H.glow.scale.set(1.35*f,1.35*f,1);H.glow.material.opacity=Math.min(1,.88+heat*.12);return A}

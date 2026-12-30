@@ -3,16 +3,16 @@
 // and has four moves: a ground slam, a shoulder charge, a grab, and that boss's own trick at half strength. He uses one at a time and picks whatever helps the boss most.
 // Raider numbers stop growing on wave 7; from then on raiders and henchman get 1.5% better each wave instead.
 // The rules that keep it fair: moves hurt and warn the same on every difficulty, he never starts one during a boss special, and the boss waits for him to finish.
-const HEN={wave:7,grow:1.015,cap:1.2,every:5.5,
+const HEN={wave:7,grow:1.015,cap:1.2,every:3.7,
  slam:{wind:1,time:.42,r:5,dmg:25,rest:.5,high:.35},charge:{wind:1,reach:12,speed:18,dmg:25,wide:.9,rest:.45},grab:{wind:.6,run:1.3,hold:1,touch:1.7},mini:.6};
 const henWaves=()=>!evoMode&&!duelOn()&&!ffaOn(),hup=()=>henWaves()?Math.pow(HEN.grow,Math.max(0,wave-HEN.wave)):1;
 const cw=()=>henWaves()?Math.min(wave,HEN.wave):wave; // the wave raider numbers, pace and fire are read from
 const henCap=()=>Math.min(HEN.cap,hup()),henDmg=n=>n*henCap(),henHalf=f=>f&&f.hench?HEN.mini*henCap():1; // slam and charge: 25, never more than 30 (a boss trick tops out at 30)
 // anim codes, shared with guests: 20 slam wind-up, 21 shockwave, 22 charge wind-up, 23 charge, 24 rush wind-up, 25 rush, 26 holding you, 27 mini wind-up, 28 mini release. +10 on 24..26: the rush is the boss's trick (Doug, Phylis)
-const henchHP=()=>Math.round((100*raid('n')+(bossHP(HEN.wave)+bossShield(HEN.wave))*EVO[evoTier][1])/2*hup()); // his own numbers: the tougher bosses and squad size do not change him
+const henchHP=()=>Math.round((100*raid('n')+(bossHP(HEN.wave)+bossShield(HEN.wave))*EVO[evoTier][1])/2*hup()*1.025); // his own numbers: the tougher bosses and squad size do not change him
 let henchLeft=0,henKind=0;
 function makeHench(id,p,kind){const f=HENCH.make(kind);
- Object.assign(f,{id,p:p.clone(),to:p.clone(),face:0,boss:false,hench:true,kind,evolved:false,hp:henchHP(),shield:0,smax:0,lastShield:0,anim:0,prog:0,act:0,actT:0,dir:0,cool:1.5,burst:0,flash:0,side:Math.random()<.5?1:-1,skillT:2.5,last:'',weave:0,dodge:0,stuck:0,elite:{},jacked:false,jackT:0,healed:false,flank:Math.random()<.5?1:-1,quiet:0,moves:[]});HENCH.card(kind);HENCH.sting();buzz('hzBoss');
+ Object.assign(f,{id,p:p.clone(),to:p.clone(),face:0,boss:false,hench:true,kind,evolved:false,hp:henchHP(),shield:0,smax:0,lastShield:0,anim:0,prog:0,act:0,actT:0,dir:0,cool:1.5,burst:0,flash:0,side:Math.random()<.5?1:-1,skillT:1.7,last:'',weave:0,dodge:0,stuck:0,elite:{},jacked:false,jackT:0,healed:false,flank:Math.random()<.5?1:-1,quiet:0,moves:[]});HENCH.card(kind);HENCH.sting();buzz('hzBoss');
  f.max=f.hp;f.g.position.copy(p);
  const S=(c,w,h)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({color:c,depthWrite:false}));s.scale.set(w,h,1);s.position.y=2.42;f.g.add(s);return s};
  f.bar=[S(0x14110f,.8,.1),S(0xd8892e,.76,.06)];f.bar[1].renderOrder=2;f.bar[0].renderOrder=1;foes.push(f);return f}
@@ -68,10 +68,10 @@ function stepHench(f,dt,targets){const b=foes.filter(o=>o.boss).sort((p,q)=>f.p.
  const ox=f.p.x,oz=f.p.z;if(move(f,mx*sp*dt,mz*sp*dt,.4,2.1)&&Math.random()<dt*2){f.side*=-1;f.flank*=-1}
  f.stuck=Math.hypot(f.p.x-ox,f.p.z-oz)<sp*dt*.3?f.stuck+dt:0;if(f.stuck>.6){f.stuck=0;f.side*=-1;f.flank*=-1;move(f,-mz*f.side*.5,mx*f.side*.5,.4,2.1)}
  f.face=Math.atan2(-dx,-dz);
- // shooting: two-round bursts, halfway between a raider's single shots and a boss
- f.cool-=dt;if(sees&&dist<42&&f.cool<=0){if(f.burst<=0)f.burst=2;f.burst--;f.cool=f.burst>0?.18:(1.55+Math.random()*.5)/raid('f')*RAID/g;
-  const v=SHOT_SPEED*(raid('v')+shotBoost())/2,fl=len/v*.45,sc=.05/g,A=V().set(tp.x+(tp.vx||0)*fl,tp.y+(tp.low?.8:1.3),tp.z+(tp.vz||0)*fl).sub(eye).normalize();A.x+=(Math.random()-.5)*sc;A.y+=(Math.random()-.5)*sc*.6;A.z+=(Math.random()-.5)*sc;A.normalize();
-  addShot(++shotId,eye.clone().addScaledVector(A,.8),A.multiplyScalar(v),(12*raid('d')+BOSS_DMG*dmgBoost())/2*henCap(),f.id)}}
+ // shooting: an SMG, four-round bursts, 50% faster than before (like Amethyst's pace); each bullet lighter, so he pesters rather than punishes
+ f.cool-=dt;if(sees&&dist<42&&f.cool<=0){if(f.burst<=0)f.burst=4;f.burst--;f.cool=f.burst>0?.1:(.9+Math.random()*.4)/raid('f')*RAID/g;
+  const v=SHOT_SPEED*(raid('v')+shotBoost())/2,fl=len/v*.45,sc=.07/g,A=V().set(tp.x+(tp.vx||0)*fl,tp.y+(tp.low?.8:1.3),tp.z+(tp.vz||0)*fl).sub(eye).normalize();A.x+=(Math.random()-.5)*sc;A.y+=(Math.random()-.5)*sc*.6;A.z+=(Math.random()-.5)*sc;A.normalize();
+  addShot(++shotId,eye.clone().addScaledVector(A,.8),A.multiplyScalar(v),(12*raid('d')+BOSS_DMG*dmgBoost())/2*henCap()*.38,f.id)}}
 // ----- what you see, and whether it gets you: the same code on every screen, each player judging his own hits -----
 const HF=(()=>{const mat=(c,o)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide}),flat=g=>g.rotateX(-Math.PI/2);
  const zone=new THREE.Mesh(flat(new THREE.RingGeometry(.94,1,48)),mat(0xe08a2a,.8)),fill=new THREE.Mesh(flat(new THREE.CircleGeometry(1,48)),mat(0xb5521c,.25)),wave_=new THREE.Mesh(new THREE.CylinderGeometry(1,1.04,.42,40,1,true),mat(0xd8c4a0,.7)),yo=new THREE.Mesh(new THREE.SphereGeometry(.1,10,8),new THREE.MeshBasicMaterial({color:0xd63a2e})),st=new THREE.Mesh(new THREE.BoxGeometry(.015,.015,1),new THREE.MeshBasicMaterial({color:0xf0ece0})),lane=new THREE.Mesh(flat(new THREE.PlaneGeometry(1,1).translate(0,.5,0)),mat(0xb5521c,.3));
