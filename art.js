@@ -79,9 +79,9 @@ const ART=(()=>{const r=TEX.rand,HAZE=0x8d6670,WARM=[196,120,88],COOL=[112,90,12
  const ruins=towers.mesh(GEO.mats.concrete);
  // weathered billboards
  const sign=(lines,color,w,h,x,y,z,ry)=>{const t=TEX.make(512,g=>{g.fillStyle=color[0];g.fillRect(0,0,512,512);g.textAlign='center';g.textBaseline='middle';
-   lines.forEach(([txt,size,at])=>{g.font=`900 ${size}px Impact,system-ui`;g.save();g.translate(256,at);g.scale(1,w/h);g.fillStyle=color[1];g.fillText(txt,0,0,450);g.restore()});g.strokeStyle='rgba(30,20,16,.8)';g.lineWidth=14;g.strokeRect(7,7,498,498);
+   lines.forEach(([txt,size,at])=>{g.font=`900 ${size}px Impact,system-ui`;g.save();g.translate(256,at);g.scale(1,w/h);g.fillStyle=color[1];g.fillText(txt,0,0,450);g.restore()});g.strokeStyle='#1c0b08';g.lineWidth=16;g.strokeRect(8,8,496,496);
    // flaked paint, rust runs and missing panels
-   for(let i=0;i<900;i++){g.fillStyle=`rgba(${r()<.6?'70,44,30':'30,24,22'},${.25+r()*.6})`;g.fillRect(r()*512,r()*512,1+r()*r()*16,1+r()*r()*30)}for(let i=0;i<4;i++){g.fillStyle='rgba(28,20,18,.92)';g.fillRect(r()*440,r()*440,20+r()*60,14+r()*40)}},false);
+   for(let i=0;i<5;i++){g.fillStyle='#1c0b08';g.fillRect(r()*440,r()*440,16+r()*40,12+r()*26)}},false);
   const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,color:0xb8a89c}));m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);return m};
  const signs=[sign([['LAST',88,148],['WAVE',88,372]],['#5e2a22','#d9c7a4'],20,9,-12,13,-AZ-1,0),sign([['EVAC PROTOCOL',62,190],['FAILED',110,330]],['#b08a36','#2a1c14'],14,8,AX+1,12,6,-Math.PI/2)];
  // fires: billboards that turn to face you

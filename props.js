@@ -9,22 +9,22 @@ const PROPS=(()=>{
    const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'),w,h);ctx.drawImage(c,x,y);
    const rect=[(x+1)/size,1-(y+h-1)/size,(x+w-1)/size,1-(y+1)/size];x+=w+12;row=Math.max(row,h);return rect}}
  const fill=(c,col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
- function blots(c,w,h,n,col,a,r0,r1){for(let i=0;i<n;i++){const x=r()*w,y=r()*h,R=r0+r()*(r1-r0),q=c.createRadialGradient(x,y,0,x,y,R);q.addColorStop(0,`rgba(${col},${a})`);q.addColorStop(1,`rgba(${col},0)`);c.fillStyle=q;c.fillRect(x-R,y-R,R*2,R*2)}}
- function drips(c,w,h,n,col,len){for(let i=0;i<n;i++){const x=r()*w,y=r()*h*.6,l=len*(.3+r()),q=c.createLinearGradient(0,y,0,y+l);q.addColorStop(0,`rgba(${col},${.3+r()*.4})`);q.addColorStop(1,`rgba(${col},0)`);c.fillStyle=q;c.fillRect(x,y,1+r()*4,l)}}
- function scratches(c,w,h,n){for(let i=0;i<n;i++){c.strokeStyle=r()<.6?`rgba(236,226,210,${.15+r()*.4})`:`rgba(24,18,16,${.2+r()*.4})`;c.lineWidth=.6+r();const x=r()*w,y=r()*h;c.beginPath();c.moveTo(x,y);c.lineTo(x+r()*46-23,y+r()*14-7);c.stroke()}}
- function rivet(c,x,y,k=3){c.fillStyle='rgba(20,14,12,.7)';c.beginPath();c.arc(x+1,y+1.4,k,0,7);c.fill();c.fillStyle='rgba(206,194,176,.75)';c.beginPath();c.arc(x-.4,y-.4,k*.7,0,7);c.fill()}
- function wear(c,w,h,rust=1){blots(c,w,h,w*h/9000*rust,'96,46,20',.55,3,22);blots(c,w,h,w*h/22000*rust,'58,28,14',.7,2,10);drips(c,w,h,w/16*rust,'74,36,16',h*.5);scratches(c,w,h,w*h/2600);
-  const q=c.createLinearGradient(0,h*.55,0,h);q.addColorStop(0,'rgba(44,32,26,0)');q.addColorStop(1,'rgba(44,32,26,.6)');c.fillStyle=q;c.fillRect(0,0,w,h)}
+ // the old rust, grime and scratch passes, now a few flat shapes: big soft stains are gone, small ones become inked chips
+ const INKC='#1c0b08',outline=(c,x,y,w,h,lw=4)=>{c.strokeStyle=INKC;c.lineWidth=lw;c.strokeRect(x,y,w,h)};
+ function blots(c,w,h,n,col,a,r0,r1){if(r1>34||a<.3)return;const k=Math.min(4,Math.round(n/12));for(let i=0;i<k;i++){const R=r0+(.5+r()*.5)*(r1-r0)*.7,x=R*1.5+r()*(w-R*3),y=R*1.5+r()*(h-R*3);c.beginPath();for(let j=0;j<8;j++){const t=j/8*6.283,d=R*(.65+r()*.4);c[j?'lineTo':'moveTo'](x+Math.cos(t)*d,y+Math.sin(t)*d*.75)}c.closePath();c.fillStyle=`rgb(${col})`;c.fill();c.strokeStyle=INKC;c.lineWidth=2.5;c.lineJoin='round';c.stroke()}}
+ function drips(){} function scratches(){}
+ function rivet(c,x,y,k=3){c.fillStyle='#d8d0c2';c.beginPath();c.arc(x,y,k*1.05,0,7);c.fill();c.strokeStyle=INKC;c.lineWidth=Math.max(1.4,k*.55);c.stroke()}
+ function wear(c,w,h,rust=1){blots(c,w,h,30*rust,'150,78,40',.55,5,24);outline(c,2,2,w-4,h-4,5)}
  function words(c,t,x,y,size,col,a=.85){c.save();c.globalAlpha=a;c.font=`900 ${size}px "Arial Black",Impact,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillStyle=col;c.fillText(t,x,y);c.restore();
-  for(let i=0;i<size*t.length/5;i++)fill(c,'rgba(60,40,30,.35)',x+(r()-.5)*size*t.length*.6,y+(r()-.5)*size,1+r()*4,1+r()*2)}
- function chevrons(c,x,y,w,h,step=34){c.save();c.beginPath();c.rect(x,y,w,h);c.clip();fill(c,'#d9a02c',x,y,w,h);c.fillStyle='#1d1a18';for(let i=-h;i<w+h;i+=step){c.beginPath();c.moveTo(x+i,y+h);c.lineTo(x+i+h,y);c.lineTo(x+i+h+step/2,y);c.lineTo(x+i+step/2,y+h);c.fill()}c.restore()}
- function glass(c,x,y,w,h,broken){const q=c.createLinearGradient(x,y,x+w,y+h);[[0,'#16121a'],[.45,'#2c2632'],[.52,'#8a6660'],[.6,'#2a2430'],[1,'#100d12']].forEach(a=>q.addColorStop(...a));fill(c,'#0c0a0c',x-4,y-4,w+8,h+8);fill(c,q,x,y,w,h);
-  if(broken){const px=x+w*(.2+r()*.6),py=y+h*(.3+r()*.5);c.fillStyle='#070506';c.beginPath();for(let i=0;i<9;i++){const a=i/9*6.28,k=6+r()*h*.32;c.lineTo(px+Math.cos(a)*k*1.3,py+Math.sin(a)*k)}c.fill();c.strokeStyle='rgba(220,215,225,.5)';c.lineWidth=1;for(let i=0;i<8;i++){const a=r()*7;c.beginPath();c.moveTo(px,py);c.lineTo(px+Math.cos(a)*w*.5,py+Math.sin(a)*h*.6);c.stroke()}}}
- function boards(c,x,y,w,h){for(let i=0;i<3;i++){c.save();c.translate(x+w/2,y+h*(.2+i*.3));c.rotate((r()-.5)*.16);fill(c,['#7a5a3a','#8a6a44','#68492e'][i],-w/2-3,-h*.13,w+6,h*.25);for(const q of[-1,1])rivet(c,q*(w/2-8),0,2.5);c.restore()}}
+  }
+ function chevrons(c,x,y,w,h,step=34){c.save();c.lineJoin='round';c.beginPath();c.rect(x,y,w,h);c.clip();fill(c,'#d9a02c',x,y,w,h);c.fillStyle='#1d1a18';for(let i=-h;i<w+h;i+=step){c.beginPath();c.moveTo(x+i,y+h);c.lineTo(x+i+h,y);c.lineTo(x+i+h+step/2,y);c.lineTo(x+i+step/2,y+h);c.fill()}c.restore();outline(c,x,y,w,h,3)}
+ function glass(c,x,y,w,h,broken){fill(c,INKC,x-5,y-5,w+10,h+10);fill(c,'#3a3346',x,y,w,h);c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.fillStyle='#7d7088';c.beginPath();c.moveTo(x+w*.45,y);c.lineTo(x+w*.7,y);c.lineTo(x+w*.4,y+h);c.lineTo(x+w*.15,y+h);c.fill();c.restore();
+  if(broken){const px=x+w*(.2+r()*.6),py=y+h*(.3+r()*.5);c.fillStyle='#070506';c.beginPath();for(let i=0;i<9;i++){const a=i/9*6.28,k=6+r()*h*.32;c.lineTo(px+Math.cos(a)*k*1.3,py+Math.sin(a)*k)}c.fill();c.strokeStyle='#d8d0dc';c.lineWidth=2;for(let i=0;i<4;i++){const a=r()*7;c.beginPath();c.moveTo(px,py);c.lineTo(px+Math.cos(a)*w*.5,py+Math.sin(a)*h*.6);c.stroke()}}}
+ function boards(c,x,y,w,h){for(let i=0;i<3;i++){c.save();c.translate(x+w/2,y+h*(.2+i*.3));c.rotate((r()-.5)*.16);fill(c,['#8a6640','#9a764c','#785434'][i],-w/2-3,-h*.13,w+6,h*.25);outline(c,-w/2-3,-h*.13,w+6,h*.25,3);for(const q of[-1,1])rivet(c,q*(w/2-8),0,2.5);c.restore()}}
  // ----- the painted panels -----
  const add=packer(g,W),mark=packer(dg,2048);
  // corrugated steel: light and shade are painted on each fold
- const ribs=(c,w,h,n)=>{const step=w/n;for(let i=0;i<n;i++){const x=i*step;fill(c,'rgba(255,240,220,.2)',x+step*.08,0,step*.16,h);fill(c,'rgba(0,0,0,.22)',x+step*.52,0,step*.2,h);fill(c,'rgba(0,0,0,.4)',x+step*.72,0,step*.07,h)}};
+ const ribs=(c,w,h,n)=>{const step=w/n;for(let i=0;i<n;i++){const x=i*step;fill(c,'rgba(255,244,226,.24)',x+step*.08,0,step*.3,h);fill(c,'rgba(28,11,8,.2)',x+step*.52,0,step*.24,h);fill(c,INKC,x+step*.76,0,2.6,h)}};
  const TINT=[['#a85434','CARGOLINE'],['#4d7f7c','NORTHSTAR FREIGHT'],['#b2893a','HAULWAY'],['#7b6a80','ORBITAL CO']];
  const sides=TINT.map(([col,name],k)=>add(496,232,(c,w,h)=>{fill(c,col,0,0,w,h);blots(c,w,h,30,'255,236,210',.1,20,70);blots(c,w,h,24,'30,20,20',.16,20,80);ribs(c,w,h,17);
    words(c,name,w*.5,h*.36,name.length>12?30:44,'#efe6d4',.82);words(c,['CGLU 204531 7','NSFU 881204 2','HWXU 449017 5','OBTU 300968 1'][k],w*.8,h*.14,17,'#f2ead8');words(c,'MAX GR 30480 KG',w*.8,h*.23,11,'#f2ead8',.7);
@@ -60,8 +60,8 @@ const PROPS=(()=>{
    fill(c,'#3a3430',0,h-20,w,14);wear(c,w,h,1.2)}));
  const vehRoof=['#a98a42','#56687c','#b9b09a'].map(col=>add(480,124,(c,w,h)=>{fill(c,col,0,0,w,h);for(let x=0;x<w;x+=60){fill(c,'rgba(0,0,0,.25)',x,0,3,h);fill(c,'rgba(255,240,220,.18)',x+3,0,3,h)}for(const x of[110,330]){fill(c,'rgba(0,0,0,.45)',x,32,64,60);fill(c,'rgba(255,240,220,.22)',x+4,36,56,52)}blots(c,w,h,40,'80,42,20',.5,4,30);blots(c,w,h,14,'34,26,22',.4,20,60);scratches(c,w,h,120)}));
  // wooden crates: planks inside a nailed frame, with a brace and a stencil
- function plankface(c,w,h,brace,label){for(let y=0;y<h;y+=h/6){const k=150+r()*46;fill(c,`rgb(${k},${k*.74|0},${k*.47|0})`,0,y,w,h/6);for(let i=0;i<30;i++){c.strokeStyle=`rgba(74,44,20,${.2+r()*.4})`;c.lineWidth=.7+r();const yy=y+r()*h/6,x=r()*w;c.beginPath();c.moveTo(x,yy);c.quadraticCurveTo(x+30,yy+r()*6-3,x+30+r()*60,yy);c.stroke()}fill(c,'rgba(30,18,10,.75)',0,y,w,2.5);if(r()<.6){c.fillStyle='rgba(60,34,16,.8)';c.beginPath();c.ellipse(r()*w,y+h/12,7,4,0,0,7);c.fill()}}
-   const b=w*.11,beam=(x0,y0,x1,y1)=>{const L=Math.hypot(x1-x0,y1-y0);c.save();c.translate(x0,y0);c.rotate(Math.atan2(y1-y0,x1-x0));fill(c,'rgba(20,10,4,.55)',0,-b/2+5,L,b);fill(c,'#a87844',0,-b/2,L,b);fill(c,'rgba(255,226,180,.35)',0,-b/2,L,3);fill(c,'rgba(40,22,10,.6)',0,b/2-4,L,4);for(let i=0;i<9;i++){c.strokeStyle='rgba(80,48,22,.45)';c.lineWidth=1;const y=(r()-.5)*b*.8;c.beginPath();c.moveTo(r()*L*.3,y);c.lineTo(L*(.5+r()*.5),y+r()*3-1.5);c.stroke()}c.restore()};
+ function plankface(c,w,h,brace,label){for(let y=0,i=0;i<6;y+=h/6,i++){fill(c,['#c9955c','#b9854e','#d6a368'][i%3],0,y,w,h/6);fill(c,INKC,0,y,w,3);c.strokeStyle='#8a5a2e';c.lineWidth=2;for(let k=0;k<2;k++){const x=r()*w*.7,yy=y+h/18*(1+k);c.beginPath();c.moveTo(x,yy);c.quadraticCurveTo(x+22,yy-3,x+44,yy);c.stroke()}}
+   const b=w*.11,beam=(x0,y0,x1,y1)=>{const L=Math.hypot(x1-x0,y1-y0);c.save();c.translate(x0,y0);c.rotate(Math.atan2(y1-y0,x1-x0));fill(c,'#e0b277',0,-b/2,L,b);outline(c,0,-b/2,L,b,3.2);c.restore()};
    if(brace)beam(b,h-b,w-b,b);beam(0,b/2,w,b/2);beam(0,h-b/2,w,h-b/2);beam(b/2,b,b/2,h-b);beam(w-b/2,b,w-b/2,h-b);
    for(const x of[b/2,w-b/2])for(const y of[b/2,h-b/2]){fill(c,'#4a4440',x-b*.55,y-b*.55,b*1.1,b*1.1);for(const q of[-1,1])for(const p of[-1,1])rivet(c,x+q*b*.3,y+p*b*.3,2.6)}
    if(label){c.save();c.translate(w/2,h*(brace?.3:.5));words(c,label,0,0,w*.11,'#241408',.8);c.restore();if(!brace){words(c,'▲ THIS WAY UP ▲',w/2,h*.68,w*.07,'#241408',.6)}}
@@ -70,7 +70,7 @@ const PROPS=(()=>{
  const crateTop=add(248,248,(c,w,h)=>plankface(c,w,h,true,''));
  // ammunition crates: olive drab, yellow stencils, steel straps
  function olive(c,w,h){fill(c,'#5f6638',0,0,w,h);blots(c,w,h,22,'24,28,10',.3,10,50);blots(c,w,h,12,'170,170,110',.16,10,36);for(let y=h/4;y<h;y+=h/4){fill(c,'rgba(0,0,0,.35)',0,y,w,2);fill(c,'rgba(230,230,180,.18)',0,y+2,w,2)}
-   fill(c,'rgba(255,250,200,.25)',0,0,w,4);fill(c,'rgba(0,0,0,.4)',0,h-6,w,6);for(const x of[w*.1,w*.84]){fill(c,'#35342c',x,0,w*.06,h);fill(c,'rgba(230,225,200,.35)',x+2,0,2,h);for(let y=14;y<h;y+=28)rivet(c,x+w*.03,y,2.4)}}
+   outline(c,2,2,w-4,h-4,5);for(const x of[w*.1,w*.84]){fill(c,'#35342c',x,0,w*.06,h);fill(c,'rgba(230,225,200,.35)',x+2,0,2,h);for(let y=14;y<h;y+=28)rivet(c,x+w*.03,y,2.4)}}
  const ammoSide=['5.56 MM  ·  840 RDS','12 GAUGE  ·  250 RDS','.338  ·  200 RDS'].map(t=>add(384,160,(c,w,h)=>{olive(c,w,h);words(c,'AMMUNITION',w/2,h*.3,36,'#f0c838');words(c,t,w/2,h*.56,21,'#f0c838');words(c,'LOT 26-12  ▲',w/2,h*.79,15,'#ded7a8',.75);
    for(const x of[w*.24,w*.7]){fill(c,'#26261f',x,h*.06,w*.05,h*.16);fill(c,'#b8b29a',x+4,h*.1,w*.025,h*.06)}chevrons(c,w*.18,h-14,w*.64,8,18);scratches(c,w,h,70);blots(c,w,h,9,'96,46,20',.5,4,16)}));
  const ammoTop=add(248,248,(c,w,h)=>{olive(c,w,h);fill(c,'rgba(0,0,0,.35)',30,30,w-60,h-60);fill(c,'#646b3c',38,38,w-76,h-76);words(c,'AMMO',w/2,h/2,46,'#f0c838');for(const x of[48,w-68]){fill(c,'#26261f',x,h/2-26,20,52);fill(c,'#c2bca4',x+6,h/2-18,8,36)}scratches(c,w,h,80)});
@@ -80,7 +80,7 @@ const PROPS=(()=>{
    fill(c,'#1f1c1a',w/2-40,h*.38,80,44);words(c,'⚠ 440V',w/2,h*.38+15,17,'#f0b830');words(c,'KEEP SHUT',w/2,h*.38+32,11,'#e8e0cc');wear(c,w,h,.9)});
  // concrete road barriers with hazard paint
  const barrier=add(496,148,(c,w,h)=>{fill(c,'#aaa49a',0,0,w,h);blots(c,w,h,40,'80,72,64',.35,8,40);blots(c,w,h,20,'226,218,204',.3,8,36);chevrons(c,0,18,w,44,56);
-   blots(c,w,h,30,'150,142,128',.45,4,18);for(let i=0;i<420;i++)fill(c,`rgba(50,42,36,${.2+r()*.5})`,r()*w,r()*h,1+r()*r()*4,1+r()*r()*3);
+   blots(c,w,h,30,'150,142,128',.45,4,18);
    for(const x of[w*.25,w*.75]){fill(c,'#171412',x-22,h-26,44,26);fill(c,'rgba(255,240,215,.3)',x-22,h-28,44,3)}fill(c,'rgba(255,245,225,.4)',0,0,w,5);for(let i=0;i<14;i++){const x=r()*w,y=r()<.5?0:h;c.fillStyle='#57504a';c.beginPath();c.moveTo(x-12,y);c.lineTo(x,y+(y?-1:1)*(6+r()*12));c.lineTo(x+14,y);c.fill()}drips(c,w,h,26,'60,48,38',80)});
  const steel=add(248,124,(c,w,h)=>{fill(c,'#4d4845',0,0,w,h);blots(c,w,h,24,'130,68,30',.45,4,22);scratches(c,w,h,90);for(let x=14;x<w;x+=40){rivet(c,x,12);rivet(c,x,h-12)}});
  const tyre=add(160,160,(c,w,h)=>{fill(c,'#141216',0,0,w,h);const circle=(R,col)=>{c.fillStyle=col;c.beginPath();c.arc(w/2,h/2,R,0,7);c.fill()};circle(76,'#201d21');circle(66,'#151317');circle(46,'#4a4643');circle(40,'#8a847c');circle(30,'#5e5954');circle(11,'#2c2926');for(let i=0;i<6;i++){const a=i*1.047;rivet(c,w/2+Math.cos(a)*21,h/2+Math.sin(a)*21,4)}blots(c,w,h,12,'110,60,28',.5,6,20)});
@@ -97,7 +97,7 @@ const PROPS=(()=>{
    for(const x of[w*.36,w*.55,w*.66]){c.strokeStyle='#8a4a2a';c.lineWidth=4;c.beginPath();c.moveTo(x,h*.3);c.quadraticCurveTo(x+14,h*.55,x-4,h*.74);c.stroke()}})];
  // ----- foliage, litter and junk -----
  const LEAF=['#4f6128','#66782f','#3c4c22','#7d8438','#8a6c2a'];
- const leaf=(c,x,y,k,a)=>{c.save();c.translate(x,y);c.rotate(a);c.fillStyle=LEAF[r()<.07?4:(r()*4)|0];c.beginPath();c.moveTo(-k,0);c.quadraticCurveTo(0,-k*.85,k,0);c.quadraticCurveTo(0,k*.85,-k,0);c.fill();c.strokeStyle='rgba(215,225,150,.45)';c.lineWidth=1.5;c.beginPath();c.moveTo(-k*.8,0);c.lineTo(k*.8,0);c.stroke();c.restore()};
+ const leaf=(c,x,y,k,a)=>{c.save();c.translate(x,y);c.rotate(a);c.fillStyle=LEAF[r()<.07?4:(r()*4)|0];c.beginPath();c.moveTo(-k,0);c.quadraticCurveTo(0,-k*.85,k,0);c.quadraticCurveTo(0,k*.85,-k,0);c.fill();c.strokeStyle=INKC;c.lineWidth=2;c.stroke();c.restore()};
  // hanging curtains of creeper, thick at the top and trailing off into separate strands
  const hang=[0,1,2].map(v=>mark(250,600,(c,w,h)=>{const n=5+v*2;for(let i=0;i<n;i++){let x=w*(.14+r()*.72),y=0;const len=h*(.4+r()*.58);c.strokeStyle='#3a3020';c.lineWidth=4;c.beginPath();c.moveTo(x,0);const pts=[];while(y<len){x+=(r()-.5)*24;y+=16;x=Math.max(16,Math.min(w-16,x));c.lineTo(x,y);pts.push([x,y])}c.stroke();
      for(const[px,py]of pts){const f=1-py/len;for(let k=0;k<1+f*4;k++)leaf(c,px+(r()-.5)*(18+f*44),py+(r()-.5)*18,8+f*9+r()*5,r()*6.3)}}
@@ -131,11 +131,12 @@ const PROPS=(()=>{
  const wetTex=new THREE.CanvasTexture(pools);wetTex.anisotropy=4;
  const wetMat=new THREE.MeshBasicMaterial({map:wetTex,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3});
  const tex=c=>{const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearMipmapNearestFilter;t.anisotropy=4;return t};
- const mat=new THREE.MeshLambertMaterial({map:tex(sheet),vertexColors:true}),artMat=new THREE.MeshLambertMaterial({map:tex(marks),vertexColors:true,alphaTest:.5,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
+ const mat=new THREE.MeshToonMaterial({map:tex(sheet),vertexColors:true}),artMat=new THREE.MeshToonMaterial({map:tex(marks),vertexColors:true,alphaTest:.5,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
 
  // ----- dressing the map -----
  const at=(R,u,v)=>[R[0]+(R[2]-R[0])*u,R[1]+(R[3]-R[1])*v];
- function build(Mesher){const m=Mesher(1),wall=Mesher(1),flat=Mesher(1),veg=Mesher(1),WHITE=0xffffff;
+ function build(Mesher,ink,steps){s=435361096;mat.gradientMap=artMat.gradientMap=steps;ink(mat,.014); // the same dice as before the repaint
+  const m=Mesher(1),wall=Mesher(1),flat=Mesher(1),veg=Mesher(1),WHITE=0xffffff;
   // a box whose faces each take a painted panel. F: {x:sides along x, z:sides along z, top}; a face is [panel] or [panel at -, panel at +]
   function block(x0,y0,z0,x1,y1,z1,F,tint=WHITE){const mid=[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],h=y1-y0;
    const face=(p,R)=>m.card(tint,p,[at(R,0,0),at(R,1,0),at(R,1,1),at(R,0,1)],mid,y0,h);

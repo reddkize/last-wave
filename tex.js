@@ -13,32 +13,24 @@ const TEX=(()=>{let s=5;const r=()=>(s=(s*48271)%2147483647)/2147483647;
  function grain(g,w,amt){const d=g.getImageData(0,0,w,w),p=d.data;for(let i=0;i<p.length;i+=4){const n=(r()-.5)*amt;p[i]+=n;p[i+1]+=n;p[i+2]+=n}g.putImageData(d,0,0)}
  function crack(g,w,x,y,len,col,lw){g.strokeStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(x,y);let a=r()*7;for(let i=0;i<len;i++){a+=(r()-.5)*1.1;x+=Math.cos(a)*9;y+=Math.sin(a)*9;g.lineTo(x,y)}g.stroke()}
  const streaks=(g,w,n,col)=>{for(let i=0;i<n;i++){const x=r()*w,y=r()*w,h=20+r()*130,q=g.createLinearGradient(0,y,0,y+h);q.addColorStop(0,`rgba(${col},${.25+r()*.45})`);q.addColorStop(1,`rgba(${col},0)`);g.fillStyle=q;g.fillRect(x,y,1+r()*6,h)}};
- // poured concrete, 6.4 m to a repeat: formwork panels with tie holes, repairs, bare rebar, water stains and a little growth
- const concrete=make(1024,(g,w)=>{g.fillStyle='#c4c0ba';g.fillRect(0,0,w,w);
-  for(let y=0;y<w;y+=256)for(let x=(y/256%2)*128-128;x<w;x+=256){const k=(r()-.5)*.22;g.fillStyle=k>0?`rgba(245,238,226,${k})`:`rgba(60,52,46,${-k})`;g.fillRect(x,y,256,256);
-   g.fillStyle='rgba(46,40,36,.7)';g.fillRect(x,y,256,3.5);g.fillRect(x,y,3.5,256);g.fillStyle='rgba(248,240,226,.55)';g.fillRect(x,y+4,256,2);g.fillRect(x+4,y,2,256);
-   for(const hx of[34,222])for(const hy of[40,216]){g.fillStyle='rgba(34,28,24,.8)';g.beginPath();g.arc(x+hx,y+hy,6,0,7);g.fill();g.fillStyle='rgba(248,240,226,.5)';g.beginPath();g.arc(x+hx+1,y+hy+5,3,0,7);g.fill();if(r()<.35){const q=g.createLinearGradient(0,y+hy,0,y+hy+90);q.addColorStop(0,'rgba(120,62,28,.55)');q.addColorStop(1,'rgba(120,62,28,0)');g.fillStyle=q;g.fillRect(x+hx-4,y+hy,8,90)}}}
-  blot(g,w,110,'90,82,74',.3,20,130);blot(g,w,60,'238,232,222',.3,16,90);blot(g,w,18,'110,70,44',.28,20,70);streaks(g,w,150,'55,45,38');
-  // patched repairs and broken-out patches showing rusty bar
-  for(let i=0;i<9;i++){const x=r()*(w-180),y=r()*(w-140),pw=50+r()*120,ph=36+r()*80;g.fillStyle=`rgba(${r()<.5?'216,208,196':'128,120,112'},.55)`;g.fillRect(x,y,pw,ph);g.strokeStyle='rgba(60,52,46,.5)';g.lineWidth=2;g.strokeRect(x,y,pw,ph)}
-  for(let i=0;i<6;i++){const x=60+r()*(w-120),y=60+r()*(w-120),R0=18+r()*30,p=new Path2D();for(let k=0;k<9;k++){const a=k/9*6.28,d=R0*(.6+r()*.7);p[k?'lineTo':'moveTo'](x+Math.cos(a)*d*1.4,y+Math.sin(a)*d*.8)}p.closePath();g.fillStyle='#736a62';g.fill(p);g.save();g.clip(p);for(let k=-2;k<3;k++){g.fillStyle='#8a4a28';g.fillRect(x-R0*2,y+k*15,R0*4,4);g.fillStyle='rgba(20,12,8,.6)';g.fillRect(x-R0*2,y+k*15+4,R0*4,3)}g.restore();g.strokeStyle='rgba(245,238,226,.6)';g.lineWidth=3;g.stroke(p)}
-  for(let i=0;i<46;i++)crack(g,w,r()*w,r()*w,5+r()*22,'rgba(40,32,28,.65)',.8+r()*1.8);
-  for(let i=0;i<420;i++){g.fillStyle=`rgba(52,44,38,${.2+r()*.5})`;g.beginPath();g.arc(r()*w,r()*w,.8+r()*r()*5,0,7);g.fill()}grain(g,w,34);
-  for(let i=0;i<9;i++){let x=r()*w,y=r()*w;const n=10+r()*26;for(let k=0;k<n;k++){x+=(r()-.5)*11;y+=3+r()*5;for(let j=0;j<3;j++){g.fillStyle=['rgba(74,84,44,.8)','rgba(98,104,56,.7)','rgba(50,58,32,.8)'][(r()*3)|0];g.beginPath();g.ellipse((x+(r()-.5)*14+w)%w,(y+(r()-.5)*8)%w,1.8+r()*3,1.4+r()*1.8,r()*3,0,7);g.fill()}}}},true,1.3);
- // ribbed, riveted steel plate with flaking paint and rust
- const metal=make(1024,(g,w)=>{g.fillStyle='#bdbab6';g.fillRect(0,0,w,w);for(let x=0;x<w;x+=64){const q=g.createLinearGradient(x,0,x+64,0);[[0,'rgba(0,0,0,.34)'],[.22,'rgba(255,255,255,.24)'],[.5,'rgba(0,0,0,0)'],[.78,'rgba(0,0,0,.12)'],[1,'rgba(0,0,0,.36)']].forEach(a=>q.addColorStop(...a));g.fillStyle=q;g.fillRect(x,0,64,w)}
-  for(let y=0;y<w;y+=512){g.fillStyle='rgba(30,24,22,.75)';g.fillRect(0,y,w,5);g.fillStyle='rgba(250,242,228,.5)';g.fillRect(0,y+5,w,2.5)}
-  blot(g,w,110,'122,58,24',.6,8,62);blot(g,w,190,'70,34,18',.7,3,18);streaks(g,w,240,'110,52,22');streaks(g,w,90,'30,24,22');
-  // paint flaked back to bare metal
-  for(let i=0;i<60;i++){const x=r()*w,y=r()*w,R0=5+r()*18;g.fillStyle='#6e5648';g.beginPath();for(let k=0;k<8;k++){const a=k/8*6.28,d=R0*(.5+r()*.8);g[k?'lineTo':'moveTo'](x+Math.cos(a)*d,y+Math.sin(a)*d*.7)}g.fill();g.strokeStyle='rgba(240,232,218,.55)';g.lineWidth=1.4;g.stroke()}
-  for(let i=0;i<700;i++){g.strokeStyle=`rgba(${r()<.5?'240,236,228':'40,34,30'},${.15+r()*.5})`;g.lineWidth=.8;const x=r()*w,y=r()*w;g.beginPath();g.moveTo(x,y);g.lineTo(x+r()*48-24,y+r()*12-6);g.stroke()}
-  for(let x=10;x<w;x+=64)for(const y0 of[16,496])for(let y=y0;y<w;y+=512){g.fillStyle='rgba(50,40,34,.85)';g.beginPath();g.arc(x,y,4.5,0,7);g.fill();g.fillStyle='rgba(240,232,218,.6)';g.beginPath();g.arc(x-1.3,y-1.5,2,0,7);g.fill()}grain(g,w,28)},true,1.1);
- const wood=make(256,(g,w)=>{for(let y=0;y<w;y+=43){const k=170+r()*60;g.fillStyle=`rgb(${k},${k*.9},${k*.76})`;g.fillRect(0,y,w,43);for(let i=0;i<60;i++){g.strokeStyle=`rgba(70,46,24,${.15+r()*.35})`;g.lineWidth=.6+r()*1.4;const yy=y+r()*43,x=r()*w;g.beginPath();g.moveTo(x,yy);g.bezierCurveTo(x+30,yy+r()*5-2.5,x+60,yy+r()*5-2.5,x+40+r()*80,yy);g.stroke()}
-   g.fillStyle='rgba(35,22,12,.85)';g.fillRect(0,y,w,2.5);for(const x of[8,w-10]){g.beginPath();g.arc(x,y+21,3,0,7);g.fill()}}blot(g,w,16,'50,34,20',.4,10,50);grain(g,w,34)},true,1.15);
- const ground=make(1024,(g,w)=>{g.fillStyle='#57504b';g.fillRect(0,0,w,w);blot(g,w,80,'34,28,28',.55,30,140);blot(g,w,50,'122,104,88',.45,25,100);blot(g,w,20,'130,74,46',.3,20,70);
-  for(let i=0;i<60;i++)crack(g,w,r()*w,r()*w,10+r()*30,'rgba(16,12,12,.75)',1+r()*2.5);
-  for(let i=0;i<2600;i++){const x=r()*w,y=r()*w,z=2+r()*r()*r()*22,k=60+r()*110,n=3+(r()*4|0),a0=r()*7;const poly=(ox,oy,f)=>{g.fillStyle=f;g.beginPath();for(let j=0;j<n;j++){const a=a0+j/n*6.28;g[j?'lineTo':'moveTo'](x+ox+Math.cos(a)*z*(.6+((j*7)%5)/10),y+oy+Math.sin(a)*z*.7)}g.fill()};
-   poly(2.5,3,'rgba(8,6,8,.55)');poly(0,0,`rgb(${k},${k*.93},${k*.87})`)}grain(g,w,36)},true,1.4);
+ // ----- flat cartoon surfaces: plain colour, a few shapes, black ink. Shading comes from the lights and the black edges from the mesh (geo.js) -----
+ let qs=91;const q_=()=>(qs=(qs*16807)%2147483647)/2147483647,INKC='#1c0b08';
+ const inkline=(g,pts,lw,close)=>{g.beginPath();pts.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x,y));if(close)g.closePath();g.lineWidth=lw;g.lineJoin=g.lineCap='round';g.strokeStyle=INKC;g.stroke()};
+ const flatcrack=(g,w,x,y,n,step,lw)=>{let a=q_()*6.28;const p=[[x,y]];for(let i=0;i<n;i++){a+=(q_()-.5)*1.5;x+=Math.cos(a)*step;y+=Math.sin(a)*step;p.push([x,y])}for(let i=1;i<p.length;i++)inkline(g,[p[i-1],p[i]],lw*(1-.75*i/p.length));if(n>4)inkline(g,[p[2],[p[2][0]+step*(q_()-.5)*2.4,p[2][1]+step*1.1]],lw*.5)};
+ const splat=(g,x,y,r0,col,lw,sq=.8)=>{const n=9,p=[];for(let k=0;k<n;k++){const a=k/n*6.283,d=r0*(.68+q_()*.42);p.push([x+Math.cos(a)*d,y+Math.sin(a)*d*sq])}g.beginPath();p.forEach(([u,v],i)=>g[i?'lineTo':'moveTo'](u,v));g.closePath();g.fillStyle=col;g.fill();if(lw)inkline(g,p,lw,true)};
+ // concrete, 6.4 m to a repeat: big panels in three close greys, tie holes, a few chips and cracks
+ const concrete=make(1024,(g,w)=>{g.fillStyle='#c6c1ba';g.fillRect(0,0,w,w);for(let y=0;y<w;y+=256)for(let x=(y/256%2)*128-128;x<w;x+=256){g.fillStyle=['#c6c1ba','#bdb7af','#cfcac2'][(q_()*3)|0];g.fillRect(x,y,256,256);inkline(g,[[x,y],[x+256,y]],4.5);inkline(g,[[x,y],[x,y+256]],4.5);for(const hx of[34,222])for(const hy of[40,216]){g.beginPath();g.arc(x+hx,y+hy,6,0,7);g.fillStyle=INKC;g.fill()}}
+  for(let i=0;i<7;i++)splat(g,90+q_()*(w-180),90+q_()*(w-180),16+q_()*26,q_()<.5?'#a39b92':'#ddd8cf',4.5);for(let i=0;i<13;i++)flatcrack(g,w,80+q_()*(w-160),80+q_()*(w-160),4+(q_()*5|0),24,6);
+  for(let i=0;i<26;i++){g.beginPath();g.arc(q_()*w,q_()*w,2.5+q_()*3,0,7);g.fillStyle='#948c83';g.fill()}});
+ // steel plate, 2.4 m: flat ribs and round rivets
+ const metal=make(1024,(g,w)=>{g.fillStyle='#c0bcb7';g.fillRect(0,0,w,w);for(let x=0;x<w;x+=128){g.fillStyle='#d2cec8';g.fillRect(x+14,0,34,w);g.fillStyle='#a49f99';g.fillRect(x+92,0,24,w);inkline(g,[[x,0],[x,w]],7)}for(let y=0;y<w;y+=512){g.fillStyle='#aca7a1';g.fillRect(0,y,w,34);inkline(g,[[0,y],[w,y]],10);inkline(g,[[0,y+36],[w,y+36]],7);for(let x=64;x<w;x+=128){g.beginPath();g.arc(x,y+18,8,0,7);g.fillStyle='#d8d4cd';g.fill();g.lineWidth=5;g.strokeStyle=INKC;g.stroke()}}
+  for(let i=0;i<7;i++)splat(g,70+q_()*(w-140),70+q_()*(w-140),18+q_()*30,'#a5603a',7,.7)});
+ const wood=make(256,(g,w)=>{for(let y=0,i=0;y<w;y+=43,i++){g.fillStyle=['#d8c4a2','#c9b38f','#e0cdac'][i%3];g.fillRect(0,y,w,43);inkline(g,[[0,y],[w,y]],4);for(let k=0;k<3;k++){const x=q_()*w*.7,yy=y+10+k*10;g.beginPath();g.moveTo(x,yy);g.quadraticCurveTo(x+34,yy-4,x+58+q_()*20,yy);g.lineWidth=2.2;g.strokeStyle='#8a6a44';g.stroke()}for(const x of[10,w-12]){g.beginPath();g.arc(x,y+21,3.6,0,7);g.fillStyle=INKC;g.fill()}}});
+ // asphalt: one flat grey, darker patches, inked cracks and stones
+ const ground=make(1024,(g,w)=>{g.fillStyle='#5a534e';g.fillRect(0,0,w,w);for(let i=0;i<9;i++)splat(g,q_()*w,q_()*w,60+q_()*90,q_()<.6?'#4f4844':'#655d56',0,.75);for(let i=0;i<7;i++)splat(g,110+q_()*(w-220),110+q_()*(w-220),28+q_()*40,'#443e3b',4,.7);
+  for(let i=0;i<20;i++)flatcrack(g,w,90+q_()*(w-180),90+q_()*(w-180),5+(q_()*6|0),26,6.5);
+  for(let i=0;i<120;i++){const x=20+q_()*(w-40),y=20+q_()*(w-40),z=4+q_()*q_()*14;splat(g,x,y,z,['#8d847b','#a39a8f','#766d66'][(q_()*3)|0],z>7?3.2:2.2)}});
  // grime for clothes and skin: near white so it only breaks up the flat colour
  const cloth=make(256,(g,w)=>{g.fillStyle='#e9e6e2';g.fillRect(0,0,w,w);blot(g,w,45,'70,56,46',.5,6,42);blot(g,w,20,'255,255,255',.5,8,30);for(let y=0;y<w;y+=5){g.fillStyle='rgba(60,50,44,.16)';g.fillRect(0,y,w,2)}for(let i=0;i<40;i++)crack(g,w,r()*w,r()*w,2+r()*5,'rgba(40,30,24,.45)',1);grain(g,w,46)});
+ s=1570593056; // the dice as the first painting left them: the sky and the rubble are rolled from here, so both stay as they were
  return{make,concrete,metal,wood,ground,cloth,rand:r}})();

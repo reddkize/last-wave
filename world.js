@@ -28,24 +28,24 @@ function stairs(x,z,dx,dz,w,n,base=0){for(let i=0;i<n;i++){const a=dx?x+dx*i:x,b
 // a crate whose top is h above y: the stepping stones to higher ground
 function crate(x,z,y=0,h=1.2,s=1.5){box(x,y,z,s,h,s,0x6b5846);neon(x,y+h,z,s*.7,.02,.12,AMBER)}
 function rail(x0,z0,x1,z1,y,c){neon((x0+x1)/2,y,(z0+z1)/2,x1-x0||.08,.04,z1-z0||.08,c)}
-// two-storey building: balcony at 3.5, roof at 7, two stair routes to each
-function tower(x0,z0,col,glow){const x1=x0+16,z1=z0+14;
- for(const z of[z0,z1-1]){slab(x0,z,x0+6,z+1,0,3.2,col);slab(x0+10,z,x1,z+1,0,3.2,col);neon(x0+8,3.05,z+.5,4,.12,1.04,glow)}
- slab(x0,z0+1,x0+1,z1-1,0,3.2,col);slab(x1-1,z0+1,x1,z1-1,0,3.2,col);
- slab(x0,z0,x1,z1,3.2,.3,DARK);
- for(const x of[x0+3,x0+12]){slab(x,z0+3,x+1,z0+5,3.5,3.2,col);slab(x,z0+9,x+1,z0+11,3.5,3.2,col);neon(x+.5,6.5,z0+7,1.04,.12,4,glow)}
- for(const z of[z0+3,z0+10])slab(x0+4,z,x0+12,z+1,3.5,3.2,col);
- slab(x0+3,z0+3,x0+13,z0+11,6.7,.3,DARK);
- stairs(x0+3,z0+11,1,0,2,10,3.5);stairs(x0+13,z0+1,-1,0,2,10,3.5);
- stairs(x0-2,z0+12,0,-1,2,10);stairs(x1,z0+2,0,1,2,10);
- rail(x0,z0,x1,z0,3.5,glow);rail(x0,z1,x1,z1,3.5,glow);rail(x0+3,z0+3,x0+13,z0+3,7,glow);rail(x0+3,z0+11,x0+13,z0+11,7,glow);
+// two-storey building: balcony at 4.2, roof at 8.4, two stair routes to each. Both floors have 3.85 m of headroom, so nobody hits a ceiling jumping.
+// The ground floor is a proper room: wide doorways front and back, open to the street
+function tower(x0,z0,col,glow){const x1=x0+16,z1=z0+14,G=4.2,H=3.85;
+ for(const z of[z0,z1-1]){slab(x0,z,x0+5,z+1,0,H,col);slab(x0+11,z,x1,z+1,0,H,col)}
+ slab(x0,z0+1,x0+1,z1-1,0,H,col);slab(x1-1,z0+1,x1,z1-1,0,H,col);
+ slab(x0,z0,x1,z1,H,.35,DARK);
+ for(const x of[x0+3,x0+12]){slab(x,z0+3,x+1,z0+5,G,H,col);slab(x,z0+9,x+1,z0+11,G,H,col)}
+ for(const z of[z0+3,z0+10])slab(x0+4,z,x0+12,z+1,G,H,col);
+ slab(x0+3,z0+3,x0+13,z0+11,G+H,.35,DARK);
+ stairs(x0+2,z0+11,1,0,2,12,G);stairs(x0+14,z0+1,-1,0,2,12,G);
+ stairs(x0-2,z0+12,0,-1,2,12);stairs(x1,z0,0,1,2,12);
  // street to balcony
  crate(x0+5,z0-1,0,1.2,2);crate(x0+7,z0-1,0,2.4,2);
  // balcony to roof
- crate(x0+15,z0+5,3.5);crate(x0+15,z0+6.5,3.5,2.4);
+ crate(x0+15,z0+5,G);crate(x0+15,z0+6.5,G,2.4);
  // cover
- box(x0+1,3.5,z1-1,1.4,1.1,1.4,STEEL);box(x0+1,3.5,z0+1,1.4,1.1,1.4,STEEL);box(x0+8,7,z0+7,2.5,1.1,1,STEEL);
- crate(x0+4,z0+5);crate(x0+12,z0+9);box(x0+8,0,z0+7,3,1.2,1,0x5a3d63)}
+ box(x0+1,G,z1-1,1.4,1.1,1.4,STEEL);box(x0+1,G,z0+1,1.4,1.1,1.4,STEEL);box(x0+8,2*G,z0+7,2.5,1.1,1,STEEL);
+ crate(x0+3,z0+4);crate(x0+13,z0+10);box(x0+8,0,z0+7,3,1.2,1,0x5a3d63)}
 
 box(0,-1,0,AX*2+90,1,AZ*2+90,0x2b2934,false);
 for(let i=-36;i<=36;i+=6){neon(0,0,i,.12,.02,2.6,CYAN);neon(i,0,0,2.6,.02,.12,PINK)}
@@ -58,8 +58,8 @@ for(let i=-5;i<=5;i++)for(const s of[-1,1])for(const flip of[0,1]){
 
 tower(-32,-19,0x474458,CYAN);tower(14,-19,0x3f4a58,PINK);tower(13,20,0x4d4050,LIME);
 // skybridge joins the two north balconies
-slab(-16,-7,14,-5,3.2,.3,STEEL);rail(-16,-7,14,-7,3.5,CYAN);rail(-16,-5,14,-5,3.5,PINK);
-for(const x of[-9,7])box(x,0,-6,.8,3.2,.8,DARK);box(-1,3.5,-6.5,1.6,1.1,.8,STEEL);
+slab(-16,-7,14,-5,3.85,.35,STEEL);rail(-16,-7,14,-7,3.5,CYAN);rail(-16,-5,14,-5,3.5,PINK);
+for(const x of[-9,7])box(x,0,-6,.8,3.85,.8,DARK);box(-1,4.2,-6.5,1.6,1.1,.8,STEEL);
 // stepped mounds in the open ground
 function mound(x0,z0,x1,z1){for(let k=0;k<3;k++)slab(x0+k,z0+k,x1-k,z1-k,k*.35,.35,[0x343142,0x3a3749,0x413e51][k]);rail(x0+2,z0+2,x1-2,z0+2,1.05,CYAN);rail(x0+2,z1-2,x1-2,z1-2,1.05,PINK)}
 mound(-9,-21,9,-9);mound(-7,28,9,40);
@@ -68,11 +68,13 @@ box(-3,1.05,-15,3,1.1,1,WALL);box(3,1.05,-14,1,1.1,3,WALL);box(1,1.05,34,4,1.1,1
 slab(-AX,-AZ,AX,-27,0,1.4,0x34313f);rail(-AX,-27,AX,-27,1.4,AMBER);
 for(const x of[-36,-4,28])stairs(x,-23,0,-1,8,4);
 const HULL=0x8c8da0;
-slab(-12,-37,10,-36,1.4,3.5,HULL);slab(-12,-33,-3,-32,1.4,3.5,HULL);slab(1,-33,10,-32,1.4,3.5,HULL);slab(-12,-37,10,-32,4.9,.35,HULL);
+slab(-12,-37,10,-36,1.4,3.85,HULL);slab(-12,-33,-3,-32,1.4,3.85,HULL);slab(1,-33,10,-32,1.4,3.85,HULL);slab(-12,-37,10,-32,5.25,.35,HULL);
 for(let x=-10;x<=8;x+=3)neon(x,3.3,-37.03,.7,.6,.05,CYAN);
 slab(10,-36,13,-33,1.4,2.8,HULL);slab(11,-35,13,-34,4.2,3,0x7d2f4a);slab(-3,-32,1,-29,2.4,.3,STEEL);crate(-4,-30,1.4);crate(3,-35,1.4,1.2,1.2);
 for(const[x,z]of[[-30,-33],[-20,-31],[22,-34],[34,-31]])box(x,1.4,z,4,1.2,1,WALL);
-for(const[x,z]of[[-37,-36],[38,-37]]){box(x,1.4,z,5,4.8,3,0x55606a);box(x,1.4,z,3,5,5,0x4a545e);neon(x,4.5,z,5.1,.15,3.1,LIME);crate(x+3.2,z,1.4,1.2);crate(x+3.2,z+1.6,1.4,2.4)}
+// the two far corners: a raised lookout each, solid right into the corner so there is nowhere to slip in behind. Steps up along the back wall, a low wall to shoot over, a way down the front
+for(const e of[-1,1]){const X=(a,b,z0,z1,y,h,c)=>slab(Math.min(e*a,e*b),z0,Math.max(e*a,e*b),z1,y,h,c);
+ X(33,AX,-AZ,-33.5,1.4,1.4,0x34313f);stairs(e*29,-AZ+.5,e,0,3,4,1.4);X(33,33.7,-37,-33.5,2.8,1.1,WALL);X(35.4,AX,-34.2,-33.5,2.8,1.1,WALL);X(38,40.5,-38.6,-37.6,2.8,2.4,WALL)}
 // south-west terrace
 slab(-AX,21,-24,AZ,0,2.1,0x34313f);stairs(-18,29,-1,0,5,6);stairs(-37,15,0,1,5,6);rail(-24,21,-24,AZ,2.1,PINK);rail(-AX,21,-24,21,2.1,PINK);
 function container(x,z,w,d,y,c){box(x,y,z,w,2.8,d,c);const long=w>d;
@@ -80,7 +82,7 @@ function container(x,z,w,d,y,c){box(x,y,z,w,2.8,d,c);const long=w>d;
  neon(x,y+2.45,z,long?w:w+.1,.07,long?d+.1:d,c===0x2f6f73?CYAN:PINK)}
 container(-36,36,6,3,2.1,0x8a4a32);crate(-32,36,2.1);crate(-30.5,36,2.1,.8);container(-28,27,3,6,2.1,0x2f6f73);crate(-28,31,2.1);
 container(-13,22,3,6,0,0x5d3f7a);crate(-13,26,0,1.2);container(-20,4,6,3,0,0x2f6f73);crate(-16,4,0,1.2);
-container(36,6,3,6,0,0x8a4a32);container(36,13,3,6,0,0x2f6f73);container(36,9.5,3,6,2.8,0x5d3f7a);crate(34,3,0,1.2);crate(36,18,0,1.2);crate(36,19.5,0,2.4);
+container(36,6,3,6,0,0x8a4a32);container(36,12,3,6,0,0x2f6f73);container(36,9,3,6,2.8,0x5d3f7a);crate(34,3,0,1.2);crate(36,17.3,0,1.2);crate(36,15.8,0,2.4);
 function bus(x,z,turn,c){const w=turn?2.8:11,d=turn?11:2.8;box(x,.35,z,w,2.2,d,c);box(x,0,z,w*.85,.35,d*.85,DARK);
  box(x,1.4,z,w+.06,.7,d+.06,0x14131c,false);neon(x,2.55,z,turn?.2:9,.06,turn?9:.2,AMBER)}
 bus(23,6,0,0x8b7a2e);crate(16.5,6,0,1.2);bus(-8,23,1,0x3d5570);crate(-8,30,0,1.2);bus(-34,7,0,0x6d3545);crate(-27.5,7,0,1.2);
@@ -94,7 +96,7 @@ const litMesh=GEO.buildWorld(looks);
 // (the neon list above is no longer drawn)
 
 // ---------- the two maps. Car Park is built here; Ciao Cellars is fetched the first time someone picks it ----------
-const MAPS={carpark:{name:'Car Park',note:'Dead city, open streets, towers and a crashed airliner',start:[0,0,14],top:2.2},ciao:{name:'Cellar',note:'Italian alleys by night: Ballroom, Wine Cellar, Nightlife',start:[0,3.5,14.6],top:3.6},canal:{name:'Canal',note:'Two houses, one street and a canal all round, dressed for the Day of the Dead',start:[0,0,2],top:2.2}};
+const MAPS={carpark:{name:'Car Park',note:'Dead city, open streets, towers and a crashed airliner',start:[0,0,14],top:2.2,drop:4.3},ciao:{name:'Cellar',note:'Italian alleys by night: Ballroom, Wine Cellar, Nightlife',start:[0,3.5,14.6],top:3.6},canal:{name:'Canal',note:'Two houses, one street and a canal all round, dressed for the Day of the Dead',start:[0,0,2],top:2.2}};
 let mapId='carpark',mapJob=null;const carSolids=solids.slice(),carPark=new THREE.Group();
 const startAt=(x=0)=>{const s=MAPS[mapId].start;return V().set(s[0]+x,s[1],s[2])};
 const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Cellar could not be loaded. Check your connection and try again.'));document.head.appendChild(s)});
@@ -150,7 +152,7 @@ const NX=AX*2,NZ=AZ*2,nodes=[],cells=[];
 let spawnNodes=[];
 function buildNav(){nodes.length=cells.length=0;
 for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=i-AX+.5,z=j-AZ+.5,here=[];
- const tops=new Set([0]);for(const b of solids)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y1<8)tops.add(Math.round(b.y1*100)/100);
+ const tops=new Set([0]);for(const b of solids)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&(b.y1<8||b.y1>8.1&&b.y1<9))tops.add(Math.round(b.y1*100)/100);
  for(const y of tops)if(!solids.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y0<=y+.02&&b.y1>y+.02)&&!hits(x,y,z,.4,2.2).some(b=>b.y1>y+.4)){let top=99;for(const b of solids)if(b.y1>y+.02&&b.y0<top&&x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1)top=b.y0;const n={x,y,z,i,j,top,from:[],d:1e9};here.push(n);nodes.push(n)}
  cells.push(here)}
 for(const n of nodes)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])for(const m of cellAt(n.i+a,n.j+b))if(walkable(n,m))m.from.push(n);
@@ -165,7 +167,7 @@ const cellAt=(i,j)=>i<0||j<0||i>=NX||j>=NZ?[]:cells[j*NX+i];
 // a step down only counts if nothing lies between: no dropping through a floor to the room below. top = the underside of whatever is overhead
 // steep stairs climb two steps from one tile to the next; RAMPS says where those are
 const onRamp=(n,m)=>RAMPS!==null&&RAMPS.some(r=>n.x>r.x0-1&&n.x<r.x1+1&&n.z>r.z0-1&&n.z<r.z1+1&&m.x>r.x0-1&&m.x<r.x1+1&&m.z>r.z0-1&&m.z<r.z1+1);
-const walkable=(n,m)=>(m.y-n.y<=.4||m.y-n.y<=.78&&onRamp(n,m))&&n.y-m.y<=3.6&&(n.y-m.y<=.4||n.y+1.9<m.top);
+const walkable=(n,m)=>(m.y-n.y<=.4||m.y-n.y<=.78&&onRamp(n,m))&&n.y-m.y<=(MAPS[mapId].drop||3.6)&&(n.y-m.y<=.4||n.y+1.9<m.top);
 // an open, level tile: not a ledge, a railing top or the lid of a small block
 const open4=n=>[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>cellAt(n.i+a,n.j+b).some(m=>m.home&&Math.abs(m.y-n.y)<=.4));
 buildNav();
