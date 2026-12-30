@@ -53,9 +53,9 @@ function stepFx(dt){
   if(q.y<floor){q.y=floor;if(p.v.y<-2){p.v.y*=-.35;p.v.x*=.55;p.v.z*=.55;if(rbus())ting(ac.currentTime,p.m.geometry===magGeo?520:3300,.03)}else{p.v.set(0,0,0);p.m.rotation.set(Math.PI/2,0,p.m.rotation.z)}}}}
 
 // ---------- rumble (controllers that support it) ----------
-const HAPTICS={hzHit:['Hit markers',40,.2,.5],hzShield:['Hitting a boss shield',30,0,.6],hzFlesh:['Hitting a boss body',80,.55,.15],hzBreak:['Boss shield breaking',320,1,1],hzKill:['Kills',260,1,1],hzHead:['Headshot kills',300,1,.8],hzBoss:['Boss spawning in',600,.65,.4],hzHurt:['Taking damage',130,.6,.35],hzFire:['Firing your gun',35,.1,.3],hzMove:['Wall jump, slide, roll',70,.25,.22],hzJack:['DeBandit stealing from you',110,.7,.55],hzRev:['Reviving or being revived',220,.8,.5],hzClutch:['Clutch wave clear',420,1,.9]};
+const HAPTICS={hzHit:['Hit markers',40,.2,.5],hzShield:['Hitting a boss shield',30,0,.6],hzFlesh:['Hitting a boss body',80,.55,.15],hzBreak:['Boss shield breaking',320,1,1],hzKill:['Kills',260,1,1],hzHead:['Headshot kills',300,1,.8],hzBoss:['Boss spawning in',600,.65,.4],hzHurt:['Taking damage',130,.6,.35],hzFire:['Firing your gun',35,.1,.3],hzMove:['Wall jump, slide, roll',70,.25,.22],hzJack:['DeBandit stealing from you',110,.7,.55],hzRev:['Reviving or being revived',220,.8,.5],hzClutch:['Clutch wave clear',420,1,.9],hzRange:['Shooting range targets',140,.6,.6]};
 let hzUntil=0,hzRank=0;const hzLog=[];
-const RANK={hzHead:6,hzRev:5,hzClutch:6,hzJack:4,hzKill:6,hzBreak:6,hzBoss:5,hzHurt:3,hzShield:2,hzFlesh:2,hzHit:2,hzMove:1,hzFire:0};
+const RANK={hzHead:6,hzRev:5,hzClutch:6,hzRange:5,hzJack:4,hzKill:6,hzBreak:6,hzBoss:5,hzHurt:3,hzShield:2,hzFlesh:2,hzHit:2,hzMove:1,hzFire:0};
 function buzz(kind,test){const level=cfg[kind]||0;if(!level||(!test&&!usingPad()))return;const[,ms,strong,weak]=HAPTICS[kind],now=performance.now();
  if(!test&&now<hzUntil&&RANK[kind]<hzRank)return; // a light buzz never cuts off a bigger one
  hzUntil=now+ms;hzRank=RANK[kind];hzLog.push(kind);if(hzLog.length>40)hzLog.shift();

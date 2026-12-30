@@ -122,7 +122,7 @@ const KNIFE=2,SMG=3,SHOTGUN=4,SNIPER=5,ROCKET=6,PICKABLE=[0,SMG,SHOTGUN,SNIPER,1
 // Gun Game ladder: weakest to strongest, back down, then the knife. A knife kill on the last step wins; a knife kill on a victim sends him down a step.
 const LADDER=[1,SMG,0,SHOTGUN,SNIPER,SHOTGUN,0,SMG,1,KNIFE],ggLv=()=>Math.min(LADDER.length-1,net.gg&&net.gg[myself()?.peer]||0);
 function ggApply(){if(!P.alive)return;const g=loadout()[0];P.mag=WEAPONS.map((w,i)=>msize(i));P.ready=[];stopReload();P.reload=0;P.tapped=false;if(P.weapon!==g)pickWeapon(g);P.lastGun=g;showWeapon(me,P.weapon);beep(520,.08,'square',.05,900)}
-function loadout(){const s=ffaSub();if(s==='chamber')return[1];if(s==='gun')return[LADDER[ggLv()]];const l=[...new Set(Array.isArray(cfg.loadout)?cfg.loadout:[])].filter(i=>PICKABLE.includes(i));for(const i of[0,1])if(l.length<2&&!l.includes(i))l.push(i);return l.slice(0,2)}
+function loadout(){const s=ffaSub();if(s==='chamber')return[1];if(s==='gun')return[LADDER[ggLv()]];const l=[...new Set(Array.isArray(cfg.loadout)?cfg.loadout:[])].filter(i=>PICKABLE.includes(i));for(const i of[0,1])if(l.length<2&&!l.includes(i))l.push(i);return typeof RANGE==='undefined'?l.slice(0,2):RANGE.guns(l.slice(0,2))}
 const carried=()=>P.rocket?[...loadout(),ROCKET]:loadout(); // the knife is not in the rotation: it has its own draw
 // full damage up to `near` metres, sliding down to `min` times that at `far`
 const falloff=(d,near,far,min)=>d<=near?1:d>=far?min:1-(1-min)*(d-near)/(far-near);
@@ -165,7 +165,7 @@ function knifeHead(f){try{const r=trace(false),p=f.p,hy=f.hy||1;return rayBox(r.
 function stepStrike(dt){const s=P.strike;if(!s)return;const t0=s.t;s.t+=dt;
  s.go=s.v*Math.max(0,Math.min(s.t,MELEE.land)-Math.max(t0,MELEE.wind))/dt; // the same distance at any frame rate
  if(!s.hit&&s.t>=MELEE.land){s.hit=true;const f=s.f&&(foes.includes(s.f)||duelT.includes(s.f))&&Math.hypot(s.f.p.x-P.p.x,s.f.p.z-P.p.z)<=MELEE.reach&&Math.abs(s.f.p.y-P.p.y)<1.6&&openTo(s.f)?s.f:meleeTarget(MELEE.reach);
-  if(f){hitT=.14;const hd=f.duel&&knifeHead(f);hitFeedback(f,hd);stabSound();buzz('hzFlesh');punch=1;f.flash=.09;hurtFoe(f,f.duel?(hd?KNIFE_PVP*2:KNIFE_PVP):WEAPONS[KNIFE].dmg,hd,KNIFE)}}
+  if(f&&f.range){punch=1;RANGE.shot(f)}else if(f){hitT=.14;const hd=f.duel&&knifeHead(f);hitFeedback(f,hd);stabSound();buzz('hzFlesh');punch=1;f.flash=.09;hurtFoe(f,f.duel?(hd?KNIFE_PVP*2:KNIFE_PVP):WEAPONS[KNIFE].dmg,hd,KNIFE)}}
  if(s.t>=MELEE.time)P.strike=null}
 let punch=0; // the camera takes the impact
 const turn=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);v.set(v.x*c+v.y*s,-v.x*s+v.y*c)}; // same sense as yaw
@@ -275,6 +275,7 @@ const isLow=f=>f.anim===1||f.anim===2||f.anim===3;
 const HP=V(),SKEL=[['head',.13,.22,true,false],['chest',.06,.34,false,false],['hips',0,.28,false,false],['shinL',0,.19,false,true],['shinR',0,.19,false,true],['footL',0,.19,false,true],['footR',0,.19,false,true]];
 function pose(f){f.g.updateMatrixWorld(true);f.vol=SKEL.map(([n,up,h,head,legs])=>{BODY.point(f,n,HP,up);return{x0:HP.x-h,x1:HP.x+h,y0:HP.y-h,y1:HP.y+h,z0:HP.z-h,z1:HP.z+h,head,legs}})}
 function cast(o,d,max){let t=rayWorld(o,d,max),foe=null,head=false,legs=false;for(const f of duelT.length?[...foes,...duelT]:foes){const p=f.p;
+ if(f.ray){const tr=f.ray(o,d,t);if(tr<t){t=tr;foe=f;head=legs=false}continue}
  if(f.vol){for(const v of f.vol){const tv=rayBox(o,d,v,t);if(tv<t){t=tv;foe=f;head=v.head;legs=v.legs}}continue}
  const ws=f.ws||1,hy=f.hy||1,hw=.25*ws,bw=.45*ws;
  const th=rayBox(o,d,{x0:p.x-hw,x1:p.x+hw,y0:p.y+1.75*hy,y1:p.y+2.2*hy,z0:p.z-hw,z1:p.z+hw},t);if(th<t){t=th;foe=f;head=true;legs=false}
@@ -313,7 +314,7 @@ function stepBreak(dt){if(breakT<=0)return;breakT-=dt;const k=Math.max(0,breakT/
  for(const s of shards){s.v.y-=9*dt;s.m.position.addScaledVector(s.v,dt);s.m.scale.setScalar(.14*k*cfg.brkFx);s.m.rotation.x+=dt*14;s.m.rotation.y+=dt*11;s.m.visible=k>0}
  if(rainbow)halo.material.color.setHSL((T*2.2)%1,1,.6);halo.quaternion.copy(cam.quaternion);halo.scale.setScalar((.5+(1-k)*1.8)*cfg.brkFx);halo.material.opacity=k*.8;halo.visible=k>0}
 function stepBursts(dt){stepBreak(dt);for(const b of bursts)if(b.m.visible){b.t-=dt;b.m.scale.setScalar(.05+(.14-b.t)*1.3);if(b.t<=0)b.m.visible=false}}
-function landed(foe,dmg,head){hitT=.12;hitFeedback(foe,head);foe.flash=.06;hurtFoe(foe,dmg,head)}
+function landed(foe,dmg,head){if(foe.range)return RANGE.shot(foe);hitT=.12;hitFeedback(foe,head);foe.flash=.06;hurtFoe(foe,dmg,head)}
 // ten pellets: one dead centre, three close round it, six wide
 // ten rays: one dead centre, three close round it, six wide. The shotgun and Johnny's lasso both use it
 function pellets(dir,spread,turn){const right=V().crossVectors(dir,V().set(0,1,0)).normalize(),up=V().crossVectors(right,dir),out=[];

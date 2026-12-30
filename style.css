@@ -379,3 +379,12 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 #stagel.char .sl{font-size:clamp(8px,.82vw,17px);letter-spacing:.08em;padding:3px 8px}
 #stagel.char .sl.on{font-size:clamp(11px,1.3vw,24px);padding:4px 14px}
 #stagel.lobby .sl{padding:3px 5px;font-size:clamp(9px,1vw,19px);letter-spacing:.06em}#stagel.lobby .sl b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* the shooting range: ready count where the wave block normally sits, and what you just hit */
+#rstat{display:none}#hud #rstat:not(:empty){display:block;position:absolute;left:calc(44*var(--u) + var(--hx));top:calc(232*var(--u) + var(--hy));color:#fff1d0;max-width:calc(330*var(--u))}
+#rstat b{display:block;font:400 calc(34*var(--u)) 'Black Ops One',Anton,Impact,sans-serif;text-shadow:calc(3*var(--u)) calc(3*var(--u)) 0 #000b}
+#rstat span{display:block;margin-top:calc(8*var(--u));font:calc(11*var(--u)) 'Press Start 2P',monospace;line-height:1.7;text-shadow:calc(2*var(--u)) calc(2*var(--u)) 0 #000c}
+#rcall{position:absolute;left:0;right:0;top:3%;text-align:center;opacity:0;pointer-events:none;color:#fff1d0}
+#rcall b{display:block;font:400 calc(46*var(--u)) 'Black Ops One',Anton,Impact,sans-serif;color:#ffc23a;text-shadow:calc(4*var(--u)) calc(4*var(--u)) 0 #000c}
+#rcall span{display:block;margin-top:calc(8*var(--u));font:calc(13*var(--u)) 'Press Start 2P',monospace;text-shadow:calc(2*var(--u)) calc(2*var(--u)) 0 #000c}
+#rcall.go{animation:rcall 2.2s ease-out both}@keyframes rcall{0%{opacity:0;transform:scale(1.25)}7%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){@keyframes rcall{0%,70%{opacity:1}100%{opacity:0}}}
