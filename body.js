@@ -374,6 +374,7 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
   aim(r,T,va.copy(vg).sub(root),vf);r.pos[K].copy(vg);vk.copy(vh).sub(vg);aim(r,K,vk,vf);r.pos[F].copy(vh);
   // feet lie flat while planted and follow the shin otherwise
   va.set(0,-.12,-1).applyQuaternion(r.q[K]);vb.set(sx*.08,0,-1).normalize().applyAxisAngle(X_,toe*run);va.lerp(vb,w).normalize();vc.copy(vk).negate().normalize().lerp(UP,w).normalize();aim(r,F,va,vc)}
+ climb(o,p,dt,st,bq,bp);
  // --- arms: the middle of each fist goes exactly where it holds the gun. With the gun on the other shoulder the arms trade jobs ---
  const gun=o.gun,H=x.hands||GRIP[0],act=x.act,swap=!act&&!x.dual&&gun.scale.x<0;
  // one hand on the gun (tactical sprint, pistol outside aim): the other arm hangs and pumps with the stride
@@ -381,12 +382,14 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
  for(let k=0;k<2;k++){const S=k?'L':'R',sx=k?-1:1,C=I['clav'+S],U=I['uarm'+S],F=I['farm'+S],D=I['hand'+S],job=swap?1-k:k,h=H[job];
   r.q[C].copy(r.q[2]);place(r,C);place(r,U);
   va.copy(h);if(job===1&&o.wi===4&&o.pumpK)va.z+=o.pumpK*PUMP_TRAVEL*CHARS.kit.HOLD[4].size;if(act)va.applyQuaternion(act.quaternion).add(act.position);else{va.x*=gun.scale.x;va.applyQuaternion(gun.quaternion).add(gun.position)}va.applyQuaternion(bq).add(bp); // goal, seen from the feet
-  if(freeK>.002&&job===1){const f=sx*cs*pump;vb.set(sx*(.1+.07*(1-pump)),-.4+.2*Math.max(0,f)*pump-.04*pump,-.03-.3*f).applyQuaternion(r.q[2]).add(r.pos[U]);va.lerp(vb,freeK)}
+  if(p.climb>.002)va.lerp(vb.set(sx*CL.w,CL.y,CL.z).addScaledVector(sideFx(k),1),p.climb);
+  if(freeK>.002&&job===1&&!(p.climb>.5)){const f=sx*cs*pump;vb.set(sx*(.1+.07*(1-pump)),-.4+.2*Math.max(0,f)*pump-.04*pump,-.03-.3*f).applyQuaternion(r.q[2]).add(r.pos[U]);va.lerp(vb,freeK)}
   vm.set(0,0,-1);if(!act)vm.applyQuaternion(gun.quaternion);if(x.palm&&!k)vm.copy(x.palm);vm.applyQuaternion(bq);
   if(dead){vb.set(sx*(.55+.12*fs*sx),.25,.12*sx*fs).applyQuaternion(r.q[2]).add(r.pos[2]);va.lerp(vb,smooth(dead*1.4))}
   va.sub(r.pos[0]);if(p.fresh)p.hand[k].copy(va);else p.hand[k].lerp(va,ease(tumble?60:swap!==p.swap?20:70));
   // the elbow: out to the side for the arm behind a stock, down for the arm under the barrel
   if(H.long&&!act&&!dead)job?vc.set(sx*.42,-1,.1):vc.set(sx*(H.wing||1),-.42,.12);else vc.set(sx*(x.crowd||x.act?.2:.45),-.8,.35);
+  if(p.climb>.002)vc.lerp(vd.set(sx*(.3+.5*CL.up),-1+.5*CL.up,.15+.75*CL.up),p.climb);
   if(x.elbow&&!k)vc.copy(x.elbow);
   if(freeK>.002){if(job===1)vd.set(sx*.5,-.3,.9);else vd.set(sx*.55,-.8,.3);vc.lerp(vd,freeK)}vc.applyQuaternion(r.q[2]);
   if(o.knife&&!job&&o.strike){const k=clamp(1-Math.abs(o.strike-.2)/.2,0,1);vc.lerp(vd.set(sx*1.1,.35,-.5).applyQuaternion(r.q[2]),k)}
@@ -399,6 +402,17 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
  p.swap=swap;if(o.knife)wield(o,swap?'L':'R');
  const fresh=p.fresh;p.fresh=false;r.bake();if(p.cloth){if(fresh)for(const c of p.cloth)c.on=false;drapeStep(o,dt,st)}const sc=b.scale.x;p.mesh.scale.setScalar(sc);p.line.scale.setScalar(sc);if(p.decal)p.decal.scale.setScalar(sc);if(p.print){p.print.scale.setScalar(sc);p.patch.scale.setScalar(sc)}
  if(p.hook.children.length){m0.makeRotationFromQuaternion(r.q[2]).setPosition(r.pos[2]);p.hook.matrix.copy(m0).multiply(m1.makeTranslation(0,1.14-J.chest[1],0));p.hook.matrixWorldNeedsUpdate=true}}
+// ---------- hands on a ledge ----------
+// During a mantle both hands leave the gun (it goes on the back) and hold the real edge: o.lip = [height of the edge in the world, distance to it]. CL is where, seen from the feet
+const CL={w:.23,y:0,z:0,up:0,rl:0,rr:0},BACKQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,Math.PI/2,.95,'ZYX')),SFX=new THREE.Vector3();
+const sideFx=k=>SFX.set(0,k?CL.rl:CL.rr,0); // during the steps the hands take turns reaching
+function climb(o,p,dt,st,bq,bp){const on=st===12&&!!o.lip,k=on?o.mp||0:1,want=on?(k>.3?1-smooth(clamp((k-.84)/.14,0,1)):smooth(clamp(k/.1,0,1))):0;p.climb=(p.climb||0)+(want-(p.climb||0))*(1-Math.exp(-(on?34:16)*dt));if(p.climb<.003){p.climb=0;return}
+ if(on){const R=o.lip[0]-o.g.position.y,far=o.lip[1],q=clamp((k-.3)/.7,0,1),run=k<.295?k/.3:1,over=smooth(clamp((q-.28)/.28,0,1));
+  CL.y=R+.05+.02*over;CL.z=-(far+.07+.26*over);CL.w=.24-.03*over;CL.up=over*(1-smooth(clamp((q-.72)/.2,0,1)));
+  if(run<1){const s=run*3,i=Math.min(2,s|0),f=Math.sin((s-i)*Math.PI);const low=Math.min(R+.05,1.45+.75*run);CL.y=low;CL.z=-(far-.06);CL.rl=i%2?f*.22:-.18*(1-run);CL.rr=i%2?-.18*(1-run):f*.22}else CL.rl=CL.rr=0}
+ // the gun on the back, muzzle up
+ const h=CHARS.kit.HOLD[o.wi||0].at,g=o.gun;v_climb.set(h[0],h[1],h[2]).applyQuaternion(BACKQ);g.quaternion.slerp(BACKQ,p.climb);g.position.lerp(v_climb.set(-.12-v_climb.x,.3-v_climb.y,.3-v_climb.z),p.climb)}
+const v_climb=new THREE.Vector3();
 // ---------- cloth in motion ----------
 // The points live in the world, so running, turning, jumping and stopping all pull on them. Worked out in the body's own frame, against the torso, legs and floor
 const CAPS=[['hips','chest',.15,.165],['thighR','shinR',.115,.08],['thighL','shinL',.115,.08],['shinR','footR',.08,.07],['shinL','footL',.08,.07]].map(([a,b,r,q])=>[ID[a],ID[b],r,q]);

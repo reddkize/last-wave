@@ -94,10 +94,10 @@ const litMesh=GEO.buildWorld(looks);
 // (the neon list above is no longer drawn)
 
 // ---------- the two maps. Car Park is built here; Ciao Cellars is fetched the first time someone picks it ----------
-const MAPS={carpark:{name:'Car Park',note:'Dead city, open streets, towers and a crashed airliner',start:[0,0,14],top:2.2},ciao:{name:'Ciao Cellars',note:'Italian alleys by night: Ballroom, Wine Cellar, Nightlife',start:[0,3.5,14.6],top:3.6},canal:{name:'Spider Canal',note:'Two houses, one street and a canal all round, dressed for the Day of the Dead',start:[0,0,2],top:2.2}};
+const MAPS={carpark:{name:'Car Park',note:'Dead city, open streets, towers and a crashed airliner',start:[0,0,14],top:2.2},ciao:{name:'Cellar',note:'Italian alleys by night: Ballroom, Wine Cellar, Nightlife',start:[0,3.5,14.6],top:3.6},canal:{name:'Canal',note:'Two houses, one street and a canal all round, dressed for the Day of the Dead',start:[0,0,2],top:2.2}};
 let mapId='carpark',mapJob=null;const carSolids=solids.slice(),carPark=new THREE.Group();
 const startAt=(x=0)=>{const s=MAPS[mapId].start;return V().set(s[0]+x,s[1],s[2])};
-const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Ciao Cellars could not be loaded. Check your connection and try again.'));document.head.appendChild(s)});
+const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Cellar could not be loaded. Check your connection and try again.'));document.head.appendChild(s)});
 function fetchCiao(){return mapJob||(mapJob=(async()=>{for(const f of['ciao_tex.js','ciao_map.js','ciao.js'])await script(f);await CIAO.build()})().catch(e=>{mapJob=null;throw e}))}
 // puts a map in place: its blocks, its walking tiles, its looks. Asking for the one already there does nothing
 let mapWant=0;

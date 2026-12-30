@@ -68,7 +68,7 @@ function slide(){if(P.tased||P.held)return;if(P.st>=18*STAM*SLR){spend(18*STAM*S
  const ahead=-Math.sin(yaw)*P.dir.x-Math.cos(yaw)*P.dir.y,across=Math.cos(yaw)*P.dir.x-Math.sin(yaw)*P.dir.y;
  P.slideSide=Math.abs(across)>Math.abs(ahead)+.05?Math.sign(across):0;P.slideBack=!P.slideSide&&ahead<0;beep(120,.3,'sawtooth',.03);buzz('hzMove')}}
 function leap(v){P.vy=v*JUMPV;P.ground=false;P.slide=0;P.press=null;P.landed=-9}
-function jump(){if(P.down||P.held||P.tased||P.mantle)return;if(P.crouch&&P.ground&&!stand())return;
+function jump(){if(P.mantle){mantleTap();return}P.jumpAt=T;if(P.down||P.held||P.tased)return;if(P.crouch&&P.ground&&!stand())return;
  if(!P.ground){if(startMantle())return;if(P.wall&&T-P.wall.at<=LATE*AIR)return wallJump();P.wallPress=T;if(P.vy<0&&(P.press===null||T-P.press>DEAD_EARLY*AIR))P.press=T;return}
  if(P.roll)return;const since=T-P.landed;
  if(since<=LATE*AIR)hop();else if(since<=DEAD_LATE*AIR)deadJump();else{P.chain=0;leap(7.6);beep(160,.08,'sine',.06)}}
@@ -84,27 +84,44 @@ function wallJump(){const w=P.wall,into=P.vel.x*w.nx+P.vel.y*w.nz;P.wallUsed=w.k
 // a blocked step is refused whole, which used to leave you up to a step short of the wall, out of reach of the wall jump.
 // This takes as much of that step as fits, so you end up against the wall at any speed and frame rate
 function closeGap(k,d,h){for(let i=0;i<5&&Math.abs(d)>.002;i++){d/=2;P.p[k]+=d;if(hits(P.p.x,P.p.y,P.p.z,.4,h).length)P.p[k]-=d}}
-// ---------- mantle: jump at a ledge and keep the jump held. You haul yourself up, defenceless, for .5 s (low ledge) to 1.25 s (a full climb) ----------
-const MANTLE={reach:1.95,cap:2.7,low:.55,min:.5,max:1.25,back:[.55,.4,.25]};
+// ---------- mantle ----------
+// Hold jump at a ledge: three quick steps up the wall, both hands on the edge, and you hang there as long as you hold. Let go of jump and you pull yourself up
+// (.5 s for a low ledge to 1.25 s for a full climb). Tap jump twice while climbing or hanging to push off backwards. A quick tap at a wall is still a wall jump.
+const MANTLE={reach:1.95,cap:2.7,low:.55,min:.5,max:1.25,back:[.55,.4,.25],run:.3,hang:2.08,sag:.16,off:.36,tap:.2,twice:.35};
 function findLedge(){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),sp=P.vel.length(),dx=sp>1.5?P.vel.x/sp:fx,dz=sp>1.5?P.vel.y/sp:fz;
  for(const b of hits(P.p.x,P.p.y+.3,P.p.z,.8,1.2)){const top=b.y1,rise=top-P.p.y;if(rise<MANTLE.low||rise>MANTLE.reach||top-(P.fy||0)>MANTLE.cap)continue;
   const nx=P.p.x-Math.max(b.x0,Math.min(b.x1,P.p.x)),nz=P.p.z-Math.max(b.z0,Math.min(b.z1,P.p.z)),d=Math.hypot(nx,nz);if(d<.05||d>.8)continue;
   const ix=-nx/d,iz=-nz/d;if(ix*dx+iz*dz<.35&&ix*fx+iz*fz<.35)continue; // moving or looking at the wall
   for(const k of MANTLE.back){const tx=P.p.x+ix*(d+k),tz=P.p.z+iz*(d+k);
-   if(!hits(tx,top+.05,tz,.4,2.1).length&&Math.abs(floorAt({x:tx,z:tz,y:top+.3},.4)-top)<.12)return{x:tx,z:tz,y:top,ix,iz,rise}}}
+   if(!hits(tx,top+.05,tz,.4,2.1).length&&Math.abs(floorAt({x:tx,z:tz,y:top+.3},.4)-top)<.12)return{x:tx,z:tz,y:top,ix,iz,rise,gap:d}}}
  return null}
-function startMantle(){if(P.mantle||P.roll||P.slide||P.tased||P.caught||P.down||!held('jump'))return false;
+function startMantle(){if(P.mantle||P.roll||P.slide||P.tased||P.caught||P.down||T<(P.noMantle||0)||!held('jump'))return false;
  const l=findLedge();if(!l)return false;
  P.strike=null;P.crouch=false;P.tapped=false;stopReload();P.reload=0;P.press=null;P.wall=null;P.wallPress=null;P.chain=0;scoped=false;
- P.mantle={t:0,dur:MANTLE.min+(MANTLE.max-MANTLE.min)*Math.max(0,Math.min(1,(l.rise-MANTLE.low)/(MANTLE.cap-MANTLE.low))),x0:P.p.x,y0:P.p.y,z0:P.p.z,...l};
- P.vel.set(0,0);P.vy=0;P.anim=12;beep(180,.1,'triangle',.05,260);buzz('hzMove');return true}
-function stepMantle(dt){const m=P.mantle;m.t+=dt;
- if(m.t>.12&&!held('jump')){P.mantle=null;P.ground=false;P.vy=0;P.vel.set(0,0);
-  if(m.t<.4){P.wall={nx:-m.ix,nz:-m.iz,key:'m'+m.x0.toFixed(1)+':'+m.z0.toFixed(1),at:T};P.wallUsed=null;wallJump()} // a quick tap was a wall jump, not a climb: kick off instead of dropping
-  return} // let go and you fall
- const k=Math.min(1,m.t/m.dur),e=x=>x*x*(3-2*x),c=.6,u=e(Math.min(1,k/c)),v=k<c?0:e((k-c)/(1-c));
- P.p.y=m.y0+(m.y-m.y0)*u;P.p.x=m.x0+(m.x-m.x0)*(v+.12*u*(1-v));P.p.z=m.z0+(m.z-m.z0)*(v+.12*u*(1-v));P.vy=0;P.anim=12;
- if(k>=1){P.p.x=m.x;P.p.y=m.y;P.p.z=m.z;P.mantle=null;P.ground=true;P.vy=0;P.landed=-9;P.vel.set(m.ix*2.2,m.iz*2.2);beep(120,.08,'sine',.05)}}
+ // where you hang: hands on the edge, arms long, toes on the wall. A low ledge leaves you where you are, leaning on it. gap: from your middle to the wall
+ const off=Math.min(l.gap,MANTLE.off),hx=P.p.x+l.ix*(l.gap-off),hz=P.p.z+l.iz*(l.gap-off),floor=floorAt({x:hx,z:hz,y:P.p.y},.3),hy=Math.max(P.p.y,Math.min(l.y-1.35,P.p.y+.95)),low=Math.max(floor+.02,l.y-MANTLE.hang); // hy: the top of the steps. low: where your weight settles, arms straight
+ P.mantle={t:0,phase:0,steps:0,open:held('jump'),dur:MANTLE.min+(MANTLE.max-MANTLE.min)*Math.max(0,Math.min(1,(l.rise-MANTLE.low)/(MANTLE.cap-MANTLE.low))),x0:P.p.x,y0:P.p.y,z0:P.p.z,hx,hy,hz,low:Math.min(hy,low),off,...l};
+ P.vel.set(0,0);P.vy=0;P.anim=12;P.ground=false;buzz('hzMove');return true}
+// 0 to .3: the steps, .3: hanging, .3 to 1: the pull-up. Teammates are sent this one number
+const mantleProg=m=>m.phase===0?.3*Math.min(1,m.t/MANTLE.run):m.phase===1?.3:.3+.7*Math.min(1,m.t/m.dur);
+// jump pressed again while on the wall: two quick taps push you off backwards
+function mantleTap(){const m=P.mantle;if(m.phase===2&&m.t>m.dur*.7)return; // already over the edge
+ if(m.tapAt!==undefined&&T-m.tapAt<=MANTLE.twice){P.mantle=null;P.ground=false;P.noMantle=T+.5;P.vel.set(-m.ix*SPEED.wallKick*1.1,-m.iz*SPEED.wallKick*1.1);P.wallLock=.28;P.wall=P.wallPress=null;P.wallUsed=null;leap(7.6);beep(320,.12,'triangle',.08,760);buzz('hzMove');return}
+ m.tapAt=T}
+function stepMantle(dt){const m=P.mantle,e=x=>x*x*(3-2*x),hold=held('jump');m.t+=dt;P.vy=0;P.anim=12;P.vel.set(0,0);P.ground=false;
+ if(m.phase===0){
+  if(!hold&&T-(P.jumpAt===undefined?-9:P.jumpAt)<MANTLE.tap){P.mantle=null; // a quick tap was a wall jump, not a climb
+   P.wall={nx:-m.ix,nz:-m.iz,key:'m'+m.x0.toFixed(1)+':'+m.z0.toFixed(1),at:T};P.wallUsed=null;return wallJump()}
+  const k=Math.min(1,m.t/MANTLE.run),n=Math.min(3,1+(k*3|0)),q=(Math.min(2.999,k*3))%1,u=(n-1+e(q))/3; // each step is a push, not a glide
+  if(n>m.steps){m.steps=n;beep(150-n*12,.05,'triangle',.07,70)}
+  const out=.12;P.p.x=m.x0+(m.hx-m.ix*out-m.x0)*e(k);P.p.z=m.z0+(m.hz-m.iz*out-m.z0)*e(k);P.p.y=m.y0+(m.hy-m.y0)*(k>=1?1:u);
+  if(k>=1){m.phase=1;m.t=0;beep(95,.09,'triangle',.12,55);buzz('hzMove')}return}
+ if(m.phase===1){const q=Math.min(1,m.t/MANTLE.sag);P.p.set(m.hx-m.ix*.12*(1-e(q)),m.hy+(m.low-m.hy)*e(q),m.hz-m.iz*.12*(1-e(q)));if(hold||q<1)return;m.phase=2;m.t=0;beep(180,.1,'triangle',.05,260)}
+ // the pull-up: chest to the edge, forearms over it, then the feet
+ const k=Math.min(1,m.t/m.dur),R=m.y-m.low,seg=(a,b)=>e(Math.max(0,Math.min(1,(k-a)/(b-a)))),r1_=Math.min(R,1.28),r2=Math.min(r1_,.92),
+  drop=R-(R-r1_)*seg(0,.4)-(r1_-r2)*seg(.34,.62)-r2*seg(.58,.94),fw=.34*seg(.34,.62)+.66*seg(.6,1);
+ P.p.y=m.y-drop;P.p.x=m.hx+(m.x-m.hx)*fw;P.p.z=m.hz+(m.z-m.hz)*fw;
+ if(k>=1){P.p.set(m.x,m.y,m.z);P.mantle=null;P.ground=true;P.fy=m.y;P.landed=-9;P.vel.set(m.ix*2.2,m.iz*2.2);beep(120,.08,'sine',.05)}}
 function stepWall(){if(P.mantle)return;if(P.ground){P.wall=P.wallUsed=P.wallPress=null;P.wallLock=0;return}
  const c=wallTouch();if(!c){P.wall=null;return}
  if(c.key===P.wallUsed||(P.wall&&P.wall.key===c.key))return; // one kick per wall face until you land or touch another
@@ -255,16 +272,17 @@ function hitMe(o,d,len){
  if(HITC.addScaledVector(d,-along).lengthSq()>SLIDE_REACH*SLIDE_REACH)return Infinity; // nowhere near: skip the detailed test
  if(me.moved){me.body.cpuDirty=true;me.moved=false}
  return BODY.ray(me,o,d,len)}
-function poseMe(dt){me.moved=true;const turned=(P.roll&&!P.flip)||(P.slide&&!P.slideSide&&!P.slideBack),face=turned?Math.atan2(-P.dir.x,-P.dir.y):yaw;me.g.position.copy(P.p);
+function poseMe(dt){me.moved=true;const turned=(P.roll&&!P.flip)||(P.slide&&!P.slideSide&&!P.slideBack),face=P.mantle?Math.atan2(-P.mantle.ix,-P.mantle.iz):turned?Math.atan2(-P.dir.x,-P.dir.y):yaw;me.g.position.copy(P.p);
  // the body swings into a slide or roll over a few frames; looking around stays instant
- me.swing=(me.swing===undefined?0:me.swing)*Math.exp(-18*dt);if(turned!==me.turned){me.swing=Math.atan2(Math.sin(me.g.rotation.y-face),Math.cos(me.g.rotation.y-face));me.turned=turned}
+ me.swing=(me.swing===undefined?0:me.swing)*Math.exp(-18*dt);if(P.mantle)me.swing=0;if(turned!==me.turned){me.swing=Math.atan2(Math.sin(me.g.rotation.y-face),Math.cos(me.g.rotation.y-face));me.turned=turned}
  me.g.rotation.y=face+me.swing;
  const armed=P.weapon!==KNIFE&&!P.down,kick=armed?Math.max(0,Math.min(1,(flashSpread-.45)/.55)):0;
  me.knife=P.weapon===KNIFE&&!P.down;me.strike=me.knife&&P.strike?Math.max(.01,Math.min(1,P.strike.t/MELEE.time)):0;
  me.pumpK=shotPump();const pm=me.models[SHOTGUN]&&me.models[SHOTGUN].pump;if(pm)pm.position.z=me.pumpK*PUMP_TRAVEL;
- showWeapon(me,P.weapon);animate(me,P.anim,P.kn?.5:P.mantle?Math.min(1,P.mantle.t/P.mantle.dur):P.down?1-P.down/TACKLE.down:P.roll?1-P.roll/P.rollLen:P.slide?1-P.slide/.75:0,P.vel.length(),P.anim===9?P.slideSide:P.flip,shoulder,dt,{ads:armed&&playing()&&held('aim'),firing:armed&&playing()&&held('fire'),reload:P.reload>0,pitch,kick});
+ showWeapon(me,P.weapon);animate(me,P.anim,P.kn?.5:P.mantle?mantleProg(P.mantle):P.down?1-P.down/TACKLE.down:P.roll?1-P.roll/P.rollLen:P.slide?1-P.slide/.75:0,P.vel.length(),P.anim===9?P.slideSide:P.flip,shoulder,dt,{ads:armed&&playing()&&held('aim'),firing:armed&&playing()&&held('fire'),reload:P.reload>0,pitch,kick});
  RIG.step(me,dt,P.weapon);
  spinRevolver(dt);
+ me.lip=P.mantle?[P.mantle.y,(P.mantle.hx+P.mantle.ix*P.mantle.off-P.p.x)*P.mantle.ix+(P.mantle.hz+P.mantle.iz*P.mantle.off-P.p.z)*P.mantle.iz]:null;
  BODY.pose(me,dt,P.anim,{pitch,hands:BODY.hands(me,P.weapon),square:armed&&(held('aim')||held('fire'))?.48:.4});
  bladeTrail(me,dt);
  muzzleFlash.visible=kick>.35;if(muzzleFlash.visible){muzzleFlash.position.set(...TIPS[P.weapon]);

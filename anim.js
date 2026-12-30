@@ -20,7 +20,7 @@ const HINGE={chest:.3,lift:.75,neck:.66,head:.65};
 // st: 0 run, 1 roll, 12 mantle, 2 side flip, 3 slide, 4 crouch, 5 air, 6 sprint, 9 side slide, 10 backward slide
 const KEYS=['bx','by','bz','py','h0','h1','k0','k1','z0','z1','hy','gx','gy','gz','ox','oy','oz','ads','y0','y1','tc','oh'];
 function animate(o,st,prog,speed,dir,side,dt,ex){
- if(st===11){st=10;prog=.5;o.crawl=true}else o.crawl=false; // knocked and crawling: the backward-slide belly pose held mid-ride
+ o.mp=prog;if(st===11){st=10;prog=.5;o.crawl=true}else o.crawl=false; // knocked and crawling: the backward-slide belly pose held mid-ride
  const g=o.g,b=o.b;dt=Math.max(dt,1e-4);
  const smooth=v=>{const k=Math.max(0,Math.min(1,v));return k*k*(3-2*k)};
  let a=o.a;if(!a){a=o.a={x:g.position.x,y:g.position.y,z:g.position.z,vx:0,vy:0,vz:0,land:0,fall:0,air:false,idle:0,c:Object.fromEntries(KEYS.map(k=>[k,0]))};a.c.py=1.14;for(const l of o.legs)l.rotation.order='YXZ'}
@@ -63,9 +63,16 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
    T.bx=(.22+.05*settle)*ride-.4*up*(1-up)*2;T.by=-side*.3*ride;T.bz=side*.08*ride;T.py=1.14-(.66+.02*settle)*ride+scrape+1.2*up*(1-up); // the lift keeps the folded leg clear while getting up
    T.gz=0;T.gy=-T.by*.9;T.gx=pitch-T.bx*ride;T.oy=.07*ride}
   if(prog<.8&&speed>5&&typeof SLIDEFX!=='undefined')SLIDEFX.emit(o,a.vx,a.vz,speed,dt)}
- else if(st===12){rate=24;const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},L=(x,y,t)=>x+(y-x)*t,pull=sm((prog-.25)/.4),stand=sm((prog-.65)/.35); // mantle: reach up, haul the chest over the edge with a knee up, push to your feet
-  T.h0=T.h1=L(L(2.75,1.1,pull),.25,stand);T.bx=L(L(.02,.55,pull),-.06,stand);T.py=L(L(1.2,.93,pull),1.14,stand);
-  T.k0=L(L(-.25,-1.85,pull),-.1,stand);T.k1=L(L(-.5,-.35,pull),-.1,stand);T.z0=-.1*(1-stand);T.z1=.1*(1-stand);T.gx=-.45*(1-stand)}
+ else if(st===12){ // mantle. prog: 0 to .3 three steps up the wall, .3 hanging from the edge, .3 to 1 the pull-up (body.js puts the hands on the edge)
+  const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},L=(x,y,t)=>x+(y-x)*t,R=o.lip?Math.max(0,o.lip[0]-g.position.y):1.9;
+  if(prog<.295){rate=42;const n=prog/.3*3,i=Math.min(2,n|0),q=n-i,up=i%2,dn=1-up,lift=Math.sin(q*Math.PI); // one knee drives high, the other leg pushes off the toes
+   T.bx=.1;T.by=(up?1:-1)*.14*lift;T.py=1.1+.05*lift;T['h'+up]=1.05+.75*lift;T['k'+up]=-1.25-.85*lift;T['h'+dn]=.62-.5*sm(q);T['k'+dn]=-.95+.75*sm(q);T.z0=-.06;T.z1=.06}
+  else if(prog<=.301){rate=22;const low=Math.max(0,Math.min(1,(1.95-R)/.8)),sway=Math.sin(a.idle*2.1)*.035; // arms long, toes on the wall
+   T.bx=L(.06,-.2,low);T.py=L(1.13,.98,low)+Math.sin(a.idle*1.7)*.008;T.h0=L(.62,1.35,low)-T.bx+sway;T.k0=L(-.98,-1.75,low);T.h1=L(.42,1.0,low)-T.bx-sway;T.k1=L(-.62,-1.35,low);T.z0=-.09;T.z1=.09}
+  else{rate=28;const k=(prog-.3)/.7,over=sm((k-.3)/.28),stand=sm((k-.68)/.32),knee=sm((k-.46)/.2),hang=sm(k/.12),kick=Math.sin(k*19)*(1-over)*.42; // legs dangle and kick while the arms pull, chest over the edge on the forearms, one knee up, stand
+   T.bx=L(L(-.02,-1.05,over),-.08,stand);T.py=L(L(1.13,1.02,over),1.14,stand);const w=1-stand;
+   T.h0=L(L(L(.5,.12+kick,hang),1.9,knee),.12,stand)-T.bx*w;T.k0=L(L(-.45-Math.max(0,-kick)*1.6,-2.2,knee),-.12,stand);
+   T.h1=L(L(.35,-kick,hang),-.12-.25*over,over)*w-T.bx*w;T.k1=L(-.4-Math.max(0,kick)*1.6,-.12,stand);T.z0=-.12*w;T.z1=.1*w;T.by=.18*over*w}}
  else if(st===4){const w=moving?Math.sin(ph)*.3:0;T.bx=-.35;T.py=.7;T.h0=1.5+w;T.k0=-2.1;T.h1=.45-w;T.k1=-1.6}
  else if(air){const d=Math.max(0,Math.min(1,.5-a.vy/9)); // 0 rising, 1 falling
   const mix=(u,v)=>u+(v-u)*d;T.bx=mix(-.2,.04);T.py=mix(1.19,1.14);T.h0=mix(1.15,.5)-T.bx;T.k0=mix(-1.85,-.65);T.h1=mix(-.25,.18)-T.bx;T.k1=mix(-.75,-.45);T.z0=mix(0,-.08);T.z1=mix(0,.08);T.gx=mix(.08,-.12);T.oy=mix(.03,.07)}
