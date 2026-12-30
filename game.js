@@ -22,10 +22,9 @@ const NUM=new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),fmt=n=>NUM.fo
 const SHOT_SPEED=26.4;
 // Evolved Hard: boss bullets 15% faster and 5% more damage; Hardcore 30% faster and 10% more damage. Normal and Evolved Normal unchanged.
 const TIER_SPD={easy:.85,normal:1,hard:1.15,hardcore:1.3},TIER_DMG={easy:.95,normal:1,hard:1.05,hardcore:1.1},shotBoost=()=>1.1*TIER_SPD[evoTier],dmgBoost=()=>1.075*TIER_DMG[evoTier];
-// raiders: 5% easier across the board in every tier (how many, health, running, how often they fire, aim, bullet speed and damage). Easy takes the same steps down for them as for the bosses: amounts x.75, speeds x.85, damage x.95
-// boss special attacks are the same in every tier: damage, warning and the speed they rush at you. Learn them once. The tier only scales health, shooting, movement and tricks
-const specDmg=n=>n*.75,TIER_MOVE={easy:.9,normal:1,hard:1.05,hardcore:1.1}; // how fast bosses run, weave, slide and roll, how often they try a trick and how quickly they shoot again
-const RAID=.95,rEasy=k=>RAID*(evoTier==='easy'?k:1);
+// raiders: 5% easier across the board in every tier (how many, health, running, how often they fire, aim, bullet speed and damage), then scaled by tier:
+// n how many and how much health, f how often they fire, aim and sharp shooters, m running, v bullet speed, d bullet damage. Hard and Hardcore use the bosses' own steps
+const RAID=.95,RAID_TIER={easy:{n:.75,f:.75,m:.85,v:.85,d:.95},normal:{n:1,f:1,m:1,v:1,d:1},hard:{n:1.25,f:1.05,m:1.05,v:1.15,d:1.05},hardcore:{n:1.5,f:1.1,m:1.1,v:1.3,d:1.1}},raid=k=>RAID*RAID_TIER[evoTier][k];
  // boss bullets: +10% speed and +7.5% damage in every mode, on top of the tier multiplier
 const shotMats=[0x4fd84a,0xffd23b,0xff3b2a,0x5cc8ff].map(c=>new THREE.MeshBasicMaterial({color:c})),shotGeo=new THREE.SphereGeometry(.085,8,6),traceMat=new THREE.LineBasicMaterial({color:0xfff1b0});
 const chiefTrace=[0xb04cff,0xff4fd8].map(c=>new THREE.LineBasicMaterial({color:c}));let chiefN=0;
@@ -376,7 +375,7 @@ const bossShield=w=>Math.round(250*Math.pow(1.02,Math.max(0,dw(w)-1))); // two s
 const shieldBars=f=>f.shield<=0?0:f.shield>f.smax/2?2:1;
 const bossTitle=f=>(f.kind===8?'CHIEF ':f.evolved?'EVOLVED ':'')+BOSSES[f.kind].name.toUpperCase()+(f.healing>0?' · HEALING':f.jk?' · JACKED YA!'+(f.jkTot?' +'+f.jkTot:''):'');
 function makeFoe(id,p,boss,kind=0,evolved=false){const f=boss?BM.model(kind,evolved):RAIDERS.make(raiderStyle,bandana);
- Object.assign(f,{id,p:p.clone(),to:p.clone(),face:0,boss:!!boss,kind,evolved:!!evolved,hp:boss?Math.round(bossHP(wave)*tough()):Math.round(100*rEasy(.75)),shield:boss?Math.round(bossShield(wave)*tough()):0,smax:boss?Math.round(bossShield(wave)*tough()):0,lastShield:boss?Math.round(bossShield(wave)*tough()):0,skillT:kind===NINER?TACKLE.every:8,act:0,actT:0,lashT:0,smacked:false,anim:0,prog:0,dir:0,cool:1.5+Math.random()*2,flash:0,side:Math.random()<.5?1:-1,healT:0,healing:0,jacked:false});
+ Object.assign(f,{id,p:p.clone(),to:p.clone(),face:0,boss:!!boss,kind,evolved:!!evolved,hp:boss?Math.round(bossHP(wave)*tough()):Math.round(100*raid('n')),shield:boss?Math.round(bossShield(wave)*tough()):0,smax:boss?Math.round(bossShield(wave)*tough()):0,lastShield:boss?Math.round(bossShield(wave)*tough()):0,skillT:kind===NINER?TACKLE.every:8,act:0,actT:0,lashT:0,smacked:false,anim:0,prog:0,dir:0,cool:1.5+Math.random()*2,flash:0,side:Math.random()<.5?1:-1,healT:0,healing:0,jacked:false});
  f.max=f.hp;f.lastHp=f.hp;if(boss){$('boss').classList.remove('broke');$('angry').classList.remove('on');bossTheme(kind);showIntro(f);buzz('hzBoss')}else vary(f);f.g.position.copy(p);foes.push(f);return f}
 function spawn(targets){flow(targets);const n=spawnPoint(targets,24,48);makeFoe(++foeId,V().set(n.x,n.y,n.z))}
 // ---------- the wave boss: a raider who moves like you do. Everything he does scales with the wave ----------
@@ -469,7 +468,7 @@ function stepRaiders(dt,targets){
  if(!foes.length&&!pending&&!bossLeft){
   if(wave&&!bossDone){bossWait-=dt;if(bossWait<=0){bossDone=true;spawnBoss(targets);if(dbl()){bossLeft=1;bossGap=5.5}}}
   else{waveWait-=dt;if(waveWait<=0){if(evoDone){if(net.match)net.evoWin=true;else completed();return}wave++;refreshAll();raiderStyle=lastKind; // the boss just beaten, never the next one
-   (chiefWave(wave)?[8]:dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>BM.warm(k,true));waveWait=1.5;bossDone=false;bossWait=.6;pending=evoMode?0:Math.round(Math.min(3+dw(wave),12)*rEasy(.75)*party*(dbl()?2:1))}}}
+   (chiefWave(wave)?[8]:dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>BM.warm(k,true));waveWait=1.5;bossDone=false;bossWait=.6;pending=evoMode?0:Math.round(Math.min(3+dw(wave),12)*raid('n')*party*(dbl()?2:1))}}}
  if(bossLeft){bossGap-=dt;if(bossGap<=0){bossLeft=0;spawnBoss(targets,1)}}
  while(pending&&foes.length<36){spawn(targets);pending--}
  flowT-=dt;if(flowT<=0){flow(targets);flowT=.3}
@@ -479,8 +478,8 @@ function stepRaiders(dt,targets){
   stepRaider(f,dt,targets)}
  spaceOut()}
 // every raider has his own pace, range and side of approach; about one in four is sharper at something
-function vary(f){const r=Math.random;Object.assign(f,{pace:.85+r()*.3,range:5+r()*9,bear:(r()-.5)*1.8,scatter:r()*.03/rEasy(.75),turnT:r()*3,dodge:0,hopV:0,vy:0,stuck:0,elite:{}});
- if(r()<.25*rEasy(.75)){const k=['aim','move','pos'],a=k[r()*3|0];f.elite[a]=true;if(r()<.35)f.elite[k[r()*3|0]]=true;
+function vary(f){const r=Math.random;Object.assign(f,{pace:.85+r()*.3,range:5+r()*9,bear:(r()-.5)*1.8,scatter:r()*.03/raid('f'),turnT:r()*3,dodge:0,hopV:0,vy:0,stuck:0,elite:{}});
+ if(r()<.25*raid('f')){const k=['aim','move','pos'],a=k[r()*3|0];f.elite[a]=true;if(r()<.35)f.elite[k[r()*3|0]]=true;
   if(f.elite.pos){f.bear=(r()<.5?-1:1)*(1.1+r()*.8);f.range=9+r()*7}if(f.elite.move)f.pace+=.2}}
 function stepRaider(f,dt,targets){
  let tp=targets[0];for(const t of targets)if(f.p.distanceToSquared(t)<f.p.distanceToSquared(tp))tp=t;
@@ -493,16 +492,16 @@ function stepRaider(f,dt,targets){
   const a=Math.atan2(-nz,-nx)+f.bear*.5,sx=tp.x+Math.cos(a)*f.range-f.p.x,sz=tp.z+Math.sin(a)*f.range-f.p.z,l=Math.hypot(sx,sz);
   if(l>1){mx=sx/l;mz=sz/l}else{mx=-nz*f.side*.4;mz=nx*f.side*.4}}
  else{const n=nextStep(f);if(n){const ax=n.x-f.p.x,az=n.z-f.p.z,l=Math.hypot(ax,az)||1;mx=ax/l;mz=az/l}else{mx=nx;mz=nz}}
- let sp=Math.min(3.3+dw(wave)*.2,5.5)*f.pace*rEasy(.85);if(f.dodge>0){f.dodge-=dt;mx=-nz*f.side;mz=nx*f.side;sp*=2.2}
+ let sp=Math.min(3.3+dw(wave)*.2,5.5)*f.pace*raid('m');if(f.dodge>0){f.dodge-=dt;mx=-nz*f.side;mz=nx*f.side;sp*=2.2}
  const ox=f.p.x,oz=f.p.z;
  if(move(f,mx*sp*dt,mz*sp*dt,.4,2.1)&&Math.random()<dt*2){f.side*=-1;f.bear*=-.7}
  // not getting anywhere: try another way round
  f.stuck=(mx||mz)&&Math.hypot(f.p.x-ox,f.p.z-oz)<sp*dt*.3?f.stuck+dt:0;if(f.stuck>.6){f.stuck=0;f.side*=-1;f.bear=(Math.random()-.5)*2.4;move(f,-mz*f.side*.5,mx*f.side*.5,.4,2.1)}
  f.p.y=Math.max(floorAt(f.p,.4),f.p.y-8*dt);f.face=Math.atan2(-dx,-dz);
- f.cool-=dt;if(sees&&dist<40&&f.cool<=0){f.cool=(Math.max(1,2.4-dw(wave)*.12)+Math.random())*(f.elite.aim?.8:1)/rEasy(.75);const rs=SHOT_SPEED*rEasy(.85);
+ f.cool-=dt;if(sees&&dist<40&&f.cool<=0){f.cool=(Math.max(1,2.4-dw(wave)*.12)+Math.random())*(f.elite.aim?.8:1)/raid('f');const rs=SHOT_SPEED*raid('v');
   const aimAt=to.clone();if(f.elite.aim){const t=len/rs*.6;aimAt.set(tp.x+(tp.vx||0)*t,tp.y+(tp.low?.8:1.3),tp.z+(tp.vz||0)*t).sub(eye).normalize()}
   else{aimAt.x+=(Math.random()-.5)*f.scatter;aimAt.z+=(Math.random()-.5)*f.scatter;aimAt.normalize()}
-  addShot(++shotId,eye.clone().addScaledVector(aimAt,.8),aimAt.multiplyScalar(rs),12*rEasy(.95))}}
+  addShot(++shotId,eye.clone().addScaledVector(aimAt,.8),aimAt.multiplyScalar(rs),12*raid('d'))}}
 // nobody stands inside anybody else
 function spaceOut(){for(let i=0;i<foes.length;i++)for(let j=i+1;j<foes.length;j++){const a=foes[i],b=foes[j];if(Math.abs(a.p.y-b.p.y)>1.2)continue;
  let dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,d=Math.hypot(dx,dz);if(d>=1.25)continue;if(d<.01){dx=Math.random()-.5;dz=Math.random()-.5;d=Math.hypot(dx,dz)}
