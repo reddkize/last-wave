@@ -14,7 +14,7 @@ function getUp(by){P.alive=true;P.kn=false;P.rv=0;P.hp=REV.hp;P.shield=0;P.mag=W
 // host: one pass a frame. A reviver counts only while within reach of a knocked player and not knocked themselves
 // host: the moment a wave is cleared with someone still down and someone still up is a clutch. Everyone alive is credited (c1: one down, c2: two or more down)
 let wasLive=false;
-function hostClutch(){const live=foes.some(f=>f.hp>0)||pending>0||bossLeft>0||!bossDone;
+function hostClutch(){const live=foes.some(f=>f.hp>0)||pending>0||bossLeft>0||henchLeft>0||!bossDone;
  if(wasLive&&!live&&wave>0){const A=[],N=[],me_=myself()?.peer;
   (P.alive?A:P.kn?N:[]).push(me_);for(const[id,m]of net.mates){if(m.gone)continue;(m.kn?N:m.alive!==false?A:[]).push(id)}
   if(A.length&&N.length){const x=net.rvx,k=N.length>1?'c2':'c1';for(const id of A)x[k][id]=(x[k][id]||0)+1;net.clutch={w:wave,A,N};showClutch(net.clutch)}}

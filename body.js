@@ -347,7 +347,7 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
  if(moving){p.phase=(p.phase+speed*dt/stride)%1;const d=ease(20);p.dir[0]+=(vx/speed-p.dir[0])*d;p.dir[1]+=(vz/speed-p.dir[1])*d}
  const w=p.gait,run=p.run,ph=p.phase*6.2832;
  if(x.crowd){ // raiders have no animation of their own: a hunched, loping scavenger
-  const h=G.hunch===undefined?.1:G.hunch;b.rotation.set(-(h+.05*run),0,Math.sin(ph)*.035*run);b.position.set(0,1.12-.02*run,0);o.gun.rotation.set(h+.05*run-.06*run*Math.sin(ph*2),.05*Math.sin(ph)*run,0);o.gun.position.set(0,.012*Math.sin(ph*2+.6)*run,0)}
+  const h=G.hunch===undefined?.1:G.hunch;b.rotation.set(-(h+.05*run)+(x.tilt||0),0,Math.sin(ph)*.035*run);b.position.set(0,1.12-.02*run,0);o.gun.rotation.set(h+.05*run-.06*run*Math.sin(ph*2)+(x.raise||0),.05*Math.sin(ph)*run,0);o.gun.position.set(0,.012*Math.sin(ph*2+.6)*run+(x.raise>0?x.raise*.22:0),0)}
  if(onFoot&&!low){const want=(x.crowd?1.125-.025*run:1.11-.05*run)-.03*sprint+Math.sin(ph*2+1)*.034*run+(1-run)*Math.sin(p.t*1.9)*.005;b.position.y+=(want-b.position.y)*w}
  if(b.scale.x>1.01&&p.was<=1.01)p.flinch=1;p.was=b.scale.x;p.flinch*=Math.exp(-9*dt);const fl=p.flinch,fs=Math.sin(p.seed*7);
  const bq=b.quaternion,bp=b.position;

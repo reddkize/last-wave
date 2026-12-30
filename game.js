@@ -22,6 +22,8 @@ const NUM=new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),fmt=n=>NUM.fo
 const SHOT_SPEED=26.4;
 // Evolved Hard: boss bullets 15% faster and 5% more damage; Hardcore 30% faster and 10% more damage. Normal and Evolved Normal unchanged.
 const TIER_SPD={easy:.85,normal:1,hard:1.15,hardcore:1.3},TIER_DMG={easy:.95,normal:1,hard:1.05,hardcore:1.1},shotBoost=()=>1.1*TIER_SPD[evoTier],dmgBoost=()=>1.075*TIER_DMG[evoTier];
+// boss special attacks are the same in every tier: damage, warning and the speed they rush at you. Learn them once. The tier only scales health, shooting, movement and tricks
+const specDmg=n=>n*.75,TIER_MOVE={easy:.9,normal:1,hard:1.05,hardcore:1.1}; // how fast bosses run, weave, slide and roll, how often they try a trick and how quickly they shoot again
 // raiders: 5% easier across the board in every tier (how many, health, running, how often they fire, aim, bullet speed and damage), then scaled by tier:
 // n how many and how much health, f how often they fire, aim and sharp shooters, m running, v bullet speed, d bullet damage. Hard and Hardcore use the bosses' own steps
 const RAID=.95,RAID_TIER={easy:{n:.75,f:.75,m:.85,v:.85,d:.95},normal:{n:1,f:1,m:1,v:1,d:1},hard:{n:1.25,f:1.05,m:1.05,v:1.15,d:1.05},hardcore:{n:1.5,f:1.1,m:1.1,v:1.3,d:1.1}},raid=k=>RAID*RAID_TIER[evoTier][k];
@@ -33,10 +35,10 @@ function tracer(a,b,mine){const l=new THREE.Line(new THREE.BufferGeometry().setF
 // everybody gets built in the background from the moment the page opens: the first raiders first
 function warmAll(){RAIDERS.warm(-1,bandana);for(let i=0;i<8;i++)BM.warm(i);for(let i=0;i<8;i++)RAIDERS.warm(i,bandana)}
 // every per-life field of the player in one place: a new match and a duel respawn both start from it
-const freshP=()=>({weapon:loadout()[0],mag:WEAPONS.map((w,i)=>msize(i)),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],rocket:0,streak:0,drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,kn:false,rv:0,anim:0,tased:null,down:0,caught:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
+const freshP=()=>({weapon:loadout()[0],mag:WEAPONS.map((w,i)=>msize(i)),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],rocket:0,streak:0,drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,kn:false,rv:0,anim:0,tased:null,down:0,caught:null,held:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
 function resetMatch(spawnAt){whirl(null,false);sirenStop();foes.splice(0).forEach(f=>{scene.remove(f.g);BODY.free(f)});shots.splice(0).forEach(s=>scene.remove(s.m));
  P.p.copy(spawnAt||startAt());P.vel.set(0,0);Object.assign(P,freshP());P.mantle=null;
- showWeapon(me,P.weapon);clearCorpses();heard=0;hkills=hheard=0;bossDone=true;bossWait=2;bossLeft=0;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;chiefSeen=false;clearAbilities();lastYaw=0;wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
+ showWeapon(me,P.weapon);clearCorpses();heard=0;hkills=hheard=0;bossDone=true;bossWait=2;bossLeft=0;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;chiefSeen=false;clearAbilities();henReset();lastYaw=0;wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
 
 // ---------- movement ----------
 // PACE scales everything a player does on foot. HOP is on top of that, for bunny hop strafing only. Bosses and raiders have their own speeds
@@ -51,16 +53,16 @@ function stand(){if(P.crouch&&canStand())P.crouch=false;return!P.crouch}
 const STAM=.98*.98*.75; // every move that costs stamina: 2% less, then another 25% less (sprint, slide, roll)
 const SLR=.65; // dodge rolls and slides cost another 35% less (sprinting unchanged)
 function spend(n){P.st=Math.max(0,P.st-n);P.rest=0;if(!P.st)P.tired=true}
-function crouchPress(){if(P.down||P.tased||P.mantle)return;if(P.slide)return;
+function crouchPress(){if(P.down||P.held||P.tased||P.mantle)return;if(P.slide)return;
  // pressed in the air or mid-roll: remember it and slide the moment you can
  if(!P.ground||P.roll){if(wantsSprint()||P.vel.length()>8)P.queued=T;return}
  if(wantsSprint()){if(!P.tired)slide()}else if(cfg.crouchMode==='toggle'&&P.crouch)stand();else P.crouch=true}
-function slide(){if(P.tased)return;if(P.st>=18*STAM*SLR){spend(18*STAM*SLR);P.crouch=false;P.slide=.75;P.queued=0;const id=usingPad()?intentDir():null,d=id&&id.length()>.3?id:P.vel.length()>1?P.vel:inputDir();P.dir.copy(d).normalize();
+function slide(){if(P.tased||P.held)return;if(P.st>=18*STAM*SLR){spend(18*STAM*SLR);P.crouch=false;P.slide=.75;P.queued=0;const id=usingPad()?intentDir():null,d=id&&id.length()>.3?id:P.vel.length()>1?P.vel:inputDir();P.dir.copy(d).normalize();
  // which way the slide goes compared with where you look: forward, backward or out to one side
  const ahead=-Math.sin(yaw)*P.dir.x-Math.cos(yaw)*P.dir.y,across=Math.cos(yaw)*P.dir.x-Math.sin(yaw)*P.dir.y;
  P.slideSide=Math.abs(across)>Math.abs(ahead)+.05?Math.sign(across):0;P.slideBack=!P.slideSide&&ahead<0;beep(120,.3,'sawtooth',.03);buzz('hzMove')}}
 function leap(v){P.vy=v;P.ground=false;P.slide=0;P.press=null;P.landed=-9}
-function jump(){if(P.down||P.tased||P.mantle)return;if(P.crouch&&P.ground&&!stand())return;
+function jump(){if(P.down||P.held||P.tased||P.mantle)return;if(P.crouch&&P.ground&&!stand())return;
  if(!P.ground){if(startMantle())return;if(P.wall&&T-P.wall.at<=LATE*AIR)return wallJump();P.wallPress=T;if(P.vy<0&&(P.press===null||T-P.press>DEAD_EARLY*AIR))P.press=T;return}
  if(P.roll)return;const since=T-P.landed;
  if(since<=LATE*AIR)hop();else if(since<=DEAD_LATE*AIR)deadJump();else{P.chain=0;leap(7.6);beep(160,.08,'sine',.06)}}
@@ -105,7 +107,7 @@ function deadJump(){P.chain=0;P.vel.multiplyScalar(.45);leap(4.5);beep(90,.12,'s
 function land(){P.landed=T;P.landSpeed=P.vel.length();P.airRolled=false;
  if(P.press===null||P.roll)return;const ago=T-P.press;P.press=null;
  if(ago<=EARLY*AIR)hop();else if(ago<=DEAD_EARLY*AIR)deadJump()}
-function roll(){if(P.down||P.tased||P.mantle||P.roll||P.st<27*STAM*SLR||(!P.ground&&P.airRolled))return;
+function roll(){if(P.down||P.held||P.tased||P.mantle||P.roll||P.st<27*STAM*SLR||(!P.ground&&P.airRolled))return;
  const{f,s}=intentAxes(),sprinting=wantsSprint()&&!P.tired;spend(27*STAM*SLR);P.crouch=false;P.slide=0;P.queued=0;if(!P.ground){P.airRolled=true;P.vy=Math.max(P.vy,2)}
  P.flip=Math.abs(s)>Math.abs(f)+.05?Math.sign(s):0;P.sprintRoll=sprinting&&!P.flip;
  if(P.flip)P.dir.set(Math.cos(yaw)*P.flip,-Math.sin(yaw)*P.flip);
@@ -181,6 +183,7 @@ function stepPlayer(dt){
   else{P.reload=0;P.mag[P.weapon]=msize(P.weapon);reloadEnd(P.weapon)}}}
  if(P.caught&&dragged(dt))return;
  if(P.tased&&tasing(dt))return;
+ if(P.held&&heldStep(dt))return;
  if(P.caught||P.tased||P.down)P.mantle=null;
  if(P.down){knocked(dt);return}
  if(P.mantle){stepMantle(dt);return}
@@ -354,7 +357,7 @@ function removeFoe(f){const i=foes.indexOf(f);if(i<0)return;foes.splice(i,1);die
  // the eighth Evolved boss ends the run: stop the clock here and make the player safe while he falls
  if(evoMode&&wave>=8&&net.role!=='client'&&(P.alive||net.match)){evoDone=matchTime;waveWait=2.5;P.caught=null;for(const s of shots.splice(0))scene.remove(s.m);clearAbilities()}}}
 // dead raiders are out of the game at once (no hit box, no shooting); what is left only plays out on screen
-function die(f){if(f.boss)voiceDie(f);if(f.kind===EXPELL)whirl(f,false);if(f.kind===1)sirenStop();if(f.boss)deathFx(f);const g=f.g,back=V().set(Math.sin(g.rotation.y),0,Math.cos(g.rotation.y)),room=rayWorld(V().set(f.p.x,f.p.y+1,f.p.z),back,2.4);
+function die(f){if(f.hench)henDown(f);if(f.boss)voiceDie(f);if(f.boss&&f.kind===EXPELL)whirl(f,false);if(f.boss&&f.kind===1)sirenStop();if(f.boss)deathFx(f);const g=f.g,back=V().set(Math.sin(g.rotation.y),0,Math.cos(g.rotation.y)),room=rayWorld(V().set(f.p.x,f.p.y+1,f.p.z),back,2.4);
  g.rotation.order='YXZ';f.base=g.scale.clone();f.b.scale.setScalar(1);f.b.position.set(0,1.14,0);f.b.rotation.set(0,0,0);
  corpses.push({f,t:0,way:room>2?1:-1,twist:(Math.random()-.5)*.7,mats:null});if(corpses.length>14)bury(corpses.shift())}
 function bury(c){scene.remove(c.f.g);BODY.free(c.f);if(c.mats)c.mats.forEach(m=>m.dispose())}
@@ -375,7 +378,7 @@ const bossShield=w=>Math.round(250*Math.pow(1.02,Math.max(0,dw(w)-1))); // two s
 const shieldBars=f=>f.shield<=0?0:f.shield>f.smax/2?2:1;
 const bossTitle=f=>(f.kind===8?'CHIEF ':f.evolved?'EVOLVED ':'')+BOSSES[f.kind].name.toUpperCase()+(f.healing>0?' · HEALING':f.jk?' · JACKED YA!'+(f.jkTot?' +'+f.jkTot:''):'');
 function makeFoe(id,p,boss,kind=0,evolved=false){const f=boss?BM.model(kind,evolved):RAIDERS.make(raiderStyle,bandana);
- Object.assign(f,{id,p:p.clone(),to:p.clone(),face:0,boss:!!boss,kind,evolved:!!evolved,hp:boss?Math.round(bossHP(wave)*tough()):Math.round(100*raid('n')),shield:boss?Math.round(bossShield(wave)*tough()):0,smax:boss?Math.round(bossShield(wave)*tough()):0,lastShield:boss?Math.round(bossShield(wave)*tough()):0,skillT:kind===NINER?TACKLE.every:8,act:0,actT:0,lashT:0,smacked:false,anim:0,prog:0,dir:0,cool:1.5+Math.random()*2,flash:0,side:Math.random()<.5?1:-1,healT:0,healing:0,jacked:false});
+ Object.assign(f,{id,p:p.clone(),to:p.clone(),face:0,boss:!!boss,kind,evolved:!!evolved,hp:boss?Math.round(bossHP(wave)*tough()):Math.round(100*raid('n')*hup()),shield:boss?Math.round(bossShield(wave)*tough()):0,smax:boss?Math.round(bossShield(wave)*tough()):0,lastShield:boss?Math.round(bossShield(wave)*tough()):0,skillT:kind===NINER?TACKLE.every:8,act:0,actT:0,lashT:0,smacked:false,anim:0,prog:0,dir:0,cool:1.5+Math.random()*2,flash:0,side:Math.random()<.5?1:-1,healT:0,healing:0,jacked:false});
  f.max=f.hp;f.lastHp=f.hp;if(boss){$('boss').classList.remove('broke');$('angry').classList.remove('on');bossTheme(kind);showIntro(f);buzz('hzBoss')}else vary(f);f.g.position.copy(p);foes.push(f);return f}
 function spawn(targets){flow(targets);const n=spawnPoint(targets,24,48);makeFoe(++foeId,V().set(n.x,n.y,n.z))}
 // ---------- the wave boss: a raider who moves like you do. Everything he does scales with the wave ----------
@@ -400,7 +403,7 @@ function pickBoss(w,i=0){if(chiefWave(w))return[8,true];return dbl()?[twoKinds(w
 const GUNPLAY={0:{burst:s=>2+Math.floor(s*3),gap:.16,pause:1,dmg:1,spread:1,speed:1},1:{burst:()=>1,gap:0,pause:.9,dmg:1.7,spread:.6,speed:1.15},
  3:{burst:s=>5+Math.floor(s*5),gap:.09,pause:1,dmg:.5,spread:1.5,speed:1},5:{burst:()=>1,gap:0,pause:1.35,dmg:2.3,spread:.3,speed:1.7}};
 function leech(id,n){if(net.role==='client'){net.leech[id]=(net.leech[id]||0)+n;return}
- const f=foes.find(f=>f.id===id);if(f&&f.jacked)f.hp=Math.min(f.max*.75,f.hp+n)}
+ const f=foes.find(f=>f.id===id);if(f&&f.jacked)f.hp=Math.max(f.hp,Math.min(f.max*.75,f.hp+n*(f.hench?HEN.mini:1)))}
 // the tile next to you that is furthest from every player
 function fleeStep(f){const n=nodeAt(f.p);if(!n)return null;let best=null,bd=n.d;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])for(const m of cellAt(n.i+a,n.j+b))if(m.d<1e8&&m.d>bd&&walkable(n,m)){bd=m.d;best=m}return best}
 function spawnBoss(targets,i=0){flow(targets);const n=spawnPoint(targets,14,30);
@@ -423,6 +426,7 @@ function stepBoss(f,dt,targets){
  else{const n=nextStep(f);if(n){mx=n.x-f.p.x;mz=n.z-f.p.z}else{mx=nx;mz=nz}}
  const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
  if(f.move){f.move-=dt;if(f.move<=0){f.move=0;f.anim=0}}
+ if(!f.act&&henBusy())f.skillT=Math.max(f.skillT,.25); // never two special attacks at once
  bossSkill(f,dt,tp,dist,sees,len);
  if(f.kind===NINER&&f.act){f.move=f.hops=0;f.vx=f.vz=0;f.anim=f.act===8?8:f.charging?7:0;f.prog=f.act===8?1-f.actT/TACKLE.wind:0;if(f.act===8)f.face=Math.atan2(-dx,-dz);return}
  f.next-=dt;
@@ -465,20 +469,23 @@ let pending=0;
 function stepRaiders(dt,targets){
  if(!targets.length)return;
  // each wave ends with its boss; the next wave starts only when he is down
- if(!foes.length&&!pending&&!bossLeft){
-  if(wave&&!bossDone){bossWait-=dt;if(bossWait<=0){bossDone=true;spawnBoss(targets);if(dbl()){bossLeft=1;bossGap=5.5}}}
+ if(henGap>0)henGap-=dt;
+ if(!foes.length&&!pending&&!bossLeft&&!henchLeft){
+  if(wave&&!bossDone){bossWait-=dt;if(bossWait<=0){bossDone=true;spawnBoss(targets);if(henWaves()&&wave>=HEN.wave){henchLeft=2.5;henKind=foes[foes.length-1].kind}if(dbl()){bossLeft=1;bossGap=5.5}}}
   else{waveWait-=dt;if(waveWait<=0){if(evoDone){if(net.match)net.evoWin=true;else completed();return}wave++;refreshAll();raiderStyle=lastKind; // the boss just beaten, never the next one
-   (chiefWave(wave)?[8]:dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>BM.warm(k,true));waveWait=1.5;bossDone=false;bossWait=.6;pending=evoMode?0:Math.round(Math.min(3+dw(wave),12)*raid('n')*party*(dbl()?2:1))}}}
+   (chiefWave(wave)?[8]:dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>{BM.warm(k,true);if(henWaves()&&wave>=HEN.wave-1)RAIDERS.warm(k,bandana,true)});waveWait=1.5;bossDone=false;bossWait=.6;pending=evoMode?0:Math.round(Math.min(3+dw(cw()),12)*raid('n')*party*(dbl()?2:1))}}}
+ if(henchLeft){henchLeft=Math.max(0,henchLeft-dt);if(!henchLeft)spawnHench(targets)}
  if(bossLeft){bossGap-=dt;if(bossGap<=0){bossLeft=0;spawnBoss(targets,1)}}
  while(pending&&foes.length<36){spawn(targets);pending--}
  flowT-=dt;if(flowT<=0){flow(targets);flowT=.3}
  for(const f of foes){
   if(!f.charging)unstick(f);
   if(f.boss){stepBoss(f,dt,targets);continue}
+  if(f.hench){stepHench(f,dt,targets);continue}
   stepRaider(f,dt,targets)}
  spaceOut()}
 // every raider has his own pace, range and side of approach; about one in four is sharper at something
-function vary(f){const r=Math.random;Object.assign(f,{pace:.85+r()*.3,range:5+r()*9,bear:(r()-.5)*1.8,scatter:r()*.03/raid('f'),turnT:r()*3,dodge:0,hopV:0,vy:0,stuck:0,elite:{}});
+function vary(f){const r=Math.random;Object.assign(f,{pace:.85+r()*.3,range:5+r()*9,bear:(r()-.5)*1.8,scatter:r()*.03/raid('f')/hup(),turnT:r()*3,dodge:0,hopV:0,vy:0,stuck:0,elite:{}});
  if(r()<.25*raid('f')){const k=['aim','move','pos'],a=k[r()*3|0];f.elite[a]=true;if(r()<.35)f.elite[k[r()*3|0]]=true;
   if(f.elite.pos){f.bear=(r()<.5?-1:1)*(1.1+r()*.8);f.range=9+r()*7}if(f.elite.move)f.pace+=.2}}
 function stepRaider(f,dt,targets){
@@ -492,25 +499,25 @@ function stepRaider(f,dt,targets){
   const a=Math.atan2(-nz,-nx)+f.bear*.5,sx=tp.x+Math.cos(a)*f.range-f.p.x,sz=tp.z+Math.sin(a)*f.range-f.p.z,l=Math.hypot(sx,sz);
   if(l>1){mx=sx/l;mz=sz/l}else{mx=-nz*f.side*.4;mz=nx*f.side*.4}}
  else{const n=nextStep(f);if(n){const ax=n.x-f.p.x,az=n.z-f.p.z,l=Math.hypot(ax,az)||1;mx=ax/l;mz=az/l}else{mx=nx;mz=nz}}
- let sp=Math.min(3.3+dw(wave)*.2,5.5)*f.pace*raid('m');if(f.dodge>0){f.dodge-=dt;mx=-nz*f.side;mz=nx*f.side;sp*=2.2}
+ let sp=Math.min(3.3+dw(cw())*.2,5.5)*f.pace*raid('m')*hup();if(f.dodge>0){f.dodge-=dt;mx=-nz*f.side;mz=nx*f.side;sp*=2.2}
  const ox=f.p.x,oz=f.p.z;
  if(move(f,mx*sp*dt,mz*sp*dt,.4,2.1)&&Math.random()<dt*2){f.side*=-1;f.bear*=-.7}
  // not getting anywhere: try another way round
  f.stuck=(mx||mz)&&Math.hypot(f.p.x-ox,f.p.z-oz)<sp*dt*.3?f.stuck+dt:0;if(f.stuck>.6){f.stuck=0;f.side*=-1;f.bear=(Math.random()-.5)*2.4;move(f,-mz*f.side*.5,mx*f.side*.5,.4,2.1)}
  f.p.y=Math.max(floorAt(f.p,.4),f.p.y-8*dt);f.face=Math.atan2(-dx,-dz);
- f.cool-=dt;if(sees&&dist<40&&f.cool<=0){f.cool=(Math.max(1,2.4-dw(wave)*.12)+Math.random())*(f.elite.aim?.8:1)/raid('f');const rs=SHOT_SPEED*raid('v');
+ f.cool-=dt;if(sees&&dist<40&&f.cool<=0){f.cool=(Math.max(1,2.4-dw(cw())*.12)+Math.random())*(f.elite.aim?.8:1)/raid('f')/hup();const rs=SHOT_SPEED*raid('v');
   const aimAt=to.clone();if(f.elite.aim){const t=len/rs*.6;aimAt.set(tp.x+(tp.vx||0)*t,tp.y+(tp.low?.8:1.3),tp.z+(tp.vz||0)*t).sub(eye).normalize()}
   else{aimAt.x+=(Math.random()-.5)*f.scatter;aimAt.z+=(Math.random()-.5)*f.scatter;aimAt.normalize()}
   addShot(++shotId,eye.clone().addScaledVector(aimAt,.8),aimAt.multiplyScalar(rs),12*raid('d'))}}
 // nobody stands inside anybody else
 function spaceOut(){for(let i=0;i<foes.length;i++)for(let j=i+1;j<foes.length;j++){const a=foes[i],b=foes[j];if(Math.abs(a.p.y-b.p.y)>1.2)continue;
  let dx=b.p.x-a.p.x,dz=b.p.z-a.p.z,d=Math.hypot(dx,dz);if(d>=1.25)continue;if(d<.01){dx=Math.random()-.5;dz=Math.random()-.5;d=Math.hypot(dx,dz)}
- const push=Math.min(.12,(1.25-d)*.5)/d;if(!a.boss)move(a,-dx*push,-dz*push,.4,2.1);if(!b.boss)move(b,dx*push,dz*push,.4,2.1)}}
+ const push=Math.min(.12,(1.25-d)*.5)/d;if(!a.boss&&!a.charging)move(a,-dx*push,-dz*push,.4,2.1);if(!b.boss&&!b.charging)move(b,dx*push,dz*push,.4,2.1)}}
 function drawRaiders(dt){stepCorpses(dt);stepLasso(dt);for(const f of foes){
  if(net.role==='client'&&!f.charging)f.p.lerp(f.to,1-Math.exp(-14*dt));
  detail(f,f.p.distanceTo(cam.position));
  if(f.boss){{const nb=shieldBars(f);if(f.lastBars===undefined)f.lastBars=nb;if(nb<f.lastBars){const n=f.lastBars-nb;if(f.p.distanceTo(P.p)<=20||performance.now()-(f.myHitT||0)<4000)for(let i=0;i<n;i++){const last=nb===0&&i===n-1;if(i)setTimeout(()=>{shieldBreak(last);breakFx(f,last)},210*i);else{shieldBreak(last);breakFx(f,last)}}}f.lastBars=nb}bossLook(f,dt);if(f.kind===BANDIT)banditFx(f,dt);if(f.kind===SHAMAN&&f.hp>f.lastHp+15)healFx(f);f.lastHp=f.hp;f.g.position.copy(f.p);f.g.rotation.y=f.face+(f.kind===EXPELL&&f.anim===13?f.prog*6.2832*EXP.turns:0);const rush=f.anim===7||f.anim===12;animate(f,rush?6:f.anim>7?0:f.anim,f.prog,f.anim>7&&!rush?0:9,f.dir,1,dt);if(f.kind===NINER)ninerPose(f);f.flash-=dt;f.b.scale.setScalar(f.flash>0?1.08:1);const act=f.actModel&&f.actModel.visible?f.actModel:null;BODY.pose(f,dt,rush?6:f.anim>7?0:f.anim,{hands:act?act.hands:f.grip,act,dual:f.dual});if(isLow(f)||(f.kind===NINER&&f.anim===7))pose(f);else f.vol=null;continue}
- f.g.position.copy(f.p);f.g.rotation.y=f.face;f.flash-=dt;f.b.scale.setScalar(f.flash>0?1.08:1);BODY.pose(f,dt,0,{hands:BODY.GRIP[0],crowd:true})}}
+ f.g.position.copy(f.p);f.g.rotation.y=f.face;f.flash-=dt;f.b.scale.setScalar(f.flash>0?1.08:1);if(f.hench){const h=henLook(f,dt);BODY.pose(f,dt,0,{hands:BODY.GRIP[0],crowd:true,tilt:h[0],raise:h[1]});if(f.anim===22||f.anim===23)pose(f);else f.vol=null}else BODY.pose(f,dt,0,{hands:BODY.GRIP[0],crowd:true})}}
 // DeBandit's Jacked Ya, seen and heard the same on every screen (judged from his health, which is already shared): the chain glows, coins burst out when it starts, and every steal sends coins from you to him with a ching, a rumble, a +number and a flash on his bar
 function banditFx(f,dt){const was=!!f.jk;if(f.hp<=0)f.jk=false;else if(f.hp<f.max*.4)f.jk=true;else if(f.hp>=f.max*.75)f.jk=false;
  if(f.jk&&!was){f.jkTot=0;f.jkN=0;jackBurst(f);jackedSound();buzz('hzJack');setTimeout(()=>buzz('hzJack'),150);floatTxt(f,'JACKED YA!')}
@@ -803,25 +810,25 @@ const LASSO={rate:1.5,wind:1.4,flight:.75/1.5,throw:1.25/1.5,reel:.6/1.5,jab:.4/
 const NINER=3,TACKLE={every:6.5,wind:1.25,reach:40,speed:20/LASSO.flight,dmg:80,down:.75,wide:.9,rest:.45,hop:1.35};
 const charges=[];
 // where the run goes: walked out once from the start, stopping at the first thing he cannot run through
-function chargePath(from,dir){const a={p:from.clone()},pts=[from.clone()];
- for(let d=.25;d<=TACKLE.reach;d+=.25){
+function chargePath(from,dir,reach=TACKLE.reach){const a={p:from.clone()},pts=[from.clone()];
+ for(let d=.25;d<=reach;d+=.25){
   if(move(a,dir.x*.25,dir.z*.25,.4,2.1)){ // cover you could jump over is jumped: lifted by a jump's height and tried again
    a.p.y+=TACKLE.hop;if(move(a,dir.x*.25,dir.z*.25,.4,2.1)){a.p.y-=TACKLE.hop;break}}
   a.p.y=Math.max(floorAt({x:a.p.x,z:a.p.z,y:a.p.y},.4),a.p.y-.2);pts.push(a.p.clone())}
  return pts}
 // he only loses his temper when there is a clear run at you; cover you get behind afterwards still stops him
 function runClear(f,tp,dist){const dir=V().set(tp.x-f.p.x,0,tp.z-f.p.z).normalize();return(chargePath(f.p,dir).length-1)*.25>=dist-1}
-function addCharge(id,from,dir,turn,boss){const pts=chargePath(from,dir);charges.push({dir,pts,len:(pts.length-1)*.25,boss,t:0,hit:false});const who=foes.find(f=>f.id===boss);if(who)who.charging=true;
- lassoLog.push({id,from,dir,turn,boss});if(lassoLog.length>2)lassoLog.shift();beep(85,.6,'sawtooth',.14,55);beep(170,.3,'square',.07,90)}
+function addCharge(id,from,dir,turn,boss){const C=turn===9?HEN.charge:TACKLE,pts=chargePath(from,dir,C.reach);charges.push({dir,pts,C,shove:turn===9,len:(pts.length-1)*.25,boss,t:0,hit:false});const who=foes.find(f=>f.id===boss);if(who)who.charging=true;
+ lassoLog.push({id,from,dir,turn,boss});if(lassoLog.length>4)lassoLog.shift();beep(85,.6,'sawtooth',.14,55);beep(170,.3,'square',.07,90)}
 function stepCharges(dt){for(let i=charges.length-1;i>=0;i--){const c=charges[i],f=foes.find(f=>f.id===c.boss);if(!f){charges.splice(i,1);continue}
-  const was=c.t*TACKLE.speed;c.t+=dt;const now=Math.min(c.len,c.t*TACKLE.speed),k=now/.25,a=c.pts[Math.floor(k)],b=c.pts[Math.min(c.pts.length-1,Math.floor(k)+1)];
+  const was=c.t*c.C.speed;c.t+=dt;const now=Math.min(c.len,c.t*c.C.speed),k=now/.25,a=c.pts[Math.floor(k)],b=c.pts[Math.min(c.pts.length-1,Math.floor(k)+1)];
   f.p.lerpVectors(a,b,k%1);if(f.to)f.to.copy(f.p);f.face=Math.atan2(-c.dir.x,-c.dir.z);f.charging=now<c.len;
   if(!c.hit&&P.alive){const x=P.p.x-c.pts[0].x,z=P.p.z-c.pts[0].z,along=x*c.dir.x+z*c.dir.z,side=Math.abs(x*c.dir.z-z*c.dir.x);
-   if(along>was-.5&&along<=now+.9&&along>0&&side<TACKLE.wide&&P.p.y<f.p.y+1.6&&P.p.y+height()>f.p.y&&P.roll<=.08){c.hit=true;tackle(c.dir)}}
+   if(along>was-.5&&along<=now+.9&&along>0&&side<c.C.wide&&P.p.y<f.p.y+1.6&&P.p.y+height()>f.p.y&&P.roll<=.08){c.hit=true;if(c.shove)shoved(c.dir);else tackle(c.dir,henHalf(f))}}
   if(now>=c.len){f.charging=false;charges.splice(i,1)}}}
 // flat on your back, then up again: no firing until you are standing
-function tackle(dir){stopReload();P.reload=0;P.tapped=false;P.slide=P.roll=0;P.crouch=false;P.caught=null;P.press=null;
- P.down=TACKLE.down;P.knock={x:dir.x,z:dir.z};P.vel.set(0,0);P.vy=3.5;P.ground=false;P.anim=7;damage(specDmg(TACKLE.dmg),{x:P.p.x-dir.x*10,z:P.p.z-dir.z*10});hurt=1;beep(60,.35,'square',.2,35)}
+function tackle(dir,k=1){stopReload();P.reload=0;P.tapped=false;P.slide=P.roll=0;P.crouch=false;P.caught=null;P.press=null;
+ P.down=TACKLE.down;P.knock={x:dir.x,z:dir.z};P.vel.set(0,0);P.vy=3.5;P.ground=false;P.anim=7;damage(specDmg(TACKLE.dmg)*k,{x:P.p.x-dir.x*10,z:P.p.z-dir.z*10});hurt=1;beep(60,.35,'square',.2,35)}
 function knocked(dt){P.down=Math.max(0,P.down-dt);P.tapped=false;P.anim=7;
  const push=Math.max(0,P.down-(TACKLE.down-.28))*42;move(P,P.knock.x*push*dt,P.knock.z*push*dt,.4,1.1);
  P.vy-=22*dt;P.p.y+=P.vy*dt;const floor=floorAt({x:P.p.x,z:P.p.z,y:P.p.y-P.vy*dt},.4);if(P.p.y<=floor){P.p.y=floor;P.vy=0;P.ground=true}
@@ -865,7 +872,7 @@ function makeItRain(f,tp){const from=V().set(f.p.x,f.p.y+1.25,f.p.z),far=Math.hy
 function addRain(id,from,dir,turn,boss){const aim=Math.atan2(dir.z,dir.x);
  const bills=Array.from({length:RAIN.n},(_,i)=>{const a=aim+billAngle(i),d=V().set(Math.cos(a),0,Math.sin(a)),m=new THREE.Mesh(billGeo,billMat);m.frustumCulled=false;scene.add(m);
   return{d,m,max:Math.min(RAIN.reach,rayWorld(from,d,RAIN.reach)),done:false}});
- rains.push({id,from,bills,boss,t:0});lassoLog.push({id,from,dir,turn,boss});if(lassoLog.length>2)lassoLog.shift();beep(1500,.25,'triangle',.07,500)}
+ rains.push({id,from,bills,boss,t:0});lassoLog.push({id,from,dir,turn,boss});if(lassoLog.length>4)lassoLog.shift();beep(1500,.25,'triangle',.07,500)}
 function clearRain(){for(const r of rains)for(const b of r.bills)scene.remove(b.m);rains.length=0}
 function stepRain(dt){for(let k=rains.length-1;k>=0;k--){const r=rains[k],was=r.t*RAIN.speed;r.t+=dt;const now=r.t*RAIN.speed;
   if(!foes.some(f=>f.id===r.boss)){for(const b of r.bills)scene.remove(b.m);rains.splice(k,1);continue}
@@ -873,14 +880,14 @@ function stepRain(dt){for(let k=rains.length-1;k>=0;k--){const r=rains[k],was=r.
    b.m.position.copy(r.from).addScaledVector(b.d,reach);b.m.position.y+=Math.sin(r.t*30+i)*.08;b.m.rotation.set(-1.05+Math.sin(r.t*26+i*2)*.3,Math.atan2(-b.d.x,-b.d.z),Math.sin(r.t*19+i)*.35,'YXZ');
    // swept along the ground, so a fast bill cannot skip past you; rolling and jumping do not clear it
    const x=P.p.x-r.from.x,z=P.p.z-r.from.z,along=x*b.d.x+z*b.d.z,side=Math.abs(x*b.d.z-z*b.d.x);
-   if(P.alive&&along>was-RAIN.body&&along<=reach+RAIN.body&&along>0&&along<=b.max&&side<RAIN.half+RAIN.body&&Math.abs(P.p.y+1.1-r.from.y)<2.2){b.done=true;r.hit=true;scene.remove(b.m);damage(specDmg(RAIN.dmg),r.from);if(k>=rains.length)return;hurt=1;continue}
+   if(P.alive&&along>was-RAIN.body&&along<=reach+RAIN.body&&along>0&&along<=b.max&&side<RAIN.half+RAIN.body&&Math.abs(P.p.y+1.1-r.from.y)<2.2){b.done=true;r.hit=true;scene.remove(b.m);damage(specDmg(RAIN.dmg)*henHalf(foes.find(f=>f.id===r.boss)),r.from);if(k>=rains.length)return;hurt=1;continue}
    if(now>=b.max+1.5){b.done=true;scene.remove(b.m)}}
   if(rains[k]===r&&r.bills.every(b=>b.done)){if(!r.hit){const who=foes.find(f=>f.id===r.boss);if(who)who.rainMiss=true}rains.splice(k,1)}}}
 const lassos=[],ropeMat=new THREE.LineBasicMaterial({color:0xe0c080}),rope=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(),V()]),ropeMat),
  lassoLoop=new THREE.Mesh(new THREE.TorusGeometry(.5,.045,6,18),new THREE.MeshBasicMaterial({color:0xe0c080}));
 rope.visible=lassoLoop.visible=false;rope.frustumCulled=false;scene.add(rope,lassoLoop);
 let lassoLog=[];
-function addLasso(id,from,dir,turn,boss){if(foes.find(f=>f.id===boss)?.kind===NINER)return addCharge(id,from,dir,turn,boss);if(foes.find(f=>f.id===boss)?.kind===EXPELL)return addRain(id,from,dir,turn,boss);lassos.push({id,from,dir,turn,boss,t:LASSO.flight});lassoLog.push({id,from,dir,turn,boss});if(lassoLog.length>2)lassoLog.shift();beep(700,.3/LASSO.rate,'triangle',.06,200)}
+function addLasso(id,from,dir,turn,boss){if(turn===9||foes.find(f=>f.id===boss)?.kind===NINER)return addCharge(id,from,dir,turn,boss);if(foes.find(f=>f.id===boss)?.kind===EXPELL)return addRain(id,from,dir,turn,boss);lassos.push({id,from,dir,turn,boss,t:LASSO.flight});lassoLog.push({id,from,dir,turn,boss});if(lassoLog.length>4)lassoLog.shift();beep(700,.3/LASSO.rate,'triangle',.06,200)}
 function clearAbilities(){clearRain();charges.length=0;for(const p of puffs)p.m.visible=false;$('angry').classList.remove('on');lassos.length=0;lassoLog=[];rope.visible=lassoLoop.visible=false}
 // does the loop close on you? Same ten-ray spread as the shotgun, out to 20 m
 function lassoHits(l){return pellets(l.dir,LASSO_SPREAD,l.turn).some(d=>{const max=Math.min(20.5,rayWorld(l.from,d,21));return hitMe(l.from,d,max)<max})}
@@ -895,7 +902,7 @@ function stepLasso(dt){stepRain(dt);stepCharges(dt);stepPuffs(dt);rope.visible=l
 function dragged(dt){const c=P.caught,f=foes.find(f=>f.id===c.boss);if(!f){P.caught=null;return false}c.t+=dt;
  const dx=f.p.x-P.p.x,dz=f.p.z-P.p.z,d=Math.hypot(dx,dz)||1;
  if(d>1.4&&c.t<LASSO.reel){const step=Math.min(d-1.3,34*LASSO.rate*dt);move(P,dx/d*step,dz/d*step,.4,2.1);P.p.y+=(f.p.y-P.p.y)*Math.min(1,8*dt);P.vel.set(0,0);P.vy=0;P.anim=5;return true}
- P.caught=null;P.vy=0;f.lashT=LASSO.jab;if(d<3.5){const hp=Math.min(P.hp,10);damage(specDmg(P.hp-hp),f.p);hurt=1;beep(70,.3,'square',.16)}return false}
+ P.caught=null;P.vy=0;f.lashT=LASSO.jab;if(d<3.5){const hp=Math.min(P.hp,10);damage(specDmg(P.hp-hp)*henHalf(f),f.p);hurt=1;beep(70,.3,'square',.16)}return false}
 // what you see on the boss while he does it (same for host and guests)
 function bossLook(f,dt){if(!f.actModel)return;
  const a=f.anim;f.lashT=Math.max(0,f.lashT-dt);

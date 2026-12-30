@@ -249,7 +249,7 @@ function ffaHud(){const el=$('ffa'),on=ffaOn()&&state==='play';el.style.display=
 // ---------- kill feed (every mode): killer, weapon, headshot marker, victim ----------
 const HSM='<svg class="hs" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.2" fill="none" stroke="#e0503c" stroke-width="1.6"/><path d="M6 0v3.4M6 8.6V12M0 6h3.4M8.6 6H12" stroke="#e0503c" stroke-width="1.6"/><circle cx="6" cy="6" r="1.2" fill="#e0503c"/></svg>';
 function feedAdd(k,v,w,head,mk,mv){if(!net.feed)net.feed=[];net.feed.push({k,v,w,h:head?1:0,mk,mv,t:T});if(net.feed.length>5)net.feed.shift()}
-function foeLabel(f){return f.boss?(BOSSES[f.kind]?.name||'Boss').replace(/"/g,''):'Raider'}
+function foeLabel(f){return f.boss?(BOSSES[f.kind]?.name||'Boss').replace(/"/g,''):f.hench?'Henchman':'Raider'}
 function feedKill(k,f,w,head,mk,killerPeer){feedAdd(k,foeLabel(f),w,head,mk,false);if(net.role==='host'&&(net.mode==='coop'||net.mode==='survival'))kfPush(killerPeer||myself()?.peer,foeLabel(f),w,head)}
 function feedHud(){const fd=$('feed'),on=state==='play'&&!!(net.feed&&net.feed.length);fd.style.display=on?'block':'none';fd.classList.toggle('ffa',ffaOn());if(!on){feedCache='';return}
  const f=net.feed.filter(x=>T-x.t<5).map(x=>`<div class="kf${x.mk?' mine':x.mv?' mine2':''}"><b>${esc_(x.k)}</b><span class="wp">${WEAPONS[x.w]?WEAPONS[x.w].name:''}</span>${x.h?HSM:''}<b>${esc_(x.v)}</b></div>`).join('');
