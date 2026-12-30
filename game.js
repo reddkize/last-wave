@@ -75,7 +75,7 @@ function jump(){if(P.down||P.held||P.tased||P.mantle)return;if(P.crouch&&P.groun
 function hop(){P.chain++;const v=P.vel.length(),d=v>.5?P.vel.clone().normalize():inputDir();
  P.hopSpeed=Math.min(SPEED.hopMax,Math.max(P.landSpeed,v,SPEED.hopMin)+SPEED.hopGain);P.vel.copy(d).multiplyScalar(P.hopSpeed);leap(8);beep(500+P.chain*60,.1,'sine',.05,900)}
 // ---------- wall jump: same timing window as the bunny hop, measured from the moment you touch the wall ----------
-function wallTouch(){const r=.47;for(const b of hits(P.p.x,P.p.y,P.p.z,r,height())){if(b.y1<P.p.y+.5)continue;
+function wallTouch(){const r=.47;for(const b of hits(P.p.x,P.p.y,P.p.z,r,height())){if(b.edge||b.y1<P.p.y+.5)continue;
   const nx=P.p.x-Math.max(b.x0,Math.min(b.x1,P.p.x)),nz=P.p.z-Math.max(b.z0,Math.min(b.z1,P.p.z)),d=Math.hypot(nx,nz);if(d<.05||d>r)continue;
   return{nx:nx/d,nz:nz/d,key:solids.indexOf(b)+':'+Math.round(nx/d)+':'+Math.round(nz/d)}}
  return null}
@@ -486,7 +486,7 @@ function stepRaiders(dt,targets){
  if(henchLeft){henchLeft=Math.max(0,henchLeft-dt);if(!henchLeft)spawnHench(targets)}
  if(bossLeft){bossGap-=dt;if(bossGap<=0){bossLeft=0;spawnBoss(targets,1)}}
  while(pending&&foes.length<36){spawn(targets);pending--}
- flowT-=dt;if(flowT<=0){flow(targets);flowT=.3}
+ flowT-=dt;if(flowT<=0){flow(targets);flowT=.3;for(const t of targets){const n=nodeAt(t);t.up=!n||!n.reach}}
  for(const f of foes){
   if(!f.charging)unstick(f);
   if(f.boss){stepBoss(f,dt,targets);continue}
@@ -511,6 +511,9 @@ function stepRaider(f,dt,targets){
  if(sees&&dist<20&&Math.abs(tp.y-f.p.y)<.5&&f.rt<=0){ // head for his own spot around you, not the same one as everyone else
   const a=Math.atan2(-nz,-nx)+f.bear*.5,sx=tp.x+Math.cos(a)*f.range-f.p.x,sz=tp.z+Math.sin(a)*f.range-f.p.z,l=Math.hypot(sx,sz);
   if(l>1){mx=sx/l;mz=sz/l}else{mx=-nz*f.side*.4;mz=nx*f.side*.4}}
+ // you are up where he can't walk (a bus roof, say) and he is under the edge of it: step back until he can see you
+ else if(f.away>0||(!sees&&dist<4.5&&tp.y-f.p.y>1.5&&!nextStep(f))){f.away=(f.away>0?f.away:1.1+Math.random()*.8)-dt;mx=-nx*.9+nz*f.side*.4;mz=-nz*.9-nx*f.side*.4;if(sees&&dist>5)f.away=0}
+ else if(sees&&tp.y-f.p.y>1.5&&dist<9&&tp.up){mx=-nz*f.side*.4;mz=nx*f.side*.4}
  else{const n=nextStep(f);if(n){const ax=n.x-f.p.x,az=n.z-f.p.z,l=Math.hypot(ax,az)||1;mx=ax/l;mz=az/l}else{mx=nx;mz=nz}}
  let sp=Math.min(3.3+dw(cw())*.2,5.5)*f.pace*raid('m')*hup();if(f.dodge>0){f.dodge-=dt;mx=-nz*f.side;mz=nx*f.side;sp*=2.2}
  const ox=f.p.x,oz=f.p.z,oy=f.p.y;
