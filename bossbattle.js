@@ -87,7 +87,7 @@ const BB=(()=>{
  function lobby(list,mine){const by={};list.forEach((p,i)=>{const k=p.presence.bp;if(Number.isInteger(k)&&k>=0&&by[k]===undefined)by[k]=p});const my=Number.isInteger(net.bp)?net.bp:-1;
   return`<h2>Your boss</h2><div class="bbgrid">${[-1,...kinds()].map(k=>{const o=k>=0?by[k]:null,other=o&&o.peer!==mine;return tile(k,k===my&&!other?'on':'alt',other?nameOf(o.peer,list.findIndex(q=>q.peer===o.peer),false):k===my?'Your pick':'',other)}).join('')}</div>
   <div class="note">You face ${Math.max(2,list.length)} bosses at once: ${list.map((p,i)=>{const k=p.presence.bp;return nameOf(p.peer,i,false)+' picked '+(Number.isInteger(k)&&k>=0&&by[k]===p?short(k):'Random')}).join(', ')}.</div>`}
- function click(d){if(d.bbt!==undefined){cfg.bbTier=d.bbt;saveCfg();show('battle');return true}if(d.bbp===undefined)return false;const k=+d.bbp;
+ function click(d){if(d.bbt!==undefined){cfg.bbTier=d.bbt;saveCfg();show('battle');return true}if(d.bbp===undefined)return false;const k=+d.bbp;voicePick(k);
   if(net.lobby){net.bp=k;send({bp:k});show('lobby')}else{cfg.bbPick=k;saveCfg();show('battle')}return true}
  return Object.assign(S,{reset,solo1,off,resolve,run,pub,follow,hurtMe,speaks,plate,finish:finishBB,html,lobby,click,tiers,bars,roundTheme,card,fresh,round,get todo(){return todo}})})();
 

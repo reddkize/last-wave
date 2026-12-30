@@ -12,3 +12,6 @@ function voiceHurt(id){const f=typeof id==='object'?id:foes.find(g=>g.id===id);i
 function voiceKill(){let f=vHurtBy&&performance.now()-vHurtAt<3000&&foes.includes(vHurtBy)?vHurtBy:null;
  if(!f){let d=45;for(const g of foes)if(g.boss&&VOICE[g.kind]&&g.hp>0){const e=Math.hypot(g.p.x-P.p.x,g.p.z-P.p.z);if(e<d){d=e;f=g}}}
  if(f&&f.boss&&VOICE[f.kind])vPlay(VOICE[f.kind].kill,true)}
+
+// picking a boss in the Boss Battle menu: he says his entrance line. A new pick cuts the last one short; bosses without a voice stay quiet
+function voicePick(k){const V=VOICE[k];if(V&&V.spawn)vPlay(V.spawn,true);else if(vNow&&!vNow.paused)vNow.pause()}
