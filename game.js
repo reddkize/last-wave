@@ -717,19 +717,20 @@ function chiefBlink(f,tp){let fx,fz;if(tp===P.p){fx=-Math.sin(yaw);fz=-Math.cos(
   if(n&&Math.hypot(n.x-x,n.z-z)<1.1&&Math.abs(n.y-tp.y)<2.2&&!hits(n.x,n.y+.05,n.z,.4,2.1).length){f.p.set(n.x,n.y,n.z);if(f.to)f.to.copy(f.p);f.vx=f.vz=f.vy=0;f.ground=true;return true}}return false}
 // her entrance call is only something you see: phone in the right hand, she keeps running, dodging and shooting with the left. Each screen times it from her arrival
 const onCall=f=>{const t=T-f.born;return f.kind===8&&f.boss&&t>.35&&t<CHIEF.hello&&(f.anim===0||f.anim===5||f.anim===6)};
-const phQ=new THREE.Quaternion(),phB=new THREE.Quaternion(),phE=new THREE.Quaternion(),phU=V(),phV=V(),PHONE={palm:V(),elbow:V()};
+const phQ=new THREE.Quaternion(),phB=new THREE.Quaternion(),phE=new THREE.Quaternion(),phU=V(),phV=V(),PHONE={palm:V(),elbow:V(),front:V().set(.17,.5,-.42),look:(()=>{const x=V().set(.3,-.42,-.86).normalize(),y=V().set(.05,.88,-.42);y.addScaledVector(x,-y.dot(x)).normalize();return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,V().crossVectors(x,y)))})()};
 function chiefLook(f){const A=f.actModel,a=f.anim,hi=onCall(f),L=A.userData.L||(A.userData.L=A.hands[1].clone()),right=f.models[0].children[1];if(right)right.visible=!hi;f.phone=null;
  if(hi)A.hands[1].copy(f.grip[1]).applyQuaternion(f.gun.quaternion).add(f.gun.position).sub(A.position);else A.hands[1].copy(L);
  if(a===16||hi){if(a===16&&!f.ringed){f.ringed=true;f.callP=f.p.clone();chiefRing(f)}
-  // up from her hip to her ear in one move, the lid swinging open on the way. Held against her head, wherever her head is
-  const t=hi?(T-f.born-.35)/1.2:f.prog,s=Math.min(1,Math.max(0,t)/.45),e=s*s*(3-2*s),r=f.body.rig,H=BODY.ID.head,h=A.hands[0],ph=A.phone;
+  // hip to in front of her, the lid flips open there (buttons, screen, earpiece and mic are all on the inside, facing her), then up to her ear. Held against her head, wherever her head is
+  const t=hi?(T-f.born-.35)/1.2:f.prog,sm=(a,b)=>{const k=Math.min(1,Math.max(0,(t-a)/(b-a)));return k*k*(3-2*k)},up=sm(0,.36),e=sm(.47,.8),r=f.body.rig,H=BODY.ID.head,h=A.hands[0],ph=A.phone;
   phB.copy(f.b.quaternion).invert();phQ.copy(phB).multiply(r.q[H]);
   phU.set(.215,.085,-.045).applyQuaternion(r.q[H]).add(r.pos[H]).sub(f.b.position).applyQuaternion(phB); // hinge, beside her cheek
-  phE.setFromEuler(new THREE.Euler(.5,.12,.1,'YXZ'));phQ.multiply(phE); // earpiece at the ear, keypad towards her mouth
-  phV.set(.3,.1,-.42);ph.position.lerpVectors(phV,phU,e);ph.position.x+=Math.sin(e*Math.PI)*.08;ph.position.sub(A.position);ph.quaternion.setFromEuler(new THREE.Euler(.9,-.3,0,'YXZ')).slerp(phQ,e);
-  const o=Math.min(1,Math.max(0,(t-.36)/.14));ph.lid.rotation.z=-2.9*(1-o*o*(3-2*o))+.16; // folded shut, then open with a slight bend towards her face
+  phE.setFromEuler(new THREE.Euler(.5,.12,.1,'YXZ'));phQ.multiply(phE); // earpiece at the ear, mic towards her mouth
+  phV.set(.3,.1,-.36).lerp(PHONE.front,up);ph.position.lerpVectors(phV,phU,e);ph.position.x+=Math.sin(e*Math.PI)*.07;ph.position.sub(A.position);
+  ph.quaternion.copy(PHONE.look).slerp(phQ,e);
+  ph.lid.rotation.z=3.1*(1-sm(.38,.52))+.16*sm(.38,.52); // folded shut over the buttons, then open with a slight bend towards her face
   h.set(.05,-.085,.012).applyQuaternion(ph.quaternion).add(ph.position); // her fist wraps the keypad half from outside
-  PHONE.palm.set(-.25,1,-.12).normalize().applyQuaternion(ph.quaternion);PHONE.elbow.set(.55-.1*e,-1,-.25-.25*e);f.phone=PHONE}
+  PHONE.palm.set(-.25,1,-.12).normalize().applyQuaternion(ph.quaternion);PHONE.elbow.set(.6-.15*e,-1,.1-.6*e);f.phone=PHONE}
  else if(f.ringed){f.ringed=false;if(f.callP){glitchFx(f.callP);glitchFx(f.p)}}}
 function brawl(f,dt,tp,dist,sees){const k=f.kind;
  if(k===8){
