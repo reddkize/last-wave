@@ -23,6 +23,8 @@ const SHOT_SPEED=26.4;
 // Evolved Hard: boss bullets 15% faster and 5% more damage; Hardcore 30% faster and 10% more damage. Normal and Evolved Normal unchanged.
 const TIER_SPD={easy:.85,normal:1,hard:1.15,hardcore:1.3},TIER_DMG={easy:.95,normal:1,hard:1.05,hardcore:1.1},shotBoost=()=>1.1*TIER_SPD[evoTier],dmgBoost=()=>1.075*TIER_DMG[evoTier];
 // raiders: 5% easier across the board in every tier (how many, health, running, how often they fire, aim, bullet speed and damage). Easy takes the same steps down for them as for the bosses: amounts x.75, speeds x.85, damage x.95
+// boss special attacks, every tier: a quarter less damage, and a longer wind-up you can see and hear (the times are with each attack). Easy: a fifth less again, and a quarter more warning
+const specDmg=n=>n*.75*(evoTier==='easy'?.8:1),warn=t=>t*(evoTier==='easy'?1.25:1);
 const RAID=.95,rEasy=k=>RAID*(evoTier==='easy'?k:1);
  // boss bullets: +10% speed and +7.5% damage in every mode, on top of the tier multiplier
 const shotMats=[0x4fd84a,0xffd23b,0xff3b2a,0x5cc8ff].map(c=>new THREE.MeshBasicMaterial({color:c})),shotGeo=new THREE.SphereGeometry(.085,8,6),traceMat=new THREE.LineBasicMaterial({color:0xfff1b0});
@@ -423,7 +425,7 @@ function stepBoss(f,dt,targets){
  const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
  if(f.move){f.move-=dt;if(f.move<=0){f.move=0;f.anim=0}}
  bossSkill(f,dt,tp,dist,sees,len);
- if(f.kind===NINER&&f.act){f.move=f.hops=0;f.vx=f.vz=0;f.anim=f.act===8?8:f.charging?7:0;f.prog=f.act===8?1-f.actT/TACKLE.wind:0;if(f.act===8)f.face=Math.atan2(-dx,-dz);return}
+ if(f.kind===NINER&&f.act){f.move=f.hops=0;f.vx=f.vz=0;f.anim=f.act===8?8:f.charging?7:0;f.prog=f.act===8?1-f.actT/warn(TACKLE.wind):0;if(f.act===8)f.face=Math.atan2(-dx,-dz);return}
  f.next-=dt;
  // pick a trick: how often, and how many are open to him, grows with the wave
  if(f.next<=0&&f.ground&&!f.move&&!f.act&&(flee||sees&&dist<34)){
@@ -437,7 +439,7 @@ function stepBoss(f,dt,targets){
  let tx,tz,sp;
  if(f.move){tx=f.mx;tz=f.mz;sp=(f.anim===3?9.025+4*skill+5.7*f.move:11.4+4*skill)*(f.kind===8?1.05:1)}
  else{tx=mx;tz=mz;sp=!f.ground&&f.hopV?f.hopV*(f.kind===8?1.05:1):run}
- if(f.act===7||f.act===12){const n=sees?null:nextStep(f);tx=n?n.x-f.p.x:nx;tz=n?n.z-f.p.z:nz;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;sp=dist<(f.act===12?2:1.3)?0:run*(f.act===12?2.5:3)} // Granny Dash and Doug's rush: three times her running speed. Expell's charge: two and a half times
+ if(f.act===7||f.act===12){const n=sees?null:nextStep(f);tx=n?n.x-f.p.x:nx;tz=n?n.z-f.p.z:nz;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;sp=dist<(f.act===12?2:1.3)||f.act===7&&f.actT>rushRun(f)?0:run*(f.act===12?2.5:3)} // Granny Dash and Doug's rush: three times her running speed. Expell's charge: two and a half times
  else if(f.act===8)sp=run*.35;else if(f.act===9||f.act===10||f.act===11||f.act===13||f.act===14||f.act===15)sp=0;
  const k=f.move||f.act===7||f.act===12?1:1-Math.exp(-(5.7+10*skill)*dt);f.vx+=(tx*sp-f.vx)*k;f.vz+=(tz*sp-f.vz)*k;
  const h=isLow(f)?1.4:2.1;
@@ -448,7 +450,7 @@ function stepBoss(f,dt,targets){
  if(f.p.y<=floor||(f.ground&&f.vy<=0&&f.p.y-floor<.45)){f.p.y=floor;f.vy=0;f.ground=true;if(!f.hops)f.hopV=0}else f.ground=false;
  if(!f.move)f.anim=f.ground?0:5;
  f.prog=f.move?1-f.move/f.len:0;
- if(f.act){f.anim=f.act;f.prog=f.act===7||f.act===12?1-f.actT:f.act===8?1-f.actT/LASSO.wind:f.act===10?1-f.actT/DOUG.tase:f.act===13?1-f.actT/EXP.spin:f.act===14?1-f.actT/YO.wind:f.act===15?1-f.actT/YO.throw:f.act===11?1-f.actT/EXP.pause:f.act===16?1-f.actT/CHIEF.call:Math.min(1,(LASSO.throw-f.actT)/LASSO.flight)}f.face=isLow(f)?Math.atan2(-f.vx,-f.vz):Math.atan2(-dx,-dz);
+ if(f.act){f.anim=f.act;f.prog=f.act===7?rushRun(f)-f.actT:f.act===12?1-f.actT:f.act===8?1-f.actT/warn(LASSO.wind):f.act===10?1-f.actT/DOUG.tase:f.act===13?1-f.actT/EXP.spin:f.act===14?1-f.actT/warn(YO.wind):f.act===15?1-f.actT/YO.throw:f.act===11?1-f.actT/warn(EXP.pause):f.act===16?1-f.actT/warn(CHIEF.call):Math.min(1,(LASSO.throw-f.actT)/LASSO.flight)}f.face=isLow(f)?Math.atan2(-f.vx,-f.vz):Math.atan2(-dx,-dz);
  // shooting: leads you better and scatters less every wave, and fires in longer bursts
  const G=GUNPLAY[f.evolved&&BOSSES[f.kind].gun===5?1:BOSSES[f.kind].gun],speed=SHOT_SPEED*G.speed*shotBoost();eye.y=f.p.y+(isLow(f)?1.1:1.7*f.hy);
  f.cool-=dt;if(sees&&dist<45&&f.cool<=0&&f.anim!==1&&!flee&&!f.healing&&!f.act){
@@ -669,6 +671,7 @@ function showroom(){const p=P.p;me.g.visible=false; // the characters on show ar
  cam.fov=40;cam.updateProjectionMatrix();if(mapId==='ciao')cam.position.set(p.x+3,p.y+1.45,p.z-4.4);else cam.position.set(p.x+.9,p.y+1.7,p.z-4.6);cam.lookAt(p.x+.9,p.y+1.15,p.z);cam.updateMatrixWorld();ART.tick()}
 
 // ---------- Granny Dash and the lasso ----------
+const rushRun=f=>f.kind===1?DOUG.run:GRANNY.run;
 function bossSkill(f,dt,tp,dist,sees,len){
  if(brawl(f,dt,tp,dist,sees))return;
  if(f.kind!==0&&f.kind!==2&&f.kind!==EXPELL&&f.kind!==NINER)return;
@@ -685,20 +688,20 @@ function bossSkill(f,dt,tp,dist,sees,len){
    else{f.act=0;f.skillT=8;f.cool=Math.max(f.cool,1.2)}}
   return}
  if(f.kind!==NINER)f.skillT-=dt;if(f.skillT>0||!sees||!f.ground||f.move)return;
- if(f.kind===NINER){if(dist<=TACKLE.reach&&runClear(f,tp,dist)){f.act=8;f.actT=TACKLE.wind;f.skillT=TACKLE.every;f.hops=0;beep(95,.5,'sawtooth',.13,190);setTimeout(()=>beep(130,.8,'sawtooth',.12,310),210)}}
- else if(f.kind===2&&dist<30){f.act=7;f.actT=1;beep(520,.35,'square',.09,1100)}
- else if(f.kind===0&&dist<=20){f.act=8;f.actT=LASSO.wind;beep(240,.5/LASSO.rate,'sawtooth',.06,420)}
- else if(f.kind===EXPELL&&dist<=20){f.act=8;f.actT=LASSO.wind;beep(880,.12,'square',.08,1320);setTimeout(()=>beep(1320,.35,'triangle',.08,1760),130)}}
+ if(f.kind===NINER){if(dist<=TACKLE.reach&&runClear(f,tp,dist)){f.act=8;f.actT=warn(TACKLE.wind);f.skillT=TACKLE.every;f.hops=0;beep(95,.5,'sawtooth',.13,190);setTimeout(()=>beep(130,.8,'sawtooth',.12,310),210)}}
+ else if(f.kind===2&&dist<30){f.act=7;f.actT=GRANNY.run+warn(GRANNY.wind);beep(520,.35,'square',.09,1100)}
+ else if(f.kind===0&&dist<=20){f.act=8;f.actT=warn(LASSO.wind);beep(240,.5/LASSO.rate,'sawtooth',.06,420)}
+ else if(f.kind===EXPELL&&dist<=20){f.act=8;f.actT=warn(LASSO.wind);beep(880,.12,'square',.08,1320);setTimeout(()=>beep(1320,.35,'triangle',.08,1760),130)}}
 // ---------- Officer Doug: rush, taser, baton ----------
 // Every 6.5 s he runs you down at Granny's rush speed, tases you for 2.5 s and beats you with the baton the whole time, with the siren going.
 // From full health that leaves you on 15. Rolling through the moment he reaches you gets you clear.
-const DOUG={every:6.5,reach:34,tase:2.5,hit:2.2,tick:.25,left:15};
+const DOUG={wind:.7,run:3.2,every:6.5,reach:34,tase:2.5,hit:2.2,tick:.25,left:15};
 // ---------- Expell's staff: when Make It Rain misses ----------
-const EXP={pause:.175,reach:15,spin:.6,hit:3.6,run:1.8,turns:3};
+const EXP={pause:.5,reach:15,spin:.6,hit:3.6,run:1.8,turns:3};
 // ---------- Eugene's yoyo: 10 m whip, the same damage as the knife ----------
-const YO={every:3.4,reach:10,wind:0,throw:.4,dmg:50,half:.9}; // Eugene: inside 10 m (clear line) he hits you at once for half your health; then a 3.4 s rest
+const YO={every:3.4,reach:10,wind:.5,throw:.4,dmg:50,half:.9}; // Eugene: inside 10 m (clear line) he winds up, then takes a share of your health; then a 3.4 s rest
 // ---------- Amethyst's phone: a glitching ring, the flip phone at her ear, then she is 15 m behind you (anywhere in a 75 degree cone) ----------
-const CHIEF={call:1.5,cool:5,dist:15,cone:75*Math.PI/180};
+const CHIEF={call:2,cool:5,dist:15,cone:75*Math.PI/180};
 const glMat=[0xb04cff,0xff4fd8].map(c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending})),glGeo=new THREE.BoxGeometry(1,.06,.04),glitches=[];
 function glitchFx(p){for(let i=0;i<16;i++){const m=new THREE.Mesh(glGeo,glMat[i&1]);m.position.set(p.x+(Math.random()-.5)*.6,p.y+Math.random()*2.1,p.z+(Math.random()-.5)*.6);m.scale.x=.4+Math.random()*1.2;m.rotation.y=Math.random()*3;scene.add(m);glitches.push({m,t:.45,x:(Math.random()-.5)*4})}}
 function stepGlitch(dt){for(let i=glitches.length-1;i>=0;i--){const g=glitches[i];g.t-=dt;g.m.position.x+=g.x*dt;g.m.scale.y=Math.max(.01,g.t/.45*(Math.random()<.3?2:1));if(g.t<=0){scene.remove(g.m);glitches.splice(i,1)}}}
@@ -717,15 +720,15 @@ function brawl(f,dt,tp,dist,sees){const k=f.kind;
    if(f.actT<=0){chiefBlink(f,tp);f.act=0;f.cool=Math.max(f.cool,.3);f.tpT=CHIEF.cool}return true}
   f.tpT=(f.tpT===undefined?CHIEF.cool:f.tpT)-dt;
   // every 5 s she may take the call, but only when it helps: blind, far or hurt makes it likelier; the roll repeats at random gaps so there is no timing to learn
-  if(f.tpT<=0&&f.ground&&!f.move&&!f.healing){f.tpRoll=(f.tpRoll||0)-dt;if(f.tpRoll<=0){f.tpRoll=.5+Math.random()*1.1;const p=Math.min(.8,.2+(sees?0:.35)+(dist>20?.2:0)+(dist<7?.1:0)+(f.hp<f.max*.5?.15:0));if(Math.random()<p){f.act=16;f.actT=CHIEF.call}}}
+  if(f.tpT<=0&&f.ground&&!f.move&&!f.healing){f.tpRoll=(f.tpRoll||0)-dt;if(f.tpRoll<=0){f.tpRoll=.5+Math.random()*1.1;const p=Math.min(.8,.2+(sees?0:.35)+(dist>20?.2:0)+(dist<7?.1:0)+(f.hp<f.max*.5?.15:0));if(Math.random()<p){f.act=16;f.actT=warn(CHIEF.call)}}}
   return false}
  if(k===1){
-  if(f.act===7){f.actT-=dt;f.hops=0;if(dist<1.7||f.actT<=0){if(dist<2.3){f.act=10;f.actT=DOUG.tase;f.vx=f.vz=0}else{f.act=0;f.cool=Math.max(f.cool,.8)}}return true}
+  if(f.act===7){f.actT-=dt;f.hops=0;if(f.actT>DOUG.run)return true;if(dist<1.7||f.actT<=0){if(dist<2.3){f.act=10;f.actT=DOUG.tase;f.vx=f.vz=0}else{f.act=0;f.cool=Math.max(f.cool,.8)}}return true}
   if(f.act===10){f.actT-=dt;f.hops=0;if(f.actT<=0){f.act=0;f.cool=Math.max(f.cool,1)}return true}
-  f.skillT-=dt;if(!f.act&&f.skillT<=0&&sees&&f.ground&&!f.move&&dist<=DOUG.reach&&dist>3){f.act=7;f.actT=3.2;f.skillT=DOUG.every;f.hops=0}
+  f.skillT-=dt;if(!f.act&&f.skillT<=0&&sees&&f.ground&&!f.move&&dist<=DOUG.reach&&dist>3){f.act=7;f.actT=DOUG.run+warn(DOUG.wind);f.skillT=DOUG.every;f.hops=0}
   return false}
  if(k===EXPELL){
-  if(f.rainMiss&&(f.act===9||!f.act)){f.rainMiss=false;if(sees&&dist<=EXP.reach&&f.ground){f.act=11;f.actT=EXP.pause;f.skillT=8;f.hops=0;f.move=0;return true}}
+  if(f.rainMiss&&(f.act===9||!f.act)){f.rainMiss=false;if(sees&&dist<=EXP.reach&&f.ground){f.act=11;f.actT=warn(EXP.pause);f.skillT=8;f.hops=0;f.move=0;return true}}
   if(f.act===11){f.actT-=dt;if(f.actT<=0){f.act=12;f.actT=2}return true}
   if(f.act===12){f.actT-=dt;f.hops=0;if(dist<=2.3||f.actT<=0){if(dist<=3){f.act=13;f.actT=EXP.spin;f.vx=f.vz=0}else{f.act=0;f.cool=Math.max(f.cool,.8)}}return true}
   if(f.act===13){f.actT-=dt;if(f.actT<=0){f.act=0;f.cool=Math.max(f.cool,1)}return true}
@@ -733,7 +736,7 @@ function brawl(f,dt,tp,dist,sees){const k=f.kind;
  if(k===4){
   if(f.act===14){f.actT-=dt;f.hops=0;if(f.actT<=0){f.act=15;f.actT=YO.throw}return true}
   if(f.act===15){f.actT-=dt;f.hops=0;if(f.actT<=0){f.act=0;f.cool=Math.max(f.cool,.5)}return true}
-  f.skillT-=dt;if(!f.act&&f.skillT<=0&&sees&&f.ground&&dist<=YO.reach&&clearTo(f.p,tp)){f.act=15;f.actT=YO.throw;f.skillT=YO.every;f.hops=0;f.move=0;f.hit=false}
+  f.skillT-=dt;if(!f.act&&f.skillT<=0&&sees&&f.ground&&dist<=YO.reach&&clearTo(f.p,tp)){f.act=14;f.actT=warn(YO.wind);beep(300,.4,'triangle',.08,620);f.skillT=YO.every+warn(YO.wind);f.hops=0;f.move=0;f.hit=false}
   return false}
  return false}
 // what you see: the taser and baton, the siren, and the moment he reaches you
@@ -749,10 +752,10 @@ function dougLook(f,dt){const A=f.actModel,a=f.anim,mad=a===7||a===10;A.rotation
  h[0].set(c[0],c[1],c[2]);h[1].set(-.62,-.15,-.55);
  A.baton.position.copy(h[0]);A.baton.rotation.set(c[3],c[4]||0,0,"YXZ");A.taser.position.copy(h[1]);
  const on=a===10&&Math.sin(T*55)>-.2;A.spark.visible=on;if(a===10)A.spark.scale.setScalar(.7+Math.random()*1.2);
- if(!f.zap&&P.alive&&!P.tased&&Math.abs(f.p.y-P.p.y)<1.8&&Math.hypot(f.p.x-P.p.x,f.p.z-P.p.z)<DOUG.hit&&clearTo(f.p,P.p)){
+ if(!f.zap&&!(a===7&&f.prog<0)&&P.alive&&!P.tased&&Math.abs(f.p.y-P.p.y)<1.8&&Math.hypot(f.p.x-P.p.x,f.p.z-P.p.z)<DOUG.hit&&clearTo(f.p,P.p)){
   if(P.roll<=.08){f.zap=true;tase(f)}}}
 function tase(f){stopReload();P.reload=0;P.tapped=false;P.slide=P.roll=0;P.crouch=false;P.press=null;P.caught=null;P.vel.set(0,0);
- P.tased={boss:f.id,t:DOUG.tase,acc:0,n:0,total:Math.max(0,P.hp-DOUG.left),gone:0};zapSound();buzz('hzHurt');hurt=1}
+ P.tased={boss:f.id,t:DOUG.tase,acc:0,n:0,total:specDmg(Math.max(0,P.hp-DOUG.left)),gone:0};zapSound();buzz('hzHurt');hurt=1}
 function tasing(dt){const s=P.tased;if(!P.alive||!foes.some(f=>f.id===s.boss)||!s.t||s.t<=0){if(P.alive&&s.n<10&&s.total)damage(s.total*(10-s.n)/10);P.tased=null;return false}
  s.t-=dt;s.acc+=dt;P.vel.set(0,0);P.anim=0;
  while(s.acc>=DOUG.tick&&s.n<10){s.acc-=DOUG.tick;s.n++;damage(s.total/10,(foes.find(f=>f.id===s.boss)||{}).p);hurt=1;punch=.9;batonSound();crackleSound();buzz('hzHurt')}
@@ -778,7 +781,7 @@ function staffLook(f,dt){const A=f.actModel,a=f.anim;if(A.fan)for(const c of A.f
  const h=A.hands,lift=a===11?1:0;h[0].set(-.14,-.12+.28*lift,-.46);h[1].set(-.7,-.12+.28*lift,-.46);
  A.staff.position.set(-.42,-.12+.28*lift,-.46);A.staff.rotation.set(0,0,a===12?.28:lift*.35);A.orb.scale.setScalar(1+.14*Math.sin(T*26));
  if(a===13&&!f.spun&&f.prog>.25&&P.alive&&Math.abs(f.p.y-P.p.y)<1.8&&Math.hypot(f.p.x-P.p.x,f.p.z-P.p.z)<EXP.hit&&clearTo(f.p,P.p)&&P.roll<=.08){
-  f.spun=true;damage(Math.max(0,P.hp-DOUG.left),f.p);hurt=1;punch=1.2;batonSound();whooshSound()}}
+  f.spun=true;damage(specDmg(Math.max(0,P.hp-DOUG.left)),f.p);hurt=1;punch=1.2;batonSound();whooshSound()}}
 // the yoyo goes out along the line he faces and comes back; the hit lands at the far end
 function yoyoLook(f,dt){const A=f.actModel,a=f.anim;A.rotation.set(0,0,0);
  const h=A.hands,reach=Math.min(YO.reach,Math.max(2.5,Math.hypot(f.p.x-P.p.x,f.p.z-P.p.z)+.5))/(f.ws||1);
@@ -788,17 +791,17 @@ function yoyoLook(f,dt){const A=f.actModel,a=f.anim;A.rotation.set(0,0,0);
  const len=Math.max(.05,A.yoyo.position.distanceTo(h[0]));A.string.scale.set(1,1,len);A.string.position.lerpVectors(h[0],A.yoyo.position,.5);A.string.quaternion.setFromUnitVectors(V().set(0,0,1),V().subVectors(A.yoyo.position,h[0]).normalize());
  if(a===15&&!f.yoed&&f.prog<.15){f.yoed=true;yoyoSound()}if(a!==15)f.yoed=false;
  if(a===15&&!f.hit&&P.alive){const d=Math.hypot(P.p.x-f.p.x,P.p.z-f.p.z);f.hit=true;
-  if(d<=YO.reach&&Math.abs(f.p.y-P.p.y)<1.8&&P.roll<=.08&&clearTo(f.p,P.p)){damage(Math.max(1,Math.round(P.hp/2)),f.p);punch=.8;batonSound()}}
+  if(d<=YO.reach&&Math.abs(f.p.y-P.p.y)<1.8&&P.roll<=.08&&clearTo(f.p,P.p)){damage(Math.max(1,Math.round(specDmg(P.hp/2))),f.p);punch=.8;batonSound()}}
  if(a!==15)f.hit=false}
 // Phylis's purse: twice the old reach (1.8 m) and 35% more than the old 30 damage. Never through a wall
-const GRANNY={reach:3.6,dmg:40.5};
+const GRANNY={wind:.6,run:1,reach:3.6,dmg:40.5};
 function clearTo(a,b){const from=V().set(a.x,a.y+1.2,a.z),to=V().set(b.x,b.y+1,b.z).sub(from),len=to.length();return rayWorld(from,to.divideScalar(len),len)>=len-.01}
 // Johnny's lasso timings, all derived from one rate
-const LASSO={rate:1.5,wind:1.5/1.5,flight:.75/1.5,throw:1.25/1.5,reel:.6/1.5,jab:.4/1.5};
+const LASSO={rate:1.5,wind:1.4,flight:.75/1.5,throw:1.25/1.5,reel:.6/1.5,jab:.4/1.5};
 // ---------- Niner's spear tackle: angry with smoking ears, then a 35 m straight sprint ----------
 // Every 6.5 s. 1.5 s of warning, then he runs a locked line at the lasso's speed (20 m in LASSO.flight).
 // A dodge roll gets you through it and sidestepping avoids it. From full health it leaves you on 20.
-const NINER=3,TACKLE={every:6.5,wind:.75,reach:40,speed:20/LASSO.flight,dmg:80,down:.75,wide:.9,rest:.45,hop:1.35};
+const NINER=3,TACKLE={every:6.5,wind:1.25,reach:40,speed:20/LASSO.flight,dmg:80,down:.75,wide:.9,rest:.45,hop:1.35};
 const charges=[];
 // where the run goes: walked out once from the start, stopping at the first thing he cannot run through
 function chargePath(from,dir){const a={p:from.clone()},pts=[from.clone()];
@@ -819,7 +822,7 @@ function stepCharges(dt){for(let i=charges.length-1;i>=0;i--){const c=charges[i]
   if(now>=c.len){f.charging=false;charges.splice(i,1)}}}
 // flat on your back, then up again: no firing until you are standing
 function tackle(dir){stopReload();P.reload=0;P.tapped=false;P.slide=P.roll=0;P.crouch=false;P.caught=null;P.press=null;
- P.down=TACKLE.down;P.knock={x:dir.x,z:dir.z};P.vel.set(0,0);P.vy=3.5;P.ground=false;P.anim=7;damage(TACKLE.dmg,{x:P.p.x-dir.x*10,z:P.p.z-dir.z*10});hurt=1;beep(60,.35,'square',.2,35)}
+ P.down=TACKLE.down;P.knock={x:dir.x,z:dir.z};P.vel.set(0,0);P.vy=3.5;P.ground=false;P.anim=7;damage(specDmg(TACKLE.dmg),{x:P.p.x-dir.x*10,z:P.p.z-dir.z*10});hurt=1;beep(60,.35,'square',.2,35)}
 function knocked(dt){P.down=Math.max(0,P.down-dt);P.tapped=false;P.anim=7;
  const push=Math.max(0,P.down-(TACKLE.down-.28))*42;move(P,P.knock.x*push*dt,P.knock.z*push*dt,.4,1.1);
  P.vy-=22*dt;P.p.y+=P.vy*dt;const floor=floorAt({x:P.p.x,z:P.p.z,y:P.p.y-P.vy*dt},.4);if(P.p.y<=floor){P.p.y=floor;P.vy=0;P.ground=true}
@@ -871,7 +874,7 @@ function stepRain(dt){for(let k=rains.length-1;k>=0;k--){const r=rains[k],was=r.
    b.m.position.copy(r.from).addScaledVector(b.d,reach);b.m.position.y+=Math.sin(r.t*30+i)*.08;b.m.rotation.set(-1.05+Math.sin(r.t*26+i*2)*.3,Math.atan2(-b.d.x,-b.d.z),Math.sin(r.t*19+i)*.35,'YXZ');
    // swept along the ground, so a fast bill cannot skip past you; rolling and jumping do not clear it
    const x=P.p.x-r.from.x,z=P.p.z-r.from.z,along=x*b.d.x+z*b.d.z,side=Math.abs(x*b.d.z-z*b.d.x);
-   if(P.alive&&along>was-RAIN.body&&along<=reach+RAIN.body&&along>0&&along<=b.max&&side<RAIN.half+RAIN.body&&Math.abs(P.p.y+1.1-r.from.y)<2.2){b.done=true;r.hit=true;scene.remove(b.m);damage(RAIN.dmg,r.from);if(k>=rains.length)return;hurt=1;continue}
+   if(P.alive&&along>was-RAIN.body&&along<=reach+RAIN.body&&along>0&&along<=b.max&&side<RAIN.half+RAIN.body&&Math.abs(P.p.y+1.1-r.from.y)<2.2){b.done=true;r.hit=true;scene.remove(b.m);damage(specDmg(RAIN.dmg),r.from);if(k>=rains.length)return;hurt=1;continue}
    if(now>=b.max+1.5){b.done=true;scene.remove(b.m)}}
   if(rains[k]===r&&r.bills.every(b=>b.done)){if(!r.hit){const who=foes.find(f=>f.id===r.boss);if(who)who.rainMiss=true}rains.splice(k,1)}}}
 const lassos=[],ropeMat=new THREE.LineBasicMaterial({color:0xe0c080}),rope=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(),V()]),ropeMat),
@@ -893,7 +896,7 @@ function stepLasso(dt){stepRain(dt);stepCharges(dt);stepPuffs(dt);rope.visible=l
 function dragged(dt){const c=P.caught,f=foes.find(f=>f.id===c.boss);if(!f){P.caught=null;return false}c.t+=dt;
  const dx=f.p.x-P.p.x,dz=f.p.z-P.p.z,d=Math.hypot(dx,dz)||1;
  if(d>1.4&&c.t<LASSO.reel){const step=Math.min(d-1.3,34*LASSO.rate*dt);move(P,dx/d*step,dz/d*step,.4,2.1);P.p.y+=(f.p.y-P.p.y)*Math.min(1,8*dt);P.vel.set(0,0);P.vy=0;P.anim=5;return true}
- P.caught=null;P.vy=0;f.lashT=LASSO.jab;if(d<3.5){const hp=Math.min(P.hp,10);damage(P.hp-hp,f.p);hurt=1;beep(70,.3,'square',.16)}return false}
+ P.caught=null;P.vy=0;f.lashT=LASSO.jab;if(d<3.5){const hp=Math.min(P.hp,10);damage(specDmg(P.hp-hp),f.p);hurt=1;beep(70,.3,'square',.16)}return false}
 // what you see on the boss while he does it (same for host and guests)
 function bossLook(f,dt){if(!f.actModel)return;
  const a=f.anim;f.lashT=Math.max(0,f.lashT-dt);
@@ -902,7 +905,7 @@ function bossLook(f,dt){if(!f.actModel)return;
  f.actModel.visible=show;f.gun.visible=!show;
  if(f.kind===8)chiefLook(f);
  if(f.kind===2){f.actModel.rotation.set(a===7?Math.sin(T*22)*.7:0,a===7?Math.sin(T*11)*.8:0,0);
-  if(a!==7)f.smacked=false;else if(!f.smacked&&P.alive&&P.roll<=.08&&Math.abs(f.p.y-P.p.y)<1.6&&Math.hypot(f.p.x-P.p.x,f.p.z-P.p.z)<GRANNY.reach&&clearTo(f.p,P.p)){f.smacked=true;damage(GRANNY.dmg,f.p);beep(150,.18,'square',.14,60)}}
+  if(a!==7)f.smacked=false;else if(!f.smacked&&f.prog>=0&&P.alive&&P.roll<=.08&&Math.abs(f.p.y-P.p.y)<1.6&&Math.hypot(f.p.x-P.p.x,f.p.z-P.p.z)<GRANNY.reach&&clearTo(f.p,P.p)){f.smacked=true;damage(specDmg(GRANNY.dmg),f.p);beep(150,.18,'square',.14,60)}}
  else if(f.kind===1)dougLook(f,dt);else if(f.kind===4)yoyoLook(f,dt);else if(f.kind===EXPELL){f.actModel.rotation.set(0,0,0);staffLook(f,dt)}
  else if(f.kind===NINER)f.actModel.rotation.set(0,0,0);
  else{f.actModel.rotation.set(f.lashT?-1.7*Math.sin(f.lashT/LASSO.jab*Math.PI):0,0,a===8?Math.sin(T*21)*.25:0);
