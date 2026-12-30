@@ -97,7 +97,7 @@ function instanced(list,mat){const m=new THREE.InstancedMesh(cube,mat,list.lengt
 const litMesh=GEO.buildWorld(looks);
 // (the neon list above is no longer drawn)
 
-// ---------- the two maps. Car Park is built here; Ciao Cellars is fetched the first time someone picks it ----------
+// ---------- the two maps. Car Park is built here; the Cellar is fetched the first time someone picks it ----------
 const MAPS={carpark:{name:'Car Park',note:'Dead city, open streets, towers and a crashed airliner',start:[0,0,14],top:2.2,drop:4.3},ciao:{name:'Cellar',note:'Italian alleys by night: Ballroom, Wine Cellar, Nightlife',start:[0,3.5,14.6],top:3.6,low:-.7,drop:4.15},canal:{name:'Canal',note:'Two houses, one street and a canal all round, dressed for the Day of the Dead',start:[0,0,2],top:2.2}};
 let mapId='carpark',mapJob=null;const carSolids=solids.slice(),carPark=new THREE.Group();
 const startAt=(x=0)=>{const s=MAPS[mapId].start;return V().set(s[0]+x,s[1],s[2])};
@@ -137,7 +137,7 @@ function rayWorld(o,d,max){if(gridN!==solids.length)buildGrid();let best=max;sta
   for(let j=gz(Math.min(za,zb)-1e-6);j<=j1;j++){const c=grid[j*GW+i];for(let k=0;k<c.length;k++){const n=c[k];if(seen[n]===stamp)continue;seen[n]=stamp;const t=rayBox(o,d,solids[n],best);if(t<best)best=t}}}
  if(d.y<0){const t=(LOW-o.y)/d.y;if(t>0&&t<best)best=t}return best}
 // every block overlapping a standing space, in map order
-// FENCE: a fence for bodies only, up to the sky (Spider Canal's water). Bullets, sight and the camera go through it; it can't be climbed or kicked off
+// FENCE: a fence for bodies only, up to the sky (Canal's water). Bullets, sight and the camera go through it; it can't be climbed or kicked off
 let FENCE=null,RAMPS=null;
 function hits(x,y,z,r,h){if(gridN!==solids.length)buildGrid();const found=[];stamp++;
  const i1=gx(x+r),j1=gz(z+r);for(let j=gz(z-r);j<=j1;j++)for(let i=gx(x-r);i<=i1;i++){const c=grid[j*GW+i];for(let k=0;k<c.length;k++){const n=c[k];if(seen[n]===stamp)continue;seen[n]=stamp;const b=solids[n];

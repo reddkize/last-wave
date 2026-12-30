@@ -13,23 +13,26 @@ let heard=0,hkills=0,hheard=0,bossDone=true,bossWait=2,evoMode=false; // evoMode
 // Evolved difficulty (boss health and shield), the finishing time of a completed run, and this match's accuracy
 const EVO={easy:['Easy',.75],normal:['Normal',1],hard:['Hard',1.25],hardcore:['Hardcore',1.5]};let evoTier='normal',evoDone=0;const tally={shots:0,hits:0};
 // Duel: rounds of one life each, first to 3 round wins; every round starts with 150 health (a boss's) plus the boss shield (250 as two bars of 125)
-let FFA_TIME=360;const DUEL_WINS=3,DUEL_HP=150,DUEL_LIVES=1,DUEL_SHIELD=250,duelT=[],duelOn=()=>(net.mode==='duel'||net.mode==='ffa')&&!!net.match,ffaOn=()=>net.mode==='ffa'&&!!net.match,FFA_RESPAWN=3;
+// Free For All: a quarter less of both (112 + 188 = 300)
+let FFA_TIME=360;const DUEL_WINS=3,DUEL_HP=150,DUEL_LIVES=1,DUEL_SHIELD=250,duelHP=()=>net.mode==='ffa'?112:DUEL_HP,duelSH=()=>net.mode==='ffa'?188:DUEL_SHIELD,duelT=[],duelOn=()=>(net.mode==='duel'||net.mode==='ffa')&&!!net.match,ffaOn=()=>net.mode==='ffa'&&!!net.match,FFA_RESPAWN=3;
 // Free For All styles: '' normal, 'gun' Gun Game (one gun, each kill moves you up a ladder), 'chamber' One in the Chamber (revolver only, one round, reload after every shot)
 const ffaSub=()=>ffaOn()?net.msub||'':'',msize=i=>ffaSub()==='chamber'&&i===1?1:WEAPONS[i].size,SUBS={'':'Normal',gun:'Gun Game',chamber:'One in the Chamber'};
 const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,BB_TIER={easy:{hp:.6,sk:0},normal:{hp:1,sk:.35},hard:{hp:1.35,sk:.55},hardcore:{hp:1.7,sk:.8}}, // Boss Battle: its own steps, on the whole bar (health and the shield you also have), and the skill the boss starts with
- tough=()=>BB.on?BB_TIER[evoTier].hp:EVO[evoTier][1]*squadUp()*(henWaves()?BOSS_UP[evoTier].hp:1);
+ tough=()=>BB.on?BB_TIER[evoTier].hp:HPX[bossTier()]*squadUp()*(henWaves()?BOSS_UP[bossTier()].hp:1);
 // Original, Co-op and Survival bosses: extra health and shield, and the skill (aim, leading, dodging, burst length) they already have on wave 1. Evolved and Boss Battle are not touched
-const BOSS_UP={easy:{hp:1.2,sk:.2},normal:{hp:1.25,sk:.42},hard:{hp:1.4,sk:.52},hardcore:{hp:1.5,sk:.6}},
+// Solo Original: bosses fight one step below the level's name (the old Easy boss is now Normal's; Easy gets a softer one of its own). Raiders, the henchman and every lobby mode keep their level
+const HPX={novice:.6,easy:.75,normal:1,hard:1.25,hardcore:1.5},SOLO_STEP={easy:'novice',normal:'easy',hard:'normal',hardcore:'hard'},bossTier=()=>!net.match&&!evoMode&&!BB.on&&!RANGE.on?SOLO_STEP[evoTier]:evoTier;
+const BOSS_UP={novice:{hp:1.15,sk:.08},easy:{hp:1.2,sk:.2},normal:{hp:1.25,sk:.42},hard:{hp:1.4,sk:.52},hardcore:{hp:1.5,sk:.6}},
  // each extra player: +50% boss health in Evolved, +75% in Co-op Original. Survival sends two bosses instead
  squadUp=()=>!net.match||BB.on||dbl()?1:1+(evoMode?.5:.75)*(party-1),
- bossSkillAt=()=>{const g=Math.min(1,(Math.max(1,dw(wave))-1)/9),k=BB.on?BB_TIER[evoTier].sk:henWaves()?BOSS_UP[evoTier].sk:0;return k+(1-k)*g};
+ bossSkillAt=()=>{const g=Math.min(1,(Math.max(1,dw(wave))-1)/9),k=BB.on?BB_TIER[evoTier].sk:henWaves()?BOSS_UP[bossTier()].sk:0;return k+(1-k)*g};
 const score=(k,t)=>k*1.35*t;
 const NUM=new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),fmt=n=>NUM.format(n); // one formatter, not a new one every frame
 const SHOT_SPEED=26.4;
 // Evolved Hard: boss bullets 15% faster and 5% more damage; Hardcore 30% faster and 10% more damage. Normal and Evolved Normal unchanged.
-const TIER_SPD={easy:.85,normal:1,hard:1.15,hardcore:1.3},TIER_DMG={easy:.95,normal:1,hard:1.05,hardcore:1.1},shotBoost=()=>1.1*TIER_SPD[evoTier],dmgBoost=()=>1.075*TIER_DMG[evoTier];
+const TIER_SPD={novice:.75,easy:.85,normal:1,hard:1.15,hardcore:1.3},TIER_DMG={novice:.9,easy:.95,normal:1,hard:1.05,hardcore:1.1},shotBoost=(t=evoTier)=>1.1*TIER_SPD[t],dmgBoost=(t=evoTier)=>1.075*TIER_DMG[t];
 // boss special attacks are the same in every tier: damage, warning and the speed they rush at you. Learn them once. The tier only scales health, shooting, movement and tricks
-const specDmg=n=>n*.75,TIER_MOVE={easy:.9,normal:1,hard:1.05,hardcore:1.1}; // how fast bosses run, weave, slide and roll, how often they try a trick and how quickly they shoot again
+const specDmg=n=>n*.75,TIER_MOVE={novice:.84,easy:.9,normal:1,hard:1.05,hardcore:1.1}; // how fast bosses run, weave, slide and roll, how often they try a trick and how quickly they shoot again
 // raiders: 5% easier across the board in every tier (how many, health, running, how often they fire, aim, bullet speed and damage), then scaled by tier:
 // n how many and how much health, f how often they fire, aim and sharp shooters, m running, v bullet speed, d bullet damage. Hard and Hardcore use the bosses' own steps
 const RAID=.95,RAID_TIER={easy:{n:.72,f:.72,m:1,v:.85,d:.92},normal:{n:1,f:1,m:1,v:1,d:1},hard:{n:1.25,f:1.05,m:1.05,v:1.15,d:1.05},hardcore:{n:1.5,f:1.1,m:1.1,v:1.3,d:1.1}},raid=k=>RAID*RAID_TIER[evoTier][k],RAID_HP=87.5,RAID_MAX=6.05,raidCount=()=>RAID_MAX*RAID_TIER[evoTier].n*Math.min(1,.45+.55*(Math.max(1,wave)-1)/(HEN.wave-2)); // raiders a player: from 45% on wave 1 to the full crowd on wave 6, the one before the henchman, and no more after that
@@ -48,14 +51,16 @@ function resetMatch(spawnAt){whirl(null,false);sirenStop();foes.splice(0).forEac
 
 // ---------- movement ----------
 // PACE scales everything a player does on foot. HOP is on top of that, for bunny hop strafing only. Bosses and raiders have their own speeds
-const MOVE=.97,JUMPV=.985,PACE=.9507*.98*MOVE,HOP=PACE*.983,SPEED={walk:7.26*PACE,sprint:12.7*PACE,aim:3.85*PACE,crouch:3.3*PACE,roll:14.3*PACE,sprintRoll:21.2*PACE,slide:9.7*PACE,slideKick:10.9*PACE,wallKick:6.5*PACE,hopMin:8.5*HOP,hopGain:1.2*HOP,hopTurn:.9*HOP,hopMax:17.5*HOP};
+const MOVE=.97,JUMPV=.985,PACE=.9507*.98*MOVE,HOP=PACE*.983,SPEED={walk:7.26*PACE,sprint:12.7*PACE,aim:3.85*PACE,crouch:3.3*PACE,roll:14.3*PACE,sprintRoll:21.2*PACE,slide:9.7*1.01*PACE,slideKick:10.9*1.01*PACE,wallKick:6.5*PACE,hopMin:8.5*HOP,hopGain:1.2*HOP,hopTurn:.9*HOP,hopMax:17.5*HOP};
 const AIR=2*7.6*JUMPV/22,EARLY=.16*.9,LATE=.14*.9,DEAD_EARLY=.40,DEAD_LATE=.35;
 let T=0,lastYaw=0;
 function inputDir(){const{f,s}=axes(),v=new THREE.Vector2(-Math.sin(yaw)*f+Math.cos(yaw)*s,-Math.cos(yaw)*f-Math.sin(yaw)*s);return v.length()>1?v.normalize():v}
 function intentDir(){const{f,s}=intentAxes(),v=new THREE.Vector2(-Math.sin(yaw)*f+Math.cos(yaw)*s,-Math.cos(yaw)*f-Math.sin(yaw)*s);return v.length()>1?v.normalize():v}
-const height=()=>P.slide||P.roll||P.down||P.kn?1.1:P.mantle?1.7:P.crouch?1.45:2.1;
+const height=()=>P.slide||P.roll||P.down||P.kn?1.1:P.mantle?1.7:P.crouch?(P.low?1.1:1.45):2.1;
 const canStand=()=>!hits(P.p.x,P.p.y,P.p.z,.4,2.1).some(b=>b.y1>P.p.y+.4);
-function stand(){if(P.crouch&&canStand())P.crouch=false;return!P.crouch}
+function stand(){if(P.crouch&&canStand())P.crouch=P.low=false;return!P.crouch}
+// a roll or slide that ends under something low leaves you crouched there, free to move, and you stand up by yourself as soon as there is room
+function lowRoof(){if(P.low){if(canStand()){P.low=false;P.crouch=false}}else if(!P.crouch&&!P.roll&&!P.slide&&!canStand()){P.crouch=P.low=true}else if(P.crouch&&!P.roll&&!P.slide&&hits(P.p.x,P.p.y,P.p.z,.4,1.45).some(b=>b.y1>P.p.y+.4))P.low=true}
 const STAM=.98*.98*.75; // every move that costs stamina: 2% less, then another 25% less (sprint, slide, roll)
 const SLR=.65; // dodge rolls and slides cost another 35% less (sprinting unchanged)
 function spend(n){P.st=Math.max(0,P.st-n);P.rest=0;if(!P.st)P.tired=true}
@@ -85,43 +90,75 @@ function wallJump(){const w=P.wall,into=P.vel.x*w.nx+P.vel.y*w.nz;P.wallUsed=w.k
 // This takes as much of that step as fits, so you end up against the wall at any speed and frame rate
 function closeGap(k,d,h){for(let i=0;i<5&&Math.abs(d)>.002;i++){d/=2;P.p[k]+=d;if(hits(P.p.x,P.p.y,P.p.z,.4,h).length)P.p[k]-=d}}
 // ---------- mantle ----------
-// Hold jump at a ledge: three quick steps up the wall, both hands on the edge, and you hang there as long as you hold. Let go of jump and you pull yourself up
-// (.5 s for a low ledge to 1.25 s for a full climb). Tap jump twice while climbing or hanging to push off backwards. A quick tap at a wall is still a wall jump.
-const MANTLE={reach:1.95,cap:2.7,low:.55,min:.5,max:1.25,back:[.55,.4,.25],run:.3,hang:2.08,sag:.16,off:.36,tap:.2,twice:.35};
-function findLedge(){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),sp=P.vel.length(),dx=sp>1.5?P.vel.x/sp:fx,dz=sp>1.5?P.vel.y/sp:fz;
- for(const b of hits(P.p.x,P.p.y+.3,P.p.z,.8,1.2)){const top=b.y1,rise=top-P.p.y;if(rise<MANTLE.low||rise>MANTLE.reach||top-(P.fy||0)>MANTLE.cap)continue;
-  const nx=P.p.x-Math.max(b.x0,Math.min(b.x1,P.p.x)),nz=P.p.z-Math.max(b.z0,Math.min(b.z1,P.p.z)),d=Math.hypot(nx,nz);if(d<.05||d>.8)continue;
+// Hold jump at a wall: one to three quick steps up it, both hands on the edge, and you hang there as long as you hold. Let go of jump and you pull yourself up
+// (.45 s for a low ledge to 1.14 s for a full climb). The crosshair picks the ledge when there is more than one. Ledges up to 3 m above the floor you left are always in reach;
+// up to 4.3 m needs a sprint and the crosshair on the ledge. Aim at one that is higher still and you run three steps up and come back down.
+// Falling past a ledge with jump held and the crosshair on it: you catch it and hang. Tap jump twice while climbing or hanging to push off backwards. A quick tap at a wall is still a wall jump.
+const MANTLE={cap:3,high:4.3,grab:2.35,low:.55,min:.455,max:1.136,span:2.7,back:[.55,.4,.25],step:.1,hang:2.08,sag:.16,off:.36,tap:.2,twice:.35,near:.9};
+const sprinty=()=>wantsSprint()&&!P.tired||P.vel.length()>SPEED.walk*1.2;
+// where the crosshair meets the wall in front of you: its height, and how far off to the side
+function aimAtWall(ix,iz,px,pz){const d=V();cam.getWorldDirection(d);const o=cam.position,k=d.x*ix+d.z*iz;if(k<.12)return null;const t=((px-o.x)*ix+(pz-o.z)*iz)/k;if(t<0)return null;
+ return{y:o.y+d.y*t,side:Math.abs((o.x+d.x*t-px)*-iz+(o.z+d.z*t-pz)*ix)}}
+// what the crosshair has rested on during the last moments: you aim at a ledge from a distance, then run at it with your eyes still up
+const eyed=[];let eyedT=0;
+function noteAim(){if(T<eyedT)eyedT=0;if(T-eyedT<.08||!sprinty()&&!held('jump'))return;eyedT=T;const d=V();cam.getWorldDirection(d);const o=cam.position,k=rayWorld(o,d,26);while(eyed.length&&(T-eyed[0].t>1.3||T<eyed[0].t))eyed.shift();if(k<26)eyed.push({x:o.x+d.x*k,y:o.y+d.y*k,z:o.z+d.z*k,t:T})}
+const eyedLedge=(b,top,lo,hi)=>eyed.some(e=>T-e.t<1.3&&e.y>top-lo&&e.y<top+hi&&e.x>b.x0-.3&&e.x<b.x1+.3&&e.z>b.z0-.3&&e.z<b.z1+.3&&Math.hypot(e.x-P.p.x,e.z-P.p.z)<3);
+function findLedge(){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),sp=P.vel.length(),dx=sp>1.5?P.vel.x/sp:fx,dz=sp>1.5?P.vel.y/sp:fz,fall=P.vy<-6,run=sprinty(),fy=P.fy||0,R_=P.vy<4?1.25:.8; // in the air a ledge you aim at is caught from a little further out
+ let best=null,score=1e9,wall=null;
+ for(const b of hits(P.p.x,P.p.y+.3,P.p.z,R_,MANTLE.high+.5)){if(b.edge)continue;
+  const nx=P.p.x-Math.max(b.x0,Math.min(b.x1,P.p.x)),nz=P.p.z-Math.max(b.z0,Math.min(b.z1,P.p.z)),d=Math.hypot(nx,nz);if(d<.05||d>R_)continue;
   const ix=-nx/d,iz=-nz/d;if(ix*dx+iz*dz<.35&&ix*fx+iz*fz<.35)continue; // moving or looking at the wall
+  const aim=aimAtWall(ix,iz,P.p.x+ix*d,P.p.z+iz*d),top=b.y1,rise=top-P.p.y,on=!!aim&&aim.side<1.6&&Math.abs(aim.y-top)<MANTLE.near+(fall?.5:0);
+  if(b.y0<P.p.y+.9&&(!wall||top>wall.top)&&d<.55)wall={top,ix,iz,d,on:!!aim&&aim.side<1.6&&aim.y>top-1.6||eyedLedge(b,top,1.3,.3)};
+  if(rise<MANTLE.low)continue;
+  const high=top-fy>MANTLE.cap;if(high&&!(run&&(on&&aim.y>top-.7||eyedLedge(b,top,1,.3))&&top-fy<=MANTLE.high))continue;
+  if(fall&&!on&&!eyedLedge(b,top,1,.3))continue;
+  // is there wall under the ledge to run up? If not (a balcony rail in the open), your hands have to reach it from where you are
+  const foot=!fall&&hits(P.p.x,P.p.y+.15,P.p.z,.8,.9).some(q=>!q.edge&&(Math.max(q.x0,Math.min(q.x1,P.p.x))-P.p.x)*ix+(Math.max(q.z0,Math.min(q.z1,P.p.z))-P.p.z)*iz>.05);
+  if(rise>MANTLE.grab&&!foot||d>.8&&!(on||eyedLedge(b,top,1,.3)))continue;
+  const off=Math.min(d,MANTLE.off),hx=P.p.x+ix*(d-off),hz=P.p.z+iz*(d-off);
+  if(hits(hx,P.p.y+.12,hz,.3,rise+1.75).length)continue; // something over your head on the way up
+  const s=(aim?Math.abs(aim.y-top):2)+(high?.2:0);if(s>=score)continue;
   for(const k of MANTLE.back){const tx=P.p.x+ix*(d+k),tz=P.p.z+iz*(d+k);
-   if(!hits(tx,top+.05,tz,.4,2.1).length&&Math.abs(floorAt({x:tx,z:tz,y:top+.3},.4)-top)<.12)return{x:tx,z:tz,y:top,ix,iz,rise,gap:d}}}
+   if(!hits(tx,top+.05,tz,.4,2.1).length&&Math.abs(floorAt({x:tx,z:tz,y:top+.3},.4)-top)<.12){best={x:tx,z:tz,y:top,ix,iz,rise,gap:d,off,hx,hz,high,foot,fall};score=s;break}}}
+ if(best)return best;
+ // the ledge you aim at is out of reach: run at it anyway
+ if(wall&&wall.on&&run&&wall.top-fy>MANTLE.high&&P.vy>0&&P.p.y-fy<.8){const off=Math.min(wall.d,MANTLE.off);return{miss:true,x:P.p.x,z:P.p.z,y:P.p.y+3,ix:wall.ix,iz:wall.iz,rise:3,gap:wall.d,off,hx:P.p.x+wall.ix*(wall.d-off),hz:P.p.z+wall.iz*(wall.d-off),foot:true}}
  return null}
 function startMantle(){if(P.mantle||P.roll||P.slide||P.tased||P.caught||P.down||T<(P.noMantle||0)||!held('jump'))return false;
  const l=findLedge();if(!l)return false;
  P.strike=null;P.crouch=false;P.tapped=false;stopReload();P.reload=0;P.press=null;P.wall=null;P.wallPress=null;P.chain=0;scoped=false;
  // where you hang: hands on the edge, arms long, toes on the wall. A low ledge leaves you where you are, leaning on it. gap: from your middle to the wall
- const off=Math.min(l.gap,MANTLE.off),hx=P.p.x+l.ix*(l.gap-off),hz=P.p.z+l.iz*(l.gap-off),floor=floorAt({x:hx,z:hz,y:P.p.y},.3),hy=Math.max(P.p.y,Math.min(l.y-1.35,P.p.y+.95)),low=Math.max(floor+.02,l.y-MANTLE.hang); // hy: the top of the steps. low: where your weight settles, arms straight
- P.mantle={t:0,phase:0,steps:0,open:held('jump'),dur:MANTLE.min+(MANTLE.max-MANTLE.min)*Math.max(0,Math.min(1,(l.rise-MANTLE.low)/(MANTLE.cap-MANTLE.low))),x0:P.p.x,y0:P.p.y,z0:P.p.z,hx,hy,hz,low:Math.min(hy,low),off,...l};
+ const y0=P.p.y,floor=floorAt({x:l.hx,z:l.hz,y:y0},.3),hang=Math.max(floor+.02,l.y-MANTLE.hang); // hang: where your weight settles, arms straight
+ const hy=l.miss?y0+1.15:Math.max(y0,Math.min(l.y-1.35,y0+Math.max(.95,l.y-2.03-y0))),climb=hy-y0,n=l.miss||l.high?3:Math.max(1,Math.min(3,Math.ceil(climb/.34))); // hy: the top of the steps
+ const m=P.mantle={t:0,phase:0,steps:0,n,run:n*MANTLE.step*(l.high?1.2:1),dur:MANTLE.min+(MANTLE.max-MANTLE.min)*Math.max(0,Math.min(1,(l.rise-MANTLE.low)/(MANTLE.span-MANTLE.low))),x0:P.p.x,y0,z0:P.p.z,hy,low:Math.min(hy,hang),...l};
+ if(l.fall||!l.foot||climb<.04){m.low=hang<l.y-.5?hang:m.low;hangOn(m)}
  P.vel.set(0,0);P.vy=0;P.anim=12;P.ground=false;buzz('hzMove');return true}
+// both hands on the edge: from wherever you are, your weight settles onto straight arms
+function hangOn(m){m.phase=1;m.t=0;m.sx=P.p.x;m.sy=P.p.y;m.sz=P.p.z;m.sag=Math.max(MANTLE.sag,Math.hypot(m.hx-m.sx,m.low-m.sy,m.hz-m.sz)/9);beep(95,.09,'triangle',.12,55);buzz('hzMove')}
 // 0 to .3: the steps, .3: hanging, .3 to 1: the pull-up. Teammates are sent this one number
-const mantleProg=m=>m.phase===0?.3*Math.min(1,m.t/MANTLE.run):m.phase===1?.3:.3+.7*Math.min(1,m.t/m.dur);
+const mantleProg=m=>m.phase===0?.1*(3-m.n+m.n*Math.min(1,m.t/m.run)):m.phase===1?.3:.3+.7*Math.min(1,m.t/m.dur);
 // jump pressed again while on the wall: two quick taps push you off backwards
 function mantleTap(){const m=P.mantle;if(m.phase===2&&m.t>m.dur*.7)return; // already over the edge
- if(m.tapAt!==undefined&&T-m.tapAt<=MANTLE.twice){P.mantle=null;P.ground=false;P.noMantle=T+.5;P.vel.set(-m.ix*SPEED.wallKick*1.1,-m.iz*SPEED.wallKick*1.1);P.wallLock=.28;P.wall=P.wallPress=null;P.wallUsed=null;leap(7.6);beep(320,.12,'triangle',.08,760);buzz('hzMove');return}
+ if(m.miss){m.tapAt=undefined;return kickOff(m)}
+ if(m.tapAt!==undefined&&T-m.tapAt<=MANTLE.twice){P.mantle=null;if(P.offM)offWall();P.ground=false;P.noMantle=T+.5;P.vel.set(-m.ix*SPEED.wallKick*1.1,-m.iz*SPEED.wallKick*1.1);P.wallLock=.28;P.wall=P.wallPress=null;P.wallUsed=null;leap(7.6);beep(320,.12,'triangle',.08,760);buzz('hzMove');return}
  m.tapAt=T}
-function stepMantle(dt){const m=P.mantle,e=x=>x*x*(3-2*x),hold=held('jump');m.t+=dt;P.vy=0;P.anim=12;P.vel.set(0,0);P.ground=false;
+function kickOff(m){P.mantle=null;if(P.offM)offWall();P.noMantle=T+.3;P.wall={nx:-m.ix,nz:-m.iz,key:'m'+m.x0.toFixed(1)+':'+m.z0.toFixed(1),at:T};P.wallUsed=null;wallJump()}
+// leaving the wall early, for any reason: step back to where your body fits, or the wall would hold on to you
+function offWall(){const m=P.offM;P.offM=null;const g=m.off+(m.hx-P.p.x)*m.ix+(m.hz-P.p.z)*m.iz;if(g<.42){P.p.x-=m.ix*(.42-g);P.p.z-=m.iz*(.42-g)}}
+function stepMantle(dt){const m=P.offM=P.mantle,e=x=>x*x*(3-2*x),hold=held('jump');m.t+=dt;P.vy=0;P.anim=12;P.vel.set(0,0);P.ground=false;
+ if(m.phase<2&&!hold&&!m.fall&&T-(P.jumpAt===undefined?-9:P.jumpAt)<MANTLE.tap){if(!m.miss)return kickOff(m);P.mantle=null;P.noMantle=T+.3;return} // a quick tap was a wall jump, not a climb
  if(m.phase===0){
-  if(!hold&&T-(P.jumpAt===undefined?-9:P.jumpAt)<MANTLE.tap){P.mantle=null; // a quick tap was a wall jump, not a climb
-   P.wall={nx:-m.ix,nz:-m.iz,key:'m'+m.x0.toFixed(1)+':'+m.z0.toFixed(1),at:T};P.wallUsed=null;return wallJump()}
-  const k=Math.min(1,m.t/MANTLE.run),n=Math.min(3,1+(k*3|0)),q=(Math.min(2.999,k*3))%1,u=(n-1+e(q))/3; // each step is a push, not a glide
-  if(n>m.steps){m.steps=n;beep(150-n*12,.05,'triangle',.07,70)}
+  const k=Math.min(1,m.t/m.run),n=Math.min(m.n,1+(k*m.n|0)),q=Math.min(m.n-.001,k*m.n)%1,u=(n-1+e(q))/m.n; // each step is a push, not a glide
+  if(n>m.steps){m.steps=n;beep(150-(3-m.n+n)*12,.05,'triangle',.07,70)}
   const out=.12;P.p.x=m.x0+(m.hx-m.ix*out-m.x0)*e(k);P.p.z=m.z0+(m.hz-m.iz*out-m.z0)*e(k);P.p.y=m.y0+(m.hy-m.y0)*(k>=1?1:u);
-  if(k>=1){m.phase=1;m.t=0;beep(95,.09,'triangle',.12,55);buzz('hzMove')}return}
- if(m.phase===1){const q=Math.min(1,m.t/MANTLE.sag);P.p.set(m.hx-m.ix*.12*(1-e(q)),m.hy+(m.low-m.hy)*e(q),m.hz-m.iz*.12*(1-e(q)));if(hold||q<1)return;m.phase=2;m.t=0;beep(180,.1,'triangle',.05,260)}
+  if(k>=1){if(m.miss){P.mantle=null;P.noMantle=T+.7;P.vel.set(-m.ix*1.6,-m.iz*1.6);P.vy=.6;P.anim=5;beep(200,.12,'triangle',.05,90)}else hangOn(m)}return}
+ if(m.phase===1){const q=e(Math.min(1,m.t/m.sag));P.p.set(m.sx+(m.hx-m.sx)*q,m.sy+(m.low-m.sy)*q,m.sz+(m.hz-m.sz)*q);if(hold||m.t<m.sag)return;m.phase=2;m.t=0;beep(180,.1,'triangle',.05,260)}
  // the pull-up: chest to the edge, forearms over it, then the feet
  const k=Math.min(1,m.t/m.dur),R=m.y-m.low,seg=(a,b)=>e(Math.max(0,Math.min(1,(k-a)/(b-a)))),r1_=Math.min(R,1.28),r2=Math.min(r1_,.92),
   drop=R-(R-r1_)*seg(0,.4)-(r1_-r2)*seg(.34,.62)-r2*seg(.58,.94),fw=.2*seg(.36,.62)+.8*seg(.6,1);
  P.p.y=m.y-drop;P.p.x=m.hx+(m.x-m.hx)*fw;P.p.z=m.hz+(m.z-m.hz)*fw;
- if(k>=1){P.p.set(m.x,m.y,m.z);P.mantle=null;P.ground=true;P.fy=m.y;P.landed=-9;P.vel.set(m.ix*2.2,m.iz*2.2);beep(120,.08,'sine',.05)}}
+ if(k>=1){P.p.set(m.x,m.y,m.z);P.mantle=P.offM=null;P.ground=true;P.fy=m.y;P.landed=-9;P.vel.set(m.ix*2.2,m.iz*2.2);beep(120,.08,'sine',.05)}}
 function stepWall(){if(P.mantle)return;if(P.ground){P.wall=P.wallUsed=P.wallPress=null;P.wallLock=0;return}
  const c=wallTouch();if(!c){P.wall=null;return}
  if(c.key===P.wallUsed||(P.wall&&P.wall.key===c.key))return; // one kick per wall face until you land or touch another
@@ -199,7 +236,7 @@ function stepStrike(dt){const s=P.strike;if(!s)return;const t0=s.t;s.t+=dt;
 let punch=0; // the camera takes the impact
 const turn=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);v.set(v.x*c+v.y*s,-v.x*s+v.y*c)}; // same sense as yaw
 
-function stepPlayer(dt){
+function stepPlayer(dt){if(P.offM&&!P.mantle)offWall();
  P.cool-=dt;P.rest+=dt;P.hurtAt+=dt;
  if(P.reload){P.reload-=dt;if(P.reload<=0){const w=WEAPONS[P.weapon];
   if(w.each){P.mag[P.weapon]++;reloadRound(P.weapon,P.mag[P.weapon]===msize(P.weapon));P.reload=P.mag[P.weapon]<msize(P.weapon)?w.reload+P.reload:0}
@@ -217,7 +254,7 @@ function stepPlayer(dt){
  if(sprint&&P.ground)spend(15.12*STAM*dt);
  if(P.rest>.6)P.st=Math.min(100,P.st+40*dt);
  if(P.st>=22.5)P.tired=false;
- if(P.hurtAt>4)P.hp=Math.min(duelOn()?DUEL_HP:100,P.hp+15*dt);
+ if(P.hurtAt>4)P.hp=Math.min(duelOn()?duelHP():100,P.hp+15*dt);
  if(P.roll){P.roll=Math.max(0,P.roll-dt);P.vel.copy(P.dir).multiplyScalar(P.sprintRoll?SPEED.sprintRoll:SPEED.roll)}
  else if(P.slide){P.slide=Math.max(0,P.slide-dt);P.vel.copy(P.dir).multiplyScalar(SPEED.slide+SPEED.slideKick*P.slide)}
  else if(!P.ground&&P.wallLock>0)P.wallLock-=dt;
@@ -233,7 +270,7 @@ function stepPlayer(dt){
   const mg=Math.hypot(f,s)||1,sk=Math.hypot(f,s*.85)/mg,sa=Math.abs(s)/mg;
   if(!(P.chain&&T-P.landed<=LATE*AIR))P.vel.lerp(want.multiplyScalar(sp*sk),1-Math.exp(-(usingPad()?30:18)*(1-.1*sa)*dt))}
  if(P.ground&&T-P.landed>DEAD_LATE*AIR)P.chain=0;
- const h=height(),was=P.ground;
+ noteAim();lowRoof();const h=height(),was=P.ground;
  stepStrike(dt);
  // a strike carries you at its own speed; your running speed is kept for afterwards
  const dash=P.strike&&P.strike.go>0,mx_=dash?P.strike.x*P.strike.go:P.vel.x*swift(),mz_=dash?P.strike.z*P.strike.go:P.vel.y*swift();
@@ -437,7 +474,7 @@ function stepBoss(f,dt,targets){
  let tp=targets[0];for(const t of targets)if(f.p.distanceToSquared(t)<f.p.distanceToSquared(tp))tp=t;
  const dx=tp.x-f.p.x,dz=tp.z-f.p.z,dist=Math.hypot(dx,dz)||1,nx=dx/dist,nz=dz/dist;
  const eye=V().set(f.p.x,f.p.y+(isLow(f)?1.1:1.7),f.p.z),to=V().set(tp.x,tp.y+(tp.low?.8:1.4),tp.z).sub(eye),len=to.length();to.normalize();
- const sees=rayWorld(eye,to,len)>=len-.01,tm=TIER_MOVE[evoTier],ag=(f.kind===BANDIT?1+.5*Math.max(0,1-f.hp/f.max):f.kind===8?1.05:1)*tm,run=(4.56+4*skill)*ag,rush=run/tm; // DeBandit grows more aggressive as his health drops: 0% at full health, 49.5% at 1 of 100 (speed, weaving, tricks, shooting pace). base values are 5% down; the per-wave increases are untouched
+ const sees=rayWorld(eye,to,len)>=len-.01,tm=TIER_MOVE[bossTier()],ag=(f.kind===BANDIT?1+.5*Math.max(0,1-f.hp/f.max):f.kind===8?1.05:1)*tm,run=(4.56+4*skill)*ag,rush=run/tm; // DeBandit grows more aggressive as his health drops: 0% at full health, 49.5% at 1 of 100 (speed, weaving, tricks, shooting pace). base values are 5% down; the per-wave increases are untouched
  if(f.kind===SHAMAN){f.healT=Math.max(0,f.healT-dt);
   if(f.healing>0){f.healing-=dt;if(f.healing<=0){f.healing=0;f.hp=f.max}}else if(!f.healT&&f.hp<f.max*.75){f.healing=.6;f.healT=15}}
  if(f.kind===BANDIT){if(f.hp<f.max*.4)f.jacked=true;else if(f.hp>=f.max*.75)f.jacked=false}
@@ -479,14 +516,14 @@ function stepBoss(f,dt,targets){
  f.prog=f.move?1-f.move/f.len:0;
  if(f.act){f.anim=f.act;f.prog=f.act===7?rushRun(f)-f.actT:f.act===12?1-f.actT:f.act===8?1-f.actT/LASSO.wind:f.act===10?1-f.actT/DOUG.tase:f.act===13?1-f.actT/EXP.spin:f.act===14?1-f.actT/YO.wind:f.act===15?1-f.actT/YO.throw:f.act===11?1-f.actT/EXP.pause:f.act===16?1-f.actT/CHIEF.call:Math.min(1,(LASSO.throw-f.actT)/LASSO.flight)}f.face=isLow(f)?Math.atan2(-f.vx,-f.vz):Math.atan2(-dx,-dz);
  // shooting: leads you better and scatters less every wave, and fires in longer bursts
- const G=GUNPLAY[f.evolved&&BOSSES[f.kind].gun===5?1:BOSSES[f.kind].gun],speed=SHOT_SPEED*G.speed*shotBoost();eye.y=f.p.y+(isLow(f)?1.1:1.7*f.hy);
- f.cool-=dt;if(sees&&dist<45&&f.cool<=0&&f.anim!==1&&!flee&&!f.healing&&!f.act){
+ const G=GUNPLAY[f.evolved&&BOSSES[f.kind].gun===5?1:BOSSES[f.kind].gun],speed=SHOT_SPEED*G.speed*shotBoost(bossTier());eye.y=f.p.y+(isLow(f)?1.1:1.7*f.hy);
+ f.cool-=dt;if(sees&&dist<45&&f.cool<=0&&f.anim!==1&&!flee&&!f.healing&&(!f.act||f.act===12&&f.kind===EXPELL&&dist>4)){
   if(f.burst<=0)f.burst=G.burst(skill);f.burst--;f.cool=(f.burst>0?G.gap:Math.max(.55,(1.785-1.1*skill)*G.pause))/ag/(f.kind===8?1.5/1.05:1); // Amethyst: shots 50% faster in all (5% of it is her aggression)
   const flight=len/speed,lead=.095+.85*skill,spread=(.1155-.102*skill)*G.spread*(f.kind===8?.95:1);
   for(const hand of f.evolved?onCall(f)?[-1,-1]:[-1,1]:[0]){const from=eye.clone().add(V().set(-nz*hand*.42,0,nx*hand*.42));
    const aimAt=V().set(tp.x+(tp.vx||0)*flight*lead,tp.y+(tp.low?.8:1.3),tp.z+(tp.vz||0)*flight*lead).sub(from).normalize();
    aimAt.x+=(Math.random()-.5)*spread;aimAt.y+=(Math.random()-.5)*spread*.6;aimAt.z+=(Math.random()-.5)*spread;aimAt.normalize();
-   addShot(++shotId,from.addScaledVector(aimAt,.8),aimAt.multiplyScalar(speed),BOSS_DMG*G.dmg*dmgBoost()*(hand?.7:1),f.id)}}}
+   addShot(++shotId,from.addScaledVector(aimAt,.8),aimAt.multiplyScalar(speed),BOSS_DMG*G.dmg*dmgBoost(bossTier())*(hand?.7:1),f.id)}}}
 // solo and co-op: a new wave starts with full health and stamina (so a run's time is about speed, not about who limps through)
 let bossHold=0; // seconds the boss has waited for everyone's health to reach 100 (gives up after 30 so a stuck bar can never stall the wave)
 const teamFull=()=>(!P.alive||P.kn||P.hp>=99.5)&&(!net.mates||[...net.mates.values()].every(m=>!m.alive||m.kn||(m.H===undefined?100:m.H)>=99.5));
@@ -737,7 +774,7 @@ function bossSkill(f,dt,tp,dist,sees,len){
 // From full health that leaves you on 15. Rolling through the moment he reaches you gets you clear.
 const DOUG={wind:.7,run:3.2,every:6.5,reach:34,tase:2.5,hit:2.2,tick:.25,left:15};
 // ---------- Expell's staff: when Make It Rain misses ----------
-const EXP={pause:.5,reach:15,spin:.6,hit:3.6,run:1.8,turns:3};
+const EXP={pause:.5,dash:3,spin:.6,hit:3.6,run:1.8,turns:3};
 // ---------- Eugene's yoyo: 10 m whip, the same damage as the knife ----------
 const YO={every:3.4,reach:10,wind:.5,throw:.4,dmg:50,half:.9}; // Eugene: inside 10 m (clear line) he winds up, then takes a share of your health; then a 3.4 s rest
 // ---------- Amethyst's phone: a glitching ring, the flip phone at her ear, then she is 15 m behind you (anywhere in a 75 degree cone) ----------
@@ -780,9 +817,10 @@ function brawl(f,dt,tp,dist,sees){const k=f.kind;
   f.skillT-=dt;if(!f.act&&f.skillT<=0&&sees&&f.ground&&!f.move&&dist<=DOUG.reach&&dist>3){f.act=7;f.actT=DOUG.run+DOUG.wind;f.skillT=DOUG.every;f.hops=0}
   return false}
  if(k===EXPELL){
-  if(f.rainMiss&&(f.act===9||!f.act)){f.rainMiss=false;if(sees&&dist<=EXP.reach&&f.ground){f.act=11;f.actT=EXP.pause;f.skillT=8;f.hops=0;f.move=0;return true}}
-  if(f.act===11){f.actT-=dt;if(f.actT<=0){f.act=12;f.actT=2}return true}
-  if(f.act===12){f.actT-=dt;f.hops=0;if(dist<=2.3||f.actT<=0){if(dist<=3){f.act=13;f.actT=EXP.spin;f.vx=f.vz=0}else{f.act=0;f.cool=Math.max(f.cool,.8)}}return true}
+  // a miss always earns the whirlwind: he keeps it until he can see you (sniping meanwhile), then raises the staff, runs you down and spins. No new money fan until that is done
+  if(f.rainMiss){f.skillT=Math.max(f.skillT,1);if(!f.act&&f.move)f.next=Math.max(f.next,.2);if(sees&&!f.act&&!f.move&&f.ground){f.rainMiss=false;f.act=11;f.actT=EXP.pause;f.skillT=8;f.hops=0;return true}}
+  if(f.act===11){f.actT-=dt;if(f.actT<=0){f.act=12;f.actT=EXP.dash}return true}
+  if(f.act===12){f.actT-=dt;f.hops=0;if(dist<=2.3||f.actT<=0){f.act=13;f.actT=EXP.spin;f.vx=f.vz=0}return true}
   if(f.act===13){f.actT-=dt;if(f.actT<=0){f.act=0;f.cool=Math.max(f.cool,1)}return true}
   return false}
  if(k===4){
@@ -966,14 +1004,14 @@ function bossLook(f,dt){if(!f.actModel)return;
 // ---------- duel: my shield, health and lives are mine; the other player's hits arrive as damage totals ----------
 const shieldBarsOf=(sh,max)=>sh<=0?0:sh>max/2?2:1;
 function duelDamage(n,from){if(!P.alive||P.prot>0||!(n>0))return;{const o=net.mates.get(from);if(o&&o.p)markHit(o.p.x,o.p.z);else if(from==='_')markHit(undefined,undefined)}
- const before=shieldBarsOf(P.shield,DUEL_SHIELD),s=Math.min(P.shield,n);P.shield-=s;P.hp-=n-s;P.hurtAt=0;hurt=.8;
- const after=shieldBarsOf(P.shield,DUEL_SHIELD);
+ const before=shieldBarsOf(P.shield,duelSH()),s=Math.min(P.shield,n);P.shield-=s;P.hp-=n-s;P.hurtAt=0;hurt=.8;
+ const after=shieldBarsOf(P.shield,duelSH());
  if(after<before){const last=after===0;shieldBreak(last);breakFx({p:P.p,sc:cfg.shieldCol},last);myBreak(last?'YOUR SHIELD BROKE':'OUTER SHIELD BROKE')}
  else if(s>0){shieldSound();buzz('hzShield')}else{buzz('hzHurt');beep(90,.2,'sawtooth',.1)}
  if(P.hp<=0){P.hp=0;P.alive=false;P.mantle=null;P.lives=Math.max(0,P.lives-1);P.respawn=FFA_RESPAWN;P.shield=0;if(ffaOn())ffaDied(from);stopReload();P.reload=0;P.tapped=false;P.strike=null;scoped=false;clearInput();buzz('hzHurt');beep(70,.5,'sawtooth',.14)}}
 function myBreak(text){const e=$('mybroke');if(!e)return;e.textContent=text;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
 // a new round: both players start from fresh, a different pair of tiles each round (the same on both machines)
-function duelRound(a,b){P.p.set(a.x,a.y,a.z);P.vel.set(0,0);Object.assign(P,freshP(),{hp:DUEL_HP,shield:DUEL_SHIELD,lives:DUEL_LIVES,prot:3,respawn:0});
+function duelRound(a,b){P.p.set(a.x,a.y,a.z);P.vel.set(0,0);Object.assign(P,freshP(),{hp:duelHP(),shield:duelSH(),lives:DUEL_LIVES,prot:3,respawn:0});
  showWeapon(me,P.weapon);yaw=Math.atan2(-(b.x-a.x),-(b.z-a.z));pitch=0;lastYaw=yaw;shoulder=shoulderPos=1;clearInput();scoped=false}
 function stepDuel(dt){if(!duelOn())return;if(P.prot>0)P.prot=Math.max(0,P.prot-dt);if(ffaOn()&&!P.alive&&P.respawn>0){P.respawn-=dt;if(P.respawn<=0)ffaRespawn()}}
 // free for all: I record who eliminated me (my own running totals go out as KB), then come back after 3 s on the tile farthest from everyone
@@ -981,7 +1019,7 @@ function ffaDied(by){net.killer=by||null;if(by){if(by==='_')net.killer='_';net.k
 function ffaRespawn(){const others=[...net.mates.values()].filter(m=>m.alive),list=[];
  for(const q of spawnNodes){let d=1e9;for(const m of others)d=Math.min(d,Math.hypot(q.x-m.p.x,q.z-m.p.z));list.push([d,q])}
  list.sort((a,b)=>b[0]-a[0]);const q=list[Math.random()*Math.min(6,list.length)|0][1];
- P.p.set(q.x,q.y,q.z);P.vel.set(0,0);Object.assign(P,freshP(),{hp:DUEL_HP,shield:DUEL_SHIELD,lives:1,prot:2.5,respawn:0});
+ P.p.set(q.x,q.y,q.z);P.vel.set(0,0);Object.assign(P,freshP(),{hp:duelHP(),shield:duelSH(),lives:1,prot:2.5,respawn:0});
  let o=null,od=1e9;for(const m of others){const d=Math.hypot(m.p.x-q.x,m.p.z-q.z);if(d<od){od=d;o=m}}
  yaw=o?Math.atan2(-(o.p.x-q.x),-(o.p.z-q.z)):Math.random()*6.28;pitch=0;lastYaw=yaw;showWeapon(me,P.weapon);shoulder=shoulderPos=1;clearInput();scoped=false;hurt=0;net.killer=null}
 

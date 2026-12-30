@@ -235,8 +235,8 @@ ffaHud();feedHud();hitT-=dt;hurt=Math.max(0,hurt-dt*2);flashSpread=Math.max(0,fl
  if(!(P.roll&&P.flip))spread=cfg.xDynamic&&playing()?Math.round(Math.min(10,P.vel.length()*.6)+flashSpread*5+(P.ground?0:4)):0;
  if(gunOut&&P.weapon===SNIPER&&!scoped)spread=20;
  drawCross(false,spread);
- {const dl=duelOn()||BB.on;$('myshield').style.display=dl?'block':'none';if(dl){$('mysh').style.width=Math.max(0,Math.min(100,(P.shield-DUEL_SHIELD/2)/(DUEL_SHIELD/2)*100))+'%';$('mysh2').style.width=Math.max(0,Math.min(100,P.shield/(DUEL_SHIELD/2)*100))+'%'}}const dl=duelOn();
- $('hpf').style.width=(dl?P.hp/DUEL_HP*100:P.hp)+'%';$('stf').style.width=P.st+'%';$('stf').style.background=P.tired?'#b0602a':'#e8d44d';
+ {const dl=duelOn()||BB.on;$('myshield').style.display=dl?'block':'none';if(dl){$('mysh').style.width=Math.max(0,Math.min(100,(P.shield-duelSH()/2)/(duelSH()/2)*100))+'%';$('mysh2').style.width=Math.max(0,Math.min(100,P.shield/(duelSH()/2)*100))+'%'}}const dl=duelOn();
+ $('hpf').style.width=(dl?P.hp/duelHP()*100:P.hp)+'%';$('stf').style.width=P.st+'%';$('stf').style.background=P.tired?'#b0602a':'#e8d44d';
  const w=WEAPONS[P.weapon];say('ammo',w.name+'  '+(!w.size?'':P.reload&&!w.each?'RELOADING':(P.reload?'LOADING ':'')+P.mag[P.weapon]+' / '+msize(P.weapon)));
  say('info',net.mode==='ffa'&&state!=='play'?'':RANGE.on?'':ffaOn()?`${ffaSub()?SUBS[ffaSub()].toUpperCase():'FREE FOR ALL'} · ${ffaTime()}\nELIMINATIONS ${kills}${ffaSub()==='gun'?' · LEVEL '+(ggLv()+1)+' / '+LADDER.length+(ggLv()>=LADDER.length-1?' · KNIFE KILL WINS':''):''}`:dl?`DUEL · ROUND ${net.rn} · YOU ${net.rd?.w?net.rd.w[net.slot]:0} – ${net.rd?.w?net.rd.w[1-net.slot]:0} · FIRST TO ${DUEL_WINS}`:[...net.mates.values()].map(m=>`${m.name}: ${m.alive?'alive':'down'}`).join('\n'));
  $('msg').classList.toggle('use',!!USE.target&&state==='play');

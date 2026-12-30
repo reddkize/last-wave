@@ -66,9 +66,10 @@ const ART=(()=>{const r=TEX.rand,HAZE=0x8d6670,WARM=[196,120,88],COOL=[112,90,12
  const at=new THREE.Object3D();
  function blobShadows(){let n=0;const put=p=>{if(n>=44)return;const y=floorAt(p,.2),h=Math.max(0,p.y-y);at.position.set(p.x,y+.02,p.z);at.scale.setScalar(1/(1+h*.45));at.updateMatrix();blobs.setMatrixAt(n++,at.matrix)};
   if(state!=='menu'&&me.g.visible)put(P.p);for(const f of foes)put(f.g.position);blobs.count=n;blobs.instanceMatrix.needsUpdate=true}
+ // (far: pushed out until the whole tower stands outside the wall; two used to reach in through the corners)
  // gutted towers beyond the boundary: floor slabs on bare columns, broken off unevenly
  const towers=GEO.Mesher(4);
- for(let i=0;i<20;i++){const a=i/20*Math.PI*2+r()*.14,d=58+r()*26,x=Math.cos(a)*d*1.02,z=Math.sin(a)*d,W=7+r()*6,floors=3+(r()*9|0),tint=[0x8d7c78,0x756668,0x9a8478][i%3];
+ for(let i=0;i<20;i++){const a=i/20*Math.PI*2+r()*.14,d=58+r()*26,x0=Math.cos(a)*d*1.02,z0=Math.sin(a)*d,W=7+r()*6,far=Math.max(1,Math.min((AX+3+W/2)/Math.abs(x0),(AZ+3+W/2)/Math.abs(z0))),x=x0*far,z=z0*far,floors=3+(r()*9|0),tint=[0x8d7c78,0x756668,0x9a8478][i%3];
   for(let f=0;f<floors;f++){const y=f*3.4,top=f>floors-3,sw=W*(top?.4+r()*.6:1),off=(W-sw)*(r()<.5?-.5:.5);
    towers.box(tint,sw,.45,W*(top?.6+r()*.4:1),x+off,y+3.4,z,0,top&&r()<.5?[0,0,(r()-.5)*.35]:undefined);
    for(const[cx,cz]of[[-1,-1],[1,-1],[-1,1],[1,1]])if(!top||r()<.55)towers.box(tint,.6,3.4,.6,x+cx*(W/2-.4),y+1.7,z+cz*(W/2-.4));

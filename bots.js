@@ -11,8 +11,8 @@ function botPeers(){const L=net.lobby?net.lobby.peers():[];
  return Array.isArray(B)?B.filter(b=>b&&typeof b.id==='string'&&b.id.startsWith('bot:')).slice(0,BOT_MAX).map(b=>({peer:b.id,sameTab:false,bot:true,presence:b})):[]}
 const botRoom=()=>net.role==='host'&&(hostPeer()?.presence.mode||net.mode)==='ffa'&&!net.match;
 function botCharacters(){const k=['potsticker','robo','nomad','redskies','pj','pjB','pjC','skyshred','skyshredB','tallboy'].filter(c=>SKINS.names[c]);return k}
-function botNew(){const used=new Set(net.bots.map(b=>b.id));let n=1;while(used.has('bot:'+n))n++;const id='bot:'+n,cs=botCharacters(),b={id,n,p:V(),yaw:0,vy:0,alive:true,hp:DUEL_HP,sh:DUEL_SHIELD,prot:0,respawn:0,cool:0,burst:0,side:1,turnT:0,shots:0,applied:{},tm:0,pace:.92+Math.random()*.2,range:7+Math.random()*6,stuck:0,
-  pres:{id,t:Date.now()+n,dn:'Bot '+n,c:cs[Math.random()*cs.length|0],sk:'',rk:'',mm:0,p:[0,0,0,0],a:[0,0,0,1,0,0],al:1,kn:0,tm:0,ac:50,H:DUEL_HP,sc:'cyan',hp:DUEL_HP,sh:DUEL_SHIELD,lv:1,rn:1,pr:0,hh:2.1,X:{},KB:{},LH:{}}};return b}
+function botNew(){const used=new Set(net.bots.map(b=>b.id));let n=1;while(used.has('bot:'+n))n++;const id='bot:'+n,cs=botCharacters(),b={id,n,p:V(),yaw:0,vy:0,alive:true,hp:duelHP(),sh:duelSH(),prot:0,respawn:0,cool:0,burst:0,side:1,turnT:0,shots:0,applied:{},tm:0,pace:.92+Math.random()*.2,range:7+Math.random()*6,stuck:0,
+  pres:{id,t:Date.now()+n,dn:'Bot '+n,c:cs[Math.random()*cs.length|0],sk:'',rk:'',mm:0,p:[0,0,0,0],a:[0,0,0,1,0,0],al:1,kn:0,tm:0,ac:50,H:duelHP(),sc:'cyan',hp:duelHP(),sh:duelSH(),lv:1,rn:1,pr:0,hh:2.1,X:{},KB:{},LH:{}}};return b}
 function botEdit(what){if(!botRoom())return;
  if(what==='add'){const real=members().filter(p=>!p.bot).length;if(net.bots.length>=BOT_MAX||real+net.bots.length>=cap('ffa')){net.error='The lobby is full.';return show('lobby')}net.bots.push(botNew())}
  else if(what==='del')net.bots.pop();else if(what==='clear')net.bots.length=0;
@@ -25,8 +25,8 @@ function botTrim(){if(net.role!=='host'||net.match)return;const mode=hostPeer()?
  if(ch){botPublish();if(screen_==='lobby')show('lobby')}}
 const botHere=()=>peers().some(p=>p.bot);
 // ----- match -----
-function botsBegin(m,ids,spots){if(net.role!=='host')return;for(const b of net.bots){const i=ids.indexOf(b.id),at=spots&&spots[Math.max(0,i)];if(at)b.p.set(at.x,at.y,at.z);Object.assign(b,{alive:true,hp:DUEL_HP,sh:DUEL_SHIELD,prot:3,respawn:0,cool:1,burst:0,vy:0,shots:0,applied:{},tm:0});
-  Object.assign(b.pres,{mm:m,X:{},KB:{},LH:{},al:1,hp:DUEL_HP,sh:DUEL_SHIELD,H:DUEL_HP,pr:1})}}
+function botsBegin(m,ids,spots){if(net.role!=='host')return;for(const b of net.bots){const i=ids.indexOf(b.id),at=spots&&spots[Math.max(0,i)];if(at)b.p.set(at.x,at.y,at.z);Object.assign(b,{alive:true,hp:duelHP(),sh:duelSH(),prot:3,respawn:0,cool:1,burst:0,vy:0,shots:0,applied:{},tm:0});
+  Object.assign(b.pres,{mm:m,X:{},KB:{},LH:{},al:1,hp:duelHP(),sh:duelSH(),H:duelHP(),pr:1})}}
 const botEye=(p,h=1.7)=>V().set(p.x,p.y+h,p.z);
 function botTargets(me_){const L=[];
  if(P.alive&&P.prot<=0)L.push({id:myself()?.peer,p:P.p,human:true});
@@ -43,7 +43,7 @@ function botsStep(dt){if(net.role!=='host'||net.mode!=='ffa'||!net.match||!net.b
  for(const b of net.bots){const take=(who,tot)=>{const k=who+'>'+b.id,add=(+tot||0)-(b.applied[k]||0);if(add>0){b.applied[k]=+tot;botHurt(b,add,who)}};
   take(myself()?.peer,net.pvp[b.id]);for(const p of real)if(!p.sameTab)take(p.peer,p.presence.X&&p.presence.X[b.id])}
  for(const b of net.bots){const pr=b.pres;b.tm+=dt;
-  if(!b.alive){b.respawn-=dt;if(b.respawn<=0){const everyone=[...humans,...net.bots.filter(o=>o!==b&&o.alive).map(o=>o.p)];const n=spawnPoint(everyone,30,65);b.p.set(n.x,n.y,n.z);Object.assign(b,{alive:true,hp:DUEL_HP,sh:DUEL_SHIELD,prot:2.5,cool:.8,burst:0});pr.al=1}
+  if(!b.alive){b.respawn-=dt;if(b.respawn<=0){const everyone=[...humans,...net.bots.filter(o=>o!==b&&o.alive).map(o=>o.p)];const n=spawnPoint(everyone,30,65);b.p.set(n.x,n.y,n.z);Object.assign(b,{alive:true,hp:duelHP(),sh:duelSH(),prot:2.5,cool:.8,burst:0});pr.al=1}
    else{pr.al=0}}
   else{b.prot=Math.max(0,b.prot-dt);b.cool-=dt;
    const T_=botTargets(b);let tgt=null,td=1e9,tsee=false;

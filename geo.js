@@ -32,8 +32,9 @@ const GEO=(()=>{
   return m}
  // light falls in three flat steps, and every hard edge gets a black line. The line is worked out from the face itself, so it adds no triangles; far away it fades before it can shimmer
  const steps=new THREE.DataTexture(new Uint8Array([135,195,232]),3,1,THREE.LuminanceFormat);steps.minFilter=steps.magFilter=THREE.NearestFilter;steps.needsUpdate=true;
+ const LB=THREE.ShaderChunk.lights_fragment_begin,cheap=(f,g='d<.33333?.52941:d<.66667?.76471:.90980')=>f.replace('#include <gradientmap_pars_fragment>','vec3 getGradientIrradiance(vec3 n,vec3 l){float d=dot(n,l)*.5+.5;return vec3('+g+');}').replace('#include <lights_fragment_begin>',LB.replace(/pointLight = pointLights\[ i \];([\s\S]*?RE_Direct\([^;]*;)/,'pointLight = pointLights[ i ];if(pointLight.color.r>0.&&distance(pointLight.position,geometry.position)<pointLight.distance){$1}'));
  function ink(m,w=.022){m.extensions={derivatives:true};m.onBeforeCompile=s=>{s.vertexShader='attribute vec4 ed;varying vec4 vE;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvE=ed;');
-  s.fragmentShader='varying vec4 vE;\n'+s.fragmentShader.replace('#include <fog_fragment>','float eD=min(min(vE.x,vE.y),min(vE.z,vE.w)),wD=fwidth(eD),lw=max('+w.toFixed(3)+',wD*.8);gl_FragColor.rgb=mix(mix(vec3(.07,.03,.03),gl_FragColor.rgb,.86*smoothstep(.07,.3,wD)),gl_FragColor.rgb,smoothstep(lw-wD*.7,lw+wD*.7,eD));\n#include <fog_fragment>')};m.customProgramCacheKey=()=>'ink'+w;return m}
+  s.fragmentShader='varying vec4 vE;\n'+cheap(s.fragmentShader).replace('#include <fog_fragment>','float eD=min(min(vE.x,vE.y),min(vE.z,vE.w)),wD=fwidth(eD),lw=max('+w.toFixed(3)+',wD*.8);gl_FragColor.rgb=mix(mix(vec3(.07,.03,.03),gl_FragColor.rgb,.86*smoothstep(.07,.3,wD)),gl_FragColor.rgb,smoothstep(lw-wD*.7,lw+wD*.7,eD));\n#include <fog_fragment>')};m.customProgramCacheKey=()=>'ink'+w;return m}
  const lit=map=>ink(new THREE.MeshToonMaterial({map,vertexColors:true,gradientMap:steps}));
  const mats={concrete:lit(TEX.concrete),metal:lit(TEX.metal),wood:lit(TEX.wood),trim:lit(TEX.concrete)};
  // old arcade colours to weathered ones
@@ -78,4 +79,4 @@ const GEO=(()=>{
    concrete.shape([0xa8998a,0x8a7a70,0xb8aa98,0x946a52][i%4],ROCK,x,k*.3,z,k*1.4,k*.6,k,ry)}
   for(let i=0;i<120;i++){const side=i%4,t=(rr()-.5)*2,x=side<2?t*AX:(side===2?-1:1)*(AX-.1),z=side<2?(side?1:-1)*(AZ-.1):t*AZ;if(floorAt({x,y:.1,z},0)>0)continue;const k=.2+rr()*.45;concrete.shape([0xa8998a,0x7e706a,0x946a52][i%3],ROCK,x,k*.35,z,k,k*.8,k,rr()*6)}
   const out=[concrete.mesh(mats.concrete),metal.mesh(mats.metal),wood.mesh(mats.wood),tr.mesh(mats.trim),...props.finish()];return{parts:out,trim:out[3]}}
- return{Mesher,buildWorld,mats,SUN,ink,steps}})();
+ return{Mesher,buildWorld,mats,SUN,ink,steps,cheap}})();

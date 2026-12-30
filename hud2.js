@@ -54,7 +54,7 @@ const two=n=>String(n).padStart(2,'0');
 function update(){const play=state==='play';if(state==='menu')return;
  const dl=duelOn(),ff=ffaOn();
  hw.classList.toggle('low',P.hp<30);
- const hpv=dl?P.hp/DUEL_HP*100:P.hp;txt(hp,'hp',String(Math.max(0,Math.ceil(P.hp))));
+ const hpv=dl?P.hp/duelHP()*100:P.hp;txt(hp,'hp',String(Math.max(0,Math.ceil(P.hp))));
  const q=Math.round(Math.max(0,Math.min(100,hpv))/4)*4;if(cache.hq!==q){cache.hq=q;hd.style.width=q+'%'}
  const s=Math.round(P.st);if(cache.st!==s||cache.tr!==P.tired){cache.st=s;cache.tr=P.tired;stb.style.width=s+'%';stb.style.background=P.tired?'#d07a3a':'#fff1d0'}
  const solo=!ff&&!dl&&!RANGE.on;wv.style.display=solo?'':'none';

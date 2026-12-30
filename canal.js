@@ -1,4 +1,4 @@
-// ---------- Spider Canal: our third map. Two houses across a street on an island, the canal all round. Drawn in the shooting range's flat cartoon style ----------
+// ---------- Canal: our third map. Two houses across a street on an island, the canal all round. Drawn in the shooting range's flat cartoon style ----------
 // Built from scratch in code the first time it is picked (nothing to download). The east half is the west half turned half a turn, so both sides play the same.
 // Everything solid is a straight block, as on the other maps. The water is fenced off by FENCE (world.js): a wall for bodies only, as tall as the sky.
 const CANAL=(()=>{
@@ -13,9 +13,10 @@ const CANAL=(()=>{
   for(let i=0;i<xs.length-1;i++){const m=(xs[i]+xs[i+1])/2,hs=holes.filter(o=>m>o[0]&&m<o[1]).sort((p,q)=>p[2]-q[2]),runs=[];let y=y0;for(const o of hs){if(o[2]>y+.01)runs.push([y,o[2]]);y=o[3]}if(y<y0+h-.01)runs.push([y,y0+h]);const key=runs.join();if(last&&last.key===key)last.u1=xs[i+1];else{if(last)put(last);last={key,runs,u0:xs[i],u1:xs[i+1]}}}put(last)};
  // black lines come from each face's own distance to its hard edges, so they cost no extra triangles. Light falls in three flat steps
  const grad=new T.DataTexture(new Uint8Array([120,200,255]),3,1,T.LuminanceFormat);grad.minFilter=grad.magFilter=T.NearestFilter;grad.needsUpdate=true;
+ const flat_=f=>GEO.cheap(f,'d<.33333?.47059:d<.66667?.78431:1.'),easy=m=>{m.onBeforeCompile=s=>{s.fragmentShader=flat_(s.fragmentShader)};m.customProgramCacheKey=()=>'canaleasy';return m}; // no texture lookups for the light, and lamps out of reach cost nothing
  const inkMat=()=>{const m=new T.MeshToonMaterial({vertexColors:true,gradientMap:grad,side:T.DoubleSide});m.extensions={derivatives:true};m.onBeforeCompile=s=>{
   s.vertexShader='attribute vec4 ed;varying vec4 vE;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvE=ed;');
-  s.fragmentShader='varying vec4 vE;\n'+s.fragmentShader.replace('#include <fog_fragment>','float eD=min(min(vE.x,vE.y),min(vE.z,vE.w));float wD=fwidth(eD);float lw=max(.015,wD*.85);gl_FragColor.rgb=mix(vec3(.075,.03,.035),gl_FragColor.rgb,smoothstep(lw-wD*.7,lw+wD*.7,eD));\n#include <fog_fragment>')};m.customProgramCacheKey=()=>'canalink';return m};
+  s.fragmentShader='varying vec4 vE;\n'+flat_(s.fragmentShader).replace('#include <fog_fragment>','float eD=min(min(vE.x,vE.y),min(vE.z,vE.w));float wD=fwidth(eD);float lw=max(.015,wD*.85);gl_FragColor.rgb=mix(vec3(.075,.03,.035),gl_FragColor.rgb,smoothstep(lw-wD*.7,lw+wD*.7,eD));\n#include <fog_fragment>')};m.customProgramCacheKey=()=>'canalink';return m};
  const glow=(x,y,z,s,c)=>glowAt.push([FL?-x:x,y,FL?-z:z,s,c]);
  const Kit=()=>{const P=[],N=[],C=[],U=[],E=[],col=new T.Color(),M=new T.Matrix4(),a=V(),b=V();let cur=null;
   const put=(p,n,u,e)=>{if(cur)p=p.clone().applyMatrix4(cur);P.push(p.x,p.y,p.z);N.push(n.x,n.y,n.z);C.push(col.r,col.g,col.b);U.push(u[0],u[1]);E.push(...e)};
@@ -166,7 +167,7 @@ const CANAL=(()=>{
   const t=paint(62*P,40*P,g=>{g.scale(P,P);g.translate(31,20);g.beginPath();OUT.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.clip();cobbles(g,62,40,'#5a3a8c',['#a58ae0','#b096e8','#9a80d6','#b79bea'],1);
    g.save();g.beginPath();g.moveTo(3,-20);g.lineTo(31,-20);g.lineTo(31,20);g.lineTo(-3,20);g.closePath();g.clip();cobbles(g,62,40,'#246a7c',['#5fb7c0','#6cc4c9','#54a9b5','#7bcfd0'],1);g.restore();g.beginPath();g.moveTo(3,-20);g.lineTo(-3,20);g.lineWidth=.5;g.strokeStyle='#fff3dc';g.stroke();medallion(g,4.6,['#fff3dc','#e85d9a','#37c9b8','#ffb52e','#9a6be0']);
    petals(g,-11.8,-4,-4.7,-1.2,.8,420);petals(g,11.8,4,4.7,1.2,.8,420);petals(g,-17.5,-19,-17.5,-10.4,.6,260);petals(g,17.5,19,17.5,10.4,.6,260);g.imageSmoothingEnabled=true;g.drawImage(sh,-31,-20,62,40)});
-  mats.ground=new T.MeshToonMaterial({map:t,gradientMap:grad});
+  mats.ground=easy(new T.MeshToonMaterial({map:t,gradientMap:grad}));
   // three plain rectangles make the Z shape
   for(const[x0,z0,x1,z1]of[[-31,-20,-10,12],[-10,-16,10,16],[10,-12,31,20]]){const g=new T.PlaneGeometry(x1-x0,z1-z0),u=g.attributes.uv;for(let i=0;i<4;i++){const px=u.getX(i)?x1:x0,pz=u.getY(i)?z0:z1;u.setXY(i,(px+31)/62,(20-pz)/40)}const m=new T.Mesh(g,mats.ground);m.rotation.x=-Math.PI/2;m.position.set((x0+x1)/2,0,(z0+z1)/2);root.add(m)}}
  function water(){const t=paint(512,512,(g,w,h)=>{g.fillStyle='#2a9fb8';g.fillRect(0,0,w,h);for(let i=0;i<46;i++){const x=rnd()*(w-60),y=14+rnd()*(h-20),l=18+rnd()*36;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+l/2,y-8,x+l,y);g.lineWidth=3.5;g.lineCap='round';g.strokeStyle=pick(['#7fe3dd','#1a7f9f','#ff9fc8','#ffd08a']);g.stroke()}},true);t.repeat.set(12,12);mats.water=new T.MeshBasicMaterial({map:t});const m=new T.Mesh(new T.PlaneGeometry(140,140),mats.water);m.rotation.x=-Math.PI/2;m.position.y=-1;root.add(m)}
@@ -188,7 +189,7 @@ const CANAL=(()=>{
   const at=paint(1024,1600,(g,w,h)=>{const Y=v=>h*(1-v);mural(g,0,0,512,384,'#5a3f9f',['#ff6fae','#ffb52e','#37c9b8','#7a4ac0'],true);mural(g,512,0,512,384,'#ff9f6b',['#ff6fae','#37c9b8','#9a6be0','#c04a80'],false);
     g.drawImage(g.canvas,0,0,1024,384,0,0,1024,768); // the two wall pictures fill the top half
     g.save();g.translate(0,Y(.5));for(let i=0;i<5;i++)i%2?skull(g,110+i*201,150,1.1,['#ffb52e','#37c9b8','#9a6be0','#7a4ac0']):petalFlower(g,110+i*201,150,104,'#ffb52e','#e85d9a',10,6);g.restore();g.save();g.translate(0,Y(.29));for(let i=0;i<3;i++)i===1?skull(g,512,245,2,['#ff6fae','#ffb52e','#9a6be0','#7a4ac0']):petalFlower(g,170+i*342,235,150,'#ff6fae','#ffd36b',11,7);g.restore()});
-  mats.art=new T.MeshToonMaterial({map:at,gradientMap:grad,alphaTest:.4});quads(artQ,mats.art);
+  mats.art=easy(new T.MeshToonMaterial({map:at,gradientMap:grad,alphaTest:.4}));quads(artQ,mats.art);
   // soft halos round candles and lanterns: one draw, brighter as it gets dark
   const dot=paint(64,64,g=>{const q=g.createRadialGradient(32,32,0,32,32,32);q.addColorStop(0,'rgba(255,255,255,.9)');q.addColorStop(.25,'rgba(255,255,255,.3)');q.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=q;g.fillRect(0,0,64,64)}),C=new T.Color();build.glow=[];
   for(const[lo,hi,size]of[[0,1.6,1.4],[1.6,9,3.2]]){const p=[],c=[];for(const g of glowAt)if(g[3]>=lo&&g[3]<hi){p.push(g[0],g[1],g[2]);C.setHex(g[4]);c.push(C.r,C.g,C.b)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));const m=new T.Points(g,new T.PointsMaterial({map:dot,size,vertexColors:true,transparent:true,depthWrite:false,blending:T.AdditiveBlending,fog:false}));m.frustumCulled=false;root.add(m);build.glow.push(m)}
