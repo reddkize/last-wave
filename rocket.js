@@ -17,7 +17,7 @@ function streakBanner(big,small){const e=$('streak');if(!e)return;e.querySelecto
 // ---------- firing ----------
 function fireRocket(){const r=trace(false),d=r.dir.clone(),o=r.m.clone().addScaledVector(d,.9);
  P.mag[ROCKET]=0;P.rocket=0;P.streak=0;tally.shots++;buzz('hzFire');punch=Math.max(punch,2.2);
- rocketLaunch(rkMe(),o,d,true);rkPush([0,o.x,o.y,o.z,d.x,d.y,d.z]);rocketLaunchSound(1);giggleCue(2);
+ rocketLaunch(rkMe(),o,d,true);rkPush([0,o.x,o.y,o.z,d.x,d.y,d.z]);rocketLaunchSound(1);giggleOut(2);
  const g=loadout()[0];pickWeapon(g);P.lastGun=g;P.cool=Math.max(P.cool,.5)}
 function rkPush(e){const q=net.rkOut||(net.rkOut=[]);q.push([net.rkSeq=(net.rkSeq||0)+1,...e.map(v=>Math.round(v*100)/100)]);if(q.length>6)q.shift()}
 // events from the other players: a launch (type 0) or an explosion (type 1)
@@ -49,8 +49,8 @@ const trail=[...Array(48)].map((_,i)=>{const m=new THREE.Sprite(puffMat);m.visib
 function rocketLaunch(owner,o,d,mine){const m=rocketModel();m.position.copy(o);m.lookAt(o.clone().add(d));scene.add(m);rockets.push({owner,p:o.clone(),d:d.clone(),m,t:0,mine,trail:0,stuck:0})}
 function dropRocket(i){const r=rockets[i];scene.remove(r.m);rockets.splice(i,1)}
 const rkBox=p=>({x0:p.x-.5,x1:p.x+.5,y0:p.y,y1:p.y+2.25,z0:p.z-.5,z1:p.z+.5});
-function stepRockets(dt){if(gigMatch!==net.match){gigMatch=net.match;giggleKills=0}
- if(P.weapon===ROCKET&&P.rocket&&!P.gAds&&held('aim')){P.gAds=1;giggleCue(1)}
+function stepRockets(dt){if(gigMatch!==net.match){gigMatch=net.match;giggleKills=0;net.rkOut=[];net.gcOut=null;if(ffaOn()&&!ffaSub())for(const n of[1,2])gigClip(n,'me').load()} // clips fetched up front, so nobody hears one late
+ if(P.weapon===ROCKET&&P.rocket&&!P.gAds&&held('aim')){P.gAds=1;giggleOut(1)}
 
  for(let i=rockets.length-1;i>=0;i--){const r=rockets[i];r.t+=dt;
   if(r.stuck){r.stuck+=dt;if(r.stuck>2)dropRocket(i);continue}
@@ -102,5 +102,9 @@ function rocketBoomSound(v){if(!kit())return;const t=ac.currentTime;tone(sfxGain
  [[392,.0],[370,.5],[349,1],[311,1.55]].forEach(([f,d],i)=>tone(sfxGain,f,t+1.1+d,i===3?1:.45,'sawtooth',.05*v,i===3?f*.7:f*.97))}
 function rocketFanfare(){if(!kit())return;const t=ac.currentTime;[523,659,784,1047].forEach((f,i)=>tone(sfxGain,f,t+i*.11,.22,'square',.07,f));tone(sfxGain,1047,t+.5,.5,'square',.07,1046)}
 
-// The two Giggle Stick voice cues: the first time you aim it, and when you fire it (once per stick earned). Files are cut from the supplied clip.
-const gigAud={};function giggleCue(n){try{const a=gigAud[n]||(gigAud[n]=new Audio('giggle'+n+'.mp3'));a.volume=Math.max(0,Math.min(1,(cfg.sfx===undefined?1:cfg.sfx)*.9));a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+// The two Giggle Stick voice cues: the first time you aim it, and when you fire it (once per stick earned). Everyone in the match hears them at the same volume, wherever they stand. Files are cut from the supplied clip.
+// The holder's game announces a cue as GC [match, number, clip]; each player's clips are kept apart so two holders never cut each other off
+const gigAud={},gigClip=(n,who)=>gigAud[who+n]||(gigAud[who+n]=new Audio('giggle'+n+'.mp3'));
+function giggleOut(n){giggleCue(n);net.gcOut=[net.match,net.gcSeq=(net.gcSeq||0)+1,n]}
+function gcRead(id,e){if(!Array.isArray(e)||e[0]!==net.match||e[2]!==1&&e[2]!==2)return;const k=id+':'+e[0],seen=net.gcSeen||(net.gcSeen={});if(e[1]<=(seen[k]||0))return;seen[k]=e[1];giggleCue(e[2],id)}
+function giggleCue(n,who='me'){try{const a=gigClip(n,who);a.volume=Math.max(0,Math.min(1,(cfg.sfx===undefined?1:cfg.sfx)*.9));a.currentTime=0;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
