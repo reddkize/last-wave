@@ -16,7 +16,12 @@ const EVO={easy:['Easy',.75],normal:['Normal',1],hard:['Hard',1.25],hardcore:['H
 let FFA_TIME=360;const DUEL_WINS=3,DUEL_HP=150,DUEL_LIVES=1,DUEL_SHIELD=250,duelT=[],duelOn=()=>(net.mode==='duel'||net.mode==='ffa')&&!!net.match,ffaOn=()=>net.mode==='ffa'&&!!net.match,FFA_RESPAWN=3;
 // Free For All styles: '' normal, 'gun' Gun Game (one gun, each kill moves you up a ladder), 'chamber' One in the Chamber (revolver only, one round, reload after every shot)
 const ffaSub=()=>ffaOn()?net.msub||'':'',msize=i=>ffaSub()==='chamber'&&i===1?1:WEAPONS[i].size,SUBS={'':'Normal',gun:'Gun Game',chamber:'One in the Chamber'};
-const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,tough=()=>EVO[evoTier][1]*(evoMode&&net.match?1+.5*(party-1):1);
+const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,tough=()=>EVO[evoTier][1]*squadUp()*(henWaves()&&!BB.on?BOSS_UP[evoTier].hp:1);
+// Original, Co-op and Survival bosses: extra health and shield, and the skill (aim, leading, dodging, burst length) they already have on wave 1. Evolved and Boss Battle are not touched
+const BOSS_UP={easy:{hp:1.2,sk:.2},normal:{hp:1.6,sk:.5},hard:{hp:1.55,sk:.62},hardcore:{hp:1.5,sk:.75}},
+ // each extra player: +50% boss health in Evolved, +75% in Co-op Original. Survival sends two bosses instead
+ squadUp=()=>!net.match||BB.on||dbl()?1:1+(evoMode?.5:.75)*(party-1),
+ bossSkillAt=()=>{const g=Math.min(1,(Math.max(1,dw(wave))-1)/9),k=henWaves()&&!BB.on?BOSS_UP[evoTier].sk:0;return k+(1-k)*g};
 const score=(k,t)=>k*1.35*t;
 const NUM=new Intl.NumberFormat('en-US',{maximumFractionDigits:1}),fmt=n=>NUM.format(n); // one formatter, not a new one every frame
 const SHOT_SPEED=26.4;
@@ -26,7 +31,7 @@ const TIER_SPD={easy:.85,normal:1,hard:1.15,hardcore:1.3},TIER_DMG={easy:.95,nor
 const specDmg=n=>n*.75,TIER_MOVE={easy:.9,normal:1,hard:1.05,hardcore:1.1}; // how fast bosses run, weave, slide and roll, how often they try a trick and how quickly they shoot again
 // raiders: 5% easier across the board in every tier (how many, health, running, how often they fire, aim, bullet speed and damage), then scaled by tier:
 // n how many and how much health, f how often they fire, aim and sharp shooters, m running, v bullet speed, d bullet damage. Hard and Hardcore use the bosses' own steps
-const RAID=.95,RAID_TIER={easy:{n:.75,f:.75,m:.85,v:.85,d:.95},normal:{n:1,f:1,m:1,v:1,d:1},hard:{n:1.25,f:1.05,m:1.05,v:1.15,d:1.05},hardcore:{n:1.5,f:1.1,m:1.1,v:1.3,d:1.1}},raid=k=>RAID*RAID_TIER[evoTier][k];
+const RAID=.95,RAID_TIER={easy:{n:.75,f:.75,m:.85,v:.85,d:.95},normal:{n:1,f:1,m:1,v:1,d:1},hard:{n:1.25,f:1.05,m:1.05,v:1.15,d:1.05},hardcore:{n:1.5,f:1.1,m:1.1,v:1.3,d:1.1}},raid=k=>RAID*RAID_TIER[evoTier][k],RAID_HP=87.5,RAID_MAX=6.05,raidCount=()=>RAID_MAX*RAID_TIER[evoTier].n*Math.min(1,.45+.55*(Math.max(1,wave)-1)/(HEN.wave-2)); // raiders a player: from 45% on wave 1 to the full crowd on wave 6, the one before the henchman, and no more after that
  // boss bullets: +10% speed and +7.5% damage in every mode, on top of the tier multiplier
 const shotMats=[0x4fd84a,0xffd23b,0xff3b2a,0x5cc8ff].map(c=>new THREE.MeshBasicMaterial({color:c})),shotGeo=new THREE.SphereGeometry(.085,8,6),traceMat=new THREE.LineBasicMaterial({color:0xfff1b0});
 const chiefTrace=[0xb04cff,0xff4fd8].map(c=>new THREE.LineBasicMaterial({color:c}));let chiefN=0;
@@ -345,7 +350,7 @@ function fire(){if(P.weapon===ROCKET){if(P.rocket&&ffaOn())fireRocket();return}c
  if(i===SHOTGUN){if(blast(r))tally.hits++} // a shell counts once, however many pellets land
  else{tracer(r.m,r.end,1);
   if(r.foe)tally.hits++;
-  if(r.foe)landed(r.foe,w.half&&r.foe.boss?Math.ceil((r.foe.max+r.foe.smax-(BB.on?BB_SHIELD:0))/2):Math.round(power(w,r.dist,r.head,r.legs)),r.head)}
+  if(r.foe)landed(r.foe,w.half&&r.foe.boss?Math.ceil((r.foe.max+r.foe.smax-(BB.on?BB_SHIELD:0))/2/(evoMode?1:squadUp())):Math.round(power(w,r.dist,r.head,r.legs)),r.head)}
  if(!P.mag[i])reload()}
 // a shield soaks damage first; whatever is left over reaches health
 function soak(f,n){const s=Math.min(f.shield||0,n);if(s)f.shield-=s;f.hp-=n-s}
@@ -378,7 +383,7 @@ const bossShield=w=>Math.round(250*Math.pow(1.02,Math.max(0,dw(w)-1))); // two s
 const shieldBars=f=>BB.bars(f.shield,f.smax,f.bars||2);
 const bossTitle=f=>(f.kind===8?'CHIEF ':f.evolved?'EVOLVED ':'')+BOSSES[f.kind].name.toUpperCase()+(f.healing>0?' · HEALING':f.jk?' · JACKED YA!'+(f.jkTot?' +'+f.jkTot:''):'');
 function makeFoe(id,p,boss,kind=0,evolved=false){const f=boss?BM.model(kind,evolved):RAIDERS.make(raiderStyle,bandana);
- Object.assign(f,{id,born:T,p:p.clone(),to:p.clone(),face:0,boss:!!boss,kind,evolved:!!evolved,hp:boss?Math.round(bossHP(wave)*tough()):Math.round(100*raid('n')*hup()),shield:boss?Math.round(bossShield(wave)*tough())+(BB.on?BB_SHIELD:0):0,bars:BB.on?4:2,skillT:kind===NINER?TACKLE.every:8,act:0,actT:0,lashT:0,smacked:false,anim:0,prog:0,dir:0,cool:1.5+Math.random()*2,flash:0,side:Math.random()<.5?1:-1,healT:0,healing:0,jacked:false});
+ Object.assign(f,{id,born:T,p:p.clone(),to:p.clone(),face:0,boss:!!boss,kind,evolved:!!evolved,hp:boss?Math.round(bossHP(wave)*tough()):Math.round(RAID_HP*raid('n')*hup()),shield:boss?Math.round(bossShield(wave)*tough())+(BB.on?BB_SHIELD:0):0,bars:BB.on?4:2,skillT:kind===NINER?TACKLE.every:8,act:0,actT:0,lashT:0,smacked:false,anim:0,prog:0,dir:0,cool:1.5+Math.random()*2,flash:0,side:Math.random()<.5?1:-1,healT:0,healing:0,jacked:false});
  f.max=f.hp;f.lastHp=f.hp;f.smax=f.lastShield=f.shield;if(boss){$('boss').classList.remove('broke');$('angry').classList.remove('on');if(BB.on){f.born=-99;if(BB.speaks(f))voiceSpawn(f)}else{bossTheme(kind);showIntro(f)}buzz('hzBoss')}else vary(f);f.g.position.copy(p);foes.push(f);return f}
 function spawn(targets){flow(targets);const n=spawnPoint(targets,24,48);makeFoe(++foeId,V().set(n.x,n.y,n.z))}
 // ---------- the wave boss: a raider who moves like you do. Everything he does scales with the wave ----------
@@ -409,7 +414,7 @@ function fleeStep(f){const n=nodeAt(f.p);if(!n)return null;let best=null,bd=n.d;
 function spawnBoss(targets,i=0){flow(targets);const n=spawnPoint(targets,14,30);
  const[kind,evolved]=BB.on?[BB.picks[i],BB.picks[i]===8]:pickBoss(wave,i);lastKind=kind===8?-1:kind;if(kind===8)chiefSeen=true;const f=makeFoe(++foeId,V().set(n.x,n.y,n.z),true,kind,evolved);Object.assign(f,{vx:0,vz:0,vy:0,ground:true,move:0,len:1,next:1,strafeT:0,hops:0,mx:0,mz:0,cool:1.5,burst:0});if(kind===8){f.cool=1;f.next=1.2}} // Amethyst comes in shooting, phone or no phone
 function stepBoss(f,dt,targets){
- const w=Math.max(1,dw(wave)),skill=Math.min(1,(w-1)/9); // 0 on wave 1, full from wave 10
+ const skill=bossSkillAt(); // 0 to 1: grows with the wave, and starts higher on the harder tiers
  let tp=targets[0];for(const t of targets)if(f.p.distanceToSquared(t)<f.p.distanceToSquared(tp))tp=t;
  const dx=tp.x-f.p.x,dz=tp.z-f.p.z,dist=Math.hypot(dx,dz)||1,nx=dx/dist,nz=dz/dist;
  const eye=V().set(f.p.x,f.p.y+(isLow(f)?1.1:1.7),f.p.z),to=V().set(tp.x,tp.y+(tp.low?.8:1.4),tp.z).sub(eye),len=to.length();to.normalize();
@@ -474,7 +479,7 @@ function stepRaiders(dt,targets){
  if(!BB.on&&!foes.length&&!pending&&!bossLeft&&!henchLeft){
   if(wave&&!bossDone){bossWait-=dt;if(bossWait<=0){bossDone=true;spawnBoss(targets);if(henWaves()&&wave>=HEN.wave){henchLeft=dbl()?10.4:4.9;henKind=foes[foes.length-1].kind}if(dbl()){bossLeft=1;bossGap=5.5}}}
   else{waveWait-=dt;if(waveWait<=0){if(evoDone){if(net.match)net.evoWin=true;else completed();return}wave++;refreshAll();raiderStyle=lastKind; // the boss just beaten, never the next one
-   (chiefWave(wave)?[8]:dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>{if(henWaves()&&wave>=HEN.wave)HENCH.warm(k,true);BM.warm(k,true)});waveWait=1.5;bossDone=false;bossWait=.6;pending=evoMode?0:Math.round(Math.min(3+dw(cw()),12)*raid('n')*party*(dbl()?2:1))}}}
+   (chiefWave(wave)?[8]:dbl()?twoKinds(wave):[lineUp(wave)]).forEach(k=>{if(henWaves()&&wave>=HEN.wave)HENCH.warm(k,true);BM.warm(k,true)});waveWait=1.5;bossDone=false;bossWait=.6;pending=evoMode?0:Math.round(raidCount()+1e-6)*party*(dbl()?2:1)}}}
  if(henchLeft){henchLeft=Math.max(0,henchLeft-dt);if(!henchLeft)spawnHench(targets)}
  if(bossLeft){bossGap-=dt;if(bossGap<=0){bossLeft=0;spawnBoss(targets,1)}}
  while(pending&&foes.length<36){spawn(targets);pending--}

@@ -9,7 +9,7 @@ const henWaves=()=>!evoMode&&!duelOn()&&!ffaOn(),hup=()=>henWaves()?Math.pow(HEN
 const cw=()=>henWaves()?Math.min(wave,HEN.wave):wave; // the wave raider numbers, pace and fire are read from
 const henCap=()=>Math.min(HEN.cap,hup()),henDmg=n=>n*henCap(),henHalf=f=>f&&f.hench?HEN.mini*henCap():1; // slam and charge: 20, never more than 28
 // anim codes, shared with guests: 20 slam wind-up, 21 shockwave, 22 charge wind-up, 23 charge, 24 rush wind-up, 25 rush, 26 holding you, 27 mini wind-up, 28 mini release. +10 on 24..26: the rush is the boss's trick (Doug, Phylis)
-const henchHP=()=>Math.round((100*raid('n')+(bossHP(HEN.wave)+bossShield(HEN.wave))*tough())/2*hup());
+const henchHP=()=>Math.round((100*raid('n')+(bossHP(HEN.wave)+bossShield(HEN.wave))*EVO[evoTier][1])/2*hup()); // his own numbers: the tougher bosses and squad size do not change him
 let henchLeft=0,henKind=0;
 function makeHench(id,p,kind){const f=HENCH.make(kind);
  Object.assign(f,{id,p:p.clone(),to:p.clone(),face:0,boss:false,hench:true,kind,evolved:false,hp:henchHP(),shield:0,smax:0,lastShield:0,anim:0,prog:0,act:0,actT:0,dir:0,cool:1.5,burst:0,flash:0,side:Math.random()<.5?1:-1,skillT:2.5,last:'',weave:0,dodge:0,stuck:0,elite:{},jacked:false,jackT:0,healed:false,flank:Math.random()<.5?1:-1,quiet:0,moves:[]});HENCH.card(kind);HENCH.sting();buzz('hzBoss');

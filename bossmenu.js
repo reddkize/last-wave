@@ -16,7 +16,7 @@ const BOSSUI=(()=>{
  const wave1=()=>({hp:bossHP(1),sh:bossShield(1)});
  const per=(k,e)=>{const g=BOSSES[k].gun,G=GUNPLAY[e&&g===5?1:g],T=TIERS[tier];return{G,dmg:BOSS_DMG*G.dmg*1.075*T[4],spd:SHOT_SPEED*G.speed*1.1*T[3]}};
  const gunName=(k,e)=>{const g=BOSSES[k].gun;return e?(g===5?'Two revolvers':g===3?'Two SMGs':'Two '+GUNS[g].toLowerCase()+'s'):GUNS[g]};
- const stats=k=>{const T=TIERS[tier],w=wave1(),p=per(k,ev||k===8),hp=Math.round(w.hp*T[2]),sh=Math.round(w.sh*T[2]);return{hp,sh,dmg:p.dmg*(ev||k===8?.7:1),spd:p.spd,hands:ev||k===8?2:1,G:p.G}};
+ const stats=k=>{const T=TIERS[tier],w=wave1(),p=per(k,ev||k===8),up=ev&&k!==8?1:BOSS_UP[T[0]].hp,hp=Math.round(w.hp*T[2]*up),sh=Math.round(w.sh*T[2]*up);return{hp,sh,dmg:p.dmg*(ev||k===8?.7:1),spd:p.spd,hands:ev||k===8?2:1,G:p.G}};
  const toggles=()=>`<div class="bt"><span>${[[0,'Normal'],[1,'Evolved'],[2,'Chief']].map(([v,n])=>`<button data-bev="${v}" class="${v===2?(chief?'on':'alt'):(!chief&&(+ev)===v?'on':'alt')}">${n}</button>`).join('')}</span><span>${TIERS.map((t,i)=>`<button data-bt="${i}" class="${tier===i?'on':'alt'}">${t[1]}</button>`).join('')}</span></div>`;
  function grid(){if(chief)return`<h1>MEET YOUR BOSSES</h1><p class="note">Chiefs are Special Event bosses. Beat one to unlock a new playable survivor.</p>${toggles()}${chiefs()}<p>${btn('main','BACK')}</p>`;
   return`<h1>MEET YOUR BOSSES</h1><p class="note">Eight bosses, one at the end of each wave. Tap one for health, weapon, special attack and how to beat it.</p>${toggles()}
@@ -39,7 +39,7 @@ const BOSSUI=(()=>{
  function detail(k){if(k===8)return chiefDetail();const b=BOSSES[k],s=stats(k),I=INFO[k],hands=ev&&b.gun===5?'Evolved Niner and Expell swap the sniper for two revolvers.':'';
   return`<h1>${b.name.toUpperCase()}</h1>${toggles()}<div class="bdet"><img src="boss${k}${ev?'e':''}.jpg" alt="${b.name}"><div>
   <table class="bstat"><tr><th>Health</th><td>${fmt(s.hp)}</td></tr><tr><th>Shield</th><td>${fmt(s.sh)} <small>(two bars)</small></td></tr><tr><th>Weapon</th><td>${gunName(k,ev)}</td></tr><tr><th>Damage / shot</th><td>${s.dmg.toFixed(1)}${ev?' each hand':''}</td></tr><tr><th>Bullet speed</th><td>${s.spd.toFixed(0)} m/s</td></tr></table>
-  <p class="note">Wave 1 numbers for ${TIERS[tier][1]}${ev?', Evolved':''}. +2% health and shield every wave. Special attacks are the same on every difficulty.${hands?' '+hands:''}</p></div></div>
+  <p class="note">Wave 1 numbers for ${TIERS[tier][1]}${ev?', Evolved':''}. +2% health and shield every wave${ev?'':', and +75% for each teammate in Co-op'}. Special attacks are the same on every difficulty.${hands?' '+hands:''}</p></div></div>
   <h2>${I.sp[0]}</h2><p>${I.sp[1]}</p><h2>How to beat it</h2><ul class="bbeat">${I.beat.map(t=>`<li>${t}</li>`).join('')}</ul>
   <p>${btn('bprev','◀ PREVIOUS',1)}${btn('bnext','NEXT ▶',1)}${btn('bgrid','ALL BOSSES')}${btn('main','BACK',1)}</p>`}
  const html=()=>cmp?compare():sel===8?chiefDetail():sel>=0?detail(sel):grid();
