@@ -393,9 +393,29 @@ const shredMat=(()=>{let m=null;const draw=c=>{const x=c.getContext('2d'),W=1024
  deck();x.fillStyle=CREAM;x.fill();x.save();deck();x.clip();x.fillStyle=INK;for(let i=-15;i<15;i++)for(let j=0;j<2;j++)if((i+j)&1)x.fillRect(i*30,-30+j*30,30,30);x.restore();deck();x.lineWidth=12;x.strokeStyle=INK;x.stroke();x.lineWidth=5;x.strokeStyle=CREAM;x.stroke();x.restore();
  x.fillStyle=CREAM;x.font='italic 700 112px "Brush Script MT","Segoe Script","Snell Roundhand",Georgia,cursive';x.fillText('Drop In Club',X,1062);x.font='800 46px "Trebuchet MS",Arial,sans-serif';x.fillStyle=GOLD;x.fillText('S U R F   +   S K A T E',X,1130)};
  return()=>{if(m)return m;const c=document.createElement('canvas');c.width=1024;c.height=1152;draw(c);const t=new THREE.CanvasTexture(c);t.anisotropy=8;return m=new THREE.MeshPhongMaterial({map:t,transparent:true,alphaTest:.3,skinning:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,emissive:0x161616,shininess:5,specular:0x000000})}})();
-// a copy of the shirt's own back triangles, a hair above the cloth, moving with the same bones
-function backPrint(geo){const P=geo.attributes.position,N=geo.attributes.normal,A=geo.attributes.aux,ix=geo.index.array,out={position:[],normal:[],uv:[],skinIndex:[],skinWeight:[]},w=.425,h=w*1.125,y0=1.635-h,uv=i=>[.5+P.getX(i)/w,(P.getY(i)-y0)/h];
- for(let t=0;t<ix.length;t+=3){const T=[ix[t],ix[t+1],ix[t+2]];if(!T.every(i=>Math.round(A.getZ(i)*32)===1&&P.getZ(i)>.02&&N.getZ(i)>.12&&Math.abs(P.getX(i))<.29))continue;const q=T.map(uv);if([0,1].some(k=>q.every(u=>u[k]<0)||q.every(u=>u[k]>1)))continue;
+// the small chest patch: a surf van parked on a coast road at sundown, in faded screen-print inks
+const chestMat=(()=>{let m=null;const draw=c=>{const x=c.getContext('2d'),W=768,H=1024,SAND='#efe2c4',RUST='#c8663a',PLUM='#4b2f3f',SLATE='#5f7f8d',MUS='#d9a441';let sd=9;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;x.clearRect(0,0,W,H);x.lineJoin=x.lineCap='round';
+ const L=84,R_=684,T=40,B=826,win=()=>{x.beginPath();x.moveTo(L,B);x.lineTo(L,T+300);x.arc(384,T+300,300,Math.PI,0);x.lineTo(R_,B);x.closePath()}; // an arched window
+ win();x.fillStyle=SAND;x.fill();x.save();win();x.clip();
+ // low sun cut into bands
+ x.fillStyle=RUST;x.beginPath();x.arc(384,430,196,0,7);x.fill();x.fillStyle=SAND;[[446,9],[482,13],[520,17],[560,21]].forEach(([y,h])=>x.fillRect(150,y,470,h));
+ // headlands and sea
+ x.fillStyle=MUS;x.beginPath();x.moveTo(60,560);x.lineTo(150,470);x.lineTo(214,508);x.lineTo(300,584);x.lineTo(60,600);x.fill();x.fillStyle=PLUM;x.beginPath();x.moveTo(710,480);x.lineTo(620,452);x.lineTo(560,520);x.lineTo(500,548);x.lineTo(440,590);x.lineTo(710,600);x.fill();
+ x.fillStyle=SLATE;x.fillRect(60,582,660,120);x.strokeStyle=SAND;x.lineWidth=8;for(const[a,b,y]of[[120,250,612],[300,420,606],[470,640,622],[180,330,642],[390,520,650]]){x.beginPath();x.moveTo(a,y);x.quadraticCurveTo((a+b)/2,y-9,b,y);x.stroke()}
+ // road
+ x.fillStyle=PLUM;x.fillRect(60,696,660,150);x.fillStyle=MUS;for(let i=0;i<5;i++)x.fillRect(110+i*124,782,70,11);
+ // the van, side on, with two boards on the roof
+ x.fillStyle=SAND;x.beginPath();x.ellipse(372,486,214,17,-.02,0,7);x.fill();x.lineWidth=9;x.strokeStyle=PLUM;x.stroke();x.fillStyle=SLATE;x.beginPath();x.ellipse(392,512,196,15,.01,0,7);x.fill();x.stroke();x.fillStyle=PLUM;x.fillRect(270,520,14,22);x.fillRect(474,520,14,22);
+ const body=()=>{x.beginPath();x.moveTo(196,726);x.lineTo(196,590);x.quadraticCurveTo(198,540,250,538);x.lineTo(500,538);x.quadraticCurveTo(548,540,566,592);x.lineTo(582,640);x.lineTo(582,726);x.closePath()};body();x.fillStyle=SAND;x.fill();x.save();body();x.clip();x.fillStyle=RUST;x.beginPath();x.moveTo(180,640);x.lineTo(480,640);x.quadraticCurveTo(560,650,600,690);x.lineTo(600,740);x.lineTo(180,740);x.fill();x.restore();x.lineWidth=11;body();x.stroke();
+ x.fillStyle=PLUM;for(const[a,w]of[[222,82],[318,82],[414,72]]){x.beginPath();x.rect(a,566,w,54);x.fill()}x.beginPath();x.moveTo(502,566);x.lineTo(532,566);x.lineTo(552,620);x.lineTo(502,620);x.fill();x.fillStyle=MUS;x.beginPath();x.arc(568,672,12,0,7);x.fill();
+ for(const q of[276,502]){x.fillStyle=PLUM;x.beginPath();x.arc(q,728,45,0,7);x.fill();x.fillStyle=SAND;x.beginPath();x.arc(q,728,21,0,7);x.fill()}
+ // worn ink
+ x.fillStyle=SAND;for(let i=0;i<420;i++){const q=1+rn()*3.4;x.globalAlpha=.55;x.fillRect(L+rn()*600,T+200+rn()*600,q*1.6,q)}x.globalAlpha=1;x.restore();win();x.lineWidth=17;x.strokeStyle=MUS;x.stroke();
+ x.fillStyle=SAND;x.textAlign='center';x.textBaseline='alphabetic';x.font='800 104px "Cooper Black","Arial Rounded MT Bold","Trebuchet MS",sans-serif';x.lineWidth=5;x.fillText('LAST LIGHT',384,952,600)};
+ return()=>{if(m)return m;const c=document.createElement('canvas');c.width=768;c.height=1024;draw(c);const t=new THREE.CanvasTexture(c);t.anisotropy=8;return m=new THREE.MeshPhongMaterial({map:t,transparent:true,alphaTest:.3,skinning:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,emissive:0x141414,shininess:5,specular:0x000000})}})();
+// a copy of the shirt's own triangles on one side (1 back, -1 front), a hair above the cloth, moving with the same bones
+function shirtPrint(geo,side,w,h,top){const P=geo.attributes.position,N=geo.attributes.normal,A=geo.attributes.aux,ix=geo.index.array,out={position:[],normal:[],uv:[],skinIndex:[],skinWeight:[]},y0=top-h,uv=i=>[.5+side*P.getX(i)/w,(P.getY(i)-y0)/h];
+ for(let t=0;t<ix.length;t+=3){const T=[ix[t],ix[t+1],ix[t+2]];if(!T.every(i=>Math.round(A.getZ(i)*32)===1&&P.getZ(i)*side>.02&&N.getZ(i)*side>.12&&Math.abs(P.getX(i))<.29))continue;const q=T.map(uv);if([0,1].some(k=>q.every(u=>u[k]<0)||q.every(u=>u[k]>1)))continue;
   T.forEach((i,n)=>{for(let k=0;k<3;k++){out.position.push(P.array[i*3+k]+N.array[i*3+k]*.0025);out.normal.push(N.array[i*3+k])}out.uv.push(...q[n]);for(let k=0;k<4;k++){out.skinIndex.push(geo.attributes.skinIndex.array[i*4+k]);out.skinWeight.push(geo.attributes.skinWeight.array[i*4+k])}})}
  const g=new THREE.BufferGeometry();for(const k in out)g.setAttribute(k,k==='skinIndex'?new THREE.Uint8BufferAttribute(out[k],4):new THREE.Float32BufferAttribute(out[k],k==='uv'?2:k==='skinWeight'?4:3));return g}
 function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{smooth,clamp,ID,J}=BODY,SKIN=0xdba57c,HAIR=0x2c1d14,hyp=Math.hypot;
@@ -465,20 +485,22 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  else if(pid==8.0){float X=vBind.x-sign(vBind.x)*.142,tp=.05+.062*smoothstep(0.,1.,(vBind.z+.2)/.17);float u=abs(X)+max(0.,tp-vBind.y)*1.1,c=.0165;
   float ck=mod(floor(u/c+.5)+floor((vBind.z+.3)/c),2.);diffuseColor.rgb=mix(vec3(.93,.9,.82),vec3(.055,.055,.06),ck);}
  else if(pid==9.0){if(abs(vBind.y-.034)<.0022)diffuseColor.rgb=vec3(.08);}`;
- return{tag:-1,skin,body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.07})],paint,decal:()=>BEANIE.worn(),decalMat:BEANIE.mat,print:geo=>backPrint(geo),printMat:shredMat}}
+ return{tag:-1,skin,body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.07})],paint,decal:()=>BEANIE.worn(),decalMat:BEANIE.mat,print:geo=>shirtPrint(geo,1,.425,.425*1.125,1.635),printMat:shredMat,patch:geo=>shirtPrint(geo,-1,.15,.2,1.535),patchMat:chestMat}}
 // ---------- the tall one: a lean ballplayer's build. Black ribbed tank, huge 90s jeans stacking on two-tone slip-ons, choppy dark fringe, stubble ----------
 const TALL={tallboy:{tank:0x17171b,denim:0x34588f,shoe:0xb0202b,sole:0xf5f2ea}};
 const tattooMat=(()=>{let m=null;return()=>{if(m)return m;const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');x.strokeStyle='#1b1d22';x.lineCap=x.lineJoin='round';
- // smooth line through points
- const ln=(p,w=15)=>{x.lineWidth=w*1.4;x.beginPath();x.moveTo(...p[0]);for(let i=1;i<p.length-1;i++){const e=i===p.length-2?p[i+1]:[(p[i][0]+p[i+1][0])/2,(p[i][1]+p[i+1][1])/2];x.quadraticCurveTo(...p[i],...e)}if(p.length===2)x.lineTo(...p[1]);x.stroke()};
- // the relaxed hand, from the elbow side: limp wrist, first finger lifted
- ln([[40,190],[130,165],[205,150],[262,160],[310,185],[356,198],[402,196],[448,205],[474,222]]);ln([[474,222],[462,236],[420,232],[384,232]]);
- ln([[384,232],[418,262],[430,296],[414,306],[388,282],[356,258]]);ln([[356,258],[384,296],[388,330],[370,338],[346,306],[322,272]]);ln([[322,272],[344,310],[342,342],[324,346],[304,314],[286,282]]);
- ln([[286,282],[246,286],[190,284],[120,300],[44,318]]);ln([[262,176],[300,214],[330,236],[344,252]],11);ln([[205,205],[240,222],[262,240]],10);
- // the reaching hand, from the wrist side: straight first finger
- ln([[986,176],[900,170],[836,152],[776,146],[716,160],[660,184],[604,200],[552,208],[524,218]]);ln([[524,218],[530,234],[572,234],[634,228]]);
- ln([[634,228],[606,250],[592,276],[606,288],[634,268],[668,250]]);ln([[668,250],[640,280],[632,308],[648,318],[676,292],[704,268]]);ln([[704,268],[682,300],[682,326],[698,332],[722,304],[744,282]]);
- ln([[744,282],[800,296],[870,292],[984,300]]);ln([[776,166],[744,196],[712,214],[690,232]],11);ln([[846,200],[806,218],[782,236]],10);
+ x.fillStyle='#1b1d22';
+ // a pin, tilted: outline, neck stripes and a dot of a face-on belly line. h = height
+ const pin=(px,py,h,a)=>{x.save();x.translate(px,py);x.rotate(a);x.scale(h/200,h/200);x.beginPath();x.moveTo(-24,100);x.bezierCurveTo(-34,70,-50,44,-42,8);x.bezierCurveTo(-36,-20,-17,-30,-17,-50);x.bezierCurveTo(-17,-62,-25,-66,-25,-80);x.bezierCurveTo(-25,-108,25,-108,25,-80);x.bezierCurveTo(25,-66,17,-62,17,-50);x.bezierCurveTo(17,-30,36,-20,42,8);x.bezierCurveTo(50,44,34,70,24,100);x.closePath();
+  x.globalCompositeOperation='destination-out';x.fill();x.globalCompositeOperation='source-over';x.lineWidth=17;x.stroke();x.lineWidth=14;for(const q of[-56,-32]){x.beginPath();x.moveTo(q<-40?-15:-21,q);x.quadraticCurveTo(0,q+9,q<-40?15:21,q);x.stroke()}x.lineWidth=7;x.beginPath();x.moveTo(27,22);x.quadraticCurveTo(31,48,20,72);x.stroke();x.restore()};
+ // the hit: short sharp lines bursting out between ball and pins
+ const BX=300,BY=262;x.lineWidth=13;for(const[a,p,q]of[[-1.25,118,166],[-.88,122,196],[.92,122,190],[1.28,118,160]]){x.beginPath();x.moveTo(BX+Math.cos(a)*p,BY+Math.sin(a)*p*.95);x.lineTo(BX+Math.cos(a)*q,BY+Math.sin(a)*q*.72);x.stroke()}
+ // pins flying: the back ones first
+ pin(880,248,206,1.75);pin(716,336,206,2.25);pin(726,176,206,.95);pin(556,262,226,.3);
+ // the ball: solid ink, three finger holes and a shine
+ x.beginPath();x.arc(BX,BY,104,0,7);x.fill();x.globalCompositeOperation='destination-out';for(const[a,b,q]of[[18,-50,15],[56,-30,15],[24,-8,18]]){x.beginPath();x.arc(BX+a,BY+b,q,0,7);x.fill()}x.lineWidth=11;x.beginPath();x.arc(BX,BY,80,2.5,3.9);x.stroke();x.globalCompositeOperation='source-over';
+ // speed lines behind it
+ x.lineWidth=14;for(const[y,a,b]of[[186,96,208],[232,40,176],[284,70,176],[334,112,212]]){x.beginPath();x.moveTo(a,y);x.lineTo(b,y);x.stroke()}
  const t=new THREE.CanvasTexture(c);t.anisotropy=8;return m=new THREE.MeshPhongMaterial({map:t,transparent:true,depthWrite:false,skinning:true,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,shininess:4,specular:0x000000})}})();
 function tallSpec(name){const o=TALL[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{smooth,clamp,ID}=BODY,SKIN=0xdba382,HAIR=0x20150f,hyp=Math.hypot,HD=BODY.HEAD_DROP;
  const lerp=(T,y)=>{let i=1;while(i<T.length-1&&y>T[i][0])i++;const a=T[i-1],b=T[i],t=smooth((y-a[0])/(b[0]-a[0]));return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
@@ -554,9 +576,9 @@ function tallSpec(name){const o=TALL[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf
   if(vBind.z>.08){vec2 q=vec2(lx,vBind.y-.86);float bx=max(abs(q.x)-.062,max(q.y-.062,-q.y-.062-.35*(.062-abs(q.x))));if(abs(bx)<.0021)b=mix(b,th,.85);if(bx<0.&&abs(q.y-.012-.3*abs(q.x))<.0019)b=mix(b,th,.7);}
   if(!gl_FrontFacing)b*=.35;diffuseColor.rgb=b;}
  else if(pid==22.0){float an=atan(vBind.x,vBind.z-.03);diffuseColor.rgb*=.86+.3*smoothstep(.1,1.,sin(an*26.+vBind.y*20.+sin(vBind.y*31.+an*5.)*1.3));}`;
- // ----- line tattoo on the left forearm: two hands reaching for each other -----
+ // ----- tattoo on the left forearm: a bowling ball smashing into pins -----
  const E_=BODY.J.farmL,H_=BODY.J.handL,ax_=[H_[0]-E_[0],H_[1]-E_[1]],al=hyp(...ax_),ux=ax_[0]/al,uy=ax_[1]/al;
- const decal=geo=>{const P=geo.attributes.position,N=geo.attributes.normal,A=geo.attributes.aux,ix=geo.index.array,out={position:[],normal:[],uv:[],skinIndex:[],skinWeight:[]},uvOf=i=>{const x=P.getX(i)-E_[0],y=P.getY(i)-E_[1],t=(x*ux+y*uy)/al,s=x*-uy+y*ux,a=Math.atan2(P.getZ(i),-s);let d=a-TA;d=Math.atan2(Math.sin(d),Math.cos(d));return[(t-.01)/.93,.5+d*.07/.162]};
+ const decal=geo=>{const P=geo.attributes.position,N=geo.attributes.normal,A=geo.attributes.aux,ix=geo.index.array,out={position:[],normal:[],uv:[],skinIndex:[],skinWeight:[]},uvOf=i=>{const x=P.getX(i)-E_[0],y=P.getY(i)-E_[1],t=(x*ux+y*uy)/al,s=x*-uy+y*ux,a=Math.atan2(P.getZ(i),-s);let d=a-TA;d=Math.atan2(Math.sin(d),Math.cos(d));return[(t-.01)/.93,.5+d*.07/.128]};
   for(let t=0;t<ix.length;t+=3){const tri=[ix[t],ix[t+1],ix[t+2]];if(!tri.every(i=>Math.round(A.getZ(i)*32)===1&&P.getX(i)<-.4))continue;const uv=tri.map(uvOf);if(uv.every(q=>q[0]<0)||uv.every(q=>q[0]>1)||uv.every(q=>q[1]<0)||uv.every(q=>q[1]>1)||Math.max(...uv.map(q=>q[1]))-Math.min(...uv.map(q=>q[1]))>1.2)continue;
    tri.forEach((i,n)=>{for(let k=0;k<3;k++){out.position.push(P.array[i*3+k]+N.array[i*3+k]*.003);out.normal.push(N.array[i*3+k])}out.uv.push(...uv[n]);for(let k=0;k<4;k++){out.skinIndex.push(geo.attributes.skinIndex.array[i*4+k]);out.skinWeight.push(geo.attributes.skinWeight.array[i*4+k])}})}
   const g=new THREE.BufferGeometry();for(const k in out)g.setAttribute(k,k==='skinIndex'?new THREE.Uint8BufferAttribute(out[k],4):new THREE.Float32BufferAttribute(out[k],k==='uv'?2:k==='skinWeight'?4:3));return g},TA=-.25;
