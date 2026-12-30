@@ -8,7 +8,7 @@ const newMe=()=>soldier(0x5f8799,0xffb340,0x22e6ff,undefined,cfg.character);
 let me=newMe(),scoped=false;
 const P={p:V(),vel:new THREE.Vector2(),dir:new THREE.Vector2()};
 let yaw=0,pitch=0,wave=0,waveWait=2,state='menu',overlay=false,party=1,matchTime=0,kills=0,shoulder=1,shoulderPos=1,bandana=0xff2a3a,foeId=0,shotId=0,flowT=0,flashSpread=0,raiderStyle=-1; // raiderStyle: whose look this wave's raiders copy (-1 = generic)
-const foes=[],shots=[],tracers=[],corpses=[];
+const foes=[],shots=[],corpses=[];
 let heard=0,hkills=0,hheard=0,bossDone=true,bossWait=2,evoMode=false; // evoMode: solo, Evolved bosses only, from wave 1
 // Evolved difficulty (boss health and shield), the finishing time of a completed run, and this match's accuracy
 const EVO={easy:['Easy',.75],normal:['Normal',1],hard:['Hard',1.25],hardcore:['Hardcore',1.5]};let evoTier='normal',evoDone=0;const tally={shots:0,hits:0};
@@ -37,9 +37,7 @@ const specDmg=n=>n*.75,TIER_MOVE={novice:.84,easy:.9,normal:1,hard:1.05,hardcore
 // n how many and how much health, f how often they fire, aim and sharp shooters, m running, v bullet speed, d bullet damage. Hard and Hardcore use the bosses' own steps
 const RAID=.95,RAID_TIER={easy:{n:.72,f:.72,m:1,v:.85,d:.92},normal:{n:1,f:1,m:1,v:1,d:1},hard:{n:1.25,f:1.05,m:1.05,v:1.15,d:1.05},hardcore:{n:1.5,f:1.1,m:1.1,v:1.3,d:1.1}},raid=k=>RAID*RAID_TIER[evoTier][k],RAID_HP=87.5,RAID_MAX=6.05,raidCount=()=>RAID_MAX*RAID_TIER[evoTier].n*Math.min(1,.45+.55*(Math.max(1,wave)-1)/(HEN.wave-2)); // raiders a player: from 45% on wave 1 to the full crowd on wave 6, the one before the henchman, and no more after that
  // boss bullets: +10% speed and +7.5% damage in every mode, on top of the tier multiplier
-const shotMats=[0x4fd84a,0xffd23b,0xff3b2a,0x5cc8ff].map(c=>new THREE.MeshBasicMaterial({color:c})),shotGeo=new THREE.SphereGeometry(.085,8,6),traceMat=new THREE.LineBasicMaterial({color:0xfff1b0});
-const chiefTrace=[0xb04cff,0xff4fd8].map(c=>new THREE.LineBasicMaterial({color:c}));let chiefN=0;
-function tracer(a,b,mine){const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),mine&&cfg.character==='amethyst'?chiefTrace[chiefN++&1]:traceMat);scene.add(l);tracers.push({l,t:.05})}
+const shotMats=[0x4fd84a,0xffd23b,0xff3b2a,0x5cc8ff].map(c=>new THREE.MeshBasicMaterial({color:c})),shotGeo=new THREE.SphereGeometry(.085,8,6);
 
 // everybody gets built in the background from the moment the page opens: the first raiders first
 function warmAll(){RAIDERS.warm(-1,bandana);for(let i=0;i<8;i++)BM.warm(i);for(let i=0;i<8;i++)RAIDERS.warm(i,bandana)}
@@ -390,9 +388,9 @@ function pellets(dir,spread,turn){const right=V().crossVectors(dir,V().set(0,1,0
   out.push(dir.clone().addScaledVector(right,Math.cos(a)*k).addScaledVector(up,Math.sin(a)*k).normalize())}
  return out}
 const LASSO_SPREAD=.088;
-function blast(r){const got=new Map(),w=WEAPONS[SHOTGUN];
+function blast(r){const from=TRC.myMuzzle().clone(),got=new Map(),w=WEAPONS[SHOTGUN];
  pellets(r.dir,held('aim')?w.ads:w.hip,Math.random()*6.28).forEach((d,i)=>{const c=cast(r.m,d,49),end=r.m.clone().addScaledVector(d,c.t);
-  if(c.t<49)burst(end.addScaledVector(d,-.05));if(i%4===1)tracer(r.m,end,1);
+  TRC.shot(from,end,SHOTGUN,c.foe?c.head?2:1:c.t<49?0:-1,cfg.character,false,i>0);if(!i)TRC.mine(end,SHOTGUN,c.foe?c.head?2:1:c.t<49?0:-1);
   if(c.foe){const g=got.get(c.foe)||{n:0,head:false};g.n+=power(w,c.t,c.head,c.legs);g.head=g.head||c.head;got.set(c.foe,g)}});
  for(const[foe,g]of got)landed(foe,Math.round(g.n),g.head);
  return got.size>0}
@@ -404,7 +402,7 @@ function fire(){if(P.weapon===ROCKET){if(P.rocket&&ffaOn())fireRocket();return}c
  P.cool=w.auto?Math.max(P.cool,-.02)+w.rate:w.rate;P.ready[i]=T+w.rate;flashSpread=1;
  gunSound(i);
  if(i===SHOTGUN){if(blast(r))tally.hits++} // a shell counts once, however many pellets land
- else{tracer(r.m,r.end,1);
+ else{const hit=r.foe?r.head?2:1:r.dist>=199||r.end.distanceTo(r.m)>=199?-1:0;TRC.shot(TRC.myMuzzle(),r.end,i,hit,cfg.character);TRC.mine(r.end,i,hit);
   if(r.foe)tally.hits++;
   if(r.foe)landed(r.foe,w.half&&r.foe.boss?Math.ceil((r.foe.max+r.foe.smax-(BB.on?BB_SHIELD*tough():0))/2/(evoMode?1:squadUp())):Math.round(power(w,r.dist,r.head,r.legs)),r.head)}
  if(!P.mag[i])reload()}

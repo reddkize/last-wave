@@ -205,7 +205,7 @@ function loop(now){requestAnimationFrame(loop);
  poll();rematchTick();
  if(state==='play')tick(dt);else camera(dt);
  watchHost();
- for(let i=tracers.length-1;i>=0;i--){const t=tracers[i];t.t-=dt;if(t.t<=0){scene.remove(t.l);t.l.geometry.dispose();tracers.splice(i,1)}}
+ TRC.step();
  hud(dt);MAGMA.step(dt);BODY.UT.value=performance.now()/1000%600;R.render(scene,cam);BODY.work(state==='play'?1.2:9)}
 function tick(dt){T+=dt;
  stepRevive(dt);if(P.alive){if(CINE.on)CINE.hold();else{matchTime+=dt;padLook(dt);stepPlayer(dt)}poseMe(dt)}else if(P.kn){matchTime+=dt;padLook(dt);crawl(dt);poseMe(dt)}else me.g.visible=false;
