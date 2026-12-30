@@ -394,13 +394,13 @@ const shredMat=(()=>{let m=null;const draw=c=>{const x=c.getContext('2d'),W=1024
  x.fillStyle=CREAM;x.font='italic 700 112px "Brush Script MT","Segoe Script","Snell Roundhand",Georgia,cursive';x.fillText('Drop In Club',X,1062);x.font='800 46px "Trebuchet MS",Arial,sans-serif';x.fillStyle=GOLD;x.fillText('S U R F   +   S K A T E',X,1130)};
  return()=>{if(m)return m;const c=document.createElement('canvas');c.width=1024;c.height=1152;draw(c);const t=new THREE.CanvasTexture(c);t.anisotropy=8;return m=new THREE.MeshPhongMaterial({map:t,transparent:true,alphaTest:.3,skinning:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,emissive:0x161616,shininess:5,specular:0x000000})}})();
 // the small chest patch: a surf van parked on a coast road at sundown, in faded screen-print inks
-const chestMat=(()=>{let m=null;const draw=c=>{const x=c.getContext('2d'),W=768,H=1024,SAND='#efe2c4',RUST='#c8663a',PLUM='#4b2f3f',SLATE='#5f7f8d',MUS='#d9a441';let sd=9;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;x.clearRect(0,0,W,H);x.lineJoin=x.lineCap='round';
+const chestMat=(()=>{let m=null;const draw=c=>{const x=c.getContext('2d'),W=768,H=1024,SAND='#f6e9c8',RUST='#e0483f',PLUM='#121216',SLATE='#2fa39a',MUS='#f0b23c',NAVY='#232a44',DEEP='#17665f';let sd=9;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;x.clearRect(0,0,W,H);x.lineJoin=x.lineCap='round';
  const L=84,R_=684,T=40,B=826,win=()=>{x.beginPath();x.moveTo(L,B);x.lineTo(L,T+300);x.arc(384,T+300,300,Math.PI,0);x.lineTo(R_,B);x.closePath()}; // an arched window
- win();x.fillStyle=SAND;x.fill();x.save();win();x.clip();
+ win();x.fillStyle=NAVY;x.fill();x.save();win();x.clip();
  // low sun cut into bands
- x.fillStyle=RUST;x.beginPath();x.arc(384,430,196,0,7);x.fill();x.fillStyle=SAND;[[446,9],[482,13],[520,17],[560,21]].forEach(([y,h])=>x.fillRect(150,y,470,h));
+ x.fillStyle=MUS;for(let i=0;i<20;i++){const a=i/20*6.2832;x.beginPath();x.moveTo(384,430);x.arc(384,430,620,a,a+.14);x.fill()}x.fillStyle=SAND;x.beginPath();x.arc(384,430,204,0,7);x.fill();x.fillStyle=RUST;x.beginPath();x.arc(384,430,184,0,7);x.fill();x.fillStyle=NAVY;[[446,9],[482,13],[520,17],[560,21]].forEach(([y,h])=>x.fillRect(150,y,470,h));
  // headlands and sea
- x.fillStyle=MUS;x.beginPath();x.moveTo(60,560);x.lineTo(150,470);x.lineTo(214,508);x.lineTo(300,584);x.lineTo(60,600);x.fill();x.fillStyle=PLUM;x.beginPath();x.moveTo(710,480);x.lineTo(620,452);x.lineTo(560,520);x.lineTo(500,548);x.lineTo(440,590);x.lineTo(710,600);x.fill();
+ x.fillStyle=DEEP;x.beginPath();x.moveTo(60,560);x.lineTo(150,470);x.lineTo(214,508);x.lineTo(300,584);x.lineTo(60,600);x.fill();x.fillStyle=DEEP;x.beginPath();x.moveTo(710,480);x.lineTo(620,452);x.lineTo(560,520);x.lineTo(500,548);x.lineTo(440,590);x.lineTo(710,600);x.fill();
  x.fillStyle=SLATE;x.fillRect(60,582,660,120);x.strokeStyle=SAND;x.lineWidth=8;for(const[a,b,y]of[[120,250,612],[300,420,606],[470,640,622],[180,330,642],[390,520,650]]){x.beginPath();x.moveTo(a,y);x.quadraticCurveTo((a+b)/2,y-9,b,y);x.stroke()}
  // road
  x.fillStyle=PLUM;x.fillRect(60,696,660,150);x.fillStyle=MUS;for(let i=0;i<5;i++)x.fillRect(110+i*124,782,70,11);
@@ -410,7 +410,7 @@ const chestMat=(()=>{let m=null;const draw=c=>{const x=c.getContext('2d'),W=768,
  x.fillStyle=PLUM;for(const[a,w]of[[222,82],[318,82],[414,72]]){x.beginPath();x.rect(a,566,w,54);x.fill()}x.beginPath();x.moveTo(502,566);x.lineTo(532,566);x.lineTo(552,620);x.lineTo(502,620);x.fill();x.fillStyle=MUS;x.beginPath();x.arc(568,672,12,0,7);x.fill();
  for(const q of[276,502]){x.fillStyle=PLUM;x.beginPath();x.arc(q,728,45,0,7);x.fill();x.fillStyle=SAND;x.beginPath();x.arc(q,728,21,0,7);x.fill()}
  // worn ink
- x.fillStyle=SAND;for(let i=0;i<420;i++){const q=1+rn()*3.4;x.globalAlpha=.55;x.fillRect(L+rn()*600,T+200+rn()*600,q*1.6,q)}x.globalAlpha=1;x.restore();win();x.lineWidth=17;x.strokeStyle=MUS;x.stroke();
+ x.fillStyle=SAND;for(let i=0;i<420;i++){const q=1+rn()*3.4;x.globalAlpha=.28;x.fillRect(L+rn()*600,T+200+rn()*600,q*1.6,q)}x.globalAlpha=1;x.restore();win();x.lineWidth=26;x.strokeStyle=SAND;x.stroke();
  x.fillStyle=SAND;x.textAlign='center';x.textBaseline='alphabetic';x.font='800 104px "Cooper Black","Arial Rounded MT Bold","Trebuchet MS",sans-serif';x.lineWidth=5;x.fillText('LAST LIGHT',384,952,600)};
  return()=>{if(m)return m;const c=document.createElement('canvas');c.width=768;c.height=1024;draw(c);const t=new THREE.CanvasTexture(c);t.anisotropy=8;return m=new THREE.MeshPhongMaterial({map:t,transparent:true,alphaTest:.3,skinning:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,emissive:0x141414,shininess:5,specular:0x000000})}})();
 // a copy of the shirt's own triangles on one side (1 back, -1 front), a hair above the cloth, moving with the same bones
@@ -485,7 +485,7 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  else if(pid==8.0){float X=vBind.x-sign(vBind.x)*.142,tp=.05+.062*smoothstep(0.,1.,(vBind.z+.2)/.17);float u=abs(X)+max(0.,tp-vBind.y)*1.1,c=.0165;
   float ck=mod(floor(u/c+.5)+floor((vBind.z+.3)/c),2.);diffuseColor.rgb=mix(vec3(.93,.9,.82),vec3(.055,.055,.06),ck);}
  else if(pid==9.0){if(abs(vBind.y-.034)<.0022)diffuseColor.rgb=vec3(.08);}`;
- return{tag:-1,skin,body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.07})],paint,decal:()=>BEANIE.worn(),decalMat:BEANIE.mat,print:geo=>shirtPrint(geo,1,.425,.425*1.125,1.635),printMat:shredMat,patch:geo=>shirtPrint(geo,-1,.15,.2,1.535),patchMat:chestMat}}
+ return{tag:-1,skin,body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.07})],paint,decal:()=>BEANIE.worn(),decalMat:BEANIE.mat,print:geo=>shirtPrint(geo,1,.425,.425*1.125,1.635),printMat:shredMat,patch:geo=>shirtPrint(geo,-1,.135,.18,1.525),patchMat:chestMat}}
 // ---------- the tall one: a lean ballplayer's build. Black ribbed tank, huge 90s jeans stacking on two-tone slip-ons, choppy dark fringe, stubble ----------
 const TALL={tallboy:{tank:0x17171b,denim:0x34588f,shoe:0xb0202b,sole:0xf5f2ea}};
 const tattooMat=(()=>{let m=null;return()=>{if(m)return m;const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');x.strokeStyle='#1b1d22';x.lineCap=x.lineJoin='round';
