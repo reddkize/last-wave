@@ -2,8 +2,8 @@
 // The host adds up to 7. Each bot lives on the host's machine and is published as one more player: the host's presence carries a full
 // presence record for every bot (BOTS), and peers() adds them to the list, so everyone's existing code sees a normal opponent.
 // Humans hit a bot like any player: the damage they report in X[botId] is applied here. The bot hits humans by adding to its own X[humanId],
-// which each victim already reads. A bot's accuracy is 50%: half of its shots add damage, half miss.
-const BOT_MAX=7,BOT_ACC=.4;
+// which each victim already reads. A bot lands 34% of its shots (was 40%).
+const BOT_MAX=7,BOT_ACC=.34;
 net.bots=[];
 function botPeers(){const L=net.lobby?net.lobby.peers():[];
  if(net.role==='host')return net.bots.map(b=>({peer:b.id,sameTab:false,bot:true,presence:b.pres}));
