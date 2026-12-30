@@ -77,7 +77,7 @@ const BM=(()=>{const{ball,box,cone,lathe,ring,limb,HOLD}=CHARS.kit,{sheet,strap,
   g.fillStyle='#14532d';g.textAlign='center';g.font='900 40px system-ui';g.fillText('100',56,52);g.font='900 66px system-ui';g.fillText('$',56,138);
   return fan=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide})};
  // the close-up moves: where both hands go, seen from the prop's pivot at the right shoulder, and what they hold
- const ACT={8:{R:[-.2,.27,-.06],L:[-.5,-.32,-.1],prop:()=>[box(0x15151a,.06,.08,.022,-.215,.25,-.06),box(0x15151a,.06,.08,.018,-.215,.33,-.062),box(0xff4fd8,.04,.055,.004,-.215,.33,-.073)]},
+ const ACT={8:{R:[-.2,.27,-.06],L:[-.5,-.32,-.1]},
  0:{R:[.27,.5,-.1],L:[-.56,-.38,-.24],prop:()=>[ring(0xb99a62,.09,.02,.27,.56,-.1),ring(0xb99a62,.13,.022,-.56,-.44,-.24)]},
   2:{R:[.13,.03,-.62],L:[-.72,-.4,-.12],prop:()=>[box(0xff5fb0,.46,.38,.23,.14,-.29,-1.2),box(0xe03a90,.49,.09,.26,.14,-.11,-1.2),ball(GOLD,.048,.048,.028,.14,-.15,-1.34),limb(0xe03a90,[-.02,-.1,-1.2],[.13,.03,-.64],.024,.024),limb(0xe03a90,[.3,-.1,-1.2],[.13,.03,-.64],.024,.024)]},
   3:{R:[.1,-.12,-.66],L:[-.74,-.12,-.66]},5:{R:[-.3,-.17,-.38],L:[-.74,-.36,-.12]},
@@ -102,6 +102,9 @@ const BM=(()=>{const{ball,box,cone,lathe,ring,limb,HOLD}=CHARS.kit,{sheet,strap,
    // Eugene: a red yoyo on a string
    if(i===4){const y=new THREE.Group();y.add(mk([cyl(0xd63a2e,.09,.07,.035,0,.02,0),cyl(0xd63a2e,.09,.07,.035,0,-.02,0),cyl(WHITE,.04,.04,.06,0,0,0)]));const s=new THREE.Mesh(new THREE.BoxGeometry(.012,.012,1),new THREE.MeshBasicMaterial({color:0xf0ece0}));
     act.add(y,s);act.yoyo=y;act.string=s}
+   // Amethyst: a flip phone, as long as her face when open. Its middle is the hinge; the keypad half sits in her hand, the screen half swings open
+   if(i===8){const ph=new THREE.Group(),lid=new THREE.Group(),C1=0x1b1a22,C2=0x8a3fd0,PK=0xff4fd8;ph.add(mk([box(C1,.026,.135,.08,0,-.068,0),box(C2,.03,.012,.084,0,-.128,0),box(0x34323e,.004,.1,.062,-.015,-.066,0),...[0,1,2].flatMap(r=>[-1,0,1].map(c=>box(0xb9b4c8,.004,.014,.013,-.017,-.045-r*.026,c*.019))),cyl(C2,.017,.017,.084,0,0,0,1,[Math.PI/2,0,0])]));
+    lid.add(mk([box(C1,.022,.135,.08,0,.07,0),box(C2,.026,.012,.084,0,.132,0),box(PK,.004,.05,.045,.012,.08,0),box(PK,.004,.085,.06,-.012,.07,0),limb(C1,[.004,.12,.034],[.004,.185,.034],.007,.007)]));ph.add(lid);ph.lid=lid;act.add(ph);act.phone=ph}
    o.actModel=act;o.b.add(act)}
   // DeBandit's chain glows gold while he is Jacked Ya: soft additive beads on the same arc as the links, one draw call
   if(i===7){const gm=new THREE.MeshBasicMaterial({color:0xffb800,transparent:true,opacity:0,depthWrite:false}),cm=new THREE.MeshBasicMaterial({color:0xfff3b0}),

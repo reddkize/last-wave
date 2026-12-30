@@ -382,11 +382,12 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
   r.q[C].copy(r.q[2]);place(r,C);place(r,U);
   va.copy(h);if(job===1&&o.wi===4&&o.pumpK)va.z+=o.pumpK*PUMP_TRAVEL*CHARS.kit.HOLD[4].size;if(act)va.applyQuaternion(act.quaternion).add(act.position);else{va.x*=gun.scale.x;va.applyQuaternion(gun.quaternion).add(gun.position)}va.applyQuaternion(bq).add(bp); // goal, seen from the feet
   if(freeK>.002&&job===1){const f=sx*cs*pump;vb.set(sx*(.1+.07*(1-pump)),-.4+.2*Math.max(0,f)*pump-.04*pump,-.03-.3*f).applyQuaternion(r.q[2]).add(r.pos[U]);va.lerp(vb,freeK)}
-  vm.set(0,0,-1);if(!act)vm.applyQuaternion(gun.quaternion);vm.applyQuaternion(bq);
+  vm.set(0,0,-1);if(!act)vm.applyQuaternion(gun.quaternion);if(x.palm&&!k)vm.copy(x.palm);vm.applyQuaternion(bq);
   if(dead){vb.set(sx*(.55+.12*fs*sx),.25,.12*sx*fs).applyQuaternion(r.q[2]).add(r.pos[2]);va.lerp(vb,smooth(dead*1.4))}
   va.sub(r.pos[0]);if(p.fresh)p.hand[k].copy(va);else p.hand[k].lerp(va,ease(tumble?60:swap!==p.swap?20:70));
   // the elbow: out to the side for the arm behind a stock, down for the arm under the barrel
   if(H.long&&!act&&!dead)job?vc.set(sx*.42,-1,.1):vc.set(sx*(H.wing||1),-.42,.12);else vc.set(sx*(x.crowd||x.act?.2:.45),-.8,.35);
+  if(x.elbow&&!k)vc.copy(x.elbow);
   if(freeK>.002){if(job===1)vd.set(sx*.5,-.3,.9);else vd.set(sx*.55,-.8,.3);vc.lerp(vd,freeK)}vc.applyQuaternion(r.q[2]);
   if(o.knife&&!job&&o.strike){const k=clamp(1-Math.abs(o.strike-.2)/.2,0,1);vc.lerp(vd.set(sx*1.1,.35,-.5).applyQuaternion(r.q[2]),k)}
   vk.copy(vm);for(let n=0;n<(x.crowd?2:3);n++){vb.copy(p.hand[k]).add(r.pos[0]).addScaledVector(vk,-FIST*(1-dead));

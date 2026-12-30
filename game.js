@@ -516,7 +516,7 @@ function spaceOut(){for(let i=0;i<foes.length;i++)for(let j=i+1;j<foes.length;j+
 function drawRaiders(dt){stepCorpses(dt);stepLasso(dt);for(const f of foes){
  if(net.role==='client'&&!f.charging)f.p.lerp(f.to,1-Math.exp(-14*dt));
  detail(f,f.p.distanceTo(cam.position));
- if(f.boss){{const nb=shieldBars(f);if(f.lastBars===undefined)f.lastBars=nb;if(nb<f.lastBars){const n=f.lastBars-nb;if(f.p.distanceTo(P.p)<=20||performance.now()-(f.myHitT||0)<4000)for(let i=0;i<n;i++){const last=nb===0&&i===n-1;if(i)setTimeout(()=>{shieldBreak(last);breakFx(f,last)},210*i);else{shieldBreak(last);breakFx(f,last)}}}f.lastBars=nb}bossLook(f,dt);if(f.kind===BANDIT)banditFx(f,dt);if(f.kind===SHAMAN&&f.hp>f.lastHp+15)healFx(f);f.lastHp=f.hp;f.g.position.copy(f.p);f.g.rotation.y=f.face+(f.kind===EXPELL&&f.anim===13?f.prog*6.2832*EXP.turns:0);const rush=f.anim===7||f.anim===12;animate(f,rush?6:f.anim>7?0:f.anim,f.prog,f.anim>7&&!rush?0:9,f.dir,1,dt);if(f.kind===NINER)ninerPose(f);f.flash-=dt;f.b.scale.setScalar(f.flash>0?1.08:1);const act=f.actModel&&f.actModel.visible?f.actModel:null;BODY.pose(f,dt,rush?6:f.anim>7?0:f.anim,{hands:act?act.hands:f.grip,act,dual:f.dual});if(isLow(f)||(f.kind===NINER&&f.anim===7))pose(f);else f.vol=null;continue}
+ if(f.boss){{const nb=shieldBars(f);if(f.lastBars===undefined)f.lastBars=nb;if(nb<f.lastBars){const n=f.lastBars-nb;if(f.p.distanceTo(P.p)<=20||performance.now()-(f.myHitT||0)<4000)for(let i=0;i<n;i++){const last=nb===0&&i===n-1;if(i)setTimeout(()=>{shieldBreak(last);breakFx(f,last)},210*i);else{shieldBreak(last);breakFx(f,last)}}}f.lastBars=nb}bossLook(f,dt);if(f.kind===BANDIT)banditFx(f,dt);if(f.kind===SHAMAN&&f.hp>f.lastHp+15)healFx(f);f.lastHp=f.hp;f.g.position.copy(f.p);f.g.rotation.y=f.face+(f.kind===EXPELL&&f.anim===13?f.prog*6.2832*EXP.turns:0);const rush=f.anim===7||f.anim===12;animate(f,rush?6:f.anim>7?0:f.anim,f.prog,f.anim>7&&!rush?0:9,f.dir,1,dt);if(f.kind===NINER)ninerPose(f);f.flash-=dt;f.b.scale.setScalar(f.flash>0?1.08:1);const act=f.actModel&&f.actModel.visible?f.actModel:null;BODY.pose(f,dt,rush?6:f.anim>7?0:f.anim,{hands:act?act.hands:f.grip,act,dual:f.dual,palm:f.phone&&f.phone.palm,elbow:f.phone&&f.phone.elbow});if(isLow(f)||(f.kind===NINER&&f.anim===7))pose(f);else f.vol=null;continue}
  f.g.position.copy(f.p);f.g.rotation.y=f.face;f.flash-=dt;f.b.scale.setScalar(f.flash>0?1.08:1);if(f.hench){henLook(f,dt);BODY.pose(f,dt,0,{hands:f.actNow.hands,act:f.actNow,dual:true,crowd:true,tilt:f.tilt});if(f.anim===22||f.anim===23)pose(f);else f.vol=null}else BODY.pose(f,dt,0,{hands:BODY.GRIP[0],crowd:true})}}
 // DeBandit's Jacked Ya, seen and heard the same on every screen (judged from his health, which is already shared): the chain glows, coins burst out when it starts, and every steal sends coins from you to him with a ching, a rumble, a +number and a flash on his bar
 function banditFx(f,dt){const was=!!f.jk;if(f.hp<=0)f.jk=false;else if(f.hp<f.max*.4)f.jk=true;else if(f.hp>=f.max*.75)f.jk=false;
@@ -717,11 +717,19 @@ function chiefBlink(f,tp){let fx,fz;if(tp===P.p){fx=-Math.sin(yaw);fz=-Math.cos(
   if(n&&Math.hypot(n.x-x,n.z-z)<1.1&&Math.abs(n.y-tp.y)<2.2&&!hits(n.x,n.y+.05,n.z,.4,2.1).length){f.p.set(n.x,n.y,n.z);if(f.to)f.to.copy(f.p);f.vx=f.vz=f.vy=0;f.ground=true;return true}}return false}
 // her entrance call is only something you see: phone in the right hand, she keeps running, dodging and shooting with the left. Each screen times it from her arrival
 const onCall=f=>{const t=T-f.born;return f.kind===8&&f.boss&&t>.35&&t<CHIEF.hello&&(f.anim===0||f.anim===5||f.anim===6)};
-function chiefLook(f){const A=f.actModel,a=f.anim,hi=onCall(f),L=A.userData.L||(A.userData.L=A.hands[1].clone()),right=f.models[0].children[1];if(right)right.visible=!hi;
+const phQ=new THREE.Quaternion(),phB=new THREE.Quaternion(),phE=new THREE.Quaternion(),phU=V(),phV=V(),PHONE={palm:V(),elbow:V()};
+function chiefLook(f){const A=f.actModel,a=f.anim,hi=onCall(f),L=A.userData.L||(A.userData.L=A.hands[1].clone()),right=f.models[0].children[1];if(right)right.visible=!hi;f.phone=null;
  if(hi)A.hands[1].copy(f.grip[1]).applyQuaternion(f.gun.quaternion).add(f.gun.position).sub(A.position);else A.hands[1].copy(L);
  if(a===16||hi){if(a===16&&!f.ringed){f.ringed=true;f.callP=f.p.clone();chiefRing(f)}
-  const t=hi?(T-f.born-.35)/1.2:f.prog,s=Math.min(1,t/.45),e=s*s*(3-2*s),h=A.hands[0],R=A.userData.R||(A.userData.R=h.clone());h.set(.1+(R.x-.1)*e,-.15+(R.y+.15)*e,-.3+(R.z+.3)*e);
-  const m=A.children[0];if(m){m.position.set(h.x-R.x,h.y-R.y,h.z-R.z);const o=Math.min(1,Math.max(0,(t-.4)/.15));m.scale.y=.55+.45*o}}
+  // up from her hip to her ear in one move, the lid swinging open on the way. Held against her head, wherever her head is
+  const t=hi?(T-f.born-.35)/1.2:f.prog,s=Math.min(1,Math.max(0,t)/.45),e=s*s*(3-2*s),r=f.body.rig,H=BODY.ID.head,h=A.hands[0],ph=A.phone;
+  phB.copy(f.b.quaternion).invert();phQ.copy(phB).multiply(r.q[H]);
+  phU.set(.215,.085,-.045).applyQuaternion(r.q[H]).add(r.pos[H]).sub(f.b.position).applyQuaternion(phB); // hinge, beside her cheek
+  phE.setFromEuler(new THREE.Euler(.5,.12,.1,'YXZ'));phQ.multiply(phE); // earpiece at the ear, keypad towards her mouth
+  phV.set(.3,.1,-.42);ph.position.lerpVectors(phV,phU,e);ph.position.x+=Math.sin(e*Math.PI)*.08;ph.position.sub(A.position);ph.quaternion.setFromEuler(new THREE.Euler(.9,-.3,0,'YXZ')).slerp(phQ,e);
+  const o=Math.min(1,Math.max(0,(t-.36)/.14));ph.lid.rotation.z=-2.9*(1-o*o*(3-2*o))+.16; // folded shut, then open with a slight bend towards her face
+  h.set(.05,-.085,.012).applyQuaternion(ph.quaternion).add(ph.position); // her fist wraps the keypad half from outside
+  PHONE.palm.set(-.25,1,-.12).normalize().applyQuaternion(ph.quaternion);PHONE.elbow.set(.55-.1*e,-1,-.25-.25*e);f.phone=PHONE}
  else if(f.ringed){f.ringed=false;if(f.callP){glitchFx(f.callP);glitchFx(f.p)}}}
 function brawl(f,dt,tp,dist,sees){const k=f.kind;
  if(k===8){
