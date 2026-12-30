@@ -39,7 +39,7 @@ const BOSSUI=(()=>{
  function detail(k){if(k===8)return chiefDetail();const b=BOSSES[k],s=stats(k),I=INFO[k],hands=ev&&b.gun===5?'Evolved Niner and Expell swap the sniper for two revolvers.':'';
   return`<h1>${b.name.toUpperCase()}</h1>${toggles()}<div class="bdet"><img src="boss${k}${ev?'e':''}.jpg" alt="${b.name}"><div>
   <table class="bstat"><tr><th>Health</th><td>${fmt(s.hp)}</td></tr><tr><th>Shield</th><td>${fmt(s.sh)} <small>(two bars)</small></td></tr><tr><th>Weapon</th><td>${gunName(k,ev)}</td></tr><tr><th>Damage / shot</th><td>${s.dmg.toFixed(1)}${ev?' each hand':''}</td></tr><tr><th>Bullet speed</th><td>${s.spd.toFixed(0)} m/s</td></tr></table>
-  <p class="note">Wave 1 numbers for ${TIERS[tier][1]}${ev?', Evolved':''}. +2% health and shield every wave.${tier===0?' On Easy the special attack does a fifth less and warns a quarter longer than described.':''}${hands?' '+hands:''}</p></div></div>
+  <p class="note">Wave 1 numbers for ${TIERS[tier][1]}${ev?', Evolved':''}. +2% health and shield every wave. Special attacks are the same on every difficulty.${hands?' '+hands:''}</p></div></div>
   <h2>${I.sp[0]}</h2><p>${I.sp[1]}</p><h2>How to beat it</h2><ul class="bbeat">${I.beat.map(t=>`<li>${t}</li>`).join('')}</ul>
   <p>${btn('bprev','◀ PREVIOUS',1)}${btn('bnext','NEXT ▶',1)}${btn('bgrid','ALL BOSSES')}${btn('main','BACK',1)}</p>`}
  const html=()=>cmp?compare():sel===8?chiefDetail():sel>=0?detail(sel):grid();

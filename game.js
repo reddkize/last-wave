@@ -23,8 +23,8 @@ const SHOT_SPEED=26.4;
 // Evolved Hard: boss bullets 15% faster and 5% more damage; Hardcore 30% faster and 10% more damage. Normal and Evolved Normal unchanged.
 const TIER_SPD={easy:.85,normal:1,hard:1.15,hardcore:1.3},TIER_DMG={easy:.95,normal:1,hard:1.05,hardcore:1.1},shotBoost=()=>1.1*TIER_SPD[evoTier],dmgBoost=()=>1.075*TIER_DMG[evoTier];
 // raiders: 5% easier across the board in every tier (how many, health, running, how often they fire, aim, bullet speed and damage). Easy takes the same steps down for them as for the bosses: amounts x.75, speeds x.85, damage x.95
-// boss special attacks, every tier: a quarter less damage, and a longer wind-up you can see and hear (the times are with each attack). Easy: a fifth less again, and a quarter more warning
-const specDmg=n=>n*.75*(evoTier==='easy'?.8:1),warn=t=>t*(evoTier==='easy'?1.25:1);
+// boss special attacks are the same in every tier: damage, warning and the speed they rush at you. Learn them once. The tier only scales health, shooting, movement and tricks
+const specDmg=n=>n*.75,TIER_MOVE={easy:.9,normal:1,hard:1.05,hardcore:1.1}; // how fast bosses run, weave, slide and roll, how often they try a trick and how quickly they shoot again
 const RAID=.95,rEasy=k=>RAID*(evoTier==='easy'?k:1);
  // boss bullets: +10% speed and +7.5% damage in every mode, on top of the tier multiplier
 const shotMats=[0x4fd84a,0xffd23b,0xff3b2a,0x5cc8ff].map(c=>new THREE.MeshBasicMaterial({color:c})),shotGeo=new THREE.SphereGeometry(.085,8,6),traceMat=new THREE.LineBasicMaterial({color:0xfff1b0});
@@ -411,7 +411,7 @@ function stepBoss(f,dt,targets){
  let tp=targets[0];for(const t of targets)if(f.p.distanceToSquared(t)<f.p.distanceToSquared(tp))tp=t;
  const dx=tp.x-f.p.x,dz=tp.z-f.p.z,dist=Math.hypot(dx,dz)||1,nx=dx/dist,nz=dz/dist;
  const eye=V().set(f.p.x,f.p.y+(isLow(f)?1.1:1.7),f.p.z),to=V().set(tp.x,tp.y+(tp.low?.8:1.4),tp.z).sub(eye),len=to.length();to.normalize();
- const sees=rayWorld(eye,to,len)>=len-.01,ag=f.kind===BANDIT?1+.5*Math.max(0,1-f.hp/f.max):f.kind===8?1.05:1,run=(4.56+4*skill)*ag; // DeBandit grows more aggressive as his health drops: 0% at full health, 49.5% at 1 of 100 (speed, weaving, tricks, shooting pace). base values are 5% down; the per-wave increases are untouched
+ const sees=rayWorld(eye,to,len)>=len-.01,tm=TIER_MOVE[evoTier],ag=(f.kind===BANDIT?1+.5*Math.max(0,1-f.hp/f.max):f.kind===8?1.05:1)*tm,run=(4.56+4*skill)*ag,rush=run/tm; // DeBandit grows more aggressive as his health drops: 0% at full health, 49.5% at 1 of 100 (speed, weaving, tricks, shooting pace). base values are 5% down; the per-wave increases are untouched
  if(f.kind===SHAMAN){f.healT=Math.max(0,f.healT-dt);
   if(f.healing>0){f.healing-=dt;if(f.healing<=0){f.healing=0;f.hp=f.max}}else if(!f.healT&&f.hp<f.max*.75){f.healing=.6;f.healT=15}}
  if(f.kind===BANDIT){if(f.hp<f.max*.4)f.jacked=true;else if(f.hp>=f.max*.75)f.jacked=false}
@@ -425,7 +425,7 @@ function stepBoss(f,dt,targets){
  const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
  if(f.move){f.move-=dt;if(f.move<=0){f.move=0;f.anim=0}}
  bossSkill(f,dt,tp,dist,sees,len);
- if(f.kind===NINER&&f.act){f.move=f.hops=0;f.vx=f.vz=0;f.anim=f.act===8?8:f.charging?7:0;f.prog=f.act===8?1-f.actT/warn(TACKLE.wind):0;if(f.act===8)f.face=Math.atan2(-dx,-dz);return}
+ if(f.kind===NINER&&f.act){f.move=f.hops=0;f.vx=f.vz=0;f.anim=f.act===8?8:f.charging?7:0;f.prog=f.act===8?1-f.actT/TACKLE.wind:0;if(f.act===8)f.face=Math.atan2(-dx,-dz);return}
  f.next-=dt;
  // pick a trick: how often, and how many are open to him, grows with the wave
  if(f.next<=0&&f.ground&&!f.move&&!f.act&&(flee||sees&&dist<34)){
@@ -435,12 +435,12 @@ function stepBoss(f,dt,targets){
   else if(pick<.74){f.anim=1;f.move=f.len=.5;f.mx=sx;f.mz=sz}
   else{f.hops=2+Math.floor(skill*4);f.hopV=run+.95}}
  // bunny hop strafing: each landing jumps again, flips direction and gains speed
- if(f.hops&&f.ground&&!f.move&&!f.act){f.hops--;f.side*=-1;f.strafeT=.8;f.vy=8;f.ground=false;f.hopV=Math.min(8.075+6*skill,f.hopV+1.2)}
+ if(f.hops&&f.ground&&!f.move&&!f.act){f.hops--;f.side*=-1;f.strafeT=.8;f.vy=8;f.ground=false;f.hopV=Math.min((8.075+6*skill)*tm,f.hopV+1.2)}
  let tx,tz,sp;
- if(f.move){tx=f.mx;tz=f.mz;sp=(f.anim===3?9.025+4*skill+5.7*f.move:11.4+4*skill)*(f.kind===8?1.05:1)}
+ if(f.move){tx=f.mx;tz=f.mz;sp=(f.anim===3?9.025+4*skill+5.7*f.move:11.4+4*skill)*(f.kind===8?1.05:1)*tm}
  else{tx=mx;tz=mz;sp=!f.ground&&f.hopV?f.hopV*(f.kind===8?1.05:1):run}
- if(f.act===7||f.act===12){const n=sees?null:nextStep(f);tx=n?n.x-f.p.x:nx;tz=n?n.z-f.p.z:nz;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;sp=dist<(f.act===12?2:1.3)||f.act===7&&f.actT>rushRun(f)?0:run*(f.act===12?2.5:3)} // Granny Dash and Doug's rush: three times her running speed. Expell's charge: two and a half times
- else if(f.act===8)sp=run*.35;else if(f.act===9||f.act===10||f.act===11||f.act===13||f.act===14||f.act===15)sp=0;
+ if(f.act===7||f.act===12){const n=sees?null:nextStep(f);tx=n?n.x-f.p.x:nx;tz=n?n.z-f.p.z:nz;const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;sp=dist<(f.act===12?2:1.3)||f.act===7&&f.actT>rushRun(f)?0:rush*(f.act===12?2.5:3)} // Granny Dash and Doug's rush: three times her running speed. Expell's charge: two and a half times
+ else if(f.act===8)sp=rush*.35;else if(f.act===9||f.act===10||f.act===11||f.act===13||f.act===14||f.act===15)sp=0;
  const k=f.move||f.act===7||f.act===12?1:1-Math.exp(-(5.7+10*skill)*dt);f.vx+=(tx*sp-f.vx)*k;f.vz+=(tz*sp-f.vz)*k;
  const h=isLow(f)?1.4:2.1;
  if(move(f,f.vx*dt,f.vz*dt,.4,h)){f.side*=-1;f.hops=0;if(f.ground&&!f.move&&Math.random()<dt*6){f.vy=7.6;f.ground=false}}
@@ -450,7 +450,7 @@ function stepBoss(f,dt,targets){
  if(f.p.y<=floor||(f.ground&&f.vy<=0&&f.p.y-floor<.45)){f.p.y=floor;f.vy=0;f.ground=true;if(!f.hops)f.hopV=0}else f.ground=false;
  if(!f.move)f.anim=f.ground?0:5;
  f.prog=f.move?1-f.move/f.len:0;
- if(f.act){f.anim=f.act;f.prog=f.act===7?rushRun(f)-f.actT:f.act===12?1-f.actT:f.act===8?1-f.actT/warn(LASSO.wind):f.act===10?1-f.actT/DOUG.tase:f.act===13?1-f.actT/EXP.spin:f.act===14?1-f.actT/warn(YO.wind):f.act===15?1-f.actT/YO.throw:f.act===11?1-f.actT/warn(EXP.pause):f.act===16?1-f.actT/warn(CHIEF.call):Math.min(1,(LASSO.throw-f.actT)/LASSO.flight)}f.face=isLow(f)?Math.atan2(-f.vx,-f.vz):Math.atan2(-dx,-dz);
+ if(f.act){f.anim=f.act;f.prog=f.act===7?rushRun(f)-f.actT:f.act===12?1-f.actT:f.act===8?1-f.actT/LASSO.wind:f.act===10?1-f.actT/DOUG.tase:f.act===13?1-f.actT/EXP.spin:f.act===14?1-f.actT/YO.wind:f.act===15?1-f.actT/YO.throw:f.act===11?1-f.actT/EXP.pause:f.act===16?1-f.actT/CHIEF.call:Math.min(1,(LASSO.throw-f.actT)/LASSO.flight)}f.face=isLow(f)?Math.atan2(-f.vx,-f.vz):Math.atan2(-dx,-dz);
  // shooting: leads you better and scatters less every wave, and fires in longer bursts
  const G=GUNPLAY[f.evolved&&BOSSES[f.kind].gun===5?1:BOSSES[f.kind].gun],speed=SHOT_SPEED*G.speed*shotBoost();eye.y=f.p.y+(isLow(f)?1.1:1.7*f.hy);
  f.cool-=dt;if(sees&&dist<45&&f.cool<=0&&f.anim!==1&&!flee&&!f.healing&&!f.act){
@@ -688,10 +688,10 @@ function bossSkill(f,dt,tp,dist,sees,len){
    else{f.act=0;f.skillT=8;f.cool=Math.max(f.cool,1.2)}}
   return}
  if(f.kind!==NINER)f.skillT-=dt;if(f.skillT>0||!sees||!f.ground||f.move)return;
- if(f.kind===NINER){if(dist<=TACKLE.reach&&runClear(f,tp,dist)){f.act=8;f.actT=warn(TACKLE.wind);f.skillT=TACKLE.every;f.hops=0;beep(95,.5,'sawtooth',.13,190);setTimeout(()=>beep(130,.8,'sawtooth',.12,310),210)}}
- else if(f.kind===2&&dist<30){f.act=7;f.actT=GRANNY.run+warn(GRANNY.wind);beep(520,.35,'square',.09,1100)}
- else if(f.kind===0&&dist<=20){f.act=8;f.actT=warn(LASSO.wind);beep(240,.5/LASSO.rate,'sawtooth',.06,420)}
- else if(f.kind===EXPELL&&dist<=20){f.act=8;f.actT=warn(LASSO.wind);beep(880,.12,'square',.08,1320);setTimeout(()=>beep(1320,.35,'triangle',.08,1760),130)}}
+ if(f.kind===NINER){if(dist<=TACKLE.reach&&runClear(f,tp,dist)){f.act=8;f.actT=TACKLE.wind;f.skillT=TACKLE.every;f.hops=0;beep(95,.5,'sawtooth',.13,190);setTimeout(()=>beep(130,.8,'sawtooth',.12,310),210)}}
+ else if(f.kind===2&&dist<30){f.act=7;f.actT=GRANNY.run+GRANNY.wind;beep(520,.35,'square',.09,1100)}
+ else if(f.kind===0&&dist<=20){f.act=8;f.actT=LASSO.wind;beep(240,.5/LASSO.rate,'sawtooth',.06,420)}
+ else if(f.kind===EXPELL&&dist<=20){f.act=8;f.actT=LASSO.wind;beep(880,.12,'square',.08,1320);setTimeout(()=>beep(1320,.35,'triangle',.08,1760),130)}}
 // ---------- Officer Doug: rush, taser, baton ----------
 // Every 6.5 s he runs you down at Granny's rush speed, tases you for 2.5 s and beats you with the baton the whole time, with the siren going.
 // From full health that leaves you on 15. Rolling through the moment he reaches you gets you clear.
@@ -720,15 +720,15 @@ function brawl(f,dt,tp,dist,sees){const k=f.kind;
    if(f.actT<=0){chiefBlink(f,tp);f.act=0;f.cool=Math.max(f.cool,.3);f.tpT=CHIEF.cool}return true}
   f.tpT=(f.tpT===undefined?CHIEF.cool:f.tpT)-dt;
   // every 5 s she may take the call, but only when it helps: blind, far or hurt makes it likelier; the roll repeats at random gaps so there is no timing to learn
-  if(f.tpT<=0&&f.ground&&!f.move&&!f.healing){f.tpRoll=(f.tpRoll||0)-dt;if(f.tpRoll<=0){f.tpRoll=.5+Math.random()*1.1;const p=Math.min(.8,.2+(sees?0:.35)+(dist>20?.2:0)+(dist<7?.1:0)+(f.hp<f.max*.5?.15:0));if(Math.random()<p){f.act=16;f.actT=warn(CHIEF.call)}}}
+  if(f.tpT<=0&&f.ground&&!f.move&&!f.healing){f.tpRoll=(f.tpRoll||0)-dt;if(f.tpRoll<=0){f.tpRoll=.5+Math.random()*1.1;const p=Math.min(.8,.2+(sees?0:.35)+(dist>20?.2:0)+(dist<7?.1:0)+(f.hp<f.max*.5?.15:0));if(Math.random()<p){f.act=16;f.actT=CHIEF.call}}}
   return false}
  if(k===1){
   if(f.act===7){f.actT-=dt;f.hops=0;if(f.actT>DOUG.run)return true;if(dist<1.7||f.actT<=0){if(dist<2.3){f.act=10;f.actT=DOUG.tase;f.vx=f.vz=0}else{f.act=0;f.cool=Math.max(f.cool,.8)}}return true}
   if(f.act===10){f.actT-=dt;f.hops=0;if(f.actT<=0){f.act=0;f.cool=Math.max(f.cool,1)}return true}
-  f.skillT-=dt;if(!f.act&&f.skillT<=0&&sees&&f.ground&&!f.move&&dist<=DOUG.reach&&dist>3){f.act=7;f.actT=DOUG.run+warn(DOUG.wind);f.skillT=DOUG.every;f.hops=0}
+  f.skillT-=dt;if(!f.act&&f.skillT<=0&&sees&&f.ground&&!f.move&&dist<=DOUG.reach&&dist>3){f.act=7;f.actT=DOUG.run+DOUG.wind;f.skillT=DOUG.every;f.hops=0}
   return false}
  if(k===EXPELL){
-  if(f.rainMiss&&(f.act===9||!f.act)){f.rainMiss=false;if(sees&&dist<=EXP.reach&&f.ground){f.act=11;f.actT=warn(EXP.pause);f.skillT=8;f.hops=0;f.move=0;return true}}
+  if(f.rainMiss&&(f.act===9||!f.act)){f.rainMiss=false;if(sees&&dist<=EXP.reach&&f.ground){f.act=11;f.actT=EXP.pause;f.skillT=8;f.hops=0;f.move=0;return true}}
   if(f.act===11){f.actT-=dt;if(f.actT<=0){f.act=12;f.actT=2}return true}
   if(f.act===12){f.actT-=dt;f.hops=0;if(dist<=2.3||f.actT<=0){if(dist<=3){f.act=13;f.actT=EXP.spin;f.vx=f.vz=0}else{f.act=0;f.cool=Math.max(f.cool,.8)}}return true}
   if(f.act===13){f.actT-=dt;if(f.actT<=0){f.act=0;f.cool=Math.max(f.cool,1)}return true}
@@ -736,7 +736,7 @@ function brawl(f,dt,tp,dist,sees){const k=f.kind;
  if(k===4){
   if(f.act===14){f.actT-=dt;f.hops=0;if(f.actT<=0){f.act=15;f.actT=YO.throw}return true}
   if(f.act===15){f.actT-=dt;f.hops=0;if(f.actT<=0){f.act=0;f.cool=Math.max(f.cool,.5)}return true}
-  f.skillT-=dt;if(!f.act&&f.skillT<=0&&sees&&f.ground&&dist<=YO.reach&&clearTo(f.p,tp)){f.act=14;f.actT=warn(YO.wind);beep(300,.4,'triangle',.08,620);f.skillT=YO.every+warn(YO.wind);f.hops=0;f.move=0;f.hit=false}
+  f.skillT-=dt;if(!f.act&&f.skillT<=0&&sees&&f.ground&&dist<=YO.reach&&clearTo(f.p,tp)){f.act=14;f.actT=YO.wind;beep(300,.4,'triangle',.08,620);f.skillT=YO.every+YO.wind;f.hops=0;f.move=0;f.hit=false}
   return false}
  return false}
 // what you see: the taser and baton, the siren, and the moment he reaches you
