@@ -49,7 +49,7 @@ const PARK=(()=>{
   const n={s:P.slide>0,r:P.roll>0,m:!!P.mantle};
   if(n.s&&!was.s)move(P.slideSide?'SIDE SLIDE':P.slideBack?'BACK SLIDE':'SLIDE');
   if(n.r&&!was.r)move(P.flip?'FLIP':'ROLL');
-  if(n.m&&!was.m)move('MANTLE');
+  if(n.m&&!was.m)move(P.mantle.small||P.mantle.vault?'VAULT':'MANTLE');
   was=n}
  // timing moves are named where they happen, the mistimed hop too: that is the one you want to know about
  {const h=hop,w=wallJump,d=deadJump;hop=function(){h();move(P.chain>1?'BUNNY HOP ×'+P.chain:'BUNNY HOP')};wallJump=function(){w();move('WALL JUMP')};deadJump=function(){d();move('HOP TOO LATE')}}

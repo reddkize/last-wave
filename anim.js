@@ -20,7 +20,9 @@ const HINGE={chest:.3,lift:.75,neck:.66,head:.65};
 // st: 0 run, 1 roll, 12 mantle, 2 side flip, 3 slide, 4 crouch, 5 air, 6 sprint, 9 side slide, 10 backward slide
 const KEYS=['bx','by','bz','py','h0','h1','k0','k1','z0','z1','hy','gx','gy','gz','ox','oy','oz','ads','y0','y1','tc','oh'];
 function animate(o,st,prog,speed,dir,side,dt,ex){
- o.mp=prog;if(st===11){st=10;prog=.5;o.crawl=true}else o.crawl=false; // knocked and crawling: the backward-slide belly pose held mid-ride
+ if(st===2){const f=o.a&&o.a.fp;prog=o.a?o.a.fp=f===undefined||prog<f-.3?prog:Math.max(prog,Math.min(1,prog+.12,f+dt/.55)):prog}else if(o.a)o.a.fp=undefined; // teammates' progress arrives in steps: run on between them
+ o.mp=prog;const thru=st===12&&Math.abs(dir)>1;if(st===12)dir=Math.sign(dir||0);o.vlt=st===12?dir:0; // thru: the vault goes through a window, so you stay low
+ if(st===11){st=10;prog=.5;o.crawl=true}else o.crawl=false; // knocked and crawling: the backward-slide belly pose held mid-ride
  const g=o.g,b=o.b;dt=Math.max(dt,1e-4);
  const smooth=v=>{const k=Math.max(0,Math.min(1,v));return k*k*(3-2*k)};
  let a=o.a;if(!a){a=o.a={x:g.position.x,y:g.position.y,z:g.position.z,vx:0,vy:0,vz:0,land:0,fall:0,air:false,idle:0,c:Object.fromEntries(KEYS.map(k=>[k,0]))};a.c.py=1.14;for(const l of o.legs)l.rotation.order='YXZ'}
@@ -42,7 +44,11 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
  if(st===7){rate=28;const k=prog<.22?prog/.22:prog<.55?1:Math.max(0,1-(prog-.55)/.45); // tackled: down on his back, then up
   T.bx=1.4*k;T.py=1.14-.8*k;T.h0=1.6*k-T.bx;T.h1=1.25*k-T.bx;T.k0=-.3*k;T.k1=-1.5*k;T.z0=-.2*k;T.z1=.2*k;T.gx=-.9*k;T.oy=-.1*k}
  else if(st===1){rate=30;T.py=.95;T.bx=-.15;T.h0=2;T.h1=1.75;T.k0=-2.3;T.k1=-2.2;T.oz=.2;T.oy=-.04;T.gy=.5*side}
- else if(st===2){rate=26;const k=Math.sin(prog*Math.PI);T.z0=-.75*k;T.z1=.75*k;T.h0=.3*k;T.h1=.3*k;T.k0=-.6*k;T.k1=-.6*k;T.py=1.14}
+ else if(st===2){ // side flip: a no-hands cartwheel. Push off the near foot, the far leg whips over first, a wide split upside down, gun tucked to the chest, down on one foot and then the other
+  const sm=smooth,A_=flipTurn(prog),left=Math.PI*2-A_,near=dir>0?1:0,far=1-near,push=1-sm((prog-.1)/.16),touch=sm((prog-.72)/.12),done=sm((prog-.84)/.16);rate=60;
+  T['z'+far]=-dir*Math.min(1.22*sm(prog/.24),left);T['z'+near]=dir*Math.min(A_,1.02)*(1-done);
+  T['h'+near]=.16+.2*push;T['k'+near]=-.12-.5*push*sm(prog/.06)-.45*done;T['h'+far]=.1+.35*touch;T['k'+far]=-.08-.6*touch;
+  T.bx=-.1-.2*push-.12*touch;T.gx=.12;T.gy=.5*side;T.oz=.1;T.oy=-.03}
  else if(st===3||st===9||st===10){
   // three beats: drop onto the hip, ride it while the speed bleeds off, then push back up
   const drop=smooth(prog/.16),up=smooth((prog-.74)/.26),ride=drop*(1-up),settle=smooth((prog-.16)/.55),scrape=Math.sin(a.idle*47)*.012*(1-settle)*ride;
@@ -63,6 +69,20 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
    T.bx=(.22+.05*settle)*ride-.4*up*(1-up)*2;T.by=-side*.3*ride;T.bz=side*.08*ride;T.py=1.14-(.66+.02*settle)*ride+scrape+1.2*up*(1-up); // the lift keeps the folded leg clear while getting up
    T.gz=0;T.gy=-T.by*.9;T.gx=pitch-T.bx*ride;T.oy=.07*ride}
   if(prog<.8&&speed>5&&typeof SLIDEFX!=='undefined')SLIDEFX.emit(o,a.vx,a.vz,speed,dt)}
+ else if(st===12&&dir){ // low ledge: a lazy vault. One hand on the edge, the leg on that side kicks over first, you lean back and the other leg follows, down on one foot and then the other. The gun stays up in the free hand. dir: the free side
+  const sm=smooth,L=(x,y,t)=>x+(y-x)*t,q=(prog-.3)/.7,out=dir>0?1:0,inn=1-out,tuck=x=>x<=0||x>=1?0:Math.sin(x*Math.PI);rate=38;if(!o.knife)T.tc=1;
+  if(prog<=.301){const k=sm(prog/.2);T.bx=-.16*k;T.by=-dir*.3*k;T.py=1.14-.12*k;T['h'+inn]=(thru?.12:.45)*k-T.bx;T['k'+inn]=-.5*k;T['h'+out]=-.12*k-T.bx;T['k'+out]=-.55*k}
+  else{const up=sm(q/.3),dn=sm((q-.52)/.36),w=up*(1-dn),kick=sm(q/.26),kick2=sm((q-.15)/.27),set=sm((q-.48)/.27),set2=sm((q-.62)/.34);
+   T.bx=L(L(-.16,.44,up),-.14,dn);T.by=-dir*(.3+.32*up)*(1-dn);T.bz=dir*.42*w;T.py=L(L(1.02,.68,sm(q/.42)),1.07,dn);
+   T['h'+inn]=L(L(.45,1.95,kick),.42,set)-T.bx;T['k'+inn]=L(L(-.5,-.12,kick)-1.75*tuck(q/.36),-.75,set);
+   T['h'+out]=L(L(-.12,1.62,kick2),.3,set2)-T.bx;T['k'+out]=L(L(-.55,-.38,kick2)-1.6*tuck((q-.06)/.44),-.6,set2);
+   T.y0=T.y1=dir*.45*w}
+  T.gx=1.0-T.bx*.6;T.gy=.12*side-T.by*.6;T.gz=-.18*side;T.ox=.2*side;T.oy=.0;T.oz=.02;
+  if(thru&&prog>.301){ // through a window: hips right down on the sill, both knees pulled to the chest, head and gun low, and out into a crouch
+   const c=sm((q-.6)/.34),rise=sm((q-.5)/.26),in_=sm((q-.07)/.24),in2=sm((q-.12)/.24);
+   T.bx=L(L(-.16,.1,in_),-.35,c);T.by=-dir*(.3+.2*in_)*(1-c);T.bz=dir*.2*in_*(1-c);T.py=L(L(1.02,.54,sm((q-.12)/.34)),.8,rise);T.y0=T.y1=dir*.3*in_*(1-c);
+   T['h'+inn]=L(L(.12,2.15,in_),1.5,c)-T.bx*(1-c);T['k'+inn]=L(L(-.5,-2.35,sm(q/.13)),-2.1,c);T['h'+out]=L(L(-.12,1.75,in2),.45,c)-T.bx*(1-c);T['k'+out]=L(L(-.55,-2.3,sm(q/.15)),-1.75,c);
+   T.gx=L(.6,.05,in_)-T.bx;T.gy=.12*side-T.by*.8;T.ox=.06*side;T.oy=-.16*in_;T.oz=.08}}
  else if(st===12){ // mantle. prog: 0 to .3 three steps up the wall, .3 hanging from the edge, .3 to 1 the pull-up (body.js puts the hands on the edge)
   const sm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},L=(x,y,t)=>x+(y-x)*t,R=o.lip?Math.max(0,o.lip[0]-g.position.y):1.9;
   if(prog<.295){rate=42;const n=prog/.3*3,i=Math.min(2,n|0),q=n-i,up=i%2,dn=1-up,lift=Math.sin(q*Math.PI); // one knee drives high, the other leg pushes off the toes
@@ -100,10 +120,10 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
  // landing: an instant dip that springs back
  const L=a.land,py=c.py-.24*L,bx=c.bx-.2*L;
  // rolls and flips turn around the middle of the body, eased in and out
- const p=Math.max(0,Math.min(1,prog)),turn=(st===1||st===2)?(p*.45+p*p*(3-2*p)*.55)*Math.PI*2:0;
+ const p=Math.max(0,Math.min(1,prog)),turn=st===2?flipTurn(p):st===1?(p*.45+p*p*(3-2*p)*.55)*Math.PI*2:0;
  const spin=_Q.setFromEuler(_E.set(st===1?-turn:0,0,st===2?-dir*turn:0));
  b.quaternion.setFromEuler(_E.set(bx,c.by,c.bz,'YXZ')).premultiply(spin);
- const mid=st===1?.34:st===2?.3:0,lift=st===1?-.2*Math.sin(p*Math.PI):st===2?.35*Math.sin(p*Math.PI):0;
+ const mid=st===1?.34:st===2?.3:0,lift=st===1?-.2*Math.sin(p*Math.PI):st===2?.36*Math.pow(Math.sin(p*Math.PI),1.3)-.3*Math.exp(-Math.pow((p-.17)/.1,2))-.26*Math.exp(-Math.pow((p-.86)/.09,2)):0;
  _P.set(0,mid,0).applyQuaternion(spin);b.position.set(-_P.x,py+mid-_P.y+lift,-_P.z);
  const [l0,l1]=o.legs;l0.rotation.set(c.h0+.5*L,c.hy+c.y0,c.z0);l1.rotation.set(c.h1+.5*L,c.hy+c.y1,c.z1);
  a.seat=(a.seat||0)+(seat-(a.seat||0))*ease(26);if(a.seat<.002)a.seat=0;
@@ -119,5 +139,7 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
  _P.set(0,.45,0).applyEuler(gun.rotation);gun.position.set(c.ox-_P.x,c.oy+.45-_P.y,c.oz+kick*.06-_P.z);
  // the shoulders ride up and back with the hinged chest
  if(o.bent){const u=HINGE.lift*o.bent,r=.45-HINGE.chest;gun.position.y+=HINGE.chest+r*Math.cos(u)-.45;gun.position.z+=r*Math.sin(u)}}
+// how far round the flip is, in radians: quick off the floor, round by the time the first foot lands
+const flipTurn=p=>{const q=Math.max(0,Math.min(1,p/.95));return(q*.5+q*q*(3-2*q)*.5)*Math.PI*2};
 const TAC={gx:1.1,gy:.1,gz:-.18,ox:.26,oy:-.03,oz:.06};
 const _Q=new THREE.Quaternion(),_E=new THREE.Euler(),_P=new THREE.Vector3();

@@ -168,6 +168,7 @@ function stepMantle(dt){const m=P.offM=P.mantle,e=x=>x*x*(3-2*x),hold=held('jump
  const k=Math.min(1,m.t/m.dur),R=m.y-m.low,seg=(a,b)=>e(Math.max(0,Math.min(1,(k-a)/(b-a)))),r1_=Math.min(R,1.28),r2=Math.min(r1_,.92),
   drop=R-(R-r1_)*seg(0,.4)-(r1_-r2)*seg(.34,.62)-r2*seg(.58,.94),fw=.2*seg(.36,.62)+.8*seg(.6,1);
  P.p.y=m.y-drop;P.p.x=m.hx+(m.x-m.hx)*fw;P.p.z=m.hz+(m.z-m.hz)*fw;
+ if(m.small&&!m.vault){const f=seg(m.win?.24:.14,1);P.p.x=m.hx+(m.x-m.hx)*f;P.p.z=m.hz+(m.z-m.hz)*f;P.p.y=m.low+R*seg(0,m.win?.38:.5)} // a low ledge is a vault: up and over in one swing, in the same time as before
  if(m.vault){P.p.x=m.hx+(m.x-m.hx)*k;P.p.z=m.hz+(m.z-m.hz)*k;P.p.y=m.low+(m.y-m.low)*Math.min(1,k*2)} // no stop on the sill: one smooth move
  if(k>=1){P.p.set(m.x,m.y,m.z);P.mantle=P.offM=null;if(m.win&&!canStand())P.crouch=P.low=true;P.ground=true;P.fy=m.y;P.landed=-9;P.vel.set(m.ix*(m.vault?3.2:2.2),m.iz*(m.vault?3.2:2.2));beep(120,.08,'sine',.05)}}
 function stepWall(){if(P.mantle)return;if(P.ground){P.wall=P.wallUsed=P.wallPress=null;P.wallLock=0;return}
@@ -322,6 +323,8 @@ function hitMe(o,d,len){
  if(HITC.addScaledVector(d,-along).lengthSq()>SLIDE_REACH*SLIDE_REACH)return Infinity; // nowhere near: skip the detailed test
  if(me.moved){me.body.cpuDirty=true;me.moved=false}
  return BODY.ray(me,o,d,len)}
+// which way the pose leans: a side slide, a side flip, or the side your legs swing over a low ledge (away from the hand on it)
+const poseSide=()=>P.anim===9?P.slideSide:P.mantle?P.mantle.small||P.mantle.vault?shoulder*(P.mantle.win?2:1):0:P.flip;
 function poseMe(dt){me.moved=true;const turned=(P.roll&&!P.flip)||(P.slide&&!P.slideSide&&!P.slideBack),face=P.mantle?Math.atan2(-P.mantle.ix,-P.mantle.iz):turned?Math.atan2(-P.dir.x,-P.dir.y):yaw;me.g.position.copy(P.p);
  // the body swings into a slide or roll over a few frames; looking around stays instant
  me.swing=(me.swing===undefined?0:me.swing)*Math.exp(-18*dt);if(P.mantle)me.swing=0;if(turned!==me.turned){me.swing=Math.atan2(Math.sin(me.g.rotation.y-face),Math.cos(me.g.rotation.y-face));me.turned=turned}
@@ -329,7 +332,7 @@ function poseMe(dt){me.moved=true;const turned=(P.roll&&!P.flip)||(P.slide&&!P.s
  const armed=P.weapon!==KNIFE&&!P.down,kick=armed?Math.max(0,Math.min(1,(flashSpread-.45)/.55)):0;
  me.knife=P.weapon===KNIFE&&!P.down;me.strike=me.knife&&P.strike?Math.max(.01,Math.min(1,P.strike.t/MELEE.time)):0;
  me.pumpK=shotPump();const pm=me.models[SHOTGUN]&&me.models[SHOTGUN].pump;if(pm)pm.position.z=me.pumpK*PUMP_TRAVEL;const lv=me.models[LONG]&&me.models[LONG].lever;if(lv)lv.rotation.x=shotLever()*LEVER.swing;
- showWeapon(me,P.weapon);animate(me,P.anim,P.kn?.5:P.mantle?mantleProg(P.mantle):P.down?1-P.down/TACKLE.down:P.roll?1-P.roll/P.rollLen:P.slide?1-P.slide/.75:0,P.vel.length(),P.anim===9?P.slideSide:P.flip,shoulder,dt,{ads:armed&&playing()&&held('aim'),firing:armed&&playing()&&held('fire'),reload:P.reload>0,pitch,kick});
+ showWeapon(me,P.weapon);animate(me,P.anim,P.kn?.5:P.mantle?mantleProg(P.mantle):P.down?1-P.down/TACKLE.down:P.roll?1-P.roll/P.rollLen:P.slide?1-P.slide/.75:0,P.vel.length(),poseSide(),shoulder,dt,{ads:armed&&playing()&&held('aim'),firing:armed&&playing()&&held('fire'),reload:P.reload>0,pitch,kick});
  RIG.step(me,dt,P.weapon);
  spinRevolver(dt);
  me.lip=P.mantle?[P.mantle.y,(P.mantle.hx+P.mantle.ix*P.mantle.off-P.p.x)*P.mantle.ix+(P.mantle.hz+P.mantle.iz*P.mantle.off-P.p.z)*P.mantle.iz]:null;
