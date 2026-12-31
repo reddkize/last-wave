@@ -465,9 +465,9 @@ function cords(skin,denim){const{ID,smooth,clamp}=BODY,hyp=Math.hypot,CUFF=.158,
  const tube=(T,n,cx=()=>0)=>(x,y,z)=>{const[w,d]=lerp(T,y),X_=x-cx(y),q=Math.pow(Math.pow(Math.abs(X_)/w,n)+Math.pow(Math.abs(z)/d,n),1/n),r=hyp(X_,z);return r<1e-4?-d:r*(1-1/(q||1e-6))};
  const CX=y=>.176-.066*clamp((y-.55)/.45,0,1)-.034*smooth((.48-y)/.28),hips=tube([[.84,.214,.16],[.95,.202,.144],[1.03,.18,.115],[1.2,.15,.08]],2.5);
  const pant=sx=>tube([[.1,.073,.078],[TOP-.012,.077,.082],[TOP+.004,.074,.079],[.262,.108,.112],[.33,.136,.138],[.46,.15,.154],[.58,.15,.158],[.8,.13,.148],[.95,.112,.131],[1.02,.09,.1]],2.35,y=>sx*CX(y)),pl=pant(1),pr=pant(-1);
- // the ruffles: deep rolls that go most of the way round, strongest at the knee, a second set where the leg gathers over the cuff
- const fold=(x,y,z)=>{const a=Math.atan2(Math.abs(x)-CX(y),z),knee=Math.exp(-Math.pow((y-.47)/.115,2)),low=Math.exp(-Math.pow((y-.27)/.04,2)),up=smooth((y-.6)/.1);
-  return knee*smooth((Math.abs(x)-.02)/.055)*(.98*Math.sin(y*86+Math.sin(a+x*2)*1.5+Math.sin(a*2)*.6)+.25*Math.sin(a*5+y*20))+low*(.45*Math.sin(a*9)+.5*Math.sin(y*95+a))+up*.35*Math.sin(a*4+y*9)};
+ // the ruffles: soft rolls that go most of the way round, set differently on each leg, strongest at the knee, a second set where the leg gathers over the cuff
+ const fold=(x,y,z)=>{const a=Math.atan2(Math.abs(x)-CX(y),z),L=x<0,knee=Math.exp(-Math.pow((y-(L?.5:.455))/(L?.1:.12),2))*(.8+.2*Math.sin(a*(L?1:2)+(L?2.4:.5))),low=Math.exp(-Math.pow((y-.27)/.04,2)),up=smooth((y-.6)/.1);
+  return knee*smooth((Math.abs(x)-.02)/.055)*((L?.68:.8)*Math.sin(y*(L?77:86)+(L?2.3:0)+Math.sin(a+x*2)*(L?-1.9:1.5)+Math.sin(a*2)*.6)+.2*Math.sin(a*(L?4:5)+y*(L?-17:20)))+low*(.36*Math.sin(a*(L?8:9)+(L?1.3:0))+.4*Math.sin(y*95+(L?2-a:a)))+up*.35*Math.sin(a*4+y*9)};
  const f=(x,y,z)=>{const h=Math.max(hips(x,y,z),.85-y,y-1.04),l=Math.max(Math.min(pl(x,y,z),pr(x,y,z)),y-.98,(y<.8?.02:.02-(y-.8)*.4)-Math.abs(x)),k=Math.max(.035-Math.abs(h-l),0)/.035,d=Math.min(h,l)-k*k*.035*.25;if(Math.abs(d)>.06)return d;
   // a cargo pocket stands off the outside of the left knee, with a flap over its top. The ruffles run up to it, not across it
   const pk=-x-CX(y)>.05?smooth((.1-Math.abs(z))/.014)*smooth((.126-Math.abs(y-PY))/.014):0,flap=pk*smooth((y-PY-.044)/.012);return d-.0105*fold(x,y,z)*(1-.85*pk)-.019*pk-.007*flap};
@@ -481,7 +481,7 @@ function cords(skin,denim){const{ID,smooth,clamp}=BODY,hyp=Math.hypot,CUFF=.158,
   float gr=sin(vBind.x*41.+y*13.)*sin(y*37.+vBind.z*29.)*.5+.5;b*=.92+.11*gr;
   float fade=exp(-pow(lx/.075,2.)-pow((y-.66)/.26,2.));b=mix(b,vec3(.56,.68,.82),fade*.5);
   float whisk=smoothstep(.55,1.,sin(y*70.+lx*24.))*smoothstep(.14,.05,abs(y-.86))*step(vBind.z,-.02);b=mix(b,vec3(.62,.73,.85),whisk*.16);
-  float st=smoothstep(.62,.36,y);b*=1.-.2*st*smoothstep(-.2,.9,-sin(y*86.+sin(an+vBind.x*2.)*1.5));
+  float st=smoothstep(.62,.36,y);b*=1.-.15*st*smoothstep(-.2,.9,-sin(vBind.x<0.?y*77.+2.3-sin(an+vBind.x*2.)*1.9:y*86.+sin(an+vBind.x*2.)*1.5));
   vec3 th=vec3(.72,.53,.27);if(lx>.03&&y>.25&&!(vBind.x<0.&&abs(y-${PY.toFixed(3)})<.124)){if(abs(vBind.z)<.012)b*=.84;if(abs(abs(vBind.z)-.014)<.0017)b=mix(b,th,.65);}
   if(y<${TOP.toFixed(3)})b*=.86;if(abs(y-${TOP.toFixed(3)})<.004)b*=.5;else if(abs(y-${(CUFF+.012).toFixed(3)})<.0022)b=mix(b,th,.8);
   if(x_<.004&&y>.84)b*=.6;
@@ -493,7 +493,7 @@ function cords(skin,denim){const{ID,smooth,clamp}=BODY,hyp=Math.hypot,CUFF=.158,
   float nap=sin(vBind.x*23.+y*9.+sin(vBind.z*17.))*sin(y*21.+vBind.z*19.+sin(vBind.x*13.)*1.4),fz=fract(sin(dot(floor(vBind*420.),vec3(12.9,78.2,37.7)))*4375.5);
   float cuff=step(y,${TOP.toFixed(3)}),u=an*14.+.12*sin(y*60.),g=fract(u),rib=smoothstep(.0,.26,g)*smoothstep(1.,.62,g),wide=length(fwidth(vBind.xz))*110.,near=1.-smoothstep(.45,1.3,wide);
   b*=1.+.26*nap+.1*(fz-.5)*near;b=mix(b,b*mix(.34,1.22+.26*smoothstep(.3,.5,g)*smoothstep(.72,.5,g),rib),near);
-  float st=smoothstep(.62,.36,y)*smoothstep(.3,.36,y);b*=1.-.16*st*smoothstep(-.2,.9,-sin(y*86.+sin(an+vBind.x*2.)*1.5));
+  float st=smoothstep(.62,.36,y)*smoothstep(.3,.36,y);b*=1.-.12*st*smoothstep(-.2,.9,-sin(vBind.x<0.?y*77.+2.3-sin(an+vBind.x*2.)*1.9:y*86.+sin(an+vBind.x*2.)*1.5));
   vec3 th=vec3(.24,.14,.085);if(lx>.03&&abs(vBind.z)<.007&&y>.25&&!(vBind.x<0.&&abs(y-${PY.toFixed(3)})<.124))b*=.6;
   if(abs(y-${TOP.toFixed(3)})<.004)b*=.42;else if(cuff>.5&&abs(y-${(CUFF+.012).toFixed(3)})<.0022)b=mix(b,th,.7);
   if(x_<.004&&y>.84)b*=.55;
