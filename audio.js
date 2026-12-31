@@ -18,7 +18,7 @@ function wireMix(){duckGain=ac.createGain();sfxGain.connect(duckGain);duckGain.c
  prioIn=ac.createGain();const pshelf=ac.createBiquadFilter();pshelf.type='lowshelf';pshelf.frequency.value=130;pshelf.gain.value=5;prioIn.connect(pshelf);const clip=ac.createWaveShaper(),c=new Float32Array(512);for(let i=0;i<512;i++){const x=i/255.5-1;c[i]=Math.tanh(x*1.7)*.95}clip.curve=c;
  prioOut=ac.createGain();prioOut.gain.value=cfg.sfx;pshelf.connect(clip);clip.connect(prioOut);prioOut.connect(mOut())}
 function spotlight(dur){const g=duckGain.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(.32,t+.03,.015);g.setTargetAtTime(1,t+dur,.12)}
-function setVolumes(){if(!ac)return;sfxGain.gain.value=cfg.sfx;prioOut.gain.value=cfg.sfx;musicGain.gain.value=musicOn?cfg.music*.55:0}
+function setVolumes(){if(typeof vNow!=='undefined'&&vNow)vNow.volume=Math.max(0,Math.min(1,vVol()));if(!ac)return;sfxGain.gain.value=cfg.sfx;prioOut.gain.value=cfg.sfx;musicGain.gain.value=musicOn?cfg.music*.55:0}
 function setMusic(on){musicOn=on;setVolumes()}
 function tone(out,f,t,dur,type,vol,end){const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end||f,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur)}
 function hiss(t,dur,vol,freq){const s=ac.createBufferSource(),g=ac.createGain(),h=ac.createBiquadFilter();s.buffer=noiseBuf;h.type='highpass';h.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(h);h.connect(g);g.connect(musicIn);s.start(t);s.stop(t+dur)}

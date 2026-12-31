@@ -304,11 +304,66 @@ const arm=(a,e,h,s)=>{const up=t=>f(a,e,t),fo=t=>f(e,h,t),o=(q,dx,dy,dz)=>[q[0]+
   ...path(TRIM,[o(fo(.25),.055*s,.05,0),o(fo(.7),.045*s,.043,0)],.006)]};
 return{tag:CLASP,cape:CAPE,base:{head:false,skin:DEEP,top:SUIT,glove:0x171314,pants:SUIT,shoe:DEEP,sole:0x3a0d10,wide:1.02,leg:.96},thigh,shin,body,glow:glows,arm,extra:dressUp}})();
 // ---------- PJ: basketball jersey, jean shorts, high-tops ----------
-const FIT={'pj':{jersey:0xf5b51b,trim:0x55259a,edge:0xf2efe8,num:'#55259a',ring:'#f2efe8',band:0x55259a,shoe:0xf2efe8,heel:0x55259a,flash:0xf5b51b},
- pjB:{jersey:0x55259a,trim:0xf5b51b,edge:0xf2efe8,num:'#f5b51b',ring:'#f2efe8',band:0xf5b51b,shoe:0x2b2532,heel:0xf5b51b,flash:0xf2efe8},
- pjC:{jersey:0x1e1922,trim:0xf5b51b,edge:0x7a4cc4,num:'#f5b51b',ring:'#7a4cc4',band:0x7a4cc4,shoe:0xf5b51b,heel:0x1e1922,flash:0x7a4cc4}};
+const FIT={'pj':{jersey:0xf5b51b,trim:0x55259a,edge:0xf2efe8,num:'#55259a',ring:'#f2efe8',band:0x55259a,kick:[1,1.04,1.21,1.08]},
+ pjB:{jersey:0x55259a,trim:0xf5b51b,edge:0xf2efe8,num:'#f5b51b',ring:'#f2efe8',band:0xf5b51b,kick:[1,1.04,1.21,1.08]},
+ pjC:{jersey:0x1e1922,trim:0xf5b51b,edge:0x7a4cc4,num:'#f5b51b',ring:'#7a4cc4',band:0x7a4cc4,kick:[1,1.04,1.21,1.08]}};
+
+// ---------- PJ's white leather low-tops ----------
+// drawn on a plan 1048 units long (toe 78, heel 1126), heights up from the ground. `sz`: how big they are on the foot: all over, then length, width and height on their own. PJ's were set by eye on the sizing page
+const KICK=(()=>{const{cone:C,join:U}=BODY.sdf,{smooth,clamp}=BODY,L=.36,u=L/1048,ZT=-.272,W=1.18;
+ const at=(T,x)=>{let i=1;while(i<T.length-1&&x>T[i][0])i++;const a=T[i-1],b=T[i],t=clamp((x-a[0])/(b[0]-a[0]),0,1);return a[1]+(b[1]-a[1])*t};
+ const top=[[96,120],[112,190],[140,240],[180,268],[230,286],[300,300],[370,316],[430,344],[490,392],[550,462],[610,545],[650,588],[690,602],[722,586],[752,532],[790,480],[830,460],[870,456],[912,464],[950,492],[985,534],[1020,556],[1062,552],[1090,520],[1120,470]];
+ const sole=X=>152+64*smooth((X-740)/250),sx=z=>78+(z-ZT)/u;
+ const plan=(lx,z,r)=>{const zz=X=>ZT+(X-78)*u,q=C([0,0,zz(958)],[0,0,zz(700)],.0555*W,.0505*W),b=C([0,0,zz(620)],[-.002,0,zz(360)],.0515*W,.0615*W),t=C([-.002,0,zz(360)],[-.005,0,zz(248)],.0615*W,.0575*W);return U(.03,q,b,t)(lx,0,z)-r};
+ const smax=(a,b,k)=>{const h=clamp(.5+.5*(a-b)/k,0,1);return b+(a-b)*h+k*h*(1-h)};
+ const upper=(lx,y,z)=>{const X=sx(z),h=y/u,ton=smooth((760-X)/50)*smooth((X-430)/120),a=plan(lx,z,-.009)+Math.max(0,y-.05)*(.13+.1*smooth((620-X)/200)-.085*smooth((X-690)/80))+ton*Math.max(0,h-400)*u*.3,b=(y-at(top,X)*u+(X<470?lx*lx*3.2:0))*(X>440&&X<700?.66:.85),cav=Math.max(-(a+.0125),760-X>0?(760-X)*u:-1,X>1030?(X-1030)*u:-1,(405-h)*u);return Math.max(smax(a,b,.022),-cav,.03-y)};
+ // how far round the shoe a point is, and the top edge of the long panel there
+ const round=(lx,X)=>X>968?968+158*Math.atan2(X-968,Math.max(1,Math.abs(lx)/u)):X<240?240-160*Math.atan2(240-X,Math.max(1,Math.abs(lx)/u)):X,panel=p=>210+192*smooth((p-585)/390)-62*smooth((p-1010)/180);
+ const mid=[[753,491],[704,402],[640,328],[566,278]],band=(X,h)=>{let d=1e9;for(let i=1;i<mid.length;i++){const a=mid[i-1],b=mid[i],ex=b[0]-a[0],ey=b[1]-a[1],t=clamp(((X-a[0])*ex+(h-a[1])*ey)/(ex*ex+ey*ey),0,1);d=Math.min(d,Math.hypot(X-a[0]-ex*t,h-a[1]-ey*t))}return d-47};
+ function add(skin,s,k,sz){const X0=k*.14,K=sz[0],kx=K*sz[2],ky=K*sz[3],kz=K*sz[1],m=Math.min(kx,ky,kz),P=(f,lo,hi,st,c,pid,extra)=>skin.push({f:(x,y,z)=>m*f((x-X0)/kx*k,y/ky,z/kz),lo:[X0-hi[0]*kx,lo[1]*ky,lo[2]*kz],hi:[X0+hi[0]*kx,hi[1]*ky,hi[2]*kz],s:st*Math.sqrt(m),bones:['foot'+s],c,pid,...extra});
+  const z0=ZT-.012,z1=ZT+L+.012;
+  const full=(x,y,z)=>{const f=upper(x,y,z);if(f>.03||f<-.03)return f;const X=sx(z),h=y/u,ax=Math.abs(x)/u,ps=clamp((panel(round(x,X))-h)/9+.5,0,1)*.003,st=clamp(.5-band(X,h)/11,0,1)*clamp((ax-46)/12,0,1)*.0062,tb=X>968?clamp(.5-Math.max(ax-(88+18*smooth((h-330)/190)),322-h)/11,0,1)*.0048:0;return f-Math.max(ps,st,tb)};
+  P(full,[0,.02,z0],[.088,.222,z1],.0104,0xd3d3d8,8);
+  P((x,y,z)=>{const X=sx(z),e=Math.max(0,190-X)/112;return smax(smax(plan(x,z,.0035),y-sole(X)*u,.008),62*e*e*u-y,.006)},[0,-.006,z0],[.095,.09,z1],.0125,0xcfcfd5,9);
+  // laces: four flat-ended cords over the tongue
+  skin.push({made:res=>{const N=res>2.5?3:res>2?4:6,R=res>2.5?2:4,pos=[],nor=[],ao=[],idx=[];[500,549,597,643].forEach((X,i)=>{const w=.037-i*.003,b0=pos.length/3;for(let a=0;a<=R*2;a++){const t=a/R-1,lx=t*w,XX=X+Math.abs(t)*10;let y=.2;for(let q=0;q<26&&upper(lx,y,ZT+(XX-78)*u)>.0022;q++)y-=Math.max(.0004,upper(lx,y,ZT+(XX-78)*u)*.8);const z=ZT+(XX-78)*u;
+     const nx=t*.9,ny=1,l=Math.hypot(nx,ny);for(let e=0;e<N;e++){const g=e/N*6.28319,c=Math.cos(g),d=Math.sin(g),r=.0068;pos.push(X0+k*(lx+d*nx/l*r)*kx,(y+d*ny/l*r)*ky,(z+c*r*1.05)*kz);nor.push(k*d*nx/l,d*ny/l,c);ao.push(1)}}
+    for(let a=0;a<R*2;a++)for(let e=0;e<N;e++){const A=b0+a*N+e,B=b0+a*N+(e+1)%N;idx.push(...(k<0?[A,B,A+N,B,B+N,A+N]:[A,A+N,B,B,A+N,B+N]))}});return{pos,nor,ao,idx}},lo:[0,0,0],hi:[1,1,1],s:.01,bones:['foot'+s],c:0xe2e2e6,pid:23})}
+ // seams, stitching and the punched holes, drawn on every pixel so they stay sharp
+ const paint=sz=>{const[K,l,w,h]=sz,F=v=>v.toFixed(5);return`
+ else if(pid==8.0||pid==9.0||pid==23.0){vec3 b=diffuseColor.rgb;float lx=(vBind.x-sign(vBind.x)*.14)/${F(K*w)},X=78.+(vBind.z/${F(K*l)}-(${F(ZT)}))/${F(u)},H=vBind.y/${F(K*h)}/${F(u)},ax=abs(lx)/${F(u)};
+  float px=max(fwidth(X)+fwidth(H)+fwidth(ax),1.)*.5;
+  float p=X;if(X>968.)p=968.+158.*atan(X-968.,max(ax,.01));else if(X<240.)p=240.-160.*atan(240.-X,max(ax,.01));
+  vec3 ink=vec3(.13,.115,.125),gr=vec3(.55,.55,.6);
+  #define LN(d,w) (1.-smoothstep((w)-px,(w)+px,abs(d)))
+  if(pid==8.0){float T=210.+192.*smoothstep(585.,975.,p)-62.*smoothstep(1010.,1190.,p);
+   float low=smoothstep(-2.,2.,T-H);b*=mix(1.,.925,low);
+   float cap=424.-76.*pow(max(0.,H-210.)/106.,2.);
+   if(H>T){if(X<cap)b*=1.02;b=mix(b,ink,LN(X-cap,3.6));}
+   // the heel tab, and the wave on it
+   if(X>1046.){float e=ax-(88.+18.*smoothstep(330.,520.,H)),q=max(e,322.+.0016*ax*ax-H);if(q<4.){b=q<0.?diffuseColor.rgb*.97:b;b=mix(b,ink,LN(q,3.6)*(1.-smoothstep(500.,530.,H)));}
+    if(q<-8.){vec2 v=vec2(lx/${F(u)},H-404.);float o=max(length(v-vec2(-6.,2.))-54.,-18.-v.y),n=length(v-vec2(34.,4.))-29.,c=length(v-vec2(33.,32.))-17.,wv=min(max(o,-n),c);b=mix(b,vec3(.76,.76,.81),1.-smoothstep(-px,px,wv));b=mix(b,ink,LN(wv,2.6));}
+    if(q>-1.)b=mix(b,ink,LN(H-T,3.6));}
+   else b=mix(b,ink,LN(H-T,3.6));
+   // one line of stitching under the edge of the long panel, toe to heel and round the back
+   if(X<968.||ax>84.||H<318.)b=mix(b,gr,LN(H-T+17.,2.1)*step(.42,fract(p/21.)));
+   // holes: three rows riding the wave of the panel, growing toward the heel
+   float hole=0.;for(int i=0;i<3;i++){float o=64.+36.*float(i),c0=(floor(p/27.)+.5)*27.,T2=210.+192.*smoothstep(585.,975.,c0)-62.*smoothstep(1010.,1190.,c0)-o,r=3.2+5.*smoothstep(735.,1000.,c0);
+     if(c0>742.+34.*float(i)&&T2>172.+64.*smoothstep(740.,990.,c0)&&c0<1200.)hole=max(hole,1.-smoothstep(r-px,r+px,length(vec2(p-c0,H-T2))));}
+   // and on the toe: bowed rows across the top
+   if(X<cap-14.&&H>T+16.)for(int i=0;i<4;i++){float s=lx/${F(u)},c0=(floor(s/25.+.5))*25.,X2=196.+37.*float(i)+.0042*c0*c0,r=6.8-.95*float(i);if(abs(c0)<118.-8.*float(i))hole=max(hole,1.-smoothstep(r-px,r+px,length(vec2(s-c0,X-X2))));}
+   b=mix(b,ink,hole);
+   // tongue and lining
+   if(X>462.&&X<745.&&ax<66.&&H>330.){float e=max(ax-60.,466.-X);if(e<0.)b*=.78;b=mix(b,ink,LN(e,3.));}
+   {vec2 q=vec2(X,H),A[4];A[0]=vec2(753.,491.);A[1]=vec2(704.,402.);A[2]=vec2(640.,328.);A[3]=vec2(566.,278.);float bd=1e9,sd=0.,al=0.,run=0.;
+   for(int i=0;i<3;i++){vec2 e=A[i+1]-A[i],r=q-A[i];float n=length(e),t=clamp(dot(r,e)/(n*n),0.,1.),d=length(r-e*t);if(d<bd){bd=d;sd=sign(e.x*r.y-e.y*r.x)*d;al=run+t*n;}run+=n;}
+   if(ax>48.&&bd<50.){b=diffuseColor.rgb*1.03;b=mix(b,ink,LN(bd-46.,3.6));float c0=(floor(al/23.)+.5)*23.;b=mix(b,ink,1.-smoothstep(4.6-px,4.6+px,length(vec2(al-c0,sd-SGN*17.))));b=mix(b,gr,LN(sd+SGN*30.,2.)*step(.42,fract(al/21.)));}}
+   if(X>748.&&X<1034.&&ax<104.&&H>398.&&H<450.)b*=.55;}
+  else if(pid==9.0){float S=152.+64.*smoothstep(740.,990.,X);b=mix(b,gr,LN(H-S+27.,2.2));b=mix(b,ink,LN(H-70.,4.2));if(H<66.)b*=.93;}
+  diffuseColor.rgb=b;}`.replaceAll('SGN','(-1.)')};
+ return{add,paint,L,u,ZT}})();
 const glsl=c=>{const k=new THREE.Color(c);return`vec3(${k.r.toFixed(3)},${k.g.toFixed(3)},${k.b.toFixed(3)})`};
-function pjSpec(name){const o=FIT[name],{cone:C,oval:O,block:B,join:U,cut:X,wrinkle:W,carve:V}=BODY.sdf,SKIN=0xe0a47a,HAIR=0x2b1a12,DENIM=0x3f6db3,base=BODY.human({skin:SKIN,top:null,sleeve:0,pants:null,pants_len:.8,shoe:o.shoe,sole:0xe9e4da,boot:.2,shoeK:1.06,arm:1.02,neck:1.04}),skin=[...base];
+function pjSpec(name){const o=FIT[name],{cone:C,oval:O,block:B,join:U,cut:X,wrinkle:W,carve:V}=BODY.sdf,SKIN=0xe0a47a,HAIR=0x2b1a12,DENIM=0x3f6db3,base=BODY.human({skin:SKIN,top:null,sleeve:0,pants:null,pants_len:.8,shoe:o.shoe,sole:0xe9e4da,boot:.2,shoeK:1.06,arm:1.02,neck:1.04}),skin=o.kick?base.filter(q=>q.pid!==8&&q.pid!==9).map(q=>q.pid===7?{...q,f:(x,y,z)=>Math.max(q.f(x,y,z),.24-y)}:q):[...base];if(o.kick){KICK.add(skin,'R',1,o.kick);KICK.add(skin,'L',-1,o.kick)}
  // loose jersey: athletic chest, narrower waist, hanging free over the hips with long soft folds
  const shell=U(.07,O([0,1.52,0],[.245,.165,.15]),O([0,1.34,.005],[.2,.2,.135]),C([0,1.3,0],[0,1.0,0],.18,.236),O([0,1.62,0],[.265,.07,.11]),O([0,1.6,.04],[.14,.1,.115]));
  const holes=U(.001,O([0,1.74,-.01],[.105,.13,.14]),O([.3,1.56,0],[.085,.145,.14]),O([-.3,1.56,0],[.085,.145,.14]),B([0,.82,0],[.5,.165,.4],.01));
@@ -317,7 +372,7 @@ function pjSpec(name){const o=FIT[name],{cone:C,oval:O,block:B,join:U,cut:X,wrin
  // baggy denim shorts: one line from hip to just below the knee
  const leg=s=>C([s*.09,1.02,0],[s*.17,.38,0],.108,.127),crease=(x,y,z)=>Math.sin(Math.atan2(x-Math.sign(x)*.14,z)*5+y*9)*.8+Math.sin(y*48+z*25+x*10)*Math.exp(-((y-.6)*(y-.6))/.012);
  skin.push({f:X(W(U(.045,C([-.055,1.02,0],[.055,1.02,0],.135,.135),leg(1),leg(-1)),.0055,crease),U(.001,B([0,1.3,0],[.5,.21,.4],.005),B([0,.2,0],[.5,.17,.4],.005))),lo:[-.42,.3,-.28],hi:[.42,1.2,.28],s:.0225,bones:['hips','thighR','thighL','shinR','shinL'],soft:.036,c:DENIM,pid:12});
- for(const s of['R','L']){const X0=(s==='R'?1:-1)*.14;skin.push({f:C([X0,.25,0],[X0,.14,0],.066,.06),lo:[X0-.1,.06,-.1],hi:[X0+.1,.34,.1],s:.02,bones:['shin'+s],c:0xf2efe8});
+ for(const s of['R','L']){const X0=(s==='R'?1:-1)*.14;skin.push({f:o.kick?U(.02,C([X0,.25,.002],[X0,.15,.01],.069,.049),C([X0,.15,.01],[X0,.12,.01],.047,.03)):C([X0,.25,0],[X0,.14,0],.066,.06),lo:[X0-.1,.06,-.1],hi:[X0+.1,.34,.1],s:o.kick?.0165:.02,bones:o.kick?['shin'+s,'foot'+s]:['shin'+s],soft:.03,c:o.kick?0xdedee2:0xf2efe8});
   const e=BODY.J['farm'+s],h=BODY.J['hand'+s];skin.push({f:C(BODY.sdf.mid(e,h,.84),BODY.sdf.mid(e,h,.97),.052,.05),lo:[Math.min(e[0],h[0])-.08,h[1]-.06,-.08],hi:[Math.max(e[0],h[0])+.08,h[1]+.14,.08],s:.018,bones:['farm'+s],c:o.band})}
  // dark hair: short sides, fuller swept top with a few chunky locks
  const cap=X(U(.03,O([0,1.99,.014],[.146,.15,.155]),O([.015,2.085,-.045],[.108,.052,.1])),U(.02,B([0,1.86,-.15],[.22,.135,.1],.04),O([0,1.79,0],[.2,.12,.22]),O([.15,1.95,-.012],[.05,.062,.05]),O([-.15,1.95,-.012],[.05,.062,.05])));
@@ -328,7 +383,7 @@ function pjSpec(name){const o=FIT[name],{cone:C,oval:O,block:B,join:U,cut:X,wrin
  else if(pid==12.0){if(vBind.y>1.05)diffuseColor.rgb=${P};else{float seam=abs(vBind.z),hem=abs(vBind.y-.42),pk=abs(length(vec2(seam*.9,vBind.y-1.03))-.115);diffuseColor.rgb*=1.0-.16*smoothstep(.5,.0,abs(vBind.y-.75));
    if(vBind.y<.4)diffuseColor.rgb*=1.24;if(abs(vBind.x)>.12&&(seam<.004||(pk<.0035&&vBind.y<1.03&&vBind.y>.92)))diffuseColor.rgb=vec3(.72,.55,.27);else if(hem<.004)diffuseColor.rgb=vec3(.72,.55,.27);}}
  else if(pid==5.0){float st=smoothstep(1.813,1.801,vBind.y)*smoothstep(1.72,1.74,vBind.y)*smoothstep(.0,-.04,vBind.z);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.2,.15),st*.5);}
- else if(pid==8.0){if(vBind.z>.052||(vBind.y<.078&&vBind.z<-.17))diffuseColor.rgb=${glsl(o.heel)};else if(abs(vBind.y-.1+vBind.z*.12)<.013&&abs(vBind.z+.03)<.08)diffuseColor.rgb=${glsl(o.flash)};}`;
+${o.kick?KICK.paint(o.kick):` else if(pid==8.0){if(vBind.z>.052||(vBind.y<.078&&vBind.z<-.17))diffuseColor.rgb=${glsl(o.heel)};else if(abs(vBind.y-.1+vBind.z*.12)<.013&&abs(vBind.z+.03)<.08)diffuseColor.rgb=${glsl(o.flash)};}`}`;
  // the number, pressed onto the jersey front and back
  const decal=geo=>{const P_=geo.attributes.position,N=geo.attributes.normal,A=geo.attributes.aux,ix=geo.index.array,out={position:[],normal:[],uv:[],skinIndex:[],skinWeight:[]};
   for(let t=0;t<ix.length;t+=3){const tri=[ix[t],ix[t+1],ix[t+2]];if(!tri.every(i=>Math.round(A.getZ(i)*32)===11&&Math.abs(P_.getX(i))<.16&&P_.getY(i)>1.22&&P_.getY(i)<1.58&&Math.abs(N.getZ(i))>.2))continue;const f=N.getZ(ix[t])<0?-1:1;

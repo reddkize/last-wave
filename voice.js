@@ -7,8 +7,10 @@ const VOICE={0:{spawn:'jv1',hit:{1:'jv2',3:'jv3'},die:'jv4',kill:null},1:{spawn:
 // the pose each special starts with, so a guest hears it too. Shroom's is his heal, DeBandit's is turning Jacked
 const VSPEC={2:7,3:8,4:14,5:8,8:16};
 function vLoad(k){return VA[k]||(VA[k]=Object.assign(new Audio(k+'.mp3'),{preload:'auto'}))}
+// boss voices: their own slider on top of Sound effects. 100% is the stock level; it can go up to 140%
+const vVol=()=>(cfg.sfx===undefined?1:cfg.sfx)*.675*(cfg.voice===undefined?1:cfg.voice);
 function vPlay(k,force){if(!k)return false;const a=vLoad(k);if(vNow&&!vNow.paused&&!vNow.ended){if(!force)return false;vNow.pause()}
- a.volume=Math.max(0,Math.min(1,(cfg.sfx===undefined?1:cfg.sfx)*.75));a.currentTime=0;vNow=a;const p=a.play();if(p&&p.catch)p.catch(()=>{});return true}
+ a.volume=Math.max(0,Math.min(1,vVol()));a.currentTime=0;vNow=a;const p=a.play();if(p&&p.catch)p.catch(()=>{});return true}
 // two bosses arriving together: the second waits for the first to finish
 function vArrive(f,k,left){if(state!=='play'||!foes.includes(f))return;if(left>0&&vIntro&&vNow===vIntro&&!vNow.paused&&!vNow.ended)return void setTimeout(()=>vArrive(f,k,left-1),300);if(vPlay(k,true))vIntro=vNow}
 function voiceSpawn(f){const V=VOICE[f.kind];if(!V||!f.boss)return;for(const k of[V.spawn,V.spec,V.die,V.kill,...Object.values(V.hit)])if(k)vLoad(k);f.vh=0;f.vq=null;f.vs=f.vOn=false;f.vw=0;setTimeout(()=>vArrive(f,V.spawn,30),V.wait||0)}
