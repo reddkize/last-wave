@@ -15,8 +15,8 @@ const EVO={easy:['Easy',.75],normal:['Normal',1],hard:['Hard',1.25],hardcore:['H
 // Duel: rounds of one life each, first to 3 round wins; every round starts with 150 health (a boss's) plus the boss shield (250 as two bars of 125)
 // Free For All: a quarter less of both (112 + 188 = 300)
 let FFA_TIME=360;const DUEL_WINS=3,DUEL_HP=150,DUEL_LIVES=1,DUEL_SHIELD=250,duelHP=()=>net.mode==='ffa'?112:DUEL_HP,duelSH=()=>net.mode==='ffa'?188:DUEL_SHIELD,duelT=[],duelOn=()=>(net.mode==='duel'||net.mode==='ffa')&&!!net.match,ffaOn=()=>net.mode==='ffa'&&!!net.match,FFA_RESPAWN=3;
-// Free For All styles: '' normal, 'gun' Gun Game (one gun, each kill moves you up a ladder), 'chamber' One in the Chamber (revolver only, one round, reload after every shot)
-const ffaSub=()=>ffaOn()?net.msub||'':'',msize=i=>ffaSub()==='chamber'&&i===1?1:WEAPONS[i].size,SUBS={'':'Normal',gun:'Gun Game',chamber:'One in the Chamber'};
+// Free For All styles: '' normal, 'gun' Gun Game (one gun, each kill moves you up a ladder), 'chamber' One in the Chamber (revolver only, one round, reload after every shot), 'sniper' Snipers Only (sniper and knife)
+const ffaSub=()=>ffaOn()?net.msub||'':'',msize=i=>ffaSub()==='chamber'&&i===1?1:WEAPONS[i].size,SUBS={'':'Normal',gun:'Gun Game',chamber:'One in the Chamber',sniper:'Snipers Only'};
 const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,BB_TIER={easy:{hp:.6,sk:0},normal:{hp:1,sk:.35},hard:{hp:1.35,sk:.55},hardcore:{hp:1.7,sk:.8}}, // Boss Battle: its own steps, on the whole bar (health and the shield you also have), and the skill the boss starts with
  tough=()=>BB.on?BB_TIER[evoTier].hp:HPX[bossTier()]*squadUp()*(henWaves()?BOSS_UP[bossTier()].hp:1);
 // Original, Co-op and Survival bosses: extra health and shield, and the skill (aim, leading, dodging, burst length) they already have on wave 1. Evolved and Boss Battle are not touched
@@ -94,7 +94,7 @@ function closeGap(k,d,h){for(let i=0;i<5&&Math.abs(d)>.002;i++){d/=2;P.p[k]+=d;i
 // up to 4.3 m needs a sprint and the crosshair on the ledge. Aim at one that is higher still and you run three steps up and come back down.
 // A ledge below your own head, or any window you can climb through: a tap is enough and never turns into a wall jump, and the pull-up on a low one is 50% quicker.
 // Falling past a ledge with jump held and the crosshair on it: you catch it and hang. Tap jump twice while climbing or hanging to push off backwards. A quick tap (under .1 s) at a taller wall is still a wall jump.
-const MANTLE={cap:3,high:4.3,grab:2.35,low:.55,min:.455,max:1.136,span:2.7,auto:1.75,back:[.55,.4,.25],step:.05,hang:2.08,sag:.08,off:.36,tap:.1,head:2.1,quick:1.5,twice:.35,near:.9,sill:5.3};
+const MANTLE={cap:3,high:4.3,grab:2.35,low:.55,min:.455,max:1.136,span:2.7,auto:1.75,back:[.55,.4,.25],step:.05,hang:2.08,sag:.08,off:.36,tap:.1,head:2.1,quick:1.5,rush:1.25,twice:.35,near:.9,sill:5.3};
 const sprinty=()=>wantsSprint()&&!P.tired||P.vel.length()>SPEED.walk*1.2;
 // where the crosshair meets the wall in front of you: its height, and how far off to the side
 function aimAtWall(ix,iz,px,pz){const d=V();cam.getWorldDirection(d);const o=cam.position,k=d.x*ix+d.z*iz;if(k<.12)return null;const t=((px-o.x)*ix+(pz-o.z)*iz)/k;if(t<0)return null;
@@ -145,12 +145,12 @@ function startMantle(tapped,auto){if(P.mantle||P.roll||P.slide||P.tased||P.caugh
  // where you hang: hands on the edge, arms long, toes on the wall. A low ledge leaves you where you are, leaning on it. gap: from your middle to the wall
  const y0=P.p.y,floor=floorAt({x:l.hx,z:l.hz,y:y0},.3),hang=Math.max(floor+.02,l.y-MANTLE.hang); // hang: where your weight settles, arms straight
  const hy=l.miss?y0+1.15:Math.max(y0,Math.min(l.y-1.35,y0+Math.max(.95,l.y-2.03-y0))),climb=hy-y0,n=l.miss||l.high?3:Math.max(1,Math.min(3,Math.ceil(climb/.34))); // hy: the top of the steps
- const m=P.mantle={t:0,phase:0,steps:0,n,run:n*(l.miss?.1:MANTLE.step)*(l.y-y0>MANTLE.high?1.6:l.high?1.2:1),dur:(MANTLE.min+(MANTLE.max-MANTLE.min)*Math.max(0,Math.min(1,(l.rise-MANTLE.low)/(MANTLE.span-MANTLE.low))))/(l.small?MANTLE.quick:1),x0:P.p.x,y0,z0:P.p.z,hy,low:Math.min(hy,hang),pace:auto?Math.max(9.5,P.vel.length()):0,...l};
- if((l.win||l.small)&&l.rise<MANTLE.low){m.phase=2;m.vault=true;m.dur=.24;m.hx=P.p.x;m.hz=P.p.z;m.off=l.gap;m.low=P.p.y;beep(180,.1,'triangle',.05,260)}
+ const m=P.mantle={t:0,phase:0,steps:0,n,run:n*(l.miss?.1:MANTLE.step)*(l.y-y0>MANTLE.high?1.6:l.high?1.2:1)/(l.small?MANTLE.rush:1),dur:(MANTLE.min+(MANTLE.max-MANTLE.min)*Math.max(0,Math.min(1,(l.rise-MANTLE.low)/(MANTLE.span-MANTLE.low))))/(l.small?MANTLE.quick*MANTLE.rush:1),x0:P.p.x,y0,z0:P.p.z,hy,low:Math.min(hy,hang),pace:auto?Math.max(9.5,P.vel.length()):0,...l};
+ if((l.win||l.small)&&l.rise<MANTLE.low){m.phase=2;m.vault=true;m.dur=.24/MANTLE.rush;m.hx=P.p.x;m.hz=P.p.z;m.off=l.gap;m.low=P.p.y;beep(180,.1,'triangle',.05,260)}
  else if(l.fall||!l.foot&&!(l.win&&l.high)||climb<.04){m.low=hang<l.y-.5?hang:m.low;hangOn(m)}
  P.vel.set(0,0);P.vy=0;P.anim=12;P.ground=false;buzz('hzMove');return true}
 // both hands on the edge: from wherever you are, your weight settles onto straight arms
-function hangOn(m){m.phase=1;m.t=0;m.sx=P.p.x;m.sy=P.p.y;m.sz=P.p.z;m.sag=Math.max(MANTLE.sag,Math.hypot(m.hx-m.sx,m.low-m.sy,m.hz-m.sz)/(m.pace||18));beep(95,.09,'triangle',.12,55);buzz('hzMove')}
+function hangOn(m){m.phase=1;m.t=0;m.sx=P.p.x;m.sy=P.p.y;m.sz=P.p.z;m.sag=Math.max(MANTLE.sag,Math.hypot(m.hx-m.sx,m.low-m.sy,m.hz-m.sz)/(m.pace||18))/(m.small?MANTLE.rush:1);beep(95,.09,'triangle',.12,55);buzz('hzMove')}
 // 0 to .3: the steps, .3: hanging, .3 to 1: the pull-up. Teammates are sent this one number
 const mantleProg=m=>m.phase===0?.1*(3-m.n+m.n*Math.min(1,m.t/m.run)):m.phase===1?.3:.3+.7*Math.min(1,m.t/m.dur);
 // jump pressed again while on the wall: two quick taps push you off backwards
@@ -173,7 +173,7 @@ function stepMantle(dt){const m=P.offM=P.mantle,e=x=>x*x*(3-2*x),hold=held('jump
  const k=Math.min(1,m.t/m.dur),R=m.y-m.low,seg=(a,b)=>e(Math.max(0,Math.min(1,(k-a)/(b-a)))),r1_=Math.min(R,1.28),r2=Math.min(r1_,.92),
   drop=R-(R-r1_)*seg(0,.4)-(r1_-r2)*seg(.34,.62)-r2*seg(.58,.94),fw=.2*seg(.36,.62)+.8*seg(.6,1);
  P.p.y=m.y-drop;P.p.x=m.hx+(m.x-m.hx)*fw;P.p.z=m.hz+(m.z-m.hz)*fw;
- if(m.small&&!m.vault){const f=seg(m.win?.24:.14,1);P.p.x=m.hx+(m.x-m.hx)*f;P.p.z=m.hz+(m.z-m.hz)*f;P.p.y=m.low+R*seg(0,m.win?.38:.5)} // a low ledge is a vault: up and over in one swing, in the same time as before
+ if(m.small&&!m.vault){const f=seg(m.win?.24:.14,1);P.p.x=m.hx+(m.x-m.hx)*f;P.p.z=m.hz+(m.z-m.hz)*f;P.p.y=m.low+R*seg(0,m.win?.38:.5)} // a low ledge is a vault: up and over in one swing, MANTLE.rush times as fast as the climb it came from
  if(m.vault){P.p.x=m.hx+(m.x-m.hx)*k;P.p.z=m.hz+(m.z-m.hz)*k;P.p.y=m.low+(m.y-m.low)*Math.min(1,k*2)} // no stop on the sill: one smooth move
  if(k>=1){P.p.set(m.x,m.y,m.z);P.mantle=P.offM=null;if(m.win&&!canStand())P.crouch=P.low=true;P.ground=true;P.fy=m.y;P.landed=-9;P.vel.set(m.ix*(m.vault?3.2:2.2),m.iz*(m.vault?3.2:2.2));beep(120,.08,'sine',.05)}}
 function stepWall(){if(P.mantle)return;if(P.ground){P.wall=P.wallUsed=P.wallPress=null;P.wallLock=0;return}
@@ -201,13 +201,13 @@ const WEAPONS=[{name:'RIFLE',size:30,rate:.12,reload:1.5,auto:true,dmg:26,head:2
  {name:'SHOTGUN',size:8,rate:.55,reload:.26125,each:true,dmg:13,head:1.5,near:17.5,far:43.5,min:.5,pellets:10,ads:.03,hip:.044},
  {name:'SNIPER',size:6,rate:1.265,reload:.99,each:true,dmg:1000,head:1,near:300,far:301,min:1,half:true},
  {name:'GIGGLE STICK',size:1,rate:.6,reload:0,dmg:0},
- {name:'LONG RIFLE',size:12,rate:.3,reload:.25,each:true,dmg:79,head:2,near:70,far:120,min:.8},
+ {name:'LONG RIFLE',size:12,rate:.3,reload:.6,each:true,dmg:79,head:2,near:70,far:120,min:.8},
  {name:'P228',size:13,rate:.17,reload:1.2,dmg:47,head:2,near:16,far:36,min:.5}]; // half: half a boss's full health and shield per hit
 const KNIFE=2,SMG=3,SHOTGUN=4,SNIPER=5,ROCKET=6,PICKABLE=[0,SMG,SHOTGUN,SNIPER,1,LONG,PISTOL];
 // Gun Game ladder: weakest to strongest, back down, then the knife. A knife kill on the last step wins; a knife kill on a victim sends him down a step.
 const LADDER=[1,SMG,0,SHOTGUN,SNIPER,SHOTGUN,0,SMG,1,KNIFE],ggLv=()=>Math.min(LADDER.length-1,net.gg&&net.gg[myself()?.peer]||0);
 function ggApply(){if(!P.alive)return;const g=loadout()[0];P.mag=WEAPONS.map((w,i)=>msize(i));P.ready=[];stopReload();P.reload=0;P.tapped=false;if(P.weapon!==g)pickWeapon(g);P.lastGun=g;showWeapon(me,P.weapon);beep(520,.08,'square',.05,900)}
-function loadout(){const s=ffaSub();if(s==='chamber')return[1];if(s==='gun')return[LADDER[ggLv()]];const l=[...new Set(Array.isArray(cfg.loadout)?cfg.loadout:[])].filter(i=>PICKABLE.includes(i));for(const i of[0,1])if(l.length<2&&!l.includes(i))l.push(i);return typeof RANGE==='undefined'?l.slice(0,2):RANGE.guns(l.slice(0,2))}
+function loadout(){const s=ffaSub();if(s==='chamber')return[1];if(s==='sniper')return[SNIPER];if(s==='gun')return[LADDER[ggLv()]];const l=[...new Set(Array.isArray(cfg.loadout)?cfg.loadout:[])].filter(i=>PICKABLE.includes(i));for(const i of[0,1])if(l.length<2&&!l.includes(i))l.push(i);return typeof RANGE==='undefined'?l.slice(0,2):RANGE.guns(l.slice(0,2))}
 const carried=()=>P.rocket?[...loadout(),ROCKET]:loadout(); // the knife is not in the rotation: it has its own draw
 // full damage up to `near` metres, sliding down to `min` times that at `far`
 const falloff=(d,near,far,min)=>d<=near?1:d>=far?min:1-(1-min)*(d-near)/(far-near);
