@@ -13,8 +13,8 @@ let heard=0,hkills=0,hheard=0,bossDone=true,bossWait=2,evoMode=false; // evoMode
 // Evolved difficulty (boss health and shield), the finishing time of a completed run, and this match's accuracy
 const EVO={easy:['Easy',.75],normal:['Normal',1],hard:['Hard',1.25],hardcore:['Hardcore',1.5]};let evoTier='normal',evoDone=0;const tally={shots:0,hits:0};
 // Duel: rounds of one life each, first to 3 round wins; every round starts with 150 health (a boss's) plus the boss shield (250 as two bars of 125)
-// Free For All: a quarter less of both (112 + 188 = 300)
-let FFA_TIME=360;const DUEL_WINS=3,DUEL_HP=150,DUEL_LIVES=1,DUEL_SHIELD=250,duelHP=()=>net.mode==='ffa'?ffaSub()==='chamber'?1:112:DUEL_HP,duelSH=()=>net.mode==='ffa'?ffaSub()==='chamber'?1:188:DUEL_SHIELD,duelT=[],duelOn=()=>(net.mode==='duel'||net.mode==='ffa')&&!!net.match,ffaOn=()=>net.mode==='ffa'&&!!net.match,FFA_RESPAWN=3.5;
+// Free For All and Team Deathmatch: 95 + 160 = 255 (15% less than the 112 + 188 they had)
+let FFA_TIME=360;const DUEL_WINS=3,DUEL_HP=150,DUEL_LIVES=1,DUEL_SHIELD=250,duelHP=()=>net.mode==='ffa'?ffaSub()==='chamber'?1:95:DUEL_HP,duelSH=()=>net.mode==='ffa'?ffaSub()==='chamber'?1:160:DUEL_SHIELD,duelT=[],duelOn=()=>(net.mode==='duel'||net.mode==='ffa')&&!!net.match,ffaOn=()=>net.mode==='ffa'&&!!net.match,FFA_RESPAWN=3.5;
 // Free For All styles: '' normal, 'gun' Gun Game (one gun, each kill moves you up a ladder), 'chamber' One in the Chamber (revolver and knife, one health and one shield, one bullet: a kill gives it back, a miss does not), 'sniper' Snipers Only (sniper and knife)
 const ffaSub=()=>ffaOn()?net.msub||'':'',msize=i=>ffaSub()==='chamber'&&i===1?1:WEAPONS[i].size,SUBS={'':'Normal',gun:'Gun Game',chamber:'One in the Chamber',sniper:'Snipers Only'};
 const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,BB_TIER={easy:{hp:.6,sk:0},normal:{hp:1,sk:.35},hard:{hp:1.35,sk:.55},hardcore:{hp:1.7,sk:.8}}, // Boss Battle: its own steps, on the whole bar (health and the shield you also have), and the skill the boss starts with
@@ -633,7 +633,7 @@ function healFx(f){beep(440,.6,'sine',.12,1320);shroomHeal(f)}
 // enemy bullet colour shows the mode: green Normal, yellow Hard, red Hardcore
 const shotColour=()=>evoTier==='easy'?3:evoTier==='hard'?1:evoTier==='hardcore'?2:0; // light blue Easy, green Normal (and Evolved Normal), yellow Evolved Hard, red Evolved Hardcore
 const chiefShot=[0xb04cff,0xff4fd8].map(c=>new THREE.MeshBasicMaterial({color:c})),chiefGlow=[0xb04cff,0xff4fd8].map(c=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}));let chiefB=0;
-function addShot(id,pos,v,dmg=12,own=0){const cf=own&&foes.some(f=>f.id===own&&f.kind===8&&f.boss),ci=chiefB++&1,m=new THREE.Mesh(shotGeo,cf?chiefShot[ci]:shotMats[shotColour(v)]);if(cf){const h=new THREE.Mesh(shotGeo,chiefGlow[ci]);h.scale.setScalar(2.3);m.add(h)}m.position.copy(pos);scene.add(m);shots.push({id,m,v,dmg,own,t:3});const d=pos.distanceTo(P.p);if(d<45)gunSound(0,.32*(1-d/50))}
+function addShot(id,pos,v,dmg=12,own=0){PING.shot(foes.reduce((b,f)=>{const d=Math.hypot(f.g.position.x-pos.x,f.g.position.z-pos.z);return d<b[1]?[f,d]:b},[null,2.4])[0],0);const cf=own&&foes.some(f=>f.id===own&&f.kind===8&&f.boss),ci=chiefB++&1,m=new THREE.Mesh(shotGeo,cf?chiefShot[ci]:shotMats[shotColour(v)]);if(cf){const h=new THREE.Mesh(shotGeo,chiefGlow[ci]);h.scale.setScalar(2.3);m.add(h)}m.position.copy(pos);scene.add(m);shots.push({id,m,v,dmg,own,t:3});const d=pos.distanceTo(P.p);if(d<45)gunSound(0,.32*(1-d/50))}
 function stepShots(dt){stepGlitch(dt);for(let i=shots.length-1;i>=0;i--){const s=shots[i],d=s.v.clone().multiplyScalar(dt),len=d.length();d.normalize();s.t-=dt;
  const w=rayWorld(s.m.position,d,len),b=P.alive&&!s.done?hitMe(s.m.position,d,len):Infinity;
  if(b<=len&&b<w&&P.roll<=.08){if(s.own){voiceHurt(s.own);leech(s.own,Math.min(s.dmg,P.hp))}damage(s.dmg,{x:P.p.x-d.x*10,z:P.p.z-d.z*10});s.done=true;s.m.visible=false}else if(w<len){s.done=true;s.m.visible=false;if(net.role!=='client')s.t=0}
@@ -729,7 +729,7 @@ function fpMesh(on,lvl=0){fpOn0=on;const ID=BODY.ID;fpArms(on);if(me.body)for(co
   const ng=new THREE.BufferGeometry();for(const k in o.attributes)ng.setAttribute(k,o.attributes[k]);ng.setIndex(new THREE.BufferAttribute(new o.index.array.constructor(out),1));ng.boundingSphere=o.boundingSphere;u.fpGeo[lvl]=ng}
  if(u.fpLvl!==lvl){c.geometry=u.fpGeo[lvl];u.fpLvl=lvl}}}
 let eye=2.2,zoom=0,eyeF=1.84,fpOn=false,fpAds=0,fpBob=0,fpOff=V();const fpG=V(),fpQ=new THREE.Quaternion(),fpSight={};
-function camera(dt,focus){if(KC.on){FPB.hide();if(fpOn0)fpMesh(false);fpOn=false;scoped=false;me.g.visible=false;return KC.cam(dt)}const p=focus||P.p,ads=!focus&&state==='play'&&!overlay&&held('aim'),fast=P.vel.length()>9;
+function camera(dt,focus){if(KC.busy){FPB.hide();if(fpOn0)fpMesh(false);fpOn=false;scoped=false;me.g.visible=false;return KC.cam(dt)}const p=focus||P.p,ads=!focus&&state==='play'&&!overlay&&held('aim'),fast=P.vel.length()>9;
  zoom+=((ads?.65:fast?1.08:1)-(zoom||1))*(1-Math.exp(-14*dt));if(!zoom)zoom=1;
  // sniper scope: the only first-person view. A dodge roll drops you back out of it
  scoped=!focus&&!CINE.on&&state==='play'&&!overlay&&P.alive&&P.weapon===SNIPER&&held('aim')&&!P.roll&&!P.down;

@@ -514,3 +514,5 @@ table.lbt{width:100%;max-width:720px;border-collapse:separate;border-spacing:0 3
 #menu.wide .bgrid button{padding:0 0 10px!important;clip-path:none!important}#menu.wide .bgrid button b{padding:10px 14px 2px}#menu.wide .bgrid button small{padding:0 14px}
 #menu.side.side.side #card::before,#menu.side.side.side #card::after{content:none}
 #stagel.char .sl{display:none}
+#kcx{position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;opacity:0;pointer-events:none}
+#hud #kc.w .kcr{display:none}

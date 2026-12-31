@@ -1,7 +1,7 @@
 // ---------- pings ----------
 // Point the crosshair, press the button you gave it (Settings > Controls; it starts with none). A pin in your lobby colour stays there for 5 seconds.
-// Teammates see it (Team Deathmatch, co-op, Survival, Boss Battle, Parkour); with no team, only you do. Land it on a player, raider or boss and his dot flashes on the minimap for 3 seconds.
-const PING=(()=>{const LIFE=5,FLASH=3000,SHOT=700,GAP=.35,pins=new Map(),seen={},tex={},api={out:null,LIFE,FLASH,SHOT,pins};let seq=0,at=-9,match=-1;
+// Teammates see it (Team Deathmatch, co-op, Survival, Boss Battle, Parkour); with no team, only you do. Land it on a player, raider or boss and his dot stays solid and larger on the minimap for 3 seconds.
+const PING=(()=>{const LIFE=5,FLASH=3000,GAP=.35,pins=new Map(),seen={},tex={},api={out:null,LIFE,FLASH,pins};let seq=0,at=-9,match=-1;
  const hex=slot=>'#'+(SCARF[slot%SCARF.length]||0xffffff).toString(16).padStart(6,'0');
  function face(p,d){const g=p.cv.getContext('2d'),c=p.c;g.clearRect(0,0,128,160);g.lineJoin='round';const dia=(r,y)=>{g.beginPath();g.moveTo(64,y-r);g.lineTo(64+r*.78,y);g.lineTo(64,y+r);g.lineTo(64-r*.78,y);g.closePath()};
   dia(44,54);g.lineWidth=14;g.strokeStyle='rgba(8,5,4,.85)';g.stroke();g.fillStyle='rgba(8,5,4,.45)';g.fill();dia(44,54);g.lineWidth=8;g.strokeStyle=c;g.stroke();dia(17,54);g.fillStyle=c;g.fill();
@@ -18,6 +18,8 @@ const PING=(()=>{const LIFE=5,FLASH=3000,SHOT=700,GAP=.35,pins=new Map(),seen={}
  function clear(){for(const p of pins.values()){scene.remove(p.sp);p.tex.dispose();p.sp.material.dispose()}pins.clear();for(const k in seen)delete seen[k];api.out=null;seq=0}
  function step(dt){if(net.match!==match){match=net.match;clear()}for(const[id,p]of pins){p.t-=dt;if(p.t<=0||state!=='play'){scene.remove(p.sp);p.tex.dispose();p.sp.material.dispose();pins.delete(id);continue}
   const d=Math.round(P.p.distanceTo(p.p));if(d!==p.d)face(p,d);const k=.052*(Math.tan(cam.fov*Math.PI/360)/.72)*(1+.7*Math.max(0,1-(LIFE-p.t)/.18));p.sp.scale.set(k,k*1.25,1);p.sp.visible=!KC.on;p.sp.material.opacity=Math.min(1,p.t/.4)}}
- // minimap: a dot that is flashing right now
- const flashing=f=>f.flashT>performance.now()||f.foe===true&&f.fireT>performance.now(),blink=()=>Math.floor(performance.now()/70)%2===0;
- return Object.assign(api,{send:send_,read,step,clear,flashing,blink})})();
+ // minimap: an enemy who shoots flashes for exactly as long as he shoots: every round lasts until the next one is due (a slow gun gives one short blink)
+ function shot(f,gun){if(!f)return;const t=performance.now(),w=WEAPONS[gun];if(!(f.fireT>t))f.fire0=t;f.fireT=t+(w&&w.rate<.2?w.rate*1000+60:170)}
+ // 'solid' pinged, 'on' and 'off' the two halves of a flash, '' an ordinary dot
+ const dotOf=f=>{const t=performance.now();return f.flashT>t?'solid':f.foe!==false&&f.fireT>t?Math.floor((t-f.fire0)/60)%2?'off':'on':''};
+ return Object.assign(api,{send:send_,read,step,clear,shot,dotOf})})();

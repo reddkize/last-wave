@@ -219,7 +219,7 @@ function loop(now){requestAnimationFrame(loop);
  if(state==='play')tick(dt);else camera(dt);
  watchHost();
  TRC.step();
- hud(dt);MAGMA.step(dt);BODY.UT.value=performance.now()/1000%600;R.render(scene,cam);BODY.work(state==='play'?1.2:9)}
+ hud(dt);MAGMA.step(dt);BODY.UT.value=performance.now()/1000%600;R.render(scene,cam);KC.after();BODY.work(state==='play'?1.2:9)}
 function tick(dt){T+=dt;
  stepRevive(dt);if(P.alive){if(CINE.on)CINE.hold();else{matchTime+=dt;padLook(dt);stepPlayer(dt)}poseMe(dt)}else if(P.kn){matchTime+=dt;padLook(dt);crawl(dt);poseMe(dt)}else me.g.visible=false;
  if(net.role!=='client'&&net.mode!=='duel'&&net.mode!=='ffa'&&net.mode!=='parkour'&&!RANGE.on){const targets=[];if(P.alive)targets.push(Object.assign(P.p.clone(),{low:!!(P.slide||P.crouch),vx:P.vel.x,vz:P.vel.y}));for(const m of net.mates.values())if(m.alive)targets.push(Object.assign(m.p.clone(),{low:m.a[0]===3||m.a[0]===4||m.a[0]===9||m.a[0]===10}));stepRaiders(dt,targets)}
@@ -244,7 +244,7 @@ const b2=state==='play'&&!duelOn()&&!BB.on?foes.find(f=>f.boss&&f!==boss):null;$
 PARK.hud();BOARD.step();PING.step(dt);feedHud();hitT-=dt;hurt=Math.max(0,hurt-dt*2);flashSpread=Math.max(0,flashSpread-dt*7);
  $('hud').style.display=state==='menu'?'none':'';
  $('hit').style.opacity=hitT>0&&cfg.hitSize>0?1:0;$('hurt').style.opacity=hurt;hitDirHud(dt);
- $('scope').style.display=scoped||KC.scope?'block':'none';$('cross').style.visibility=scoped||KC.scope?'hidden':'';
+ $('scope').style.display=scoped?'block':'none';$('cross').style.visibility=scoped||KC.busy?'hidden':'';
  const gunOut=playing()&&P.weapon!==KNIFE,tr_=gunOut?trace():null;$('blocked').style.display='none';{const on=tr_&&blocked&&!scoped;if(on){bxHold=.15;bxEnd.copy(tr_.end)}else bxHold=Math.max(0,bxHold-dt);blockMark(on?tr_.end:tr_&&bxHold>0&&!scoped?bxEnd:null)}
  if(!(P.roll&&P.flip))spread=cfg.xDynamic&&playing()?Math.round(Math.min(10,P.vel.length()*.6)+flashSpread*5+(P.ground?0:4)):0;
  if(gunOut&&P.weapon===SNIPER&&!scoped)spread=20;
@@ -254,7 +254,7 @@ PARK.hud();BOARD.step();PING.step(dt);feedHud();hitT-=dt;hurt=Math.max(0,hurt-dt
  const w=WEAPONS[P.weapon];say('ammo',w.name+'  '+(!w.size?'':P.reload&&!w.each?'RELOADING':(P.reload?'LOADING ':'')+P.mag[P.weapon]+' / '+msize(P.weapon)));
  say('info',net.mode==='ffa'&&state!=='play'?'':RANGE.on?'':PARK.on()?net.match?'PARKOUR · '+(1+net.mates.size)+' HERE':'PARKOUR':ffaSub()==='gun'?'LEVEL '+(ggLv()+1)+' / '+LADDER.length+(ggLv()>=LADDER.length-1?'\nKNIFE KILL WINS':''):'');
  $('msg').classList.toggle('use',!!USE.target&&state==='play');
- say('msg',state!=='play'?'':RANGE.on?(USE.target&&!overlay?USE.hint(USE.target)+' TO '+USE.target.label:''):PARK.on()?PARK.msg():chiefNote?chiefNote:!ffaOn()&&!duelOn()&&net.match&&net.mode==='coop'&&revMsg()?revMsg():ffaOn()?(!P.alive?(KC.on?'':P.respawn>0?'BACK IN '+P.respawn.toFixed(1):'PRESS '+(usingPad()?(ps_()?'SQUARE':'X'):keyName(cfg.kb.jump).toUpperCase())+' TO RESPAWN'):P.prot>0?'PROTECTED '+P.prot.toFixed(1):ffaLeft()<30?'LAST 30 SECONDS':''):dl?(net.rd?.ph==='break'?(net.rd.res===net.slot?'ROUND WON':net.rd.res<0?'DRAW · THE ROUND REPLAYS':'ROUND LOST'):!P.alive?(KC.on?'':'DOWN'):P.prot>0?'ROUND '+net.rn+' · PROTECTED '+P.prot.toFixed(1):''):!P.alive?(BB.on&&(!net.match||BB.ph!=='fight')?'':P.kn?'YOU ARE DOWN · CRAWL TO COVER · A TEAMMATE CAN REVIVE YOU':net.match&&net.mode==='coop'?'YOU ARE DOWN · BACK NEXT WAVE':'YOU ARE DOWN · SPECTATING'):evoDone?'ALL 8 BOSSES DOWN':'');
+ say('msg',state!=='play'?'':RANGE.on?(USE.target&&!overlay?USE.hint(USE.target)+' TO '+USE.target.label:''):PARK.on()?PARK.msg():chiefNote?chiefNote:!ffaOn()&&!duelOn()&&net.match&&net.mode==='coop'&&revMsg()?revMsg():ffaOn()?(!P.alive?(KC.busy&&(P.respawn>0||KC.on)?'':P.respawn>0?'BACK IN '+P.respawn.toFixed(1):'PRESS '+(usingPad()?(ps_()?'SQUARE':'X'):keyName(cfg.kb.jump).toUpperCase())+' TO RESPAWN'):P.prot>0?'PROTECTED '+P.prot.toFixed(1):ffaLeft()<30?'LAST 30 SECONDS':''):dl?(net.rd?.ph==='break'?(net.rd.res===net.slot?'ROUND WON':net.rd.res<0?'DRAW · THE ROUND REPLAYS':'ROUND LOST'):!P.alive?(KC.busy?'':'DOWN'):P.prot>0?'ROUND '+net.rn+' · PROTECTED '+P.prot.toFixed(1):''):!P.alive?(BB.on&&(!net.match||BB.ph!=='fight')?'':P.kn?'YOU ARE DOWN · CRAWL TO COVER · A TEAMMATE CAN REVIVE YOU':net.match&&net.mode==='coop'?'YOU ARE DOWN · BACK NEXT WAVE':'YOU ARE DOWN · SPECTATING'):evoDone?'ALL 8 BOSSES DOWN':'');
  waveTitle(state==='play'&&P.alive&&!evoDone&&!foes.length&&(!wave||bossDone)&&!duelOn()&&!RANGE.on&&!PARK.on()&&!BB.on&&!CINE.on?nth(wave+1)+' Wave':'')}
 applyHud();resetMatch();camera(1);show('main');ACCT.load().then(()=>{if(screen_==='main')show('main')});
 // the raiders' and bosses' surface is compiled during loading, not when the first one walks in
