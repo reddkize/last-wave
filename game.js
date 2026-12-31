@@ -86,7 +86,7 @@ function wallJump(){const w=P.wall,into=P.vel.x*w.nx+P.vel.y*w.nz;P.wallUsed=w.k
  if(into<0){P.vel.x-=w.nx*into;P.vel.y-=w.nz*into}P.vel.x+=w.nx*SPEED.wallKick;P.vel.y+=w.nz*SPEED.wallKick;P.wallLock=.28;leap(8.4);beep(320,.12,'triangle',.08,760);buzz('hzMove')}
 // a blocked step is refused whole, which used to leave you up to a step short of the wall, out of reach of the wall jump.
 // This takes as much of that step as fits, so you end up against the wall at any speed and frame rate
-function closeGap(k,d,h){for(let i=0;i<5&&Math.abs(d)>.002;i++){d/=2;P.p[k]+=d;if(hits(P.p.x,P.p.y,P.p.z,.4,h).length)P.p[k]-=d}}
+function closeGap(k,d,h){for(let i=0;i<5&&Math.abs(d)>.002;i++){d/=2;P.p[k]+=d;if(hits(P.p.x,P.p.y,P.p.z,.4,h).length||hillAt(P.p.x,P.p.z)>P.p.y+.01&&hillAt(P.p.x,P.p.z)!==null)P.p[k]-=d}}
 // ---------- mantle ----------
 // Hold jump at a wall: one to three quick steps up it, both hands on the edge, and you hang there as long as you hold. Let go of jump and you pull yourself up
 // (.45 s for a low ledge to 1.14 s for a full climb). The crosshair picks the ledge when there is more than one. Ledges up to 3 m above the floor you left are always in reach;
@@ -115,7 +115,7 @@ function findLedge(){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),sp=P.vel.length()
   if(b.y0<P.p.y+.9&&(!wall||top>wall.top)&&d<.55)wall={top,ix,iz,d,on:!!aim&&aim.side<1.6&&aim.y>top-1.6||eyedLedge(b,top,1.3,.3)};
   if(!w&&aimW&&!between(aimW,b))continue; // you are going for the window, not for the counter or rail beside it
   if(rise<(w?-.3:MANTLE.low))continue; // jump at a low window and you are already level with the sill: straight through
-  const high=top-fy>MANTLE.cap;if(high&&!(w&&on&&top-fy<=MANTLE.sill)&&!(run&&(on&&aim.y>top-.7||eyedLedge(b,top,1,.3))&&top-fy<=MANTLE.high))continue;
+  const high=top-fy>MANTLE.cap;if(high&&!(w&&on&&top-fy<=MANTLE.sill)&&!(run&&(on&&aim&&aim.y>top-.7||eyedLedge(b,top,1,.3))&&top-fy<=MANTLE.high))continue;
   if(fall&&!on&&!eyedLedge(b,top,1,.3))continue;
   // is there wall under the ledge to run up? If not (a balcony rail in the open), your hands have to reach it from where you are
   const foot=!fall&&hits(P.p.x,P.p.y+.15,P.p.z,.8,.9).some(q=>!q.edge&&(Math.max(q.x0,Math.min(q.x1,P.p.x))-P.p.x)*ix+(Math.max(q.z0,Math.min(q.z1,P.p.z))-P.p.z)*iz>.05);

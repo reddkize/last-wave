@@ -1,4 +1,4 @@
-// ---------- Day/night in the game (Car Park, Canal and Eastwood): the clock moves the lights, fog and sky tint; nothing else ----------
+// ---------- Day/night in the game (Car Park, Canal and SouthWood): the clock moves the lights, fog and sky tint; nothing else ----------
 // Settings > View > Day/night: Off puts the original sunset look back exactly. Not tied to hit boxes, bullets, enemies or the network.
 const DNG=(()=>{
  const dn=DayNight.create({THREE,scene,hemi,sun,fill,fog:scene.fog,startHour:18.8,multiplier:60,fixedDir:true});
@@ -7,7 +7,7 @@ const DNG=(()=>{
  function step(){const on=cfg.dn>0&&mapId==='carpark',now=performance.now(),dt=Math.min(.1,(now-last)/1000);last=now;
   // on the range the lamps are dark and out of sight but still count as lights: a different number of lights would make the browser rebuild every shader, twice per visit
   if(mapId==='range'){if(was)for(const l of lamps){l.pl.intensity=0;l.g.visible=true;l.po.visible=l.head.visible=false}return}
-  // Canal and Eastwood: the same clock and the same six lamps, moved to its own posts. Off is a fixed night on Canal, a fixed sunset on Eastwood
+  // Canal and SouthWood: the same clock and the same six lamps, moved to its own posts. Off is a fixed night on Canal, a fixed sunset on SouthWood
   const cm=codeMap();if(cm){const go=cfg.dn>0;if(go){was=true;lampsOn(true);place(cm.LAMPS,19);dn.multiplier=cfg.dn;dn.bright=cfg.bright;dn.update(state==='play'||state==='dead'||state==='menu'?dt:0);lampLevel(.34)}else if(was){was=false;lampsOn(false)}
    cm.look(go?dn.hour:cm.NIGHT,go?lk_:cm===CANAL?1:0);return}
   if(!on){if(was){was=false;lampsOn(false);ART.light();applyGraphics();ART.sky.material.color.setRGB(1,1,1);ART.embers.material.opacity=.85}return}

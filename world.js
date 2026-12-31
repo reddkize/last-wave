@@ -1,3 +1,4 @@
+var HILL=null; // sloping ground, see hillAt
 const canvas=document.createElement('canvas');canvas.id='view';document.body.prepend(canvas);
 const R=new THREE.WebGLRenderer({canvas,antialias:cfg.aa,desynchronized:cfg.lowlat,powerPreference:'high-performance'});
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x120e22);scene.fog=new THREE.Fog(0x120e22,55,cfg.view);
@@ -98,18 +99,18 @@ const litMesh=GEO.buildWorld(looks);
 // (the neon list above is no longer drawn)
 
 // ---------- the two maps. Car Park is built here; the Cellar is fetched the first time someone picks it ----------
-const MAPS={carpark:{name:'Car Park',note:'Dead city, open streets, towers and a crashed airliner',start:[0,0,14],top:2.2,drop:4.3},ciao:{name:'Cellar',note:'Italian alleys by night: Ballroom, Wine Cellar, Nightlife',start:[0,3.5,14.6],top:3.6,low:-.7,drop:4.15},canal:{name:'Canal',note:'Two houses, one street and a canal all round, dressed for the Day of the Dead',start:[0,0,2],top:2.2},eastwood:{name:'Eastwood',note:'A western town split by a dry riverbed: saloon, stables, sheriff and red rock all round',start:[0,0,-9.2],top:2.2,low:-2.4,drop:4.3}};
+const MAPS={carpark:{name:'Car Park',note:'Dead city, open streets, towers and a crashed airliner',start:[0,0,14],top:2.2,drop:4.3},ciao:{name:'Cellar',note:'Italian alleys by night: Ballroom, Wine Cellar, Nightlife',start:[0,3.5,14.6],top:3.6,low:-.7,drop:4.15},canal:{name:'Canal',note:'Two houses, one street and a canal all round, dressed for the Day of the Dead',start:[0,0,2],top:2.2},southwood:{name:'SouthWood',note:'A western town split by a dry riverbed: saloon, stables, sheriff and red rock all round',start:[0,0,-9.2],top:2.2,low:-2.4,drop:4.3}};
 // the two maps built in code share one way in
-const codeMap=()=>mapId==='canal'?CANAL:mapId==='eastwood'?EASTWOOD:null;
+const codeMap=()=>mapId==='canal'?CANAL:mapId==='southwood'?SOUTHWOOD:null;
 let mapId='carpark',mapJob=null;const carSolids=solids.slice(),carPark=new THREE.Group();
 const startAt=(x=0)=>{const s=MAPS[mapId].start;return V().set(s[0]+x,s[1],s[2])};
 const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Cellar could not be loaded. Check your connection and try again.'));document.head.appendChild(s)});
 function fetchCiao(){return mapJob||(mapJob=(async()=>{for(const f of['ciao_tex.js','ciao_map.js','ciao.js'])await script(f);await CIAO.build()})().catch(e=>{mapJob=null;throw e}))}
 // puts a map in place: its blocks, its walking tiles, its looks. Asking for the one already there does nothing
 let mapWant=0;
-async function setMap(id){if(!MAPS[id])id='carpark';const mine=++mapWant;if(id==='ciao')await fetchCiao();if(id==='eastwood'&&!EASTWOOD.made)await EASTWOOD.font();if(mine!==mapWant||id===mapId)return;mapId=id;const ciao=id==='ciao',rng=id==='range',cnl=codeMap();if(rng)RANGE.build();if(cnl)cnl.build();
- solids.length=0;for(const b of ciao?CIAO.data.solids:rng?RANGE.solids:cnl?cnl.solids:carSolids)solids.push(Array.isArray(b)?{x0:b[0],y0:b[1],z0:b[2],x1:b[3],y1:b[4],z1:b[5]}:b);gridN=-1;FENCE=cnl?cnl.edges:null;WINS=cnl?cnl.windows:null;RAMPS=cnl?cnl.ramps:ciao?CIAO.data.ramps.map(r=>({x0:r[0],z0:r[1],x1:r[2],z1:r[3],a:r[4]})):null;LOW=MAPS[id].low||0;buildNav();
- carPark.visible=!ciao&&!rng&&!cnl;for(const m of[typeof CANAL!=='undefined'&&CANAL,typeof EASTWOOD!=='undefined'&&EASTWOOD])if(m&&m!==cnl)m.leave();if(!rng&&typeof RANGE!=='undefined')RANGE.leaveMap();if(ciao&&!CIAO.group.parent)scene.add(CIAO.group);if(typeof CIAO!=='undefined'&&CIAO.group)CIAO.group.visible=ciao;
+async function setMap(id){if(!MAPS[id])id='carpark';const mine=++mapWant;if(id==='ciao')await fetchCiao();if(id==='southwood'&&!SOUTHWOOD.made)await SOUTHWOOD.font();if(mine!==mapWant||id===mapId)return;mapId=id;const ciao=id==='ciao',rng=id==='range',cnl=codeMap();if(rng)RANGE.build();if(cnl)cnl.build();
+ solids.length=0;for(const b of ciao?CIAO.data.solids:rng?RANGE.solids:cnl?cnl.solids:carSolids)solids.push(Array.isArray(b)?{x0:b[0],y0:b[1],z0:b[2],x1:b[3],y1:b[4],z1:b[5]}:b);gridN=-1;FENCE=cnl?cnl.edges:null;WINS=cnl?cnl.windows:null;HILL=cnl&&cnl.hill||null;RAMPS=cnl?cnl.ramps:ciao?CIAO.data.ramps.map(r=>({x0:r[0],z0:r[1],x1:r[2],z1:r[3],a:r[4]})):null;LOW=MAPS[id].low||0;buildNav();
+ carPark.visible=!ciao&&!rng&&!cnl;for(const m of[typeof CANAL!=='undefined'&&CANAL,typeof SOUTHWOOD!=='undefined'&&SOUTHWOOD])if(m&&m!==cnl)m.leave();if(!rng&&typeof RANGE!=='undefined')RANGE.leaveMap();if(ciao&&!CIAO.group.parent)scene.add(CIAO.group);if(typeof CIAO!=='undefined'&&CIAO.group)CIAO.group.visible=ciao;
  if(ciao)CIAO.enter();else if(rng)RANGE.enterMap();else if(cnl)cnl.enter();else{cam.near=.1;ART.light()}applyGraphics();P.p.copy(startAt());camera(1);
  // the first time, draw every section once behind the menu, so nothing has to be sent to the graphics card mid-match
  if(ciao&&!CIAO.ready){CIAO.ready=true;CIAO.gather(-1);R.render(scene,cam);CIAO.graphics();camera(1)}}
@@ -137,19 +138,26 @@ function rayWorld(o,d,max){if(gridN!==solids.length)buildGrid();let best=max;sta
   if(!flat){let a=((i?i*CELL-AX:-1e9)-o.x)/d.x,b=((i<GW-1?(i+1)*CELL-AX:1e9)-o.x)/d.x;if(a>b){const s=a;a=b;b=s}if(a>ta)ta=a;if(b<tb)tb=b;if(ta>best)break;if(ta>tb+1e-6)continue}
   const za=o.z+d.z*ta,zb=o.z+d.z*tb,j1=gz(Math.max(za,zb)+1e-6);
   for(let j=gz(Math.min(za,zb)-1e-6);j<=j1;j++){const c=grid[j*GW+i];for(let k=0;k<c.length;k++){const n=c[k];if(seen[n]===stamp)continue;seen[n]=stamp;const t=rayBox(o,d,solids[n],best);if(t<best)best=t}}}
- if(d.y<0){const t=(LOW-o.y)/d.y;if(t>0&&t<best)best=t}return best}
+ if(d.y<0){const t=(LOW-o.y)/d.y;if(t>0&&t<best)best=t}return HILL===null?best:hillRay(o,d,best)}
 // every block overlapping a standing space, in map order
 // FENCE: a fence for bodies only, up to the sky (Canal's water). Bullets, sight and the camera go through it; it can't be climbed or kicked off
 let FENCE=null,RAMPS=null,WINS=null; // WINS: open windows you can climb through
+// HILL: sloping ground (SouthWood's river banks). Its height is read at your middle; bullets, sight and the camera meet the same surface
+function hillAt(x,z){return HILL===null?null:HILL.at(x,z)}
+function hillRay(o,d,best){const H=HILL;let r=best;for(const s of[-1,1]){let a=0,b=r,p,q,k;
+  for(const[c,v,lo,hi]of[[o.x,d.x,H.x0,H.x1],[o.z*s,d.z*s,H.z0,H.z1],[o.y,d.y,H.y0,H.y1]]){if(Math.abs(v)<1e-8){if(c<lo||c>hi)b=-1;continue}p=(lo-c)/v;q=(hi-c)/v;if(p>q){k=p;p=q;q=k}if(p>a)a=p;if(q<b)b=q}
+  if(a>=b)continue;const under=t=>{const h=H.at(o.x+d.x*t,o.z+d.z*t);return h!==null&&o.y+d.y*t<h-.002},n=Math.min(60,Math.ceil((b-a)/.4));let t0=a;
+  for(let i=0;i<=n;i++){const t=a+(b-a)*i/n;if(under(t)){let lo=t0,hi=t;if(i)for(let e=0;e<9;e++){const m=(lo+hi)/2;under(m)?hi=m:lo=m}if(hi<r)r=hi;break}t0=t}}return r}
 function hits(x,y,z,r,h){if(gridN!==solids.length)buildGrid();const found=[];stamp++;
  const i1=gx(x+r),j1=gz(z+r);for(let j=gz(z-r);j<=j1;j++)for(let i=gx(x-r);i<=i1;i++){const c=grid[j*GW+i];for(let k=0;k<c.length;k++){const n=c[k];if(seen[n]===stamp)continue;seen[n]=stamp;const b=solids[n];
   if(x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z1&&y<b.y1-.01&&y+h>b.y0)found.push(n)}}
  if(found.length>1)found.sort((a,b)=>a-b);for(let k=0;k<found.length;k++)found[k]=solids[found[k]];if(FENCE)for(const b of FENCE)if(y+h>b.y0&&y<b.y1-.01&&x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z1)found.push(b);return found}
 function move(a,dx,dz,r,h){let blocked=false;for(const[k,v]of[['x',dx],['z',dz]]){if(!v)continue;const old=a.p[k];a.p[k]+=v;const touch=hits(a.p.x,a.p.y,a.p.z,r,h);
- if(touch.length){const top=Math.max(...touch.map(b=>b.y1));if(top-a.p.y<=.4&&!hits(a.p.x,top,a.p.z,r,h).length)a.p.y=top;else{a.p[k]=old;blocked=true}}}
+ if(touch.length){const top=Math.max(...touch.map(b=>b.y1));if(top-a.p.y<=.4&&!hits(a.p.x,top,a.p.z,r,h).length)a.p.y=top;else{a.p[k]=old;blocked=true;continue}}
+  const up=hillAt(a.p.x,a.p.z);if(up!==null&&up>a.p.y){const q=up-a.p.y<=.75?hits(a.p.x,up,a.p.z,r,h):null,to=q&&q.length?Math.max(...q.map(b=>b.y1)):up;if(q&&(!q.length||to-up<=.4&&!hits(a.p.x,to,a.p.z,r,h).length))a.p.y=to;else{a.p[k]=old;blocked=true}}}
  a.p.x=Math.max(-AX+r,Math.min(AX-r,a.p.x));a.p.z=Math.max(-AZ+r,Math.min(AZ-r,a.p.z));return blocked}
 function floorAt(p,r){if(gridN!==solids.length)buildGrid();let f=LOW;const x0=p.x-r,x1=p.x+r,z0=p.z-r,z1=p.z+r,y=p.y+.05,i1=gx(x1),j1=gz(z1);
- for(let j=gz(z0);j<=j1;j++)for(let i=gx(x0);i<=i1;i++){const c=grid[j*GW+i];for(let k=0;k<c.length;k++){const b=solids[c[k]];if(b.y1>f&&b.y1<=y&&x1>b.x0&&x0<b.x1&&z1>b.z0&&z0<b.z1)f=b.y1}}return f}
+ for(let j=gz(z0);j<=j1;j++)for(let i=gx(x0);i<=i1;i++){const c=grid[j*GW+i];for(let k=0;k<c.length;k++){const b=solids[c[k]];if(b.y1>f&&b.y1<=y&&x1>b.x0&&x0<b.x1&&z1>b.z0&&z0<b.z1)f=b.y1}}const up=hillAt(p.x,p.z);return up!==null&&up>f&&up<=y+.3?up:f}
 
 // ---------- navigation across levels ----------
 const NX=AX*2,NZ=AZ*2,nodes=[],cells=[];
@@ -157,7 +165,8 @@ let spawnNodes=[];
 function buildNav(){nodes.length=cells.length=0;
 for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=i-AX+.5,z=j-AZ+.5,here=[];
  const tops=new Set([LOW]);for(const b of solids)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&(b.y1<8||b.y1>8.1&&b.y1<9))tops.add(Math.round(b.y1*100)/100);
- for(const y of tops)if(!solids.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y0<=y+.02&&b.y1>y+.02)&&!hits(x,y,z,.4,2.2).some(b=>b.y1>y+.4)){let top=99;for(const b of solids)if(b.y1>y+.02&&b.y0<top&&x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1)top=b.y0;const n={x,y,z,i,j,top,from:[],d:1e9};here.push(n);nodes.push(n)}
+ const up=hillAt(x,z);if(up!==null){for(const y of[...tops])if(y<up)tops.delete(y);tops.add(Math.round(up*100)/100)}
+ for(const y of tops)if(!solids.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y0<=y+.02&&b.y1>y+.02)&&!hits(x,y,z,.4,2.2).some(b=>b.y1>y+.4)){let top=99;for(const b of solids)if(b.y1>y+.02&&b.y0<top&&x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1)top=b.y0;const n={x,y,z,i,j,top,from:[],d:1e9,hill:up!==null&&Math.abs(y-up)<.02};here.push(n);nodes.push(n)}
  cells.push(here)}
 for(const n of nodes)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])for(const m of cellAt(n.i+a,n.j+b))if(walkable(n,m)){if(railed(n,m))(n.rail||(n.rail=new Set())).add(m);else m.from.push(n)}
 // "home" is every tile you can walk to from the middle of the map AND walk back from. Enemies only ever appear there
@@ -174,7 +183,7 @@ const cellAt=(i,j)=>i<0||j<0||i>=NX||j>=NZ?[]:cells[j*NX+i];
 const onRamp=(n,m)=>RAMPS!==null&&RAMPS.some(r=>(r.a===undefined?r.x1-r.x0>r.z1-r.z0+.05?m.z===n.z:r.z1-r.z0>r.x1-r.x0+.05?m.x===n.x:true:r.a?m.x===n.x:m.z===n.z)&&n.x>r.x0-1&&n.x<r.x1+1&&n.z>r.z0-1&&n.z<r.z1+1&&m.x>r.x0-1&&m.x<r.x1+1&&m.z>r.z0-1&&m.z<r.z1+1);
 // on the maps built in code a railing between two tiles closes the way: nobody plans a route through it (they used to push against the bridge rail for good)
 const railed=(n,m)=>{if(!codeMap())return false;const y=Math.max(n.y,m.y)+.42;for(let i=1;i<7;i++)if(hits(n.x+(m.x-n.x)*i/7,y,n.z+(m.z-n.z)*i/7,.05,1).length)return true;return false};
-const walkable=(n,m)=>!(n.rail&&n.rail.has(m))&&(m.y-n.y<=.4||m.y-n.y<=.78&&onRamp(n,m))&&n.y-m.y<=(MAPS[mapId].drop||3.6)&&(n.y-m.y<=.4||n.y+1.9<m.top);
+const walkable=(n,m)=>!(n.rail&&n.rail.has(m))&&(m.y-n.y<=.4||m.y-n.y<=.78&&onRamp(n,m)||m.y-n.y<=1.35&&(m.hill||n.hill&&m.y<.02))&&n.y-m.y<=(MAPS[mapId].drop||3.6)&&(n.y-m.y<=.4||n.y+1.9<m.top);
 // an open, level tile: not a ledge, a railing top or the lid of a small block
 const open4=n=>[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>cellAt(n.i+a,n.j+b).some(m=>m.home&&Math.abs(m.y-n.y)<=.4));
 buildNav();
@@ -186,7 +195,7 @@ const buried=(p,h)=>hits(p.x,p.y,p.z,.3,h).some(b=>b.y1>p.y+.45);
 function unstick(f){if(!buried(f.p,1.4))return false;let best=null,bd=1e9;for(const n of spawnNodes){const d=(n.x-f.p.x)**2+(n.z-f.p.z)**2+(n.y-f.p.y)**2*4;if(d<bd){bd=d;best=n}}
  f.p.set(best.x,best.y,best.z);if(f.vy!==undefined)f.vy=0;return true}
 function nodeAt(p){const i=Math.floor(p.x+AX),j=Math.floor(p.z+AZ);let best=null;
- for(let r=0;r<2&&!best;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(const n of cellAt(i+a,j+b))if(n.y<=p.y+.5&&p.y<n.top&&(!best||n.y>best.y))best=n;return best}
+ for(let r=0;r<2&&!best;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(const n of cellAt(i+a,j+b))if(n.y<=p.y+(n.hill?1:.5)&&p.y<n.top&&(!best||n.y>best.y))best=n;return best}
 function flow(targets){for(const n of nodes)n.d=1e9;const q=[];for(const p of targets){let s=nodeAt(p);
   // someone up where nobody can walk: head for the closest tile underneath instead of giving up
   if(!s||!s.reach){let bd=1e9;for(const n of nodes)if(n.home){const d=(n.x-p.x)**2+(n.z-p.z)**2+(n.y-p.y)**2;if(d<bd){bd=d;s=n}}}
