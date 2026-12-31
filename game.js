@@ -668,7 +668,7 @@ function fpArms(on){
   // the sleeves are built in the character's own rest-pose space and wear its real body material (same shader, so camo, gilding and other
   // animated skins show on the arms exactly as they do in third person); the same sampled colour and shading values as the real forearm
   const sample=bone=>{let best=-1,bw=0;for(let v=0;v<si.length/4;v++){for(let k=0;k<4;k++){if(si[v*4+k]===bone&&sw[v*4+k]>bw){bw=sw[v*4+k];best=v}}}return best},aux=og.attributes.aux;
-  const LS=SKINS.spec(me.char).longSleeve,LC=LS&&new THREE.Color(LS.c); // a loose long sleeve: its cloth hangs on its own bones, so it is not found on the forearm. Its colour, piece and cuff come from the character
+  const LS=SKINS.spec(me.char).longSleeve,LC=LS&&new THREE.Color(LS.c),LB=LS&&LS.cuff!==undefined?new THREE.Color(LS.cuff):null; // a loose long sleeve: its cloth hangs on its own bones, so it is not found on the forearm. Its colour, piece and cuff come from the character
   const bm=me.body.mesh.material,ink=BODY.ink,ms=[],tubes=[],cuffs=[],inks=[],rest=[];
   for(let s=0;s<2;s++){
    const fi=sample(s?ID.farmL:ID.farmR),hi=sample(s?ID.handL:ID.handR),J=BODY.J,nm=s?'L':'R',E=J['farm'+nm],H=J['hand'+nm];
@@ -681,15 +681,15 @@ function fpArms(on){
    const make=(len,r0,r1,vi,off=0)=>{const geo=new THREE.CylinderGeometry(r1,r0,len,14,1,false);geo.translate(0,len/2+off,0);geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(qr));geo.translate(Wr.x,Wr.y,Wr.z);
     const n=geo.attributes.position.count,c=new Uint8Array(n*3),a2=new Float32Array(n*3),gp=geo.attributes.position;
     for(let i=0;i<n;i++){let v=vi;if(FV.length&&len>.2){const dx=gp.getX(i)-Wr.x,dy=gp.getY(i)-Wr.y,dz=gp.getZ(i)-Wr.z,t=Math.min(tmax,dx*ax.x+dy*ax.y+dz*ax.z),a=Math.atan2(dx*wx.x+dy*wx.y+dz*wx.z,dx*ux.x+dy*ux.y+dz*ux.z);let bd=1e9;for(const f of FV){let da=Math.abs(f[1]-a);if(da>Math.PI)da=2*Math.PI-da;const d=(f[0]-t)*(f[0]-t)+(da*.05)*(da*.05);if(d<bd){bd=d;v=f[2]}}}
-     if(LS&&len>.2){c[i*3]=LC.r*255;c[i*3+1]=LC.g*255;c[i*3+2]=LC.b*255;a2[i*3]=1;a2[i*3+2]=LS.pid/32;continue}
+     if(LS&&(len>.2||LB)){const q=len>.2?LC:LB;c[i*3]=q.r*255;c[i*3+1]=q.g*255;c[i*3+2]=q.b*255;a2[i*3]=1;a2[i*3+2]=len>.2?LS.pid/32:0;continue}
      c[i*3]=col.getX(v);c[i*3+1]=col.getY(v);c[i*3+2]=col.getZ(v);a2[i*3]=aux.getX(v);a2[i*3+1]=aux.getY(v);a2[i*3+2]=aux.getZ(v)}
     geo.setAttribute('color',new THREE.BufferAttribute(c,3,true));geo.setAttribute('aux',new THREE.BufferAttribute(a2,3));return geo};
    const mat=bm.clone();mat.skinning=false;mat.needsUpdate=true;const im=ink.clone();im.skinning=false;im.needsUpdate=true;
-   const gt=LS?make(.8,LS.r,.052,fi,LS.off):make(.8,.04,.05,fi),gc=make(.07,LS?.04:.047,LS?.04:.047,hi),t=new THREE.Mesh(gt,mat),c=new THREE.Mesh(gc,mat),ti=new THREE.Mesh(gt,im),ci=new THREE.Mesh(gc,im);
+   const gt=LS?make(.8,LS.r,.052,fi,LS.off):make(.8,.04,.05,fi),gc=make(.07,LS&&!LB?.04:.047,LS&&!LB?.04:.047,hi),t=new THREE.Mesh(gt,mat),c=new THREE.Mesh(gc,mat),ti=new THREE.Mesh(gt,im),ci=new THREE.Mesh(gc,im);
    for(const m of[t,c,ti,ci]){m.frustumCulled=false;me.g.add(m);ms.push(m)}tubes.push([t,ti]);cuffs.push([c,ci]);rest.push({Wr,dr})}
   // a forearm tattoo: his real arm is hidden in this view, so the same drawing goes on the left sleeve, on the side that faces you
-  let art=null;const am=SKINS.spec(me.char).sleeveArt;if(am){const L=.35,a0=.98,t0=.085,n=[12,10],g=new THREE.BufferGeometry(),p=[],no=[],uv=[],ix=[];
-   for(let i=0;i<=n[0];i++)for(let j=0;j<=n[1];j++){const f=i/n[0],e=(j/n[1]*2-1)*a0,y=t0+f*L,r=.04+.01*y/.8+.0016;p.push(Math.sin(e)*r,y,Math.cos(e)*r);no.push(Math.sin(e),0,Math.cos(e));uv.push(1-f*.97-.015,.755-j/n[1]*.49)}
+  let art=null;const am=SKINS.spec(me.char).sleeveArt;if(am){const full=SKINS.spec(me.char).sleeveFull,L=full?.6:.35,a0=full?Math.PI:.98,t0=full?.1:.085,n=full?[14,20]:[12,10],g=new THREE.BufferGeometry(),p=[],no=[],uv=[],ix=[];
+   for(let i=0;i<=n[0];i++)for(let j=0;j<=n[1];j++){const f=i/n[0],e=(j/n[1]*2-1)*a0,y=t0+f*L,r=.04+.01*y/.8+.0016;p.push(Math.sin(e)*r,y,Math.cos(e)*r);no.push(Math.sin(e),0,Math.cos(e));full?uv.push(.5+e/6.28319,1-(.72-y)/.72):uv.push(1-f*.97-.015,.755-j/n[1]*.49)}
    for(let i=0;i<n[0];i++)for(let j=0;j<n[1];j++){const a=i*(n[1]+1)+j,b=a+1,c=a+n[1]+1,d=c+1;ix.push(a,b,c,b,d,c)}
    g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(no,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);
    const m=am().clone();m.skinning=false;m.needsUpdate=true;art=new THREE.Mesh(g,m);art.frustumCulled=false;art.renderOrder=2;me.g.add(art);ms.push(art)}

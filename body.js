@@ -402,7 +402,7 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
   aim(r,U,va.copy(ve).sub(r.pos[U]),vd);r.pos[F].copy(ve);vg.copy(vf).sub(ve);aim(r,F,vg,vd);r.pos[D].copy(vf);
   if(freeK>.002&&job===1){vm.set(0,0,-1).applyQuaternion(r.q[2]);vk.lerp(vm,freeK).normalize()}aim(r,D,vk,va.set(-sx,.2,0))}
  p.swap=swap;if(o.knife)wield(o,swap?'L':'R');
- const fresh=p.fresh;p.fresh=false;r.bake();if(p.cloth){if(fresh)for(const c of p.cloth)c.on=false;drapeStep(o,dt,st)}const sc=b.scale.x;p.mesh.scale.setScalar(sc);p.line.scale.setScalar(sc);if(p.decal)p.decal.scale.setScalar(sc);if(p.print){p.print.scale.setScalar(sc);p.patch.scale.setScalar(sc)}
+ const fresh=p.fresh;p.fresh=false;r.bake();if(p.cloth){if(fresh)for(const c of p.cloth)c.on=false;drapeStep(o,dt,st)}const sc=b.scale.x;p.mesh.scale.setScalar(sc);p.line.scale.setScalar(sc);if(p.decal)p.decal.scale.setScalar(sc);if(p.print)p.print.scale.setScalar(sc);if(p.patch)p.patch.scale.setScalar(sc)
  if(p.hook.children.length){m0.makeRotationFromQuaternion(r.q[2]).setPosition(r.pos[2]);p.hook.matrix.copy(m0).multiply(m1.makeTranslation(0,1.14-J.chest[1],0));p.hook.matrixWorldNeedsUpdate=true}}
 // ---------- hands on a ledge ----------
 // During a mantle both hands leave the gun (it goes on the back) and hold the real edge: o.lip = [height of the edge in the world, distance to it]. CL is where, seen from the feet
