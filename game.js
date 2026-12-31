@@ -682,10 +682,10 @@ function fpArms(on){
    const pos0=og.attributes.position,ax=dr.clone(),ux=Math.abs(ax.y)<.9?V().set(0,1,0).cross(ax).normalize():V().set(1,0,0).cross(ax).normalize(),wx=V().crossVectors(ax,ux),FV=[];let tmax=.01;
    for(let v=0;v<si.length/4;v++){let w=0;for(let k=0;k<4;k++)if(si[v*4+k]===(s?ID.farmL:ID.farmR))w+=sw[v*4+k];if(w<.5)continue;
     const dx=pos0.getX(v)-Wr.x,dy=pos0.getY(v)-Wr.y,dz=pos0.getZ(v)-Wr.z,t=dx*ax.x+dy*ax.y+dz*ax.z,a=Math.atan2(dx*wx.x+dy*wx.y+dz*wx.z,dx*ux.x+dy*ux.y+dz*ux.z);FV.push([t,a,v]);if(t>tmax)tmax=t}
-   const make=(len,r0,r1,vi,off=0)=>{const geo=new THREE.CylinderGeometry(r1,r0,len,14,1,false);geo.translate(0,len/2+off,0);geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(qr));geo.translate(Wr.x,Wr.y,Wr.z);
+   const make=(len,r0,r1,vi,off=0)=>{const band=len<.2&&LS&&LS.cuffPid,geo=band?new THREE.LatheGeometry([[.03,-.004],[.05,-.006],[.06,0],[.064,.012],[.064,.082],[.06,.094],[.05,.1],[.03,.098]].map(p=>new THREE.Vector2(...p)),28):new THREE.CylinderGeometry(r1,r0,len,14,1,false);if(!band)geo.translate(0,len/2+off,0);geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(qr));geo.translate(Wr.x,Wr.y,Wr.z);
     const n=geo.attributes.position.count,c=new Uint8Array(n*3),a2=new Float32Array(n*3),gp=geo.attributes.position;
     for(let i=0;i<n;i++){let v=vi;if(FV.length&&len>.2){const dx=gp.getX(i)-Wr.x,dy=gp.getY(i)-Wr.y,dz=gp.getZ(i)-Wr.z,t=Math.min(tmax,dx*ax.x+dy*ax.y+dz*ax.z),a=Math.atan2(dx*wx.x+dy*wx.y+dz*wx.z,dx*ux.x+dy*ux.y+dz*ux.z);let bd=1e9;for(const f of FV){let da=Math.abs(f[1]-a);if(da>Math.PI)da=2*Math.PI-da;const d=(f[0]-t)*(f[0]-t)+(da*.05)*(da*.05);if(d<bd){bd=d;v=f[2]}}}
-     if(LS&&(len>.2||LB)){const q=len>.2?LC:LB;c[i*3]=q.r*255;c[i*3+1]=q.g*255;c[i*3+2]=q.b*255;a2[i*3]=1;a2[i*3+2]=len>.2?LS.pid/32:0;continue}
+     if(LS&&(len>.2||LB)){const q=len>.2?LC:LB;if(len<.2&&LS.cuffPid){c[i*3]=q.r*255;c[i*3+1]=q.g*255;c[i*3+2]=q.b*255;a2[i*3]=1;a2[i*3+2]=LS.cuffPid/32;continue}c[i*3]=q.r*255;c[i*3+1]=q.g*255;c[i*3+2]=q.b*255;a2[i*3]=1;a2[i*3+2]=len>.2?LS.pid/32:0;continue}
      c[i*3]=col.getX(v);c[i*3+1]=col.getY(v);c[i*3+2]=col.getZ(v);a2[i*3]=aux.getX(v);a2[i*3+1]=aux.getY(v);a2[i*3+2]=aux.getZ(v)}
     geo.setAttribute('color',new THREE.BufferAttribute(c,3,true));geo.setAttribute('aux',new THREE.BufferAttribute(a2,3));return geo};
    const mat=bm.clone();mat.skinning=false;mat.needsUpdate=true;const im=ink.clone();im.skinning=false;im.needsUpdate=true;

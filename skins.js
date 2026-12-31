@@ -457,6 +457,14 @@ function armWrap(geo){const P=geo.attributes.position,N=geo.attributes.normal,A=
  for(let t=0;t<ix.length;t+=3){const T=[ix[t],ix[t+1],ix[t+2]];if(!T.every(i=>Math.round(A.getZ(i)*32)===3&&P.getX(i)<0))continue;const q=T.map(at);if(q.every(v=>v[1]<0)||q.every(v=>v[1]>1))continue;for(const v of q)if(v[0]-q[0][0]>.5)v[0]-=1;else if(v[0]-q[0][0]<-.5)v[0]+=1;
   T.forEach((i,n)=>{for(let k=0;k<3;k++){out.position.push(P.array[i*3+k]+N.array[i*3+k]*.0025);out.normal.push(N.array[i*3+k])}out.uv.push(...q[n]);for(let k=0;k<4;k++){out.skinIndex.push(geo.attributes.skinIndex.array[i*4+k]);out.skinWeight.push(geo.attributes.skinWeight.array[i*4+k])}})}
  const g=new THREE.BufferGeometry();for(const k in out)g.setAttribute(k,k==='skinIndex'?new THREE.Uint8BufferAttribute(out[k],4):new THREE.Float32BufferAttribute(out[k],k==='uv'?2:k==='skinWeight'?4:3));return g}
+// ---------- terry sweatband: a thick, straight tube with soft rolled ends ----------
+function sweatband(e,h){const l=Math.hypot(h[0]-e[0],h[1]-e[1],h[2]-e[2]),d=[0,1,2].map(i=>(h[i]-e[i])/l);return(x,y,z)=>{const p=[x-e[0],y-e[1],z-e[2]],t=p[0]*d[0]+p[1]*d[1]+p[2]*d[2],r=Math.hypot(p[0]-d[0]*t,p[1]-d[1]*t,p[2]-d[2]*t),a=r-.044,b=Math.abs(t-l*.885)-.032;return Math.hypot(Math.max(a,0),Math.max(b,0))+Math.min(Math.max(a,b),0)-.018}}
+// its cloth: rows of little loops in wavering ribs along the arm, dark between them. Far off it fades to the plain colour so it never shimmers
+const TERRY=()=>{const e=BODY.J.farmR,h=BODY.J.handR,l=Math.hypot(h[0]-e[0],h[1]-e[1],h[2]-e[2]),v=[0,1,2].map(i=>((h[i]-e[i])/l).toFixed(4));return` else if(pid==18.0){
+  vec3 q=vec3(abs(vBind.x)-${e[0].toFixed(4)},vBind.y-${e[1].toFixed(4)},vBind.z-${e[2].toFixed(4)}),d=vec3(${v});float t=dot(q,d);q-=d*t;float an=atan(q.z,dot(q,vec3(d.y,-d.x,0.)));
+  float u=an*7.64+.22*sin(t*230.+an*3.),c=floor(u),j=fract(sin(c*91.7)*437.6),w=t*215.+j*7.+.5*sin(t*90.+c*2.1),n=fract(sin(dot(vec2(c,floor(w)),vec2(12.99,78.23)))*4375.5);
+  vec2 g=vec2(fract(u)-.5,fract(w)-.5);float loop=smoothstep(.62,.12,length(g*vec2(1.05,1.15))),near=1.-smoothstep(.35,1.1,max(fwidth(t*215.),fwidth(q.x*170.)+fwidth(q.z*170.)));
+  diffuseColor.rgb*=mix(1.,mix(.42,1.3+.28*n,loop),near);}`};
 function pjSpec(name){const o=FIT[name],{cone:C,oval:O,block:B,join:U,cut:X,wrinkle:W,carve:V}=BODY.sdf,SKIN=0xe0a47a,HAIR=0x2b1a12,DENIM=0x3f6db3,base=BODY.human({skin:SKIN,top:null,sleeve:0,pants:null,pants_len:.58,shoe:o.shoe,sole:0xe9e4da,boot:.2,shoeK:1.06,arm:1.02,neck:1.04}),skin=o.kick?base.filter(q=>q.pid!==8&&q.pid!==9).map(q=>q.pid===7?{...q,f:(x,y,z)=>Math.max(q.f(x,y,z),.24-y)}:q):[...base];if(o.kick){KICK.add(skin,'R',1,o.kick);KICK.add(skin,'L',-1,o.kick)}
  skin.push(jerseyTop(o.jersey));
  // very baggy denim shorts: wide straight legs that end just under the knee, open at the hem
@@ -465,7 +473,7 @@ function pjSpec(name){const o=FIT[name],{cone:C,oval:O,block:B,join:U,cut:X,wrin
  const HEM=.465,leg0=s=>C([s*.1,1.0,.004],[s*.184,.4,.004],.12,.17),leg=s=>{const f=leg0(s);return(x,y,z)=>Math.max(f(x,y,z),(y<.84?.034:.034-(y-.84)*.6)-s*x)},crease=(x,y,z)=>Math.sin(Math.atan2(x-Math.sign(x)*.17,z)*5+y*9)*.9+Math.sin(y*30+z*16+x*8)*.55*Math.max(0,Math.min(1,(.95-y)/.2));
  skin.push({f:X(W(U(.045,C([-.055,1.02,0],[.055,1.02,0],.135,.135),leg(1),leg(-1)),.0085,crease),B([0,1.3,0],[.5,.21,.4],.005)),lo:[-.44,HEM-.05,-.28],hi:[.44,1.2,.28],s:.0225,bones:['hips','thighR','thighL','shinR','shinL'],soft:.036,c:DENIM,pid:12,split:.8,w:shortsW,trim:[(x,y)=>y<HEM?[0,y-HEM,0]:null]});
  for(const s of['R','L']){const X0=(s==='R'?1:-1)*.14;skin.push({f:o.kick?U(.02,C([X0,.25,.002],[X0,.15,.01],.069,.049),C([X0,.15,.01],[X0,.12,.01],.047,.03)):C([X0,.25,0],[X0,.14,0],.066,.06),lo:[X0-.1,.06,-.1],hi:[X0+.1,.34,.1],s:o.kick?.0165:.02,bones:o.kick?['shin'+s,'foot'+s]:['shin'+s],soft:.03,c:o.kick?0xdedee2:0xf2efe8});
-  const e=BODY.J['farm'+s],h=BODY.J['hand'+s];skin.push({f:C(BODY.sdf.mid(e,h,.84),BODY.sdf.mid(e,h,.97),.052,.05),lo:[Math.min(e[0],h[0])-.08,h[1]-.06,-.08],hi:[Math.max(e[0],h[0])+.08,h[1]+.14,.08],s:.018,bones:['farm'+s],c:o.band})}
+  const e=BODY.J['farm'+s],h=BODY.J['hand'+s];skin.push({f:sweatband(e,h),lo:[Math.min(e[0],h[0])-.09,h[1]-.06,-.09],hi:[Math.max(e[0],h[0])+.09,h[1]+.16,.09],s:.0125,bones:['farm'+s],c:o.band,pid:18})}
  // dark hair: short sides, fuller swept top with a few chunky locks
  const cap=X(U(.03,O([0,1.99,.014],[.146,.15,.155]),O([.015,2.085,-.045],[.108,.052,.1])),U(.02,B([0,1.86,-.15],[.22,.135,.1],.04),O([0,1.79,0],[.2,.12,.22]),O([.15,1.95,-.012],[.05,.062,.05]),O([-.15,1.95,-.012],[.05,.062,.05])));
  const locks=[[-.085,2.075,-.09,.034,-.03],[-.035,2.1,-.115,.04,-.02],[.025,2.112,-.12,.042,.012],[.08,2.09,-.1,.036,.03]].map(([x,y,z,r,d])=>C([x-d*1.5,y+.012,z+.13],[x+d,y-.012,z-.02],r,r*.72));
@@ -474,6 +482,7 @@ function pjSpec(name){const o=FIT[name],{cone:C,oval:O,block:B,join:U,cut:X,wrin
  else if(pid==12.0){if(vBind.y>1.05)diffuseColor.rgb=${P};else{float seam=abs(vBind.z),hem=abs(vBind.y-${(HEM+.04).toFixed(3)}),pk=abs(length(vec2(seam*.9,vBind.y-1.03))-.115);diffuseColor.rgb*=1.0-.16*smoothstep(.5,.0,abs(vBind.y-.75));
    if(vBind.y<${(HEM+.018).toFixed(3)})diffuseColor.rgb*=1.18;if(abs(vBind.x)>.12&&(seam<.004||(pk<.0035&&vBind.y<1.03&&vBind.y>.92)))diffuseColor.rgb=vec3(.72,.55,.27);else if(hem<.004)diffuseColor.rgb=vec3(.72,.55,.27);}if(!gl_FrontFacing)diffuseColor.rgb*=.4;}
  else if(pid==5.0){float st=smoothstep(1.813,1.801,vBind.y)*smoothstep(1.72,1.74,vBind.y)*smoothstep(.0,-.04,vBind.z);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.2,.15),st*.5);}
+${TERRY()}
 ${o.kick?KICK.paint(o.kick,o.acc):` else if(pid==8.0){if(vBind.z>.052||(vBind.y<.078&&vBind.z<-.17))diffuseColor.rgb=${glsl(o.heel)};else if(abs(vBind.y-.1+vBind.z*.12)<.013&&abs(vBind.z+.03)<.08)diffuseColor.rgb=${glsl(o.flash)};}`}`;
  // the number, pressed onto the jersey front and back
  const decal=geo=>{const P_=geo.attributes.position,N=geo.attributes.normal,A=geo.attributes.aux,ix=geo.index.array,out={position:[],normal:[],uv:[],skinIndex:[],skinWeight:[]};
@@ -482,7 +491,7 @@ ${o.kick?KICK.paint(o.kick,o.acc):` else if(pid==8.0){if(vBind.z>.052||(vBind.y<
   const g=new THREE.BufferGeometry();for(const k in out)g.setAttribute(k,k==='skinIndex'?new THREE.Uint8BufferAttribute(out[k],4):new THREE.Float32BufferAttribute(out[k],k==='uv'?2:k==='skinWeight'?4:3));return g};
  let dm=null;const decalMat=()=>{if(dm)return dm;const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');x.font='900 210px system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=22;x.strokeStyle=o.ring;x.strokeText('8',128,138);x.fillStyle=o.num;x.fillText('8',128,138);
   return dm=new THREE.MeshPhongMaterial({map:new THREE.CanvasTexture(c),transparent:true,alphaTest:.4,skinning:true,polygonOffset:true,polygonOffsetFactor:-2,emissive:0x202020,shininess:8})};
- return{tag:-1,skin,body:BODY.face({skin:SKIN,iris:0x3a2417,brow:HAIR,scowl:.12}),paint,decal,decalMat,tuck:'pid==12.0?.12*smoothstep(.86,.97,position.y):0.0',print:armWrap,printMat:SLEEVE.mat,sleeveArt:SLEEVE.mat,sleeveFull:true,longSleeve:{c:SKIN,pid:3,r:.04,off:0,cuff:o.band}}}
+ return{tag:-1,skin,body:BODY.face({skin:SKIN,iris:0x3a2417,brow:HAIR,scowl:.12}),paint,decal,decalMat,tuck:'pid==12.0?.12*smoothstep(.86,.97,position.y):0.0',print:armWrap,printMat:SLEEVE.mat,sleeveArt:SLEEVE.mat,sleeveFull:true,longSleeve:{c:SKIN,pid:3,r:.04,off:0,cuff:o.band,cuffPid:18}}}
 // ---------- the flame beanie: a knitted shell shaped on the skull, with the flames worked stitch by stitch ----------
 // each row of stitches from the hem up: where the flame starts and stops, for one half of the hat (86 stitches); the back repeats the front
 const KNIT="(~|(~|(~|(~|(~|(~|(~|(~|(~|(~|(IO~|(HP~|(GQ~|(FR~|(8;FRlqz|,9<ES]^jqz|.:<ES\\_irz|/;=ES[_hrz|0;=ES[^grz|0<>FSZ]frz|0=?FRZ\\er{|0>AFRY[fr{|19<?BGQXZer{|18BGQV^er{|18CGPV^es{|18DHPU^es{|18DHPU_ds{|28CHPU_ds{|38DHQU^dsz|38CHQV^csz|38CGQV^csz|4:CGQV^bsy|4:CGRV]asy|4:SV[asx|4:[asx|5;[asx|5;[asw|5<Zasw|6=Y`sv|6=Zasv|7>Y`|8>Y_|9>Z_|9>Z_|:>Z^|||||||||||||||||||";
@@ -505,12 +514,26 @@ const BEANIE=(()=>{const{oval:O,join:U,cut:X}=BODY.sdf,cy=1.985,W=172,H=64;
  function stitches(){const m=[],rows=KNIT.split('|');for(let j=0;j<H;j++){const r=new Uint8Array(W),q=rows[j]||'';for(let i=0;i<q.length;i+=2)for(let c=q.charCodeAt(i)-40;c<q.charCodeAt(i+1)-40;c++)r[c]=r[c+86]=1;m.push(r)}
   return m.map((r,j)=>r.map((v,i)=>!v?0:(j&&!m[j-1][i])||(j<H-1&&!m[j+1][i])||!r[(i+1)%W]||!r[(i+W-1)%W]?1:2))}
  // every stitch is a small V of yarn. `px` is its size in pixels
- function paint(px=8,height=false,ink){const S=stitches(),c=document.createElement('canvas');c.width=W*px;c.height=H*px;const x=c.getContext('2d'),C=[['#17161a','#26242b'],['#e8b422','#ffd84a'],['#b3141a','#d8262a']];if(ink)C.splice(0,3,...ink);x.fillStyle=height?'#000':'#0b0a0c';x.fillRect(0,0,c.width,c.height);x.lineCap='round';
+ function paint(px=8,height=false,ink,art){const S=art||stitches(),c=document.createElement('canvas');c.width=W*px;c.height=H*px;const x=c.getContext('2d'),C=[['#17161a','#26242b'],['#e8b422','#ffd84a'],['#b3141a','#d8262a']];if(ink)C.splice(0,3,...ink);x.fillStyle=height?'#000':'#0b0a0c';x.fillRect(0,0,c.width,c.height);x.lineCap='round';
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const v=S[j][i],X0=i*px,Y0=c.height-(j+1)*px;for(const s of[0,1]){const xa=X0+px*(s?.93:.07),xb=X0+px*.5;for(let q=0;q<2;q++){x.strokeStyle=height?(q?'#fff':'#777'):C[v][q];x.lineWidth=px*(q?.2:.46);x.beginPath();x.moveTo(xa+(s?-1:1)*px*.05,Y0+px*.02);x.lineTo(xb+(s?1:-1)*px*.14,Y0+px*1.0);x.stroke()}}}
   return c}
- let mat=null,mat2=null;
+ // Pot's own art: a throw, drawn in a few loose, broken strokes that run right round the hat. An open ring with three dabs, long trails behind it,
+ // and leaning shapes of two lines each that never close. Points are in cm: across from the middle of the forehead, up from the hem
+ function throwArt(){const m=Array.from({length:H},()=>new Uint8Array(W));let s=77;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};
+  const dab=(x,y,r)=>{for(let j=0;j<H;j++)for(let q=-4;q<=4;q++){const i=Math.round(34.5+x/.59)+q,dx=(i-34.5)*.59-x,dy=(j+.5)*.39-y;if(dx*dx+dy*dy<r*r*(.8+rnd()*.4))m[j][((i%W)+W)%W]=1}};
+  // a stroke through the points: pressed in the middle, lifted at both ends
+  const line=(p,w=.55)=>{const C=[];for(let k=0;k<p.length-1;k++){const a=p[Math.max(0,k-1)],b=p[k],c=p[k+1],d=p[Math.min(p.length-1,k+2)];for(let t=0;t<1;t+=.03){const h=[0,1].map(n=>.5*(2*b[n]+(c[n]-a[n])*t+(2*a[n]-5*b[n]+4*c[n]-d[n])*t*t+(3*b[n]-a[n]-3*c[n]+d[n])*t*t*t));C.push(h)}}
+   C.forEach((q,n)=>{const u=n/(C.length-1);dab(q[0],q[1],w*(.62+.38*Math.sin(Math.PI*Math.min(1,u*1.15))))})};
+  const arc=(x,y,R,a,b,w)=>line(Array.from({length:14},(_,k)=>{const t=a+(b-a)*k/13;return[x+Math.cos(t)*R*1.04,y+Math.sin(t)*R]}),w);
+  const PIN=[[0,.07],[.13,.13],[.32,.165],[.52,.105],[.66,.06],[.8,.088],[.93,.062],[1,.012]];
+  const lean=(x,y,h,a,from,to)=>{const c=Math.cos(a),n=Math.sin(a),P=(t,q)=>[x+n*t*h+c*q*h,y+c*t*h-n*q*h],side=(k,lo,hi)=>line(PIN.filter(v=>v[0]>=lo&&v[0]<=hi).map(v=>P(v[0],k*v[1])),.5);side(-1,from[0],from[1]);side(1,to[0],to[1])};
+  arc(-6.6,8.2,5.6,-.35,3.7,.85);arc(-6.4,8,5.4,4.1,5.35,.7);dab(-5.6,11,.8);dab(-3.5,9.7,.75);dab(-5.2,8.3,.75);
+  line([[-13.6,11.4],[-18,14.6],[-24,15.2],[-31,12.4],[-36,12.8]],.8);line([[-14,7.2],[-20,8.6],[-27,7]],.72);line([[-10.6,2.6],[-16,2.2],[-22,3.6],[-30,2.4]],.75);
+  lean(4.6,1.8,14.5,.2,[0,1],[.13,.8]);lean(13.4,8.6,12.5,.95,[.13,1],[0,.66]);lean(13,3.3,12.5,1.62,[0,.8],[.32,1]);
+  line([[.6,17.6],[2.4,15.6],[3,13.2]],.6);lean(31.5,2.6,13.5,-.35,[0,1],[.3,1]);line([[36.5,13.8],[41,15],[46,12.6]],.75);arc(45,6,4.2,1.9,5.2,.7);return m}
+ let mat=null,mat2=null,mat3=null;
  const dye=c=>{const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.anisotropy=8;return new THREE.MeshPhongMaterial({map:t,skinning:true,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.13,specular:0x0c0a0a,shininess:6})};
- return{f,geo,paint,stitches,rim,violet:()=>mat2||(mat2=dye(paint(8,false,[['#17161a','#26242b'],['#a9adb8','#d3d6de'],['#2b2566','#3a3285']]))),
+ return{f,shell,geo,paint,stitches,throwArt,rim,bone:()=>mat3||(mat3=dye(paint(8,false,[['#141316','#232228'],['#aaa69f','#dcd8d0']],throwArt()))),violet:()=>mat2||(mat2=dye(paint(8,false,[['#17161a','#26242b'],['#a9adb8','#d3d6de'],['#2b2566','#3a3285']]))),
   worn:()=>{const g=geo(),n=g.attributes.position.count,p=g.attributes.position;for(let i=0;i<n;i++)p.setY(i,p.getY(i)+BODY.HEAD_DROP);const si=new Uint8Array(n*4),sw=new Float32Array(n*4);for(let i=0;i<n;i++){si[i*4]=BODY.ID.head;sw[i*4]=1}g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));return g},
   mat:()=>{if(mat)return mat;const t=new THREE.CanvasTexture(paint(8));t.wrapS=THREE.RepeatWrapping;t.anisotropy=8;return mat=new THREE.MeshPhongMaterial({map:t,skinning:true,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.13,specular:0x0c0a0a,shininess:6})}}})();
 // a slim, low slip-on on a flat sole
@@ -732,7 +755,9 @@ function tallSpec(name){const o=TALL[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf
  for(const q of[1,-1]){L.push(lock([q*.08,2.11,.0],[q*.142,2.05,-.045],[q*.143,1.955,-.056],.026,.009),lock([q*.09,2.1,.05],[q*.145,2.04,.03],[q*.15,1.995,.02],.027,.011),lock([q*.08,2.09,.1],[q*.134,2.0,.085],[q*.122,1.9,.082],.03,.01));
   for(const[a,y]of[[.38,1.848],[.85,1.862]])L.push(lock([Math.sin(a)*q*.09,2.05,.12],[Math.sin(a)*q*.135,1.95,.02+Math.cos(a)*.136],[Math.sin(a)*q*.115,y,.015+Math.cos(a)*.098],.031,.01))}
  L.push(lock([0,2.06,.12],[0,1.95,.158],[.006,1.84,.11],.032,.011),lock([.05,2.115,.06],[-.02,2.145,-.02],[-.085,2.115,-.1],.022,.007),lock([-.06,2.11,.06],[.03,2.146,-.01],[.1,2.105,-.075],.022,.007),lock([.01,2.11,.1],[.05,2.14,.0],[.045,2.12,-.115],.022,.007),lock([-.02,2.11,.1],[-.055,2.138,.01],[-.03,2.12,-.12],.022,.007));
- skin.push({f:U(.01,cap,...L),lo:[-.21,1.79,-.21],hi:[.21,2.2,.23],s:.0128,bones:['head'],c:HAIR,dy:HD,pid:22});
+ for(const i of[-3,-2,-1,0,1,2,3])L.push(lock([i*.034,2.05,-.12],[i*.036+.004,2.012,-.158+.004*i*i],[i*.037+.01,1.987+.014*(i&1),-.156+.006*i*i],.02,.007)); // the fringe that shows under the hat
+ const hair=U(.01,cap,...L);skin.push({f:(x,y,z)=>{const h=hair(x,y,z);return h>.06?h:Math.max(h,Math.min(y-BEANIE.rim(z)+.012,BEANIE.shell(x,y,z)+.012),z<-.06&&y>1.93?BEANIE.shell(x,y,z)-.004-.03*(1-smooth((-.06-z)/.04)):-1)},lo:[-.21,1.79,-.21],hi:[.21,2.2,.23],s:.0128,bones:['head'],c:HAIR,dy:HD,pid:22});
+ skin.push({f:BEANIE.f,lo:[-.19,1.93,-.2],hi:[.19,2.21,.22],s:.0165,bones:['head'],c:0x17161a,dy:HD,pid:10});
  const paint=`${jerseyPaint(glsl(o.trim),glsl(o.edge))}
  else if(pid==5.0){float X=abs(vBind.x),Y=vBind.y,fr=smoothstep(.012,-.012,vBind.z);
   float jaw=smoothstep(1.838,1.808,Y)*smoothstep(1.735,1.75,Y),side=smoothstep(.082,.102,X-.25*max(0.,Y-1.87))*smoothstep(1.9,1.86,Y),mu=smoothstep(.054,.03,X)*smoothstep(1.849+.0-X*.12,1.854-X*.12,Y)*smoothstep(1.871-X*.12,1.862-X*.12,Y)*smoothstep(-.095,-.115,vBind.z),cor=.8*smoothstep(.024,.006,abs(X-.054))*smoothstep(1.862,1.835,Y);
@@ -754,7 +779,7 @@ function tallSpec(name){const o=TALL[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf
   for(let t=0;t<ix.length;t+=3){const tri=[ix[t],ix[t+1],ix[t+2]];if(!tri.every(i=>Math.round(A.getZ(i)*32)===3&&P.getX(i)<-.4))continue;const uv=tri.map(uvOf);if(uv.every(q=>q[0]<0)||uv.every(q=>q[0]>1)||uv.every(q=>q[1]<0)||uv.every(q=>q[1]>1)||Math.max(...uv.map(q=>q[1]))-Math.min(...uv.map(q=>q[1]))>1.2)continue;
    tri.forEach((i,n)=>{for(let k=0;k<3;k++){out.position.push(P.array[i*3+k]+N.array[i*3+k]*.003);out.normal.push(N.array[i*3+k])}out.uv.push(...uv[n]);for(let k=0;k<4;k++){out.skinIndex.push(geo.attributes.skinIndex.array[i*4+k]);out.skinWeight.push(geo.attributes.skinWeight.array[i*4+k])}})}
   const g=new THREE.BufferGeometry();for(const k in out)g.setAttribute(k,k==='skinIndex'?new THREE.Uint8BufferAttribute(out[k],4):new THREE.Float32BufferAttribute(out[k],k==='uv'?2:k==='skinWeight'?4:3));return g},TA=-.25;
- return{tag:-1,tall:.13,decal,decalMat:tattooMat,sleeveArt:tattooMat,skin,body:BODY.face({skin:SKIN,iris:0x6f93ab,brow:0x24170f,scowl:.05,mouth:0x9c4f46,lip:0xc27d6b}),paint}}
+ return{tag:-1,tall:.13,decal,decalMat:tattooMat,print:()=>BEANIE.worn(),printMat:BEANIE.bone,sleeveArt:tattooMat,skin,body:BODY.face({skin:SKIN,iris:0x6f93ab,brow:0x24170f,scowl:.05,mouth:0x9c4f46,lip:0xc27d6b}),paint}}
 const potstickerG=(()=>{
 const SKIN=0x30221a,HAIR=0x20150f,BOOT=0x0a0b10,SOLE=0x17120e,LEATHER=0xd8a63c,BRASS=0xd8a63c,STEEL=0x9a9ea0,TAG=0xf0c85a,BLK=0x141214;
 const beard=0x0a0a0e,face=()=>[box(beard,.15,.03,.03,0,.776,-.135),ball(beard,.1,.06,.085,0,.725,-.055),box(beard,.035,.08,.06,-.1,.755,-.075),box(beard,.035,.08,.06,.1,.755,-.075)];
