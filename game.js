@@ -231,12 +231,12 @@ function useWeapon(){if(P.prot>0&&ffaOn()){P.tapped=false;return} // Free For Al
 // ---------- melee ----------
 // Drawn by holding its own button. One strike is an overhead lunge: wind up, drive forward, land the blade, recover.
 // hold: seconds to draw it. swift: how much faster you move with it out. leap: how far a strike can carry you. reach: from you to him when the blade lands
-const MELEE={hold:{pad:.5,kb:.4},swift:1.025,time:.5,wind:.05,land:.2,again:.46,reach:2.9,leap:4.2,step:1.5,stop:1.15};
+const MELEE={hold:{pad:.375,kb:.3},swift:1.025,time:.5,wind:.05,land:.2,again:.46,reach:2.9,leap:4.2,step:1.5,stop:1.15};
 const swift=()=>P.weapon===KNIFE?MELEE.swift:1;
 function drawMelee(dt){const pad_=usingPad(),down=pad_?held('weapon'):held('melee'),need=pad_?MELEE.hold.pad:MELEE.hold.kb;
  if(down&&!P.down&&!P.caught&&!P.tased){if(!P.drawn&&P.weapon!==KNIFE){P.drawT+=dt;if(P.drawT>=need){P.drawn=true;P.drawT=0;pickWeapon(KNIFE);drawSound();buzz('hzMove')}}else if(P.weapon===KNIFE&&!P.drawn)P.drawT+=1e-4}
  else{if(pad_&&!P.drawn&&P.drawT>0)switchWeapon(1);P.drawT=0;P.drawn=false}
- drawRing(!pad_||P.drawT>.22?(P.weapon===KNIFE?0:P.drawT/need):0)}
+ drawRing(!pad_||P.drawT>.165?(P.weapon===KNIFE?0:P.drawT/need):0)}
 const openTo=f=>{const from=V().set(P.p.x,P.p.y+1.4,P.p.z),to=V().set(f.p.x,f.p.y+1.3,f.p.z).sub(from),len=to.length()||.01;return rayWorld(from,to.divideScalar(len),len)>=len-.01};
 // the raider in front of you that a strike would go for
 function meleeTarget(max){let best=null,bs=1e9;const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
