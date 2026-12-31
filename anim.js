@@ -50,9 +50,9 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
   T['h'+near]=.16+.2*push;T['k'+near]=-.12-.5*push*sm(prog/.06)-.45*done;T['h'+far]=.1+.35*touch;T['k'+far]=-.08-.6*touch;
   T.bx=-.1-.2*push-.12*touch;T.gx=.12;T.gy=.5*side;T.oz=.1;T.oy=-.03}
  else if(st===18){ // backflip: sink and throw the arms, leave the ground facing forward, hips up and over with the back arched, head hanging and the legs trailing loose, then the feet come through and catch you
-  const sm=smooth,L=(x,y,t)=>x+(y-x)*t,go=sm((prog-.06)/.14),mid=sm((prog-.12)/.2)*(1-sm((prog-.54)/.2)),over=sm((prog-.56)/.18),down=sm((prog-.8)/.14);rate=55;arch=mid;
+  const sm=smooth,L=(x,y,t)=>x+(y-x)*t,go=sm((prog-.06)/.14),mid=sm((prog-.12)/.2)*(1-sm((prog-.54)/.2)),over=sm((prog-.56)/.18),down=sm((prog-.8)/.14);rate=55;arch=mid;const lay=dir===2?1:0; // dir 2: pushed off a wall, stretched out: legs long and together, hips open, no tuck
   T.bx=L(L(-.42*sm(prog/.06),.12,go),-.22,over);T.oh=1;
-  for(let i=0;i<2;i++){const e=i?1:-1;T['h'+i]=L(L(L(.95,-.42+.1*e,go),.75,over),.55,down);T['k'+i]=L(L(L(-1.25,-.62-.14*e,go),-1.0,over),-.95,down);T['z'+i]=e*L(.05,.13,go)}
+  for(let i=0;i<2;i++){const e=i?1:-1;T['h'+i]=L(L(L(.95,lay?-.3:-.42+.1*e,go),lay?.3:.75,over),.55,down);T['k'+i]=L(L(L(-1.25,lay?-.06:-.62-.14*e,go),lay?-.12:-1.0,over),-.95,down);T['z'+i]=e*L(.05,lay?.03:.13,go)}
   T.gx=L(-.3,.35,go);T.gy=.25*side;T.gz=-.5*side*mid;T.ox=.16*side*go;T.oy=.04;T.oz=.02}
  else if(st===3||st===9||st===10){
   // three beats: drop onto the hip, ride it while the speed bleeds off, then push back up

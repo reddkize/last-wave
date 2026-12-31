@@ -55,7 +55,7 @@ function stepRockets(dt){if(gigMatch!==net.match){gigMatch=net.match;giggleKills
  for(let i=rockets.length-1;i>=0;i--){const r=rockets[i];r.t+=dt;
   if(r.stuck){r.stuck+=dt;if(r.stuck>2)dropRocket(i);continue}
   const s=ROCKET_SPEED*dt;let hd=s,hit=0;const tw=rayWorld(r.p,r.d,s);if(tw<hd){hd=tw;hit=1}
-  if(r.mine&&r.t>.03)for(const m of net.mates.values()){if(!m.alive||m.prot)continue;const t=rayBox(r.p,r.d,rkBox(m.p),hd);if(t<hd){hd=t;hit=1}}
+  if(r.mine&&r.t>.03)for(const m of net.mates.values()){if(!m.alive||m.prot||m.foe===false)continue;const t=rayBox(r.p,r.d,rkBox(m.p),hd);if(t<hd){hd=t;hit=1}}
   r.p.addScaledVector(r.d,hit?Math.max(0,hd-.05):s);r.m.position.copy(r.p);
   r.trail-=dt;if(r.trail<=0){r.trail=.025;const b=trail[trailAt++%trail.length];b.m.position.copy(r.p).addScaledVector(r.d,-.9);b.t=.9;b.m.visible=true}
   if(hit){if(r.mine){const at=r.p.clone();dropRocket(i);explodeMine(at)}else r.stuck=.001}
@@ -64,7 +64,7 @@ function stepRockets(dt){if(gigMatch!==net.match){gigMatch=net.match;giggleKills
  stepClouds(dt)}
 // the shooter works out who is inside the blast; the damage goes out the same way every other Free For All hit does
 function explodeMine(at){let hit=0;
- for(const m of net.mates.values()){if(!m.alive||m.prot)continue;if(V().set(m.p.x,m.p.y+1,m.p.z).distanceTo(at)<=ROCKET_RADIUS){net.pvp[m.id]=(net.pvp[m.id]||0)+ROCKET_KILL;(net.lh||(net.lh={}))[m.id]=[ROCKET,0];hit++}}
+ for(const m of net.mates.values()){if(!m.alive||m.prot||m.foe===false)continue;if(V().set(m.p.x,m.p.y+1,m.p.z).distanceTo(at)<=ROCKET_RADIUS){net.pvp[m.id]=(net.pvp[m.id]||0)+ROCKET_KILL;(net.lh||(net.lh={}))[m.id]=[ROCKET,0];hit++}}
  if(hit){tally.hits++;giggleKills+=hit}
  rkPush([1,at.x,at.y,at.z]);nukeCloud(at);
  if(P.alive&&P.prot<=0&&V().set(P.p.x,P.p.y+1,P.p.z).distanceTo(at)<=ROCKET_RADIUS)duelDamage(ROCKET_KILL,'_')}

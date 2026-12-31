@@ -53,4 +53,4 @@ const TRC=(()=>{const N=160,V3=THREE.Vector3,g=new THREE.BufferGeometry(),F=(n,k
   else api.shot(a_,b_,gun,hit,m.o.char,pvp);
   // a round that passes close to your head cracks
   if(pvp&&P.alive){d_.copy(b_).sub(a_);const L=d_.length()||1;d_.divideScalar(L);h_.set(P.p.x,P.p.y+1.6,P.p.z).sub(a_);const k=h_.dot(d_);if(k>1.5&&k<L){const off=h_.addScaledVector(d_,-k).length();if(off<2.2)beep(2600,.06,'triangle',.05*(1-off/2.6),620)}}}
- const api={shot,step,mine,theirs,myMuzzle,mesh,COL,get out(){return out}};return api})();
+ const api={shot,muzzle:muzzleOf,step,mine,theirs,myMuzzle,mesh,COL,get out(){return out}};return api})();

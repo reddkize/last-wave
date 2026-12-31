@@ -151,13 +151,6 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 
 #boss2{left:50%;top:calc(104px + var(--hy));transform:translateX(-50%);width:min(340px,60vw);text-align:center;font-weight:800;letter-spacing:3px;display:none}
 
-/* free for all: clock and live leaderboard at the top right, kill feed under the info lines */
-#hud #ffa{right:calc(6px + var(--hx));top:calc(4px + var(--hy));width:min(250px,46vw);font:700 13px system-ui;color:#e9e2cf;background:#0009;padding:6px 9px 7px;border-left:3px solid #c88a3a;display:none}
-#hud #ffa div{position:relative!important;display:grid;grid-template-columns:16px 12px 1fr 38px 44px;align-items:center;gap:6px;padding:2px 0;text-shadow:none}
-#hud #ffa .ffat{display:block;text-align:center;font:800 28px system-ui;letter-spacing:.14em;padding:0 0 3px}#hud #ffa .ffat.low{color:#ff6a4a}
-#hud #ffa .ffah{font:700 10px system-ui;letter-spacing:.1em;color:#a99f86;border-bottom:1px solid #fff3;margin-bottom:2px}#hud #ffa .ffah span:nth-child(n+4){text-align:right}
-#hud #ffa .ffar i{width:10px;height:10px;border-radius:2px;display:block}#hud #ffa .ffar em,#hud #ffa .ffar small{text-align:right;font-style:normal;font-size:13px}
-#hud #ffa .ffar.me{color:#ffd27a;background:#ffffff14}#hud #ffa .ffar.gone{opacity:.45}
 #hud #feed{left:calc(4px + var(--hx));top:calc(64px + var(--hy));font:600 13px system-ui;color:#e9e2cf;display:none}
 #hud #feed div{position:relative!important;padding:1px 0}#hud #feed .mine{color:#ffd27a}#hud #feed .mine2{color:#ff8a7a}
 .bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
@@ -203,7 +196,6 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 #hud .wvs{position:absolute;left:calc(112*var(--u));top:calc(8*var(--u));display:grid;grid-template-columns:auto 1fr;gap:calc(9*var(--u)) calc(14*var(--u));align-items:baseline;width:calc(140*var(--u))}
 #hud #info{left:calc(44*var(--u) + var(--hx));top:calc(350*var(--u) + var(--hy));font:calc(11*var(--u)) 'Press Start 2P',monospace;line-height:1.8;color:#fff1d0;text-shadow:calc(2*var(--u)) calc(2*var(--u)) 0 #000c}
 #hud #feed{left:auto;right:calc(26*var(--u) + var(--hx));top:calc(60*var(--u) + var(--hy));text-align:right;font:calc(9*var(--u)) 'Press Start 2P',monospace;line-height:1;color:#fff1d0;text-shadow:calc(2*var(--u)) calc(2*var(--u)) 0 #000c}
-#hud #feed.ffa{top:calc(290*var(--u) + var(--hy))}
 #hud #feed .kf{display:flex;justify-content:flex-end;align-items:center;gap:calc(8*var(--u));padding:calc(4*var(--u)) 0;animation:kfin .18s ease-out}
 #hud #feed .kf b{font-weight:400}#hud #feed .kf.mine b:first-child{color:#ffc23a}#hud #feed .kf.mine2 b:last-child{color:#e0503c}
 #hud #feed .wp{color:#fff1d0a8;font-size:calc(7*var(--u))}#hud #feed svg.hs{width:calc(13*var(--u));height:calc(13*var(--u));filter:drop-shadow(calc(1.5*var(--u)) calc(1.5*var(--u)) 0 #000c)}
@@ -442,3 +434,51 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 #pk i{display:block;margin-top:calc(8*var(--u));font:normal calc(12*var(--u)) 'Press Start 2P',monospace;color:#fff1d0;opacity:.85;text-shadow:calc(2*var(--u)) calc(2*var(--u)) 0 #000c}
 @keyframes pkgo{0%{opacity:0;transform:scale(1.25)}10%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#pk.go b{animation-duration:1.3s;animation-timing-function:steps(2)}}
+
+/* ---------- leaderboard during play: same lettering as the rest of the HUD, floating, no box ---------- */
+#hud #ffa{display:none;right:calc(26*var(--u) + var(--hx));top:calc(44*var(--u) + var(--hy));width:calc(270*var(--u));text-align:right}
+#hud #ffa div{position:relative!important;text-shadow:none}
+#hud #ffa .bh{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:calc(6*var(--u)) calc(16*var(--u))}
+#hud #ffa .bt_{font-size:calc(11*var(--u));color:#ffc23a}#hud #ffa .bs{flex-basis:100%;font-size:calc(8.5*var(--u));color:#fff1d0b8}#hud #ffa .bs.am{color:#ffc23a}
+#hud #ffa .bc{font-size:calc(46*var(--u))}#hud #ffa .bc.low{color:#ff7a5c}
+#hud #ffa .bv{display:flex;justify-content:flex-end;align-items:center;gap:calc(14*var(--u));margin:calc(4*var(--u)) 0 0}
+#hud #ffa .bv .g{font-size:calc(72*var(--u))}#hud #ffa .bv .tm{color:#7fe3da}#hud #ffa .bv .en{color:#ff7a5c}#hud #ffa .bv i{font:calc(34*var(--u)) Bangers,Impact,sans-serif;color:#fff1d0a8}
+#hud #ffa .bg{margin-top:calc(8*var(--u))}
+#hud #ffa .br{display:flex;align-items:center;gap:calc(8*var(--u));font:calc(10.5*var(--u))/1 'Press Start 2P',monospace;letter-spacing:.03em;color:#fff1d0;text-shadow:calc(2*var(--u)) calc(2*var(--u)) 0 #000c;padding:calc(4.5*var(--u)) 0}
+#hud #ffa .br i{flex:none;width:calc(10*var(--u));height:calc(10*var(--u));box-shadow:calc(2*var(--u)) calc(2*var(--u)) 0 #000c}
+#hud #ffa .br .bn{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-bottom:calc(3*var(--u));margin-bottom:calc(-3*var(--u))}
+#hud #ffa .br .rk{flex:none;width:calc(14*var(--u));color:#fff1d0a8;text-align:left}
+#hud #ffa .br .v{flex:none;width:calc(30*var(--u));text-align:right}#hud #ffa .br .v.m{width:calc(66*var(--u))}#hud #ffa .br .v.w{width:calc(84*var(--u))}
+#hud #ffa .br.hd{font-size:calc(8.5*var(--u));color:#fff1d0a8;padding-bottom:calc(3*var(--u))}#hud #ffa .bg.t .hd .bn{color:#7fe3da}#hud #ffa .bg.e .hd .bn{color:#ff7a5c}
+#hud #ffa .br.me{color:#ffc23a}#hud #ffa .br.off{opacity:.45}
+/* elimination camera */
+#hud #kc{display:none;left:calc(44*var(--u) + var(--hx));bottom:calc(44*var(--u) + var(--hy));flex-direction:column;align-items:flex-start;gap:calc(10*var(--u))}
+#hud #kc.on{display:flex}#hud #kc #kcn{font-size:calc(70*var(--u));border-bottom:calc(5*var(--u)) solid var(--id,#fff);padding:0 calc(10*var(--u)) calc(4*var(--u))}
+#hud #kc #kcw{color:#ffc23a;display:flex;gap:calc(8*var(--u));align-items:center}#hud #kc svg{width:calc(14*var(--u));height:calc(14*var(--u))}#hud #kc.du .kcr{display:none}
+#hud.kcam #hpw,#hud.kcam #amw,#hud.kcam #mates,#hud.kcam #dmgdir,#hud.kcam #hurt{visibility:hidden}
+/* ---------- result screens and leaderboards: the main menu's look ---------- */
+#menu.brand{background:linear-gradient(100deg,#0d0806f7 0 40%,#1a0c08d8 62%,#2a100660 82%,#0000 100%),#10307a url(art-menu.jpg) right center/cover no-repeat}
+#menu.brand #card{margin:auto auto auto clamp(16px,5vw,100px);max-width:none;width:min(760px,92vw);padding:3vh 0}
+#menu.brand h1{font:400 min(10vw,11vh)/.95 'Black Ops One',Impact,system-ui;letter-spacing:.02em;transform:skewX(-8deg);transform-origin:left bottom;text-shadow:none;margin:0 0 1.4vh;width:max-content;max-width:100%;padding-right:.1em;color:#ffd36a;background:linear-gradient(#fff6d8 18%,#ffc23a 48%,#ff5a1f 72%,#a81408);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 .05em 0 #3a0a04) drop-shadow(0 0 .18em #ff4a1055)}
+#menu.brand h2{font:400 clamp(16px,2.6vh,24px) 'Black Ops One',Impact,system-ui;color:#ffc23a;letter-spacing:.05em}
+#menu.brand .kicker{font:800 clamp(12px,1.9vh,18px) system-ui;letter-spacing:.35em;color:#8fe8ff}
+#menu.brand button{font:400 clamp(15px,2.5vh,22px) 'Black Ops One',Impact,system-ui;letter-spacing:.05em;padding:1vh 30px 1vh 18px;margin:4px 8px 4px 0;border-left:6px solid #ff5a1f;clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%);transition:transform .12s,background .12s}
+#menu.brand button:hover,#menu.brand button:focus{transform:translateX(6px);background:#ff5a1f;color:#160602;border-left-color:#ffe08a;outline:0}
+#menu.brand button.on{background:#c8a064;color:#14100e}#menu.brand button.on:focus,#menu.brand button.on:hover{background:#ff5a1f}
+#menu.brand .lbsel{display:block;width:min(520px,100%);text-align:left;font-size:clamp(17px,3vh,28px)}.lbsel small{display:block;font:600 clamp(11px,1.5vh,14px) system-ui;letter-spacing:0;opacity:.8}
+.lbg{display:grid;grid-template-columns:170px repeat(4,auto);justify-content:start;align-items:center}.lbg>span{font:800 12px system-ui;letter-spacing:.2em;text-transform:uppercase;color:#8fe8ff}
+#menu.brand .lbg button{font-size:clamp(13px,2vh,17px);padding:.7vh 22px .7vh 12px;margin:3px 6px 3px 0;border-left-width:4px}
+.lbscroll{max-height:46vh;overflow:auto}
+table.lbt{width:100%;max-width:720px;border-collapse:separate;border-spacing:0 3px;margin:6px 0 1.4vh}
+.lbt th{font:800 11px system-ui;letter-spacing:.16em;text-transform:uppercase;color:#c8aa78;padding:4px 12px;text-align:right}.lbt th:nth-child(2){text-align:left;color:#8fe8ff}
+.lbt td{background:#ffffff12;padding:.75vh 12px;font:700 clamp(14px,2vh,18px) system-ui;text-align:right;font-variant-numeric:tabular-nums}.lbt td b{font:400 1.2em 'Black Ops One',Impact,system-ui;color:#ffd36a}
+.lbt td.pl{width:28px;text-align:center;font:400 clamp(15px,2.2vh,20px) 'Black Ops One',Impact,system-ui;color:#c8aa78;border-left:5px solid #0000}.lbt td.nm{text-align:left;max-width:0;width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lbt td.nm i{display:inline-block;width:.75em;height:.75em;margin-right:.6em}
+.lbt tr.win td.pl{border-left-color:#ffc23a;color:#ffc23a}.lbt tr.me td{background:#ff5a1f38;color:#ffe9c0}.lbt tr.gone td{opacity:.5}
+.lbt tbody.tm th:nth-child(2){color:#7fe3da}.lbt tbody.en th:nth-child(2){color:#ff7a5c}
+#menu.vic table.lbt{max-width:none}#menu.vic .lbt tr td{background:#ffffff16;padding:.75vh 12px}#menu.vic .lbt tr.me td{background:#f6c45c3d}
+.tscore{font:400 clamp(36px,8vh,76px)/1 'Black Ops One',Impact,system-ui;display:flex;gap:.3em;align-items:center;margin:0 0 1vh}.tscore b{font-weight:400}.tscore .tm{color:#7fe3da}.tscore .en{color:#ff7a5c}.tscore i{font-size:.6em;opacity:.6}
+/* lobby: colours, teams, bots */
+.lrow{display:flex;align-items:center;gap:.35em;white-space:pre-wrap;padding:2px 0}.lrow i{flex:none;width:.8em;height:.8em;margin-right:.25em;box-shadow:1px 1px 0 #000}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.team{border-left:4px solid #3fb0a8;padding-left:10px}.team.t1{border-left-color:#e0503c}.team h2{margin:.2em 0}
+#menu.pre #card .bx:not(.sw):not(.sl):not(.wk),#card .bx{padding:1px 9px 1px 6px!important;font-size:12px!important;margin:0 0 0 4px;min-width:0}

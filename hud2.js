@@ -24,6 +24,7 @@ function buildMap(){const S=solids;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const b
  c.fillStyle='rgba(176,168,150,.78)';for(const b of sorted){const i=info(b);if(i.h>=.4&&i.h<2.1&&!(i.h<.6&&i.a>8))R(b)}  // cover
  c.fillStyle='rgba(236,228,208,.97)';for(const b of sorted){const i=info(b);if(i.h>=2.1)R(b)}                              // walls
  key=mapId+':'+S.length}
+const blip=(c,x,z)=>{c.fillStyle='#fff';c.strokeStyle='#ff4438';c.lineWidth=4;c.beginPath();c.arc(x,z,10,0,6.3);c.fill();c.stroke()};
 let last=0;
 function minimap(){const t=performance.now();if(t-last<33)return;last=t;if(!off||key!==mapId+':'+solids.length)buildMap();
  const c=mm.getContext('2d'),px=P.p.x,pz=P.p.z;c.globalCompositeOperation='source-over';c.clearRect(0,0,CS,CS);c.fillStyle='rgba(14,10,7,.55)';c.fillRect(0,0,CS,CS);
@@ -35,8 +36,9 @@ function minimap(){const t=performance.now();if(t-last<33)return;last=t;if(!off|
  for(const f of foes){if(!(f.hp>0))continue;const p=f.g.position,x=X(p.x),z=Z(p.z);if(x<4||z<4||x>CS-4||z>CS-4)continue;
   if(f.boss){c.strokeStyle='#ffc23a';c.lineWidth=3;c.beginPath();c.arc(x,z,12,0,6.3);c.stroke();c.fillStyle='#ffc23a';c.beginPath();c.arc(x,z,6,0,6.3);c.fill()}
   else if(f.hench){c.fillStyle='#d8892e';c.beginPath();c.arc(x,z,7,0,6.3);c.fill();c.strokeStyle='#14110f';c.lineWidth=2;c.stroke()}
-  else{c.fillStyle='#e0503c';c.beginPath();c.arc(x,z,5,0,6.3);c.fill()}}
- for(const m of net.mates.values()){if(!m.p||(m.alive===false&&!m.kn))continue;const x=X(m.p.x),z=Z(m.p.z);if(x<4||z<4||x>CS-4||z>CS-4)continue;if(m.kn){const q=Math.sin(performance.now()/180)*2;c.strokeStyle='#e0a030';c.lineWidth=4;c.beginPath();c.moveTo(x-6-q,z);c.lineTo(x+6+q,z);c.moveTo(x,z-6-q);c.lineTo(x,z+6+q);c.stroke();continue}c.fillStyle='#3fb0a8';c.beginPath();c.arc(x,z,5,0,6.3);c.fill()}
+  else{c.fillStyle='#e0503c';c.beginPath();c.arc(x,z,5,0,6.3);c.fill()}if(PING.flashing(f)&&PING.blink())blip(c,x,z)}
+ for(const m of net.mates.values()){if(!m.p||(m.alive===false&&!m.kn))continue;const x=X(m.p.x),z=Z(m.p.z);if(x<4||z<4||x>CS-4||z>CS-4)continue;if(m.kn){const q=Math.sin(performance.now()/180)*2;c.strokeStyle='#e0a030';c.lineWidth=4;c.beginPath();c.moveTo(x-6-q,z);c.lineTo(x+6+q,z);c.moveTo(x,z-6-q);c.lineTo(x,z+6+q);c.stroke();continue}c.fillStyle=m.foe?'#ff4438':'#3fb0a8';c.beginPath();c.arc(x,z,m.foe?6:5,0,6.3);c.fill();if(PING.flashing(m)&&PING.blink())blip(c,x,z)} // an enemy's dot flashes while he shoots, anybody's while he is pinged
+ for(const q of PING.pins.values()){let x=X(q.p.x),z=Z(q.p.z);const dx=x-CS/2,dz=z-CS/2,L=Math.hypot(dx,dz),K=CS*.40;if(L>K){x=CS/2+dx/L*K;z=CS/2+dz/L*K}c.fillStyle=q.c;c.strokeStyle='#14110f';c.lineWidth=3;c.beginPath();c.moveTo(x,z-11);c.lineTo(x+8,z);c.lineTo(x,z+11);c.lineTo(x-8,z);c.closePath();c.stroke();c.fill()}
  c.restore();c.save();c.translate(CS/2,CS/2);c.rotate(rot?0:Math.atan2(fx,-fz));c.fillStyle='#fff1d0';c.strokeStyle='rgba(0,0,0,.7)';c.lineWidth=2.5;c.beginPath();c.moveTo(0,-11);c.lineTo(8,10);c.lineTo(0,6);c.lineTo(-8,10);c.closePath();c.stroke();c.fill();c.restore();
  c.globalCompositeOperation='destination-in';const g=c.createRadialGradient(CS/2,CS/2,CS*.30,CS/2,CS/2,CS*.5);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=g;c.fillRect(0,0,CS,CS)}
 // ---- teammates (co-op with revive): a small copy of the health block for each teammate, stacked above mine

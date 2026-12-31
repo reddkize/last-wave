@@ -38,7 +38,7 @@ const PARK=(()=>{
   else{let ids=net.party,ch=false;for(const p of members()){if(p.bot||ids.includes(p.peer))continue;if(!ch){ids=ids.slice();ch=true}const k=ids.findIndex(id=>!here(id));k<0?ids.push(p.peer):ids[k]=p.peer}if(ch){net.party=ids;send({party:ids})}}
   for(const[id,m]of[...net.mates])if(!here(id)||net.party[m.slot]!==id)drop(id);
   net.party.forEach((id,i)=>{if(id===me_||net.mates.has(id))return;const s=all.find(p=>p.peer===id)?.presence;if(!s||s.mm!==net.match||!Array.isArray(s.p))return;const j=i%SCARF.length;
-   net.mates.set(id,{slot:i,o:mateModel(j,SKINS.names[s.c]?s.c:'potsticker'),p:V().set(+s.p[0]||0,+s.p[1]||0,+s.p[2]||0),to:V(),name:'Player '+(i+1),alive:true,time:0,a:[0,0,0,0,1],yaw:0,fresh:true,id,duel:false,hy:1})});
+   net.mates.set(id,{slot:i,o:mateModel(j,SKINS.names[s.c]?s.c:'potsticker'),p:V().set(+s.p[0]||0,+s.p[1]||0,+s.p[2]||0),to:V(),name:'Player '+(i+1),alive:true,time:0,a:[0,0,0,0,1],yaw:0,fresh:true,id,duel:false,foe:false,hy:1})});
   return true}
 
  // ---- each frame while playing: watches your own movement and names it

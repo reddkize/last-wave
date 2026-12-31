@@ -24,6 +24,6 @@ const FOOT=(()=>{
   play(who,p,st===4?.3:.62+.42*Math.min(1,sp/11),half)}
  const api={SET,WHO,count:{},step(){if(!ac||ac.state!=='running'||state!=='play'||CINE.on||!cfg.sfx)return;if(!out){out=ac.createGain();out.connect(sfxGain)}if(!ready())return;
   if(P.alive&&!P.mantle)walk(me,'you',P.p,P.anim);
-  const foe=net.mode==='duel'||net.mode==='ffa';for(const m of net.mates.values())if(m.alive&&!m.gone)walk(m.o,foe?'enemy':'team',m.p,m.a[0]);
+  for(const m of net.mates.values())if(m.alive&&!m.gone)walk(m.o,m.foe?'enemy':'team',m.p,m.a[0]);
   for(const f of foes)if(f.hp>0)walk(f,f.boss?'boss':f.hench?'hench':'raider',f.p,f.boss?f.anim:0,!f.boss)}};
  return api})();

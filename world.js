@@ -198,13 +198,14 @@ function unstick(f){if(!buried(f.p,1.4))return false;let best=null,bd=1e9;for(co
  f.p.set(best.x,best.y,best.z);if(f.vy!==undefined)f.vy=0;return true}
 function nodeAt(p){const i=Math.floor(p.x+AX),j=Math.floor(p.z+AZ);let best=null;
  for(let r=0;r<2&&!best;r++)for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++)for(const n of cellAt(i+a,j+b))if(n.y<=p.y+(n.hill?1:.5)&&p.y<n.top&&(!best||n.y>best.y))best=n;return best}
-function flow(targets){for(const n of nodes)n.d=1e9;const q=[];for(const p of targets){let s=nodeAt(p);
+function flow(targets,D='d'){for(const n of nodes)n[D]=1e9; // D: which distance field; Team Deathmatch keeps one for each team's bots
+ const q=[];for(const p of targets){let s=nodeAt(p);
   // someone up where nobody can walk: head for the closest tile underneath instead of giving up
   if(!s||!s.reach){let bd=1e9;for(const n of nodes)if(n.home){const d=(n.x-p.x)**2+(n.z-p.z)**2+(n.y-p.y)**2;if(d<bd){bd=d;s=n}}}
-  if(s){s.d=0;q.push(s)}}
- for(let h=0;h<q.length;h++)for(const n of q[h].from)if(n.d>1e8){n.d=q[h].d+1;q.push(n)}}
-function nextStep(f){const n=nodeAt(f.p);if(!n)return null;let best=null,bd=n.d;
+  if(s){s[D]=0;q.push(s)}}
+ for(let h=0;h<q.length;h++)for(const n of q[h].from)if(n[D]>1e8){n[D]=q[h][D]+1;q.push(n)}}
+function nextStep(f,D='d'){const n=nodeAt(f.p);if(!n)return null;let best=null,bd=n[D]===undefined?1e9:n[D];
  for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
   if(a&&b&&!(cellAt(n.i+a,n.j).some(m=>Math.abs(m.y-n.y)<.4)&&cellAt(n.i,n.j+b).some(m=>Math.abs(m.y-n.y)<.4)))continue;
-  for(const m of cellAt(n.i+a,n.j+b))if(m.d<bd&&walkable(n,m)){bd=m.d;best=m}}
+  for(const m of cellAt(n.i+a,n.j+b))if(m[D]<bd&&walkable(n,m)){bd=m[D];best=m}}
  return best}

@@ -26,12 +26,12 @@ function axes(){if(overlay)return{f:0,s:0};if(usingPad())return{f:-stick.my,s:st
 // sprinting works in every direction
 const moveAmount=()=>{const{f,s}=axes();return Math.hypot(f,s)};
 const wantsSprint=()=>usingPad()?sprintLatch&&moveAmount()>.38:held('sprint')&&moveAmount()>0;
-function act(a){if(a==='pause')return pause();if(!playing())return;
+function act(a){if(a==='pause')return pause();if(!playing())return;if(a==='ping')return PING.send();
  if(a==='jump')jump();else if(a==='crouch')crouchPress();else if(a==='roll')roll();else if(a==='reload'){if(!USE.claim())reloadPress()}else if(a==='shoulder')swapShoulder();else if(a==='view')toggleView();else if(a==='sprint'&&usingPad())sprintLatch=true;else if(a==='fire')P.tapped=true;else if(a==='weapon'&&!usingPad())switchWeapon(1)}
 let lastCrouchTap=0,lastWheel=0,tapSnap=null;
 // controller only: a second tap of the crouch button becomes a dodge roll.
 // The first tap already crouched or started a slide (and paid its stamina); the second tap undoes that first, so the roll starts clean and can't be refused for lack of stamina
-function padButton(i){for(const[a]of ACTIONS)if(cfg.pad[a]===i){const now=performance.now();
+function padButton(i){if(canRespawn()){if(i===2||i===cfg.pad.revive)return ffaRespawn();if(i!==cfg.pad.pause)return}for(const[a]of ACTIONS)if(cfg.pad[a]===i){const now=performance.now();
  if(a==='crouch'&&now-lastCrouchTap<350){lastCrouchTap=0;if(tapSnap&&playing()){if(P.slide){P.slide=0;P.st=Math.max(P.st,tapSnap.st)}P.crouch=tapSnap.crouch;P.queued=0}tapSnap=null;act('roll')}else{if(a==='crouch'){lastCrouchTap=now;tapSnap={st:P.st,crouch:P.crouch}}act(a)}}}
 addEventListener('wheel',e=>{const now=performance.now();if(state==='play'&&!overlay&&(e.ctrlKey||!e.deltaY))e.preventDefault(); // no page zoom or scroll while playing
  if(!e.deltaY)return;
@@ -40,12 +40,13 @@ addEventListener('wheel',e=>{const now=performance.now();if(state==='play'&&!ove
  if(now-lastWheel>150&&playing())switchWeapon(Math.sign(e.deltaY));lastWheel=now},{passive:false});
 function clearInput(){USE.pend=null;stickLog.length=0;for(const k in keys)keys[k]=false;for(const k in padHeld)padHeld[k]=false;stick.mx=stick.my=stick.lx=stick.ly=0;sprintLatch=false}
 function setBind(dev,a,v){const m=cfg[dev],pair=k=>k==='reload'||k==='revive',was=m[a];for(const k of Object.keys(m))if(k!==a&&m[k]===v&&!(pair(k)&&pair(a)))m[k]=was;m[a]=v;saveCfg()} // Use and Reload may share a button; anything else swaps
-function finishBind(v){const w=waiting;waiting=null;if(v!==undefined)setBind(w.dev,w.a,v);show('settings');const b=document.querySelector(`[data-bind="${w.a}"]`);if(b)b.focus()}
+let bindNote='';
+function finishBind(v){const w=waiting;waiting=null;bindNote='';if(v!==undefined){setBind(w.dev,w.a,v);const lost=ACTIONS.find(([a])=>a!=='ping'&&(cfg[w.dev][a]===''||cfg[w.dev][a]===null));if(lost)bindNote=lost[1]+' has no '+(w.dev==='pad'?'button':'key')+' now. Pick one for it.'}show('settings');const b=document.querySelector(`[data-bind="${w.a}"]`);if(b)b.focus()}
 function press(code,e){startAudio();
- if(waiting){e.preventDefault();if(code==='Escape')finishBind();else if(waiting.dev==='kb'&&!/^(Meta|OS)/.test(code)){if(code.startsWith('Mouse')){swallow=true;bindT=performance.now()}finishBind(code)}return}
+ if(waiting){e.preventDefault();if(code==='Escape')finishBind();else if(waiting.a==='ping'&&(code==='Delete'||code==='Backspace')){finishBind(waiting.dev==='kb'?'':null)}else if(waiting.dev==='kb'&&!/^(Meta|OS)/.test(code)){if(code.startsWith('Mouse')){swallow=true;bindT=performance.now()}finishBind(code)}return}
  lastDevice='kb';
  if(state!=='play'||overlay){if(code==='Escape')back();else if(screen_==='bosses'){const d={ArrowDown:120,ArrowUp:-120,PageDown:600,PageUp:-600}[code];if(d){e.preventDefault();$('menu').scrollBy(0,d)}}return}
- if(code==='Escape')return pause();
+ if(code==='Escape')return pause();if(canRespawn()&&(code==='Space'||code===cfg.kb.jump)){e.preventDefault();return ffaRespawn()}
  if(usingPad())return;
  if(Object.values(cfg.kb).includes(code)||e.ctrlKey)e.preventDefault();
  keys[code]=true;for(const[a]of ACTIONS)if(cfg.kb[a]===code)act(a);
@@ -116,23 +117,41 @@ function poll(){const had=!!pad;pad=readPad();const note=document.getElementById
  [stick.mx,stick.my]=deadzone(ax[o]||0,ax[o+1]||0,true);[stick.lx,stick.ly]=deadzone(ax[2-o]||0,ax[3-o]||0);logStick();
  if(sprintLatch&&moveAmount()<.2)sprintLatch=false;
  hit.forEach((v,i)=>{if(v&&state==='play'&&!overlay)padButton(i)})}
-let repeatAt=0;
 let lastTick=null;
-// in a grid of tiles: the nearest tile in the pressed direction (same row for left and right, same column for up and down); -1 when there is none
-function gridStep(els,el,dx,dy){const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=-1,bs=1e9;
- els.forEach((e,k)=>{if(e===el||!e.closest('.bgrid'))return;const q=e.getBoundingClientRect(),x=q.left+q.width/2-cx,y=q.top+q.height/2-cy;
-  let s;if(dx){if(Math.sign(x)!==dx||Math.abs(y)>r.height*.5)return;s=Math.abs(x)}else{if(Math.sign(y)!==dy||Math.abs(y)<r.height*.5)return;s=Math.abs(y)*3+Math.abs(x)}
-  if(s<bs){bs=s;best=k}});return best}
+// ---------- moving through menus: any direction, on every screen ----------
+// Up, down, left and right go to the nearest thing that way, measured from what is on screen, so a new screen needs no list of its own. Controller and arrow keys share it.
+const NAV=(()=>{const all=()=>[...$('card').querySelectorAll('button,input'),...document.querySelectorAll('#stagel button.sl'),$('bank')].filter(e=>e&&!e.disabled&&e.type!=='hidden'&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
+ const gap=(a0,a1,b0,b1)=>Math.max(0,b0-a1,a0-b1);
+ function find(r,els,el,dx,dy){let best=null,bs=1e9;for(const e of els){if(e===el)continue;const q=e.getBoundingClientRect();let main,side,off;
+   if(dx){main=dx>0?q.left-r.right:r.left-q.right;side=gap(r.top,r.bottom,q.top,q.bottom);off=Math.abs((q.top+q.bottom)-(r.top+r.bottom))/2;if(main<-6||side>Math.max(24,main*.6))continue}
+   else{main=dy>0?q.top-r.bottom:r.top-q.bottom;side=gap(r.left,r.right,q.left,q.right);off=Math.abs((q.left+q.right)-(r.left+r.right))/2;if(main<-6)continue}
+   const s=Math.max(0,main)+side*2+off*.15;if(s<bs){bs=s;best=e}}return best}
+ function focus(e,els){lastTick=e;e.focus({preventScroll:true});const m=$('menu');if(els&&e===els[0]&&$('card').contains(e))m.scrollTop=0;e.scrollIntoView({block:'nearest'});const r=e.getBoundingClientRect(),h=innerHeight;if(r.bottom>h-60)m.scrollTop+=r.bottom-h+60;else if(r.top<60)m.scrollTop-=60-r.top}
+ function move(dx,dy){const els=all();if(!els.length)return false;const el=document.activeElement;if(!els.includes(el)){focus(els.find(e=>e.classList.contains('on'))||els[0],els);return true}
+  const r=el.getBoundingClientRect();let e=find(r,els,el,dx,dy);
+  if(!e&&dy){const far=els.map(x=>[x,x.getBoundingClientRect()]).filter(([x])=>$('card').contains(x)),edge=dy>0?Math.min(...far.map(([,q])=>q.top)):Math.max(...far.map(([,q])=>q.bottom)),row=far.filter(([,q])=>dy>0?q.top<edge+12:q.bottom>edge-12).sort((a,b)=>Math.abs(a[1].left-r.left)-Math.abs(b[1].left-r.left))[0];e=row&&row[0]!==el?row[0]:null} // off the end: round to the other end
+  if(!e)return false;focus(e,els);return true}
+ // a screen was drawn again: back to the same button, else to whatever now stands nearest to where it was. A new screen on a controller starts on the button you last used there, or the first one
+ function restore(c,name,prev,key,was){let n=null;const ok=s=>{try{const e=s&&c.querySelector(s);return e&&!e.disabled?e:null}catch(e){return null}};
+  if(name===prev){if(!key)return;n=ok(key);if(!n&&was){let bs=1e9;for(const e of c.querySelectorAll('button,input')){if(e.disabled)continue;const q=e.getBoundingClientRect(),d=Math.hypot(q.left-was.left,q.top-was.top);if(d<bs){bs=d;n=e}}}if(n)n.focus({preventScroll:true});return}
+  if(!usingPad())return;n=ok(focusAt[name])||[...c.querySelectorAll('button,input')].find(e=>!e.disabled&&e.type!=='text');if(n){lastTick=n;n.focus({preventScroll:true});n.scrollIntoView({block:'nearest'})}}
+ return{all,find,move,restore,focus}})();
+let navHeld='',navAt=0;
 function menuPad(hit){if(screen_==='bosses'&&!$('card').querySelector('button')){const v=[pad.axes[1]||0,pad.axes[3]||0].find(v=>Math.abs(v)>.25)||0;$('menu').scrollTop+=v*16+(pad.buttons[13]?.pressed?12:pad.buttons[12]?.pressed?-12:0);if(hit[0]||hit[1]){startAudio();back()}return}
- const els=[...$('card').querySelectorAll('button,input')].filter(e=>!e.disabled&&e.type!=='hidden'&&e.getClientRects().length);if(!els.length)return;let i=els.indexOf(document.activeElement);
- const ly=pad.axes[1]||0,lx=pad.axes[0]||0,t=performance.now();let dy=hit[13]?1:hit[12]?-1:0,dx=hit[15]?1:hit[14]?-1:0;
- if(!dy&&!dx&&t>repeatAt){if(Math.abs(ly)>.6)dy=Math.sign(ly);else if(Math.abs(lx)>.6)dx=Math.sign(lx);if(dy||dx)repeatAt=t+180}
- const el=els[i];
- if(dx&&el&&el.type==='range'){dx>0?el.stepUp():el.stepDown();el.dispatchEvent(new Event('input',{bubbles:true}))}
- else if(dx||dy){let j=-1;if(el&&el.closest('.bgrid'))j=gridStep(els,el,dx,dy); // grids move in the direction pressed; anywhere else, one step through the list
-  if(j<0)j=i<0?0:(i+(dy||dx)+els.length)%els.length;i=j;lastTick=els[i];els[i].focus();els[i].scrollIntoView({block:'nearest'});startAudio();tickSound()}
- if(hit[0]){startAudio();el?el.click():els[0].focus()}
+ const b=i=>!!pad.buttons[i]?.pressed,lx=pad.axes[0]||0,ly=pad.axes[1]||0,ry=pad.axes[3]||0,t=performance.now(),el=document.activeElement;
+ // the stick counts as whichever way it leans most; hold a direction to keep going
+ let dir=b(12)?'u':b(13)?'d':b(14)?'l':b(15)?'r':Math.max(Math.abs(lx),Math.abs(ly))<.6?'':Math.abs(ly)>=Math.abs(lx)?(ly>0?'d':'u'):lx>0?'r':'l';
+ if(!dir&&(hit[12]||hit[13]||hit[14]||hit[15]))dir=hit[12]?'u':hit[13]?'d':hit[14]?'l':'r';
+ if(dir&&(dir!==navHeld||t>navAt)){navAt=t+(dir!==navHeld?320:el&&el.type==='range'&&(dir==='l'||dir==='r')?70:120);const dx=dir==='r'?1:dir==='l'?-1:0,dy=dir==='d'?1:dir==='u'?-1:0;startAudio();
+  if(dx&&el&&el.type==='range'){dx>0?el.stepUp():el.stepDown();el.dispatchEvent(new Event('input',{bubbles:true}))}else if(NAV.move(dx,dy))tickSound()}
+ navHeld=dir;
+ if(Math.abs(ry)>.25)$('menu').scrollTop+=ry*18; // right stick: scroll
+ if((hit[4]||hit[5])&&screen_==='settings'){const T_=['controls','crosshair','view','audio','haptics'];tab=T_[(T_.indexOf(tab)+(hit[5]?1:-1)+T_.length)%T_.length];show('settings');NAV.focus($('card').querySelector(`[data-tab="${tab}"]`));tickSound()} // shoulder buttons: the tabs
+ if(hit[0]){startAudio();const els=NAV.all();els.includes(el)?el.click():els.length&&NAV.focus(els[0],els)}
  if(hit[1])back();else if(hit[9]&&screen_==='pause')resume()}
+// arrow keys do the same. Left and right on a slider or in a text box keep their usual job
+addEventListener('keydown',e=>{const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.code];if(!d||waiting||state==='play'&&!overlay||$('menu').style.display==='none'||screen_==='bosses'&&!$('card').querySelector('button'))return;
+ const el=document.activeElement;if(d[0]&&el&&el.tagName==='INPUT')return;e.preventDefault();e.stopImmediatePropagation();if(NAV.move(d[0],d[1]))tickSound()},true);
 // menu tick: also when the mouse moves over a different button or a key moves the focus
 document.addEventListener('mouseover',e=>{if(state==='play'&&!overlay)return;const b=e.target.closest&&e.target.closest('#card button');if(b&&!b.disabled&&b!==lastTick){lastTick=b;tickSound()}});
 document.addEventListener('focusin',e=>{if(state==='play'&&!overlay)return;const b=e.target;if(b&&b.closest&&b.closest('#card')&&b!==lastTick&&/^(BUTTON|INPUT)$/.test(b.tagName)){lastTick=b;tickSound()}});

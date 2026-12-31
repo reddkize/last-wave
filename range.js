@@ -188,7 +188,7 @@ const RANGE=(()=>{
  function sync(dt){const all=peers(),me_=myself()?.peer,L=members();net.party=L.map(p=>p.peer);
   for(const[id,m]of net.mates){const q=all.find(p=>p.peer===id);if(!q||q.presence.rg!==1){scene.remove(m.o.g);if(m.tag){scene.remove(m.tag.sp);m.tag.tex.dispose()}net.mates.delete(id)}}
   L.forEach((q,i)=>{const s=q.presence,id=q.peer;if(id===me_||q.bot||s.rg!==1||!Array.isArray(s.p))return;const who=SKINS.names[s.c]?s.c:'potsticker';let m=net.mates.get(id);
-   if(!m){m={slot:i%8,o:mateModel(i%8,who),p:new T3.Vector3(),to:new T3.Vector3(),name:'',alive:true,time:0,a:[0,0,0,0,1],yaw:0,fresh:true,id,duel:false,hy:1};net.mates.set(id,m)}
+   if(!m){m={slot:i%8,o:mateModel(i%8,who),p:new T3.Vector3(),to:new T3.Vector3(),name:'',alive:true,time:0,a:[0,0,0,0,1],yaw:0,fresh:true,id,duel:false,foe:false,hy:1};net.mates.set(id,m)}
    m.to.set(+s.p[0]||0,+s.p[1]||0,+s.p[2]||0);m.yaw=+s.p[3]||0;if(m.fresh){m.p.copy(m.to);m.fresh=false}
    if(who!==m.o.char){scene.remove(m.o.g);m.o=mateModel(m.slot,who)}if((s.sk||'')!==(m.o.sk||''))setSmgSkin(m.o,s.sk||'');if((s.rk||'')!==(m.o.rk||''))setRifleSkin(m.o,s.rk||'');if(Array.isArray(s.a))m.a=s.a;
    const moved=m.p.distanceTo(m.to);m.p.lerp(m.to,1-Math.exp(-16*dt));m.o.g.position.copy(m.p);m.o.g.rotation.y=m.yaw;m.o.g.visible=true;tagStep(m,id);m.name=dnOf(id)||'Player '+(i+1);
