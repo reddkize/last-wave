@@ -397,10 +397,16 @@ const nameMat=jerseyMat(x=>{const{P,S,K}=HKY;x.textAlign='center';x.lineJoin='mi
  const poly=(pts,X,Y,k)=>{x.beginPath();pts.forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](X+a*k,Y+b*k));x.closePath()};
  const six=[[.8,0],[3.2,0],[4,.8],[4,2.1],[2.7,2.1],[2.7,1.35],[1.3,1.35],[1.3,2.75],[3.2,2.75],[4,3.55],[4,6.2],[3.2,7],[.8,7],[0,6.2],[0,.8]],hole=[[1.3,4.05],[2.7,4.05],[2.7,5.65],[1.3,5.65]],seven=[[0,0],[4,0],[4,1.5],[2.35,7],[.85,7],[2.45,1.55],[1.2,1.55],[1.2,2.2],[0,2.2]];
  const num=()=>{const k=82,Y=370,A=150,B=546;for(const[w,c]of[[52,K],[34,P]]){x.lineWidth=w;x.strokeStyle=c;poly(six,A,Y,k);x.stroke();poly(seven,B,Y,k);x.stroke()}
- x.fillStyle=S;poly(six,A,Y,k);x.fill();poly(seven,B,Y,k);x.fill();poly(hole,A,Y,k);x.save();x.globalCompositeOperation='destination-out';x.fill();x.restore();x.lineWidth=17;x.strokeStyle=P;poly(hole,A,Y,k);x.stroke();};num();
+ x.fillStyle=S;poly(six,A,Y,k);x.fill();poly(seven,B,Y,k);x.fill();poly(hole,A,Y,k);x.save();x.globalCompositeOperation='destination-out';x.fill();x.restore();x.lineWidth=17;x.strokeStyle=P;poly(hole,A,Y,k);x.stroke();};
  // the same number again, smaller, on the right half: that one goes on both upper arms
  x.save();x.translate(1536,512);x.scale(.8,.8);x.translate(-512,-657);num();x.restore();
- x.font='900 176px Impact,"Arial Black","Liberation Sans",sans-serif';x.save();x.translate(512,268);x.scale(1.12,1);x.lineWidth=26;x.lineJoin='round';x.strokeStyle=P;x.strokeText('SKY SHRED',0,0,800);x.fillStyle=S;x.fillText('SKY SHRED',0,0,800);x.restore()},2048);
+ // the back: tall, thick digits and the name above them. The gaps to the shoulder band, between name and number, and to the hem rings are the same
+ const tall=(pts,X)=>{x.beginPath();pts.forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](X+a*76,245+b*100.7));x.closePath()},L=190,Q=530,hol=[[1.5,3.8],[2.5,3.8],[2.5,5.95],[1.5,5.95]],
+  six_=[[.8,0],[3.2,0],[4,.55],[4,2],[2.5,2],[2.5,1.05],[1.5,1.05],[1.5,2.75],[3.2,2.75],[4,3.3],[4,6.45],[3.2,7],[.8,7],[0,6.45],[0,.55]],sev=[[0,0],[4,0],[4,1.2],[2.5,7],[.75,7],[2.3,1.15],[1.2,1.15],[1.2,1.8],[0,1.8]];
+ for(const[w,c]of[[44,K],[29,P]]){x.lineWidth=w;x.strokeStyle=c;tall(six_,L);x.stroke();tall(sev,Q);x.stroke()}
+ x.fillStyle=S;tall(six_,L);x.fill();tall(sev,Q);x.fill();tall(hol,L);x.save();x.globalCompositeOperation='destination-out';x.fill();x.restore();x.lineWidth=14;x.strokeStyle=P;tall(hol,L);x.stroke();
+ x.font='900 100px Impact,"Arial Black","Liberation Sans",sans-serif';x.textAlign='left';const M=x.measureText('SKY SHRED'),lx=M.actualBoundingBoxLeft||0,wd=lx+(M.actualBoundingBoxRight||M.width),up=M.actualBoundingBoxAscent||72; // the same size whatever font the computer has
+ x.save();x.translate(512-240,135);x.scale(480/wd,87/up);x.translate(lx,0);x.lineWidth=20;x.lineJoin='round';x.strokeStyle=P;x.strokeText('SKY SHRED',0,0);x.fillStyle=S;x.fillText('SKY SHRED',0,0);x.restore()},2048);
 // Sky Shred's back print, in the style of an old surf-resort tee: arched varsity lettering over a wave, a sun and a deck. Both outfits, back only
 const shredMat=(()=>{let m=null;const draw=c=>{const x=c.getContext('2d'),W=1024,H=1152;x.clearRect(0,0,W,H);x.lineJoin=x.lineCap='round';x.textBaseline='alphabetic';x.textAlign='center';
  const RED='#e0483f',CREAM='#f6e9c8',GOLD='#f0b23c',TEAL='#2fa39a',DEEP='#17665f',INK='#121216';
@@ -540,7 +546,7 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  else if(pid==8.0){float X=vBind.x-sign(vBind.x)*.142,tp=.05+.062*smoothstep(0.,1.,(vBind.z+.2)/.17);float u=abs(X)+max(0.,tp-vBind.y)*1.1,c=.0165;
   float ck=mod(floor(u/c+.5)+floor((vBind.z+.3)/c),2.);diffuseColor.rgb=mix(vec3(.93,.9,.82),vec3(.055,.055,.06),ck);}
  else if(pid==9.0){if(abs(vBind.y-.034)<.0022)diffuseColor.rgb=vec3(.08);}`;
- return{tag:-1,skin,longSleeve:HK?{c:o.tee,pid:1,r:.06,off:.67-CUFF}:null,tuck:HK?'pid==6.0?.17*smoothstep(.7,.88,position.y):0.0':'',body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.07})],paint,decal:()=>BEANIE.worn(),decalMat:HK?BEANIE.violet:BEANIE.mat,print:geo=>HK?shirtPrint(geo,1,.42,.42,1.6,true):shirtPrint(geo,1,.425,.425*1.125,1.635),printMat:HK?nameMat:shredMat,patch:geo=>HK?shirtPrint(geo,-1,.37,.37,1.585):shirtPrint(geo,-1,.135,.18,1.525),patchMat:HK?crestMat:chestMat}}
+ return{tag:-1,skin,longSleeve:HK?{c:o.tee,pid:1,r:.06,off:.67-CUFF}:null,tuck:HK?'pid==6.0?.17*smoothstep(.7,.88,position.y):0.0':'',body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.07})],paint,decal:()=>BEANIE.worn(),decalMat:HK?BEANIE.violet:BEANIE.mat,print:geo=>HK?shirtPrint(geo,1,.5,.5,1.625,true):shirtPrint(geo,1,.425,.425*1.125,1.635),printMat:HK?nameMat:shredMat,patch:geo=>HK?shirtPrint(geo,-1,.37,.37,1.585):shirtPrint(geo,-1,.135,.18,1.525),patchMat:HK?crestMat:chestMat}}
 // ---------- the tall one: a lean ballplayer's build. Black ribbed tank, huge 90s jeans stacking on two-tone slip-ons, choppy dark fringe, stubble ----------
 const TALL={tallboy:{tank:0x17171b,denim:0x34588f,shoe:0xb0202b,sole:0xf5f2ea}};
 const tattooMat=(()=>{let m=null;return()=>{if(m)return m;const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');x.strokeStyle='#1b1d22';x.lineCap=x.lineJoin='round';
