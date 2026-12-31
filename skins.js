@@ -460,7 +460,7 @@ function armWrap(geo){const P=geo.attributes.position,N=geo.attributes.normal,A=
 // ---------- the baggy pants: enormous from the hip down, cloth stacked in ruffles at the knee, then gathered into a soft cuff on top of the shoe. Pot, and PJ's black outfit ----------
 const CORD=0x25130b,WASHED=0x34588f;
 // denim: the same pair in Pot's old washed blue jean cloth (PJ's black outfit)
-function cords(skin,denim){const{ID,smooth,clamp}=BODY,hyp=Math.hypot,CUFF=.158,TOP=.212,PY=.55;
+function cords(skin,denim){const{ID,smooth,clamp}=BODY,hyp=Math.hypot,CUFF=.158,TOP=.212,PY=.56;
  const lerp=(T,y)=>{let i=1;while(i<T.length-1&&y>T[i][0])i++;const a=T[i-1],b=T[i],t=smooth((y-a[0])/(b[0]-a[0]));return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
  const tube=(T,n,cx=()=>0)=>(x,y,z)=>{const[w,d]=lerp(T,y),X_=x-cx(y),q=Math.pow(Math.pow(Math.abs(X_)/w,n)+Math.pow(Math.abs(z)/d,n),1/n),r=hyp(X_,z);return r<1e-4?-d:r*(1-1/(q||1e-6))};
  const CX=y=>.176-.066*clamp((y-.55)/.45,0,1)-.034*smooth((.48-y)/.28),hips=tube([[.84,.214,.16],[.95,.202,.144],[1.03,.18,.115],[1.2,.15,.08]],2.5);
@@ -470,19 +470,19 @@ function cords(skin,denim){const{ID,smooth,clamp}=BODY,hyp=Math.hypot,CUFF=.158,
   return knee*smooth((Math.abs(x)-.02)/.055)*(.98*Math.sin(y*86+Math.sin(a+x*2)*1.5+Math.sin(a*2)*.6)+.25*Math.sin(a*5+y*20))+low*(.45*Math.sin(a*9)+.5*Math.sin(y*95+a))+up*.35*Math.sin(a*4+y*9)};
  const f=(x,y,z)=>{const h=Math.max(hips(x,y,z),.85-y,y-1.04),l=Math.max(Math.min(pl(x,y,z),pr(x,y,z)),y-.98,(y<.8?.02:.02-(y-.8)*.4)-Math.abs(x)),k=Math.max(.035-Math.abs(h-l),0)/.035,d=Math.min(h,l)-k*k*.035*.25;if(Math.abs(d)>.06)return d;
   // a cargo pocket stands off the outside of the left knee, with a flap over its top. The ruffles run up to it, not across it
-  const pk=-x-CX(y)>.05?smooth((.076-Math.abs(z))/.014)*smooth((.094-Math.abs(y-PY))/.014):0,flap=pk*smooth((y-PY-.026)/.012);return d-.0105*fold(x,y,z)*(1-.85*pk)-.019*pk-.007*flap};
+  const pk=-x-CX(y)>.05?smooth((.1-Math.abs(z))/.014)*smooth((.126-Math.abs(y-PY))/.014):0,flap=pk*smooth((y-PY-.044)/.012);return d-.0105*fold(x,y,z)*(1-.85*pk)-.019*pk-.007*flap};
  const w=(x,y,z)=>{const h=smooth((y-.84)/.18),S=x>0?'R':'L',T=x>0?'L':'R',c=clamp(.5+Math.abs(x)/.05,0,1),k=smooth((.74-y)/.36),q=smooth((.2-y)/.17)*.4;return[[ID.hips,h],[ID['thigh'+S],(1-h)*c*(1-k)],[ID['shin'+S],(1-h)*c*k*(1-q)],[ID['foot'+S],(1-h)*c*k*q],[ID['thigh'+T],(1-h)*(1-c)]].filter(v=>v[1]>.004).slice(0,4)};
  skin.push({f,lo:[-.4,CUFF-.05,-.21],hi:[.36,1.2,.21],s:.0185,bones:['hips'],w,c:denim?WASHED:CORD,pid:6,split:.8,trim:[(x,y)=>y<CUFF?[0,y-CUFF,0]:null]});
  const cx_=`.176-.066*clamp((y-.55)/.45,0.,1.)-.034*smoothstep(0.,1.,(.48-y)/.28)`;
- const pocket=`if(vBind.x<0.&&lx>.05){vec2 q=vec2(vBind.z,y-${PY.toFixed(3)});float bx=max(abs(q.x)-.07,abs(q.y)-.088),fl=q.y-.026-.018*abs(q.x)/.07;if(bx<.012){if(abs(bx-.003)<.005)b*=.42;else if(bx<0.){
+ const pocket=`if(vBind.x<0.&&lx>.05){vec2 q=vec2(vBind.z,y-${PY.toFixed(3)});float bx=max(abs(q.x)-.094,abs(q.y)-.12),fl=q.y-.042-.024*abs(q.x)/.094;if(bx<.012){if(abs(bx-.003)<.005)b*=.42;else if(bx<0.){
    if(abs(fl)<.0045)b*=.38;else if(fl<0.&&fl>-.02)b*=.72;else if(abs(bx+.009)<.0019||abs(fl-.01)<.0017)b=mix(b,th,.75);
-   if(length(vec2(abs(q.x)-.045,q.y-.049))<.0085)b=vec3(.62,.55,.42)*(.7+.5*step(q.y-.05,0.));}}}`;
+   if(length(vec2(abs(q.x)-.06,q.y-.074))<.0105)b=vec3(.62,.55,.42)*(.7+.5*step(q.y-.075,0.));}}}`;
  if(denim)return` else if(pid==6.0){vec3 b=diffuseColor.rgb;float x_=abs(vBind.x),y=vBind.y,cx=${cx_},lx=x_-cx,an=atan(lx,vBind.z);
   float gr=sin(vBind.x*41.+y*13.)*sin(y*37.+vBind.z*29.)*.5+.5;b*=.92+.11*gr;
   float fade=exp(-pow(lx/.075,2.)-pow((y-.66)/.26,2.));b=mix(b,vec3(.56,.68,.82),fade*.5);
   float whisk=smoothstep(.55,1.,sin(y*70.+lx*24.))*smoothstep(.14,.05,abs(y-.86))*step(vBind.z,-.02);b=mix(b,vec3(.62,.73,.85),whisk*.16);
   float st=smoothstep(.62,.36,y);b*=1.-.2*st*smoothstep(-.2,.9,-sin(y*86.+sin(an+vBind.x*2.)*1.5));
-  vec3 th=vec3(.72,.53,.27);if(lx>.03&&y>.25&&!(vBind.x<0.&&abs(y-${PY.toFixed(3)})<.092)){if(abs(vBind.z)<.012)b*=.84;if(abs(abs(vBind.z)-.014)<.0017)b=mix(b,th,.65);}
+  vec3 th=vec3(.72,.53,.27);if(lx>.03&&y>.25&&!(vBind.x<0.&&abs(y-${PY.toFixed(3)})<.124)){if(abs(vBind.z)<.012)b*=.84;if(abs(abs(vBind.z)-.014)<.0017)b=mix(b,th,.65);}
   if(y<${TOP.toFixed(3)})b*=.86;if(abs(y-${TOP.toFixed(3)})<.004)b*=.5;else if(abs(y-${(CUFF+.012).toFixed(3)})<.0022)b=mix(b,th,.8);
   if(x_<.004&&y>.84)b*=.6;
   if(vBind.z>.08){vec2 q=vec2(lx,y-.86);float bx=max(abs(q.x)-.062,max(q.y-.062,-q.y-.062-.35*(.062-abs(q.x))));if(abs(bx)<.0021)b=mix(b,th,.85);if(bx<0.&&abs(q.y-.012-.3*abs(q.x))<.0019)b=mix(b,th,.7);}
@@ -494,7 +494,7 @@ function cords(skin,denim){const{ID,smooth,clamp}=BODY,hyp=Math.hypot,CUFF=.158,
   float cuff=step(y,${TOP.toFixed(3)}),u=an*14.+.12*sin(y*60.),g=fract(u),rib=smoothstep(.0,.26,g)*smoothstep(1.,.62,g),wide=length(fwidth(vBind.xz))*110.,near=1.-smoothstep(.45,1.3,wide);
   b*=1.+.26*nap+.1*(fz-.5)*near;b=mix(b,b*mix(.34,1.22+.26*smoothstep(.3,.5,g)*smoothstep(.72,.5,g),rib),near);
   float st=smoothstep(.62,.36,y)*smoothstep(.3,.36,y);b*=1.-.16*st*smoothstep(-.2,.9,-sin(y*86.+sin(an+vBind.x*2.)*1.5));
-  vec3 th=vec3(.24,.14,.085);if(lx>.03&&abs(vBind.z)<.007&&y>.25&&!(vBind.x<0.&&abs(y-${PY.toFixed(3)})<.092))b*=.6;
+  vec3 th=vec3(.24,.14,.085);if(lx>.03&&abs(vBind.z)<.007&&y>.25&&!(vBind.x<0.&&abs(y-${PY.toFixed(3)})<.124))b*=.6;
   if(abs(y-${TOP.toFixed(3)})<.004)b*=.42;else if(cuff>.5&&abs(y-${(CUFF+.012).toFixed(3)})<.0022)b=mix(b,th,.7);
   if(x_<.004&&y>.84)b*=.55;
   if(vBind.z>.08){vec2 q=vec2(lx,y-.86);float bx=max(abs(q.x)-.062,max(q.y-.062,-q.y-.062-.35*(.062-abs(q.x))));if(abs(bx)<.0021)b=mix(b,th,.8);else if(abs(bx-.004)<.003)b*=.7;}
