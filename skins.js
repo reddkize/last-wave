@@ -690,6 +690,7 @@ function shirtPrint(geo,side,w,h,top,arms){const P=geo.attributes.position,N=geo
   for(let t=0;t<ix.length;t+=3){const T=[ix[t],ix[t+1],ix[t+2]];if(!T.every(i=>Math.round(A.getZ(i)*32)===1&&Math.abs(P.getX(i))>.24))continue;const q=T.map(at);if(!q.every(a=>a[1]>.1&&a[1]<.4&&Math.abs(a[2])<1.75))continue;
    T.forEach((i,n)=>{for(let k=0;k<3;k++){out.position.push(P.array[i*3+k]+N.array[i*3+k]*.0025);out.normal.push(N.array[i*3+k])}const[sx,ct,a]=q[n];out.uv.push(.5+.5*Math.max(0,Math.min(1,.5-sx*a*R/S)),Math.max(0,Math.min(1,.5-(ct-mid)/S)));for(let k=0;k<4;k++){out.skinIndex.push(geo.attributes.skinIndex.array[i*4+k]);out.skinWeight.push(geo.attributes.skinWeight.array[i*4+k])}})}}
  const g=new THREE.BufferGeometry();for(const k in out)g.setAttribute(k,k==='skinIndex'?new THREE.Uint8BufferAttribute(out[k],4):new THREE.Float32BufferAttribute(out[k],k==='uv'?2:k==='skinWeight'?4:3));return g}
+const SHOE=1.07; // Sky Shred's slip-ons, 7% bigger all round from the floor up
 function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{smooth,clamp,ID,J}=BODY,SKIN=0xdba57c,HAIR=0x2c1d14,hyp=Math.hypot;
  const lerp=(T,y)=>{let i=1;while(i<T.length-1&&y>T[i][0])i++;const a=T[i-1],b=T[i],t=smooth((y-a[0])/(b[0]-a[0]));return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
  // a tube with squared-off sides: half width and half depth by height
@@ -745,7 +746,7 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  // ----- ribbed tube socks to mid shin, and low slip-ons on a flat white sole -----
  for(const[s,sx]of[['R',1],['L',-1]]){const X0=sx*.14;
   skin.push({f:C([X0,.1,.004],[sx*.1385,.4,-.002],.05,.0685),trim:[(x,y)=>y>.335?[0,y-.335,0]:null],lo:[X0-.09,.06,-.09],hi:[X0+.09,.38,.09],s:.0175,bones:['shin'+s,'foot'+s],soft:.03,c:0xf4f3ef,pid:13});
-  slipOn(skin,s,sx,0xf1ece0,0xf7f5f0)}
+  slipOn(skin,s,sx,0xf1ece0,0xf7f5f0,SHOE)}
  // ----- hair curling out from under the beanie, and the beanie itself -----
  const lock=(a,y,l,r,k)=>{const s=Math.sin(a),c=-Math.cos(a);return C([s*.135,y,.012+c*.14],[s*(.15+k),y-l,.014+c*(.155+k)],r,r*.42)};
  skin.push({f:U(.014,...[1,-1].flatMap(q=>[lock(q*1.28,1.985,.07,.022,0),lock(q*1.95,1.965,.075,.03,.008),lock(q*2.3,1.955,.1,.034,.012),lock(q*2.7,1.945,.105,.035,.008)]),lock(3.14,1.94,.11,.036,.014),O([0,1.95,.05],[.13,.06,.115])),lo:[-.21,1.79,-.13],hi:[.21,2.03,.24],s:.0135,bones:['head'],c:HAIR,dy:BODY.HEAD_DROP});
@@ -766,9 +767,9 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  else if(pid==21.0){diffuseColor.rgb*=.8+.1*sin(atan(vBind.x,vBind.z-.008)*110.);}
 ${jortPaint}
  else if(pid==13.0){float an=atan(vBind.x-sign(vBind.x)*.14,vBind.z);diffuseColor.rgb*=.88+.12*smoothstep(-.3,.5,sin(an*30.));if(vBind.y>.318)diffuseColor.rgb*=.95;}
- else if(pid==8.0){float X=vBind.x-sign(vBind.x)*.142,tp=.05+.062*smoothstep(0.,1.,(vBind.z+.2)/.17);float u=abs(X)+max(0.,tp-vBind.y)*1.1,c=.0165;
-  float ck=mod(floor(u/c+.5)+floor((vBind.z+.3)/c),2.);diffuseColor.rgb=mix(vec3(.93,.9,.82),vec3(.055,.055,.06),ck);}
- else if(pid==9.0){if(abs(vBind.y-.034)<.0022)diffuseColor.rgb=vec3(.08);}`;
+ else if(pid==8.0){vec3 s_=vec3(vBind.x-sign(vBind.x)*.142,vBind.yz)/${SHOE};float X=s_.x,tp=.05+.062*smoothstep(0.,1.,(s_.z+.2)/.17);float u=abs(X)+max(0.,tp-s_.y)*1.1,c=.0165;
+  float ck=mod(floor(u/c+.5)+floor((s_.z+.3)/c),2.);diffuseColor.rgb=mix(vec3(.93,.9,.82),vec3(.055,.055,.06),ck);}
+ else if(pid==9.0){if(abs(vBind.y/${SHOE}-.034)<.0022)diffuseColor.rgb=vec3(.08);}`;
  return{tag:-1,skin,chain:true,longSleeve:HK?{c:o.tee,pid:1,r:.06,off:.67-CUFF}:null,tuck:HK?'pid==6.0?.17*smoothstep(.7,.88,position.y):0.0':'',body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.07})],paint,decal:()=>BEANIE.worn(),decalMat:HK?BEANIE.violet:BEANIE.mat,print:geo=>HK?shirtPrint(geo,1,.5,.5,1.625,true):shirtPrint(geo,1,.425,.425*1.125,1.635),printMat:HK?nameMat:shredMat,patch:geo=>HK?shirtPrint(geo,-1,.37,.37,1.585):shirtPrint(geo,-1,.135,.18,1.525),patchMat:HK?crestMat:chestMat}}
 // ---------- the tall one: a lean ballplayer's build. Black ribbed tank, huge 90s jeans stacking on two-tone slip-ons, choppy dark fringe, stubble ----------
 const TALL={tallboy:{jersey:0x16161a,trim:0x0c0c0f,edge:0x24242a,kick:KICKFIT}};
