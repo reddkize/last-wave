@@ -1,5 +1,7 @@
 // ---------- the three playable characters: Potsticker (ghillie), No Robo (iron war bot), Dune Nomad ----------
 // Each is a smooth body (body.js) wearing its own gear.
+// the eight wave bosses as playable skins, in boss order. Same model as the boss (BM.spec), at a player's height. Unlocked in solo Boss Battle on Hardcore (bossbattle.js)
+const BOSS_SKINS=['johnny','doug','phylis','niner','eugene','expell','shaman','bandit'],hasBossSkin=id=>!!(cfg.bossSkins&&cfg.bossSkins[id]);
 const SKINS=(()=>{
 const{ball,box,cone,lathe,ring,limb,build,gunGeo,gunMat}=CHARS.kit;
 const{sheet,strap,drape,paint}=BODY;let seed=3;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -954,10 +956,10 @@ function amySpec(){const{cone:C,oval:O,block:B,join:U,cut:X}=BODY.sdf,{smooth,cl
 const CAST={potsticker,potstickerG,robo:norobo,nomad,redskies,nomadW:wildW('B')};
 const C=new THREE.Color(),specs={};
 const dyed=hex=>{const h={};C.setHex(hex).getHSL(h);return C.setHSL(h.h,h.s*.55,h.l*.62).getHex()};
-function spec(name){return specs[name]||(specs[name]=FIT[name]?pjSpec(name):SKY[name]?skySpec(name):TALL[name]?tallSpec(name):name==='amethyst'?amySpec():name==='robo'?roboSpec():(S=>{const skin=BODY.human(S.base);seed=11;const once=f=>{const m={};return(...a)=>{const k=JSON.stringify(a);return m[k]||(m[k]=f(...a))}};
+function spec(name){if(BOSS_SKINS.includes(name))return BM.spec(BOSS_SKINS.indexOf(name));return specs[name]||(specs[name]=FIT[name]?pjSpec(name):SKY[name]?skySpec(name):TALL[name]?tallSpec(name):name==='amethyst'?amySpec():name==='robo'?roboSpec():(S=>{const skin=BODY.human(S.base);seed=11;const once=f=>{const m={};return(...a)=>{const k=JSON.stringify(a);return m[k]||(m[k]=f(...a))}};
  return{paint:S.paint,tag:S.tag,cape:S.cape,skin,wear:skin,hard:S.plates,thigh:once(S.thigh),shin:once(S.shin),arm:S.arm&&once(S.arm),body:[...S.body(),...(S.skin?S.skin():[]),...(S.base.head===false?[]:BODY.face(S.base)),...(S.glow?S.glow().map(p=>({...p,glow:1,on:'head',far:true,size:.2,y:p.at[1]})).map(p=>p.ride?{...p,on:p.ride}:p.y<.7?{...p,on:'chest'}:p):[])]}})(CAST[name]))}
-function make(name,colour){if(!CAST[name]&&!FIT[name]&&!SKY[name]&&!TALL[name]&&name!=='amethyst')name='potsticker';const S=CAST[name]||{},tag=colour&&colour!==0x22e6ff?dyed(colour):0,o=BODY.actor(name,()=>spec(name),tag,[0,1,2,3,4,5,6,7,8]);
+function make(name,colour){const bk=BOSS_SKINS.indexOf(name);if(bk<0&&!CAST[name]&&!FIT[name]&&!SKY[name]&&!TALL[name]&&name!=='amethyst')name='potsticker';const S=CAST[name]||{},tag=colour&&colour!==0x22e6ff?dyed(colour):0,o=BODY.actor(bk<0?name:'boss'+bk,()=>spec(name),bk<0?tag:0,[0,1,2,3,4,5,6,7,8]);
  // the bots carry the rifle on their back when it isn't in their hands
  if(S.slung){const s=o.slung=new THREE.Mesh(gunGeo(0),gunMat);s.castShadow=true;s.scale.setScalar(.85);s.position.set(-.14,.25,S.slung);s.rotation.order='ZYX';s.rotation.set(0,Math.PI/2,.95);s.visible=false;o.body.hook.add(s)}
  o.char=name;if(S.extra)S.extra(o);BODY.pose(o,.016,0,{hands:BODY.GRIP[0]});return o}
-return{make,spec,BEANIE,names:{potsticker:'Chumlee',potstickerG:'Chumlee',robo:'No Robo',nomad:'Dune Nomad',nomadW:'Dune Nomad',amethyst:'Amethyst',redskies:'Red Skies',pj:'PJ',pjB:'PJ',pjC:'PJ',skyshred:'Sky Shred',skyshredB:'Sky Shred',skyshredH:'Sky Shred',tallboy:'Pot'}}})();
+return{make,spec,BEANIE,names:{potsticker:'Chumlee',potstickerG:'Chumlee',robo:'No Robo',nomad:'Dune Nomad',nomadW:'Dune Nomad',amethyst:'Amethyst',redskies:'Red Skies',pj:'PJ',pjB:'PJ',pjC:'PJ',skyshred:'Sky Shred',skyshredB:'Sky Shred',skyshredH:'Sky Shred',tallboy:'Pot',johnny:'Johnny',doug:'Officer Doug',phylis:'Granny Phylis',niner:'Niner',eugene:'Eugene',expell:'Expell A’ Milli',shaman:'Shroom Shaman',bandit:'DeBandit'}}})();

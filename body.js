@@ -73,7 +73,7 @@ const M=new THREE.Matrix4(),NM=new THREE.Matrix3(),Q=new THREE.Quaternion(),E=ne
 // a hard piece from the part kit. `where` picks the bones: body, legs or arms
 // ---------- fitting clothes: everything worn is laid onto the real surface under it and bends with the same bones ----------
 // what a character has on: the smooth pieces themselves, plus belts and plates already laid on top
-function wearing(L){const all=L.filter(q=>[1,2,3,6,7,8].includes(q.pid)),of={body:all.filter(q=>q.pid===1||q.pid===6),thigh:all.filter(q=>q.pid>=6),shin:all.filter(q=>q.pid>=6),arm:all.filter(q=>q.pid<4),head:L.filter(q=>q.pid===5&&q.dy)},top=[];
+function wearing(L){const all=L.filter(q=>[1,2,3,6,7,8].includes(q.pid)||q.worn),of={body:all.filter(q=>q.pid===1||q.pid===6||q.worn==='body'),thigh:all.filter(q=>q.pid>=6&&!q.worn),shin:all.filter(q=>q.pid>=6&&!q.worn),arm:all.filter(q=>q.pid<4),head:L.filter(q=>q.pid===5&&q.dy)},top=[];
  const pick=(set,x,y,z)=>{let d=9,at=null;for(const q of set){if(x<q.lo[0]-.1||x>q.hi[0]+.1||y<q.lo[1]-.1||y>q.hi[1]+.1)continue;const e=q.f(x,y,z);if(e<d){d=e;at=q}}return[d,at]};
  const W={top,d:(k,x,y,z)=>pick(of[k],x,k==='head'?y-HEAD_DROP:y,z)[0],lift:(k,x,y,z)=>{let u=0;if(k==='body')for(const t of top)u=Math.max(u,t(x,y,z));return u},
   w:(k,x,y,z)=>{if(k==='head')return[[ID.head,1]];const q=pick(of[k],x,y,z)[1]||of[k][0];return hold(q,x,y,z)},
@@ -251,7 +251,7 @@ const UT={value:0};
 // `tuck`: how many metres a point is worn under what hangs over it (GLSL, from `position` and `pid`). It is drawn in the same place but counts as that much further away, so a loose hem always lies over it
 const under=(v,tuck)=>tuck?v.replace('#include <project_vertex>','#include <project_vertex>\n {float pid=floor(aux.z*32.0+.5),tk='+tuck+';if(tk>0.0){vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.0+tk/max(.3,length(mvPosition.xyz))),1.0);gl_Position.z=q.z/q.w*gl_Position.w;}}'):v;
 function finish(m,paint,tuck){m.onBeforeCompile=s=>{s.uniforms.uT=UT;s.vertexShader='attribute vec3 aux;varying vec3 vAux;varying vec3 vBind;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBind=position;vAux=aux;');s.vertexShader=under(s.vertexShader,tuck);
-  s.fragmentShader='uniform float uT;varying vec3 vAux;varying vec3 vBind;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(paint?'float pid=floor(vAux.z*32.0+.5);\n'+paint:'')+'\ndiffuseColor.rgb*=mix(.5,1.06,vAux.x);')
+  s.fragmentShader='uniform float uT;varying vec3 vAux;varying vec3 vBind;\n'+(paint&&paint.indexOf('//FX')>=0?s.fragmentShader.replace('void main() {',FXGLSL+'void main() {'):s.fragmentShader).replace('#include <color_fragment>','#include <color_fragment>\n'+(paint?'float pid=floor(vAux.z*32.0+.5);\n'+paint:'')+'\ndiffuseColor.rgb*=mix(.5,1.06,vAux.x);')
    .replace('#include <specularmap_fragment>','#include <specularmap_fragment>\n'+(paint&&paint.indexOf('//GLOSS')>=0?'specularStrength*=((pid>.5&&pid<2.5)||(pid>3.5&&pid<4.5)||(pid>5.5&&pid<6.5))?'+(paint.indexOf('//METAL')>=0?'.3':'1.0')+':.03;':''))
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*(.13+vAux.y*1.6);'+(paint&&paint.indexOf('//GLOSS')>=0?'\n if((pid>.5&&pid<2.5)||(pid>3.5&&pid<4.5)||(pid>5.5&&pid<6.5)){vec3 rf=reflect(-normalize(vViewPosition),normal);float sk=smoothstep(.18,.5,rf.y)*(1.0-smoothstep(.62,.9,rf.y)),sd=smoothstep(.55,.72,abs(rf.x))*(1.0-smoothstep(.82,.95,abs(rf.x)))*smoothstep(-.6,.2,rf.y);totalEmissiveRadiance+=vec3(.30,.27,.36)*(sk*.36+sd*.3)'+(paint.indexOf('//METAL')>=0?'*.55':'')+';}':''))
    .replace('#include <fog_fragment>','float rim=pow(1.0-clamp(abs(dot(normalize(vViewPosition),normal)),0.0,1.0),3.0);gl_FragColor.rgb+=vec3(1.0,.64,.42)*rim*.3*(.35+gl_FragColor.rgb);\n#include <fog_fragment>')};
@@ -489,7 +489,8 @@ function hangCloth(S){const D=panelsOf(S);if(!D)return null;return D.map(d=>{con
 const cp=[];
 function skinned(o){const p=o.body,g=geometry(p.key,p.spec,1,p.tag).g,a=g.attributes,n=a.position.count,P=a.position.array,W=a.skinWeight.array,X=a.skinIndex.array,m=p.rig.boneMatrices,out=p.cpu&&p.cpu.length===n*3?p.cpu:(p.cpu=new Float32Array(n*3));
  for(let i=0;i<n;i++){const x=P[i*3],y=P[i*3+1],z=P[i*3+2];let u=0,v=0,w=0;for(let k=0;k<4;k++){const s=W[i*4+k];if(!s)continue;const q=X[i*4+k]*16;u+=s*(m[q]*x+m[q+4]*y+m[q+8]*z+m[q+12]);v+=s*(m[q+1]*x+m[q+5]*y+m[q+9]*z+m[q+13]);w+=s*(m[q+2]*x+m[q+6]*y+m[q+10]*z+m[q+14])}out[i*3]=u;out[i*3+1]=v;out[i*3+2]=w}
- if(!g.solid){const q=g.index.array,cl=i=>X[i*4]>=N&&W[i*4]>0;g.solid=p.cloth?q.filter((_,i)=>{const t=i-i%3;return!cl(q[t])||!cl(q[t+1])||!cl(q[t+2])}):q}
+ if(!g.solid){let q=g.index.array;const cl=i=>X[i*4]>=N&&W[i*4]>0;if(p.spec().slim)q=q.filter((_,i)=>{const t=q[i-i%3]*3;return P[t+1]<2.12&&Math.abs(P[t+2])<.27}); // a boss's tall hat, big hair and backpack are not part of the target
+  g.solid=p.cloth?q.filter((_,i)=>{const t=i-i%3;return!cl(q[t])||!cl(q[t+1])||!cl(q[t+2])}):q}
  return{pos:out,idx:g.solid}}
 // distance along a ray (world space) to the drawn body, or Infinity
 function ray(o,from,dir,max){const g=o.g,p=o.body;if(p.cpuDirty!==false){p.tri=skinned(o);p.cpuDirty=false}

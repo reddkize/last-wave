@@ -10,68 +10,6 @@ const BM=(()=>{const{ball,box,cone,lathe,ring,limb,HOLD}=CHARS.kit,{sheet,strap,
  const hair=c=>[ball(c,.146,.12,.12,0,.845,.045),...[-1,1].map(s=>ball(c,.03,.07,.05,s*.13,.85,.01))];
  const cyl=(c,r0,r1,h,x,y,z,sq=1,rot)=>lathe(c,[[.001,-h/2],[r0,-h/2],[r1,h/2],[.001,h/2]],x,y,z,sq,rot);
  const orb=(c,rx,ry,rz,x,y,z)=>({c,at:[x,y,z],size:Math.max(rx,ry,rz),scale:[rx,ry,rz],kind:'pack',on:'chest',geo:n=>new THREE.SphereGeometry(1,n*2,n+3)});
- const LOOKS=[
- // Johnny: wide chaps, cowboy hat, red bandana, striped shirt
- {skin:0xc68a66,sleeve:0xd8cdb4,base:{top:0xd8cdb4,pants:0x35405c,shoe:0x5a3418,boot:.36,iris:0x3a2a18,brow:0x4a2c18,scowl:.2},
-  body:()=>[...[-.5,-.25,0,.25,.5,2.4,2.77,3.14,3.51,3.88].map(a=>strap(RED,[[a,0],[a,.54]],.026,{round:true,up:.003})),...vest(0x6a3a1c,{gape:.08}),ring(0x4a2a14,.21,.04,0,-.05,0,.68),box(GOLD,.09,.06,.03,0,-.05,-.16),
-   ...hair(0x4a2c18),ring(RED,.11,.042,0,.665,0,.9),cone(RED,.11,.17,0,.57,-.14,[Math.PI,0,0]),box(0x6a3a1c,.1,.025,.02,0,.757,-.148),
-   cyl(0x7a4a24,.33,.33,.025,0,.935,0),cyl(0x7a4a24,.17,.14,.17,0,1.03,0),ring(BLK,.165,.016,0,.965,0)],
-  leg:o=>[sheet(0x8a5a2c,[[.4,-.06],[2.7,-.06],[2.4,-.45],[.65,-.45]].map(([a,y])=>[o*a,y]),{round:true}),...[0,1,2,3,4].map(i=>cone(0xb98a52,.022,.075,o*.135,-.1-i*.08,.0,[0,0,o*-1.9]))],shin:o=>[sheet(0x8a5a2c,[[.6,-.03],[2.5,-.03],[2.3,-.24],[.8,-.24]].map(([a,y])=>[o*a,y]),{round:true}),...[0,1,2].map(i=>cone(0xb98a52,.02,.07,o*.095,-.06-i*.07,.0,[0,0,o*-1.9])),cone(GOLD,.035,.06,0,-.5,.14,[Math.PI/2,0,0])]},
- // Officer Doug: big, moustache, full uniform, custodian helmet
- {skin:0xc99271,sleeve:0x1e2c52,base:{top:0x1e2c52,pants:0x18213e,shoe:0x0e0d10,boot:.3,belly:1.22,waist:1.1,wide:1.1,arm:1.1,jaw:1.1,neck:1.15,brow:0x3a2416,scowl:.3},
-  body:()=>[sheet(0x14203c,[[-.16,.19],[.16,.19],[.2,.36],[.15,.51],[-.15,.51],[-.2,.36]],{up:.01}),ball(GOLD,.04,.05,.02,-.14,.45,-.24),...[.12,.24,.36].map(y=>ball(GOLD,.018,.018,.018,0,y,-.238)),
-   ring(BLK,.23,.045,0,-.04,0,.7),box(GOLD,.08,.06,.03,0,-.04,-.175),box(BLK,.1,.16,.09,.25,-.09,0),...[-1,1].map(s=>({...box(GOLD,.12,.024,.12,s*.215,.57,0,[0,0,s*-.3]),drop:.005})),...hair(0x3a2416),
-   box(0x3a2416,.2,.055,.05,0,.755,-.15),box(0x3a2416,.05,.09,.04,-.1,.73,-.145),box(0x3a2416,.05,.09,.04,.1,.73,-.145),
-   cyl(0x14203c,.19,.19,.03,0,.92,0),ball(0x14203c,.165,.2,.17,0,.95,0),ball(GOLD,.04,.05,.02,0,.99,-.165),ball(GOLD,.025,.04,.025,0,1.16,0)],
-  leg:o=>[box(0x8a93ab,.022,.44,.03,o*.104,-.26,0)],shin:o=>[box(0x8a93ab,.02,.2,.03,o*.078,-.13,0)]},
- // Granny Phylis: grey bun, stumpy and round, purple dress, little glasses
- {skin:0xd8a88c,sleeve:0x7a3f94,base:{top:0x7a3f94,pants:0xc59a84,shoe:0x3a2630,boot:.2,pants_top:.76,belly:1.32,waist:1.22,arm:.98,chest:1.25,brow:0x8a8884,eyes:true,scowl:.12,mouth:0x9a4a50,nose:1.1},
-  body:()=>[drape(0x7a3f94,[[.03,0,1],[-.04,0,1],[-.13,.27,.88],[-.3,.325,.88],[-.5,.375,.88]],0,all,{skirt:true,fold:7,gap:.007,cols:34,net:[10,[-.1,-.23,-.37,-.51]]}),drape(0xe8dcef,[[-.46,.374,.88],[-.51,.386,.88]],0,all,{skirt:true,fold:7,cols:34,on:0}),ring(0xe8dcef,.12,.028,0,.64,0,.9),
-   ...[.18,.3,.42].map(y=>ball(WHITE,.022,.022,.022,0,y,-.245)),
-   ball(GREY,.175,.14,.175,0,.9,.04),ball(GREY,.09,.085,.09,0,1.03,.09),ball(GREY,.07,.1,.07,-.13,.83,.05),ball(GREY,.07,.1,.07,.13,.83,.05),
-   ...glasses(0xc8a040,.037)],
-  leg:()=>[],shin:()=>[]},
- // Niner: leather cut, tattoos, mullet, beard, red cap
- {skin:0xb97e5c,sleeve:0xb97e5c,base:{top:0x2a2826,sleeve:0,fore:0x2f5a52,pants:0x2f3a52,shoe:0x15110f,boot:.34,belly:1.14,wide:1.06,arm:1.16,jaw:1.08,neck:1.15,brow:0x4a2c18,scowl:.34},
-  body:()=>[...vest(0x1c1310),sheet(WHITE,[[-.11,.28],[.11,.28],[.11,.44],[-.11,.44]],{back:true,up:.005}),sheet(RED,[[-.07,.315],[.07,.315],[.07,.405],[-.07,.405]],{back:true,up:.004,line:false}),
-   ring(GREY,.2,.025,0,-.05,0,.68),
-   ball(0x4a2c18,.15,.11,.09,0,.73,-.08),box(0x4a2c18,.18,.04,.04,0,.77,-.152),ball(0x4a2c18,.16,.12,.14,0,.84,.08),ball(0x4a2c18,.12,.2,.09,0,.67,.13),
-   ball(RED,.162,.095,.168,0,.93,0),box(RED,.19,.024,.14,0,.91,-.18)],
-  leg:o=>[sheet(0x1c1310,[[.6,-.14],[2.4,-.14],[2.2,-.38],[.8,-.38]].map(([a,y])=>[o*a,y]),{round:true})],shin:()=>[ring(GREY,.088,.012,0,-.4,0),box(GREY,.05,.04,.02,0,-.4,-.092)]},
- // Eugene: skinny, huge clear glasses, huge shoes, backpack
- {skin:0xe0b295,sleeve:0xdfe4e6,base:{top:0xdfe4e6,sleeve:.62,pants:0x6b5a3c,shoe:0x4a2c1a,sole:0xd8cfb8,boot:.2,shoeK:1.1,shoeL:1.34,wide:.8,waist:.82,belly:.84,arm:.74,leg:.74,neck:.84,jaw:.92,nose:1.25,brow:0x8a4a22,scowl:-.12,glove:null},
-  body:()=>[sheet(0x2f6a48,[[-.12,.0],[.12,.0],[.14,.3],[.09,.48],[0,.38],[-.09,.48],[-.14,.3]],{mid:[0,.25],up:.009}),strap(RED,[[0,.55],[0,.26]],.045,{up:.008}),...[-1,1].map(s=>strap(BLK,[[s*.1,.57],[s*.125,.4],[s*.13,.2]],.034)),
-   // a big, round, over-stuffed backpack: body, bulging front pouch, side pockets, carry loop and zip pull
-   ...[{...box(0x2a5ca8,.4,.5,.2,0,.3,.37),kind:'pack'},box(0x214a86,.3,.2,.07,0,.19,.5),box(0x214a86,.07,.24,.1,-.215,.2,.37),box(0x214a86,.07,.24,.1,.215,.2,.37),box(0x1a3a70,.4,.04,.205,0,.5,.37),box(0x1a3a70,.04,.5,.205,0,.3,.37),
-    {...ring(0x214a86,.06,.018,0,.585,.37,1,[0,Math.PI/2,0])},ball(GOLD,.02,.03,.015,0,.3,.545),ball(GOLD,.02,.03,.015,0,.46,.405)].map(p=>({...p,on:'chest'})),ring(BLK,.18,.022,0,-.05,0,.68),
-   ball(0x8a4a22,.153,.085,.16,0,.95,.012),...hair(0x8a4a22),ball(0x8a4a22,.1,.04,.05,.04,.955,-.12),
-   ...glasses(0xd8e8ee,.05,true)],
-  leg:()=>[],shin:()=>[...[0,1,2].map(k=>box(WHITE,.085,.012,.022,0,-.475-k*.03,-.1-k*.05)),box(0x33200f,.1,.02,.06,0,-.57,-.215)]},
- // Expell A’ Milli: tall pointed hat, long grey beard and hair, star-strewn coat
- {skin:0x5a3a2b,sleeve:0x33286e,base:{top:0x33286e,pants:0x1d1840,pants_top:.64,shoe:0x2a1a4a,boot:.3,brow:0xcfcbc2,scowl:.22,nose:1.3},
-  body:()=>[...(()=>{const R=[[.03,0],[-.05,0],[-.14,.22,.86],[-.36,.29,.86],[-.56,.355,.86],[-.75,.415,.86]];return[drape(0x33286e,R,0,all,{skirt:true,fold:7,gap:.008,cols:42,net:[10,[-.1,-.32,-.54,-.76]]}),drape(GOLD,[[-.71,.412,.86],[-.76,.427,.86]],0,all,{skirt:true,fold:7,cols:42,on:0}),...[-1,1].map(s=>drape(GOLD,R.slice(1).map(([y,r,q],i)=>[y,r&&r+.013,q]),s>0?.34:-.46,s>0?.46:-.34,{skirt:true,fold:7,gap:.02,cols:4,line:false,on:0}))]})(),ring(GOLD,.22,.03,0,-.04,0,.7),...[-1,1].map(s=>strap(GOLD,[[s*.1,.52],[s*.115,.3],[s*.085,0]],.034,{up:.005})),
-   ...[[-.165,.34],[.03,.14],[.17,.4],[-.04,.2]].map(([x,y])=>ball(0x8fe8ff,.022,.022,.011,x,y,-.19)),...[[-.17,-.3],[.17,-.45],[.02,-.6],[-.23,-.58],[.03,-.3]].map(([x,y])=>{const r=.22+(-.14-y)/.61*.195,z=-Math.sqrt(r*r-x*x)*.86;return{...ball(0x8fe8ff,.024,.024,.012,x,y,z-.004),free:true,sway:0}}),
-   
-   {...limb(0xcfcbc2,[0,.29,-.2],[0,.7,-.09],.018,.1),on:'head'},ball(0xcfcbc2,.115,.07,.085,0,.715,-.055),...[-1,1].map(q=>limb(0xe0dcd3,[q*.01,.775,-.158],[q*.115,.72,-.12],.022,.01)),box(0xcfcbc2,.06,.02,.02,-.055,.868,-.15),box(0xcfcbc2,.06,.02,.02,.055,.868,-.15),
-   ball(0xb8b4ac,.17,.2,.12,0,.76,.09),ball(0xb8b4ac,.13,.26,.09,0,.55,.14),
-   cyl(0x33286e,.32,.32,.028,0,.94,0),cone(0x33286e,.17,.58,0,1.23,.03,[.14,0,0]),ring(GOLD,.165,.02,0,.97,0),ball(0x8fe8ff,.03,.03,.02,0,1.09,-.13)],
-  leg:()=>[],shin:()=>[]},
- // Shroom Shaman: beach hippy, tie-dye, mushroom crown, flower beads
- {skin:0xc88a60,sleeve:0xc88a60,base:{top:0xe07b2a,sleeve:0,pants:0x6a3a86,shoe:0x8a6a40,boot:.2,arm:.94,baggy:.012,brow:0x6a4420,scowl:-.05,iris:0x2a5a3a},
-  body:()=>[disc(0xd63f7a,.15,0,.3,{up:.004}),disc(0x2fb3a0,.1,0,.3,{up:.003}),disc(0xf0d23a,.048,0,.3,{up:.003}),
-   ring(0x8a5a30,.2,.026,0,-.04,0,.68),...[-.2,-.07,.07,.2].map((x,i)=>({...box([0xd63f7a,0x2fb3a0][i%2],.09,.3,.03,x,-.2,-.16,[0,0,x*.5]),flap:true})),
-   ...[-.14,-.09,-.03,.03,.09,.14].map((x,i)=>ball([RED,0xf0d23a,0x2fb3a0,WHITE][i%4],.028,.028,.028,x,.55-.07*(1-Math.abs(x)*5),-.215)),
-   ball(0x8a5a26,.175,.13,.175,0,.89,.04),ball(0x8a5a26,.08,.24,.08,-.15,.68,.03),ball(0x8a5a26,.08,.24,.08,.15,.68,.03),ball(0x8a5a26,.15,.22,.08,0,.66,.12),ball(0x8a5a26,.1,.08,.07,0,.73,-.1),
-   ring(0x2fb3a0,.158,.02,0,.91,0),cyl(WHITE,.05,.04,.12,0,1.05,0),ball(RED,.15,.085,.15,0,1.13,0),...[[-.07,1.16,-.08],[.08,1.18,.02],[.01,1.2,-.05]].map(p=>ball(WHITE,.022,.018,.022,...p)),
-   ...[-.14,.14].flatMap(x=>[cyl(WHITE,.022,.018,.07,x,.99,0),ball(0x2fb3a0,.06,.035,.06,x,1.03,0)])],
-  leg:o=>[box(0xd63f7a,.03,.3,.13,o*.108,-.26,0),box(0xf0d23a,.032,.08,.08,o*.112,-.26,0,[.78,0,0])],shin:()=>[ring(0xf0d23a,.077,.015,0,-.36,0),ring(0x2fb3a0,.09,.015,0,-.12,0)]},
- // DeBandit: white tank top, baggy denim shorts, gold chain, big Afro
- {skin:0x7a4a30,sleeve:0x7a4a30,base:{top:0xe8e5dc,sleeve:0,pants:0x3f62a0,pants_len:.7,baggy:.026,shoe:0xe4e0d6,sole:0xb02c24,boot:.22,arm:1.14,wide:1.04,brow:0x120e0c,scowl:.24},
-  body:()=>[ring(BLK,.21,.03,0,0,0,.72),
-   ...[...Array(11)].map((_,i)=>{const a=-1+i*.2;return ball(GOLD,.024,.024,.02,Math.sin(a)*.14,.6-Math.cos(a)*.17,-.2)}),ball(GOLD,.05,.06,.025,0,.39,-.22),
-   ball(0x120e0c,.25,.21,.24,0,.99,.04),ball(0x120e0c,.11,.12,.14,-.15,.86,.05),ball(0x120e0c,.11,.12,.14,.15,.86,.05),box(GOLD,.014,.05,.014,.15,.79,-.04),
-   box(BLK,.21,.036,.016,0,.842,-.162),box(0x120e0c,.07,.02,.02,0,.752,-.148)],
-  leg:o=>[box(0x2c4a80,.03,.15,.12,o*.142,-.22,0)],shin:()=>[box(RED,.03,.05,.16,.075,-.52,-.04),box(RED,.03,.05,.16,-.075,-.52,-.04)]}];
  let fan=null;const fanMat=()=>{if(fan)return fan;const c=document.createElement('canvas');c.width=112;c.height=232;const g=c.getContext('2d');
   g.fillStyle='#eafbdc';g.fillRect(0,0,112,232);g.fillStyle='#2f7d4a';g.fillRect(6,6,100,220);g.fillStyle='#cdeebb';g.fillRect(13,13,86,206);
   g.fillStyle='#14532d';g.textAlign='center';g.font='900 40px system-ui';g.fillText('100',56,52);g.font='900 66px system-ui';g.fillText('$',56,138);
@@ -84,7 +22,9 @@ const BM=(()=>{const{ball,box,cone,lathe,ring,limb,HOLD}=CHARS.kit,{sheet,strap,
   1:{R:[.05,-.05,-.62],L:[-.62,-.2,-.62]},4:{R:[.1,-.1,-.5],L:[-.5,-.22,-.4]}};
  // one gun: held a little further out by the wide ones. Two guns: one each side, stocks outside the ribs, and long guns further forward
  const AT={1:[.265,.26,-.42],3:[.265,.27,-.45],5:[.265,.26,-.4]},TWO=w=>w===5?[.4,.25,-.54]:w===0?[.4,.26,-.47]:[.37,.29,-.42];const propMat=new THREE.MeshPhongMaterial({vertexColors:true,emissive:0x1a1210,shininess:16,specular:0x221a18}),specs=[];
- const spec=i=>specs[i]||(specs[i]=i===8?SKINS.spec('amethyst'):(()=>{const L=LOOKS[i],B={skin:L.skin,...L.base},skin=BODY.human(B),l={},m={};return{skin,wear:skin,thigh:o=>l[o]||(l[o]=L.leg(o)),shin:o=>m[o]||(m[o]=L.shin(o)),body:[...L.body(),...BODY.face(B)]}})());
+ // a boss's clothes on his body: bosslook.js
+ const dressed=L=>{const B={skin:L.skin,...L.base},skin=BODY.human(B),l={},m={};L.cut(skin);return{skin,wear:skin,thigh:o=>l[o]||(l[o]=L.thigh(o).flat(4)),shin:o=>m[o]||(m[o]=L.shin(o).flat(4)),body:[...L.body().flat(4),...BODY.face(B)],slim:true,paint:BLOOK.HEADER+L.paint+BLOOK.FOOT,...(L.more||{})}};
+ const spec=i=>specs[i]||(specs[i]=i===8?SKINS.spec('amethyst'):dressed(BLOOK.LK[i]));
  function model(i,dual){if(i===8)dual=true;const D=BOSSES[i],G=dual&&D.gun===5?1:D.gun,h=HOLD[G],o=BODY.actor('boss'+i,()=>spec(i),0,[G],dual?[TWO(G),[-TWO(G)[0],...TWO(G).slice(1)]]:AT[i]?[AT[i]]:null);
   o.dual=!!dual;o.grip=dual?[1,-1].map(s=>BODY.gripAt(G,[s*TWO(G)[0],...TWO(G).slice(1)])):AT[i]?BODY.gripsAt(G,AT[i]):BODY.GRIP[G];const A=ACT[i];
   if(A){const act=new THREE.Group();act.visible=false;act.position.set(.32,.48,0);act.hands=[new THREE.Vector3(...A.R),new THREE.Vector3(...A.L)];if(A.prop){const m=new THREE.Mesh(CHARS.kit.build(BODY.soften(A.prop()),0),propMat);m.castShadow=true;act.add(m)}
@@ -113,6 +53,8 @@ const BM=(()=>{const{ball,box,cone,lathe,ring,limb,HOLD}=CHARS.kit,{sheet,strap,
    halo.frustumCulled=core.frustumCulled=false;grp.add(halo,core);grp.visible=false;grp.halo=halo;(o.body&&o.body.hook||o.b).add(grp);o.chainGlow=grp}
   o.g.scale.set(D.ws,D.hy,D.ws);o.ws=D.ws;o.hy=D.hy;BODY.pose(o,.016,0,{hands:o.grip,dual:o.dual});return o}
  const warm=(i,now)=>BODY.prepare('boss'+i,()=>spec(i),0,now);
+ // their surfaces are compiled one at a time while a menu is open, once the shapes are ready, so nobody's entrance costs a frame
+ let next=0;const prime=()=>{if(next>7)return;if(BODY.jobs.size||typeof state==='undefined'||state==='play'){setTimeout(prime,600);return}const o=model(next++);R.compile(scene,cam);scene.remove(o.g);BODY.free(o);setTimeout(prime,250)};setTimeout(prime,3000);
  return{model,spec,warm}})();
 
 // ---------- entrance music: eight original five-second instrumentals, synthesised live ----------
