@@ -179,7 +179,7 @@ const SOUTHWOOD=(()=>{
   art('stables',4.8,1.2,door(-1),4.75,z0-.2,Math.PI)}
 
  // ---------- the wash: a dry riverbed between two sloping banks of red rock ----------
- const D=2.4,BX=37,BN=-27,BS=27,CR=10,WZ=6,NW=2.2,TX=BX-.3,FB=1.4,XB=32.5; // CR: radius of the town's rounded corners. NW: how wide the steps are. TX: the ends of the wash. XB, FB: the footbridges, middle and half width
+ const D=2.4,BX=37,BN=-27,BS=27,CR=10,WZ=6,NW=2.2,TX=BX-.3,FB=1.4,XB=BX-.25-FB; // CR: radius of the town's rounded corners. NW: how wide the steps are. TX: the ends of the wash. XB, FB: the footbridges at the very ends, middle and half width
  const FLIGHTS=[[-25.5,-1],[-7.5,1],[7.5,-1],[25.5,1]],NOTCH=.75; // the odd quarter metres keep every step under the middle of a raiders' tile // [x, side]
  // the banks: uneven rock slopes you can run up and slide down. hill gives their height (null where there is none: at the steps and under the bridge)
  const AB=2.55,CUT=[[-XB,FB+.15],[0,AB],[XB,FB+.15]],wob=(x,s)=>Math.sin(x*.55+s)*.15+Math.sin(x*1.3+s*2)*.08,rim=(x,s)=>6.08+wob(x,s),foot=(x,s)=>3.95+wob(x*1.1+9,s)*.8,EDGE=WZ+NOTCH;
@@ -191,17 +191,17 @@ const SOUTHWOOD=(()=>{
    const face=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),n=Math.max(1,Math.round(L/4));for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n,X=t=>x0+(x1-x0)*t,Z=t=>z0+(z1-z0)*t,u0=(X(a)+Z(a))/7,u1=(X(b)+Z(b))/7;for(const[ya,yb,c]of[[-D,-1.35,0xb04d2a],[-1.35,-.42,0xc8653a],[-.42,0,0xe0a070]])o.r.poly([V(X(a),ya,Z(a)),V(X(b),ya,Z(b)),V(X(b),yb,Z(b)),V(X(a),yb,Z(a))],c,[0,0,1,0],[[u0,ya/7],[u1,ya/7],[u1,yb/7],[u0,yb/7]])}};
    // under the bridge the bank is cut straight, so there is room to jump; behind each flight of steps too
    for(const[c,w]of CUT)face(c-w,s*WZ,c+w,s*WZ);for(const x of f)face(x-NW/2,s*EDGE,x+NW/2,s*EDGE);
-   const cuts=[-TX];for(const[c,w]of[...f.map(x=>[x,NW/2]),...CUT].sort((a,b)=>a[0]-b[0]))cuts.push(c-w,c+w);cuts.push(TX);
+   const cuts=[-TX];for(const[c,w]of[...f.map(x=>[x,NW/2]),...CUT].sort((a,b)=>a[0]-b[0]))cuts.push(Math.max(-TX,c-w),Math.min(TX,c+w));cuts.push(TX);
    const pt=(x,t)=>{const q=foot(x,s);return V(x,-D+D*t,s*(q+(rim(x,s)-q)*t))},R=[0,.3,.72,1],K=[[0xa8482a,0xb8542f],[0xc8693c,0xba5a32],[0xd97f4c,0xcb6c3e]];
-   for(let c=0;c<cuts.length;c+=2){const x0=cuts[c],x1=cuts[c+1],n=Math.max(1,Math.round((x1-x0)/1.1));for(let i=0;i<n;i++){const a=x0+(x1-x0)*i/n,b=x0+(x1-x0)*(i+1)/n,j=Math.floor((a+60)/2.2);
+   for(let c=0;c<cuts.length;c+=2){const x0=cuts[c],x1=cuts[c+1];if(x1-x0<.05)continue;const n=Math.max(1,Math.round((x1-x0)/1.1));for(let i=0;i<n;i++){const a=x0+(x1-x0)*i/n,b=x0+(x1-x0)*(i+1)/n,j=Math.floor((a+60)/2.2);
       for(let k=0;k<3;k++){const l=[pt(a,R[k]),pt(b,R[k]),pt(b,R[k+1]),pt(a,R[k+1])],e=[k===0?1:0,0,k===2?1:0,0],uv=l.map(v=>[v.x/6,(v.y+D)/7]);if(s<0){l.reverse();uv.reverse();e.reverse();e.push(e.shift())}o.r.poly(s<0?l:[l[3],l[2],l[1],l[0]].reverse(),K[k][(j+k)%2],s<0?[k===2?1:0,0,k===0?1:0,0]:e,uv)}
       const A=pt(a,1),B=pt(b,1);lips.push(s>0?[A,V(a,0,EDGE),V(b,0,EDGE),B]:[A,B,V(b,0,-EDGE),V(a,0,-EDGE)])}
     // where a slope is cut off, its side
     for(const x of[x0,x1])for(let k=0;k<3;k++)o.r.poly([V(x,-D,pt(x,R[k]).z),V(x,-D,pt(x,R[k+1]).z),pt(x,R[k+1]),pt(x,R[k])],0x9c4326,[0,0,1,0],[[0,0],[.1,0],[.1,.2],[0,.2]]);
     for(const x of[x0,x1])o.r.poly([V(x,-D,s*rim(x,s)),V(x,-D,s*EDGE),V(x,0,s*EDGE),V(x,0,s*rim(x,s))],0x9c4326,[0,0,1,0],[[0,0],[.1,0],[.1,.3],[0,.3]])}
    for(const x of f)steps(o.w,x,s*(WZ+NOTCH-7*.5),-D,-.0,[0,s],NW,C_.grey,7,.5)}
-  // both ends are closed with fallen rock
-  for(const s of[-1,1]){solid(s>0?TX:-42,-D-.5,-EDGE,s>0?42:-TX,.0,EDGE);top.push([s>0?TX:-42,-EDGE,s>0?42:-TX,EDGE]);for(let i=0;i<6;i++)o.r.poly([V(s*(TX),-D,-WZ+i*2),V(s*(TX),-D,-WZ+i*2+2),V(s*(TX),0,-WZ+i*2+2),V(s*(TX),0,-WZ+i*2)],i%2?0xb04d2a:0xc05a32,[0,0,1,0],[[i*.3,-.35],[i*.3+.3,-.35],[i*.3+.3,0],[i*.3,0]]);for(const[a,z,r]of[[1.9,-4.6,1.25],[.8,-3,1.1],[.75,-1,.85],[.7,.9,1],[.85,2.8,1.15],[1.9,4.6,1.2]])Boulder(o,s*(TX-a),z*s,r,-D)}
+  // both ends are walls of rock, with a footbridge right along the edge
+  for(const s of[-1,1]){solid(s>0?TX:-42,-D-.5,-EDGE,s>0?42:-TX,.0,EDGE);top.push([s>0?TX:-42,-EDGE,s>0?42:-TX,EDGE]);for(let i=0;i<6;i++)o.r.poly([V(s*(TX),-D,-WZ+i*2),V(s*(TX),-D,-WZ+i*2+2),V(s*(TX),0,-WZ+i*2+2),V(s*(TX),0,-WZ+i*2)],i%2?0xb04d2a:0xc05a32,[0,0,1,0],[[i*.3,-.35],[i*.3+.3,-.35],[i*.3+.3,0],[i*.3,0]]);}
   return top}
  function bridge(o){const y=1.35,w=4.2;for(let i=0;i<18;i++)o.v.box(0,y-.16,-WZ+.333+i*.6667,w,.16,.62,i%3?C_.pine:C_.grey);solid(-w/2,y-.2,-WZ-.25,w/2,y,WZ+.25);for(const s of[-1,1])o.v.box(0,y-.16,s*(WZ+.12),w,.16,.3,C_.oak);for(const s of[-1,1]){steps(o.w,0,s*(WZ+2.25),0,y,[0,-s],w,C_.oak,4,.5);for(const z of[2.4]){for(const e of[-1,1])SBO(o.v,e*1.75,-D,s*z,.34,D+y-.16,.34,C_.dark);o.k.box(0,y-.5,s*z,4.2,.3,.3,C_.dark)}}
   for(const e of[-1,1]){o.w.box(e*2.02,y-.42,0,.2,.26,WZ*2,C_.oak);for(const z of[-5.9,-2.95,0,2.95,5.9])SBO(o.v,e*2.0,y,z,.18,1.1,.18,C_.oak);for(const yy of[.45,.95])o.w.box(e*2.0,y+yy,0,.1,.13,WZ*2,C_.pine);solid(e*2-.05,y+.95,-WZ,e*2+.05,y+1.08,WZ);solid(e*2-.05,y+.45,-WZ,e*2+.05,y+.58,WZ);body(e*2-.05,y,-WZ,e*2+.05,y+1.05,WZ)}}
@@ -225,13 +225,13 @@ const SOUTHWOOD=(()=>{
   Crate(o,24.4,0,-18.6,1.35);Crate(o,24.4,1.35,-18.6,.95);Crate(o,23,0,-18.9,1.1);Crate(o,-24.4,0,18.6,1.35);Crate(o,-24.4,1.35,18.6,.95);Crate(o,-23,0,18.9,1.1);Hay(o,-26.5,0,-19);Hay(o,-26.5,.72,-19);Hay(o,31,0,17,1);Hay(o,31,.72,17,1);
   // outhouses, mirrored: two on each bank and three in each half of the wash, so nobody who comes in there stands in the open
   for(const s of[-1,1]){Outhouse(o,s*22.6,-s*9.6,s>0?0:2);Outhouse(o,s*31,s*10.4,s>0?2:0,0,0xa8784e);Outhouse(o,s*22.6,s*2.4,s>0?3:1,-D);Outhouse(o,s*28.4,-s*2.6,s>0?3:1,-D,0xa8784e);Outhouse(o,s*11.2,s*2.7,s>0?3:1,-D,0xa07a56)}
-  for(const s of[-1,1]){Saguaro(o,s*32.6,-s*19.4,3.6);Saguaro(o,-s*34.6,-s*12.4,2.8);Boulder(o,s*6.6,s*2.5,1.0,-D);Boulder(o,-s*25.4,s*.8,1.05,-D);sage(o.k,s*13.4,s*3.3,1,-D);sage(o.k,-s*4,s*3.3,1,-D);sage(o.k,s*19.4,-s*1.4,.9,-D);pear(o.k,s*35.2,s*3.4,1,-D);sage(o.k,s*35,-s*14);sage(o.k,-s*27,s*24.4);sage(o.k,s*22,s*25.6);Lamp(o,s*3.4,-s*10.6);Lamp(o,s*26.6,-s*8)}
+  for(const s of[-1,1]){Saguaro(o,s*32.6,-s*19.4,3.6);Saguaro(o,-s*34.6,-s*12.4,2.8);Boulder(o,s*6.6,s*2.5,1.0,-D);Boulder(o,-s*25.4,s*.8,1.05,-D);sage(o.k,s*13.4,s*3.3,1,-D);sage(o.k,-s*4,s*3.3,1,-D);sage(o.k,s*19.4,-s*1.4,.9,-D);pear(o.k,s*31.6,s*3.3,1,-D);sage(o.k,s*35,-s*14);sage(o.k,-s*27,s*24.4);sage(o.k,s*22,s*25.6);Lamp(o,s*3.4,-s*10.6);Lamp(o,s*26.6,-s*8)}
   // water tower between saloon and store
   {const x=.5,z=-18.6,h=4.7;tower(o,x,z,h);for(const a of[-1,1])for(const b of[-1,1])solid(x+a*1.15-.12,0,z+b*1.15-.12,x+a*1.15+.12,h,z+b*1.15+.12);solid(x-1.65,h,z-1.65,x+1.65,h+.2,z+1.65);solid(x-1.35,h+.2,z-1.35,x+1.35,h+2.6,z+1.35)}
   windmill(o,-41,30,8);
   bigSkull(o,-15.4,.1,2.7,-.95);arch(o,17);bridge(o);for(const s of[-1,1])footbridge(o,s*XB);
-  // the edge of town: a split-rail fence you can shoot through, and an unseen wall for bodies
-  for(const z of[BN,BS])fence(o,-BX+CR,z,BX-CR,z,1.35);for(const x of[-BX,BX]){fence(o,x,BN+CR,x,-WZ-.4,1.35);fence(o,x,WZ+.4,x,BS-CR,1.35)}
+  // the edge of town: a split-rail fence all the way round, without a gap, that you can shoot through, and an unseen wall for bodies
+  for(const z of[BN,BS])fence(o,-BX+CR,z,BX-CR,z,1.35);for(const x of[-BX,BX])fence(o,x,BN+CR,x,BS-CR,1.35);
   for(const a of[-1,1])for(const b of[-1,1]){const n=7,p=i=>{const t=i/n*Math.PI/2;return[a*(BX-CR+Math.sin(t)*CR),b*(BS-CR+Math.cos(t)*CR)]};for(let i=0;i<n;i++)fence(o,...p(i),...p(i+1),1.35)}
   const I=.25,R=300;for(const q of[[-R,-R,R,BN+I],[-R,BS-I,R,R],[-R,-R,-BX+I,R],[BX-I,-R,R,R]])EDGES.push({x0:q[0],y0:-50,z0:q[1],x1:q[2],y1:1e3,z1:q[3],edge:true})}
 
