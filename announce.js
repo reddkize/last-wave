@@ -1,6 +1,6 @@
 // ---------- the announcer ----------
 // humil.mp3: the first 2 seconds of the user's own clip, on every knife kill in every mode, heard by everyone in the match.
-// ann2-8.mp3: Gun Game kill streaks. An original announcer: Kokoro text-to-speech (Apache 2.0), processed here; no sounds from any other game.
+// ann2-8.mp3: Gun Game kill streaks. An original announcer: Kokoro text-to-speech (Apache 2.0), lowered to the pitch and tone of humil.mp3; no sounds from any other game.
 // Every machine sees every kill with its killer and weapon (feedAdd, ffaFeed), so each one works out for itself what to play and nothing extra is sent.
 const ANN=(()=>{const GAP=5,PUBLIC=5, // seconds allowed between two kills of a streak; from how many kills on everybody hears it (5 = Ultra Kill)
   CUES={2:'ann2',3:'ann3',4:'ann4',5:'ann5',6:'ann6',7:'ann7',8:'ann8'}; // Double, Multi, Mega, Ultra, M-M-M-Monster, Ludicrous, Holy sh*t (8 and every kill after)
