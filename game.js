@@ -42,7 +42,7 @@ const shotMats=[0x4fd84a,0xffd23b,0xff3b2a,0x5cc8ff].map(c=>new THREE.MeshBasicM
 // everybody gets built in the background from the moment the page opens: the first raiders first
 function warmAll(){RAIDERS.warm(-1,bandana);for(let i=0;i<8;i++)BM.warm(i);for(let i=0;i<8;i++)RAIDERS.warm(i,bandana)}
 // every per-life field of the player in one place: a new match and a duel respawn both start from it
-const freshP=()=>({weapon:loadout()[0],mag:WEAPONS.map((w,i)=>msize(i)),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],rocket:0,streak:0,drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,kn:false,rv:0,anim:0,tased:null,down:0,caught:null,held:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
+const freshP=()=>({weapon:loadout()[0],mag:WEAPONS.map((w,i)=>msize(i)),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,back:false,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],rocket:0,streak:0,drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,kn:false,rv:0,anim:0,tased:null,down:0,caught:null,held:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
 function resetMatch(spawnAt){whirl(null,false);sirenStop();foes.splice(0).forEach(f=>{scene.remove(f.g);BODY.free(f)});shots.splice(0).forEach(s=>scene.remove(s.m));
  P.p.copy(spawnAt||startAt());P.vel.set(0,0);Object.assign(P,freshP());P.mantle=null;
  showWeapon(me,P.weapon);clearCorpses();heard=0;hkills=hheard=0;bossDone=true;bossWait=2;bossLeft=0;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;chiefSeen=false;clearAbilities();henReset();lastYaw=0;wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
@@ -191,6 +191,7 @@ function roll(){if(P.down||P.held||P.tased||P.mantle||P.roll||P.st<27*STAM*SLR||
  P.flip=Math.abs(s)>Math.abs(f)+.05?Math.sign(s):0;P.sprintRoll=sprinting&&!P.flip;
  if(P.flip)P.dir.set(Math.cos(yaw)*P.flip,-Math.sin(yaw)*P.flip);
  else{const d=intentDir();if(!d.lengthSq())d.copy(inputDir());if(!d.lengthSq())d.set(-Math.sin(yaw),-Math.cos(yaw));P.dir.copy(d.normalize())}
+ P.back=!P.flip&&-Math.sin(yaw)*P.dir.x-Math.cos(yaw)*P.dir.y<-.5; // going backwards is a backflip: you keep facing forward, and crouch on the way down lands you in the backward slide
  P.roll=P.rollLen=P.flip?.55:.5;beep(200,.2,'triangle',.06);buzz('hzMove')}
 function toggleView(){cfg.fp=cfg.fp?0:1;saveCfg();beep(cfg.fp?1100:700,.05,'square',.04,500)}
 function swapShoulder(){shoulder=-shoulder;beep(900,.04,'square',.04,500)}
@@ -306,9 +307,10 @@ function stepPlayer(dt){if(P.offM&&!P.mantle)offWall();
  if(P.ground)P.fy=P.p.y;
  if(!P.ground&&(startMantle()||T-P.jumpAt<.6&&autoWin())){P.anim=12;return} // a jump from further out: caught as soon as the window is in reach
  stepWall();
+ if(P.ground&&P.back&&P.queued&&P.roll&&P.roll<P.rollLen*.18&&T-P.queued<1.2&&!P.tired&&P.st>=18*STAM*SLR)P.roll=0; // a slide is waiting: go from the backflip straight down into it
  if(P.ground&&!P.roll&&P.queued){if(T-P.queued<1.2&&!P.tired)slide();P.queued=0}
  if(cfg.crouchMode==='hold'&&!P.autoCr){if(!held('crouch'))stand();else if(P.ground&&!P.roll&&!P.slide&&!wantsSprint())P.crouch=true}
- P.anim=P.roll?(P.flip?2:1):P.slide?(P.slideSide?9:P.slideBack?10:3):P.crouch?4:!P.ground?5:sprint?6:0;
+ P.anim=P.roll?(P.flip?2:P.back?18:1):P.slide?(P.slideSide?9:P.slideBack?10:3):P.crouch?4:!P.ground?5:sprint?6:0;
 }
 const muzzleFlash=new THREE.Mesh(new THREE.OctahedronGeometry(.085),new THREE.MeshBasicMaterial({color:0xffc46a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
 muzzleFlash.scale.set(1,1,2.3);muzzleFlash.visible=false;me.gun.add(muzzleFlash);
@@ -334,7 +336,7 @@ function hitMe(o,d,len){
  return BODY.ray(me,o,d,len)}
 // which way the pose leans: a side slide, a side flip, or the side your legs swing over a low ledge (away from the hand on it)
 const poseSide=()=>P.anim===9?P.slideSide:P.mantle?P.mantle.small||P.mantle.vault?shoulder*(P.mantle.win?2:1):0:P.flip;
-function poseMe(dt){me.moved=true;const turned=(P.roll&&!P.flip)||(P.slide&&!P.slideSide&&!P.slideBack),face=P.mantle?Math.atan2(-P.mantle.ix,-P.mantle.iz):turned?Math.atan2(-P.dir.x,-P.dir.y):yaw;me.g.position.copy(P.p);
+function poseMe(dt){me.moved=true;const turned=(P.roll&&!P.flip&&!P.back)||(P.slide&&!P.slideSide&&!P.slideBack),face=P.mantle?Math.atan2(-P.mantle.ix,-P.mantle.iz):turned?Math.atan2(-P.dir.x,-P.dir.y):yaw;me.g.position.copy(P.p);
  // the body swings into a slide or roll over a few frames; looking around stays instant
  me.swing=(me.swing===undefined?0:me.swing)*Math.exp(-18*dt);if(P.mantle)me.swing=0;if(turned!==me.turned){me.swing=Math.atan2(Math.sin(me.g.rotation.y-face),Math.cos(me.g.rotation.y-face));me.turned=turned}
  me.g.rotation.y=face+me.swing;
@@ -701,7 +703,7 @@ const fpE=V(),fpW=V(),fpD=V(),fpDn=V(),fpGQ=new THREE.Quaternion(),fpD1=V(),fpP=
 function fpArmPlace(){if(!fpA||!me.body)return;const r=me.body.rig;
  for(let s=0;s<2;s++){fpW.copy(r.pos[fpA.H[s]]);
   // one straight sleeve from the wrist toward the player's own shoulder (just below and beside the camera), so the wrist never kinks
-  fpP.copy(cam.position).addScaledVector(fpCf.set(0,0,-1).applyQuaternion(cam.quaternion),-.1).addScaledVector(fpDn.set(0,-1,0).applyQuaternion(cam.quaternion),.95).addScaledVector(fpCr.set(1,0,0).applyQuaternion(cam.quaternion),s?-.25:.35);
+  fpP.copy(cam.position).addScaledVector(fpCf.set(0,0,-1).applyQuaternion(cam.quaternion),-.1).addScaledVector(fpDn.set(0,-1,0).applyQuaternion(cam.quaternion),.95).addScaledVector(fpCr.set(1,0,0).applyQuaternion(cam.quaternion),(s?-1:1)*(s?.25:.35)+(shoulder<0?-.1:0)); // the firing arm comes from further out, whichever arm it is
   fpP.applyMatrix4(fpInv.copy(me.g.matrixWorld).invert());fpD1.copy(fpP).sub(fpW).normalize();
   const R=fpA.rest[s];fpQa.setFromUnitVectors(R.dr,fpD1);fpT.copy(R.Wr).applyQuaternion(fpQa);fpT.negate().add(fpW);
   for(const m of[fpA.tubes[s][0],fpA.tubes[s][1],fpA.cuffs[s][0],fpA.cuffs[s][1]]){m.quaternion.copy(fpQa);m.position.copy(fpT)}
@@ -729,7 +731,7 @@ function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overla
   if(scoped){cam.position.set(p.x,p.y+(P.slide?.95:P.crouch?1.35:1.9),p.z);me.g.visible=false;cam.updateMatrixWorld();ART.tick();return}
  // first person: the camera sits at the eyes (a little ahead of the face so the head never fills the view); your body, arms and gun stay drawn below the view
  const fp=!focus&&!CINE.on&&cfg.fp&&state==='play'&&P.alive&&!P.kn;fpOn=fp;if(!fp&&fpOn0)fpMesh(false);
- if(fp){eyeF+=((P.slide||P.down?1.0:P.roll?1.4:P.crouch?1.5:1.84)-eyeF)*(1-Math.exp(-18*dt));
+ if(fp){shoulderPos+=(shoulder-shoulderPos)*(1-Math.exp(-22.43*dt));eyeF+=((P.slide||P.down?1.0:P.roll?1.4:P.crouch?1.5:1.84)-eyeF)*(1-Math.exp(-18*dt));
   const fx=-Math.sin(yaw)*.17,fz=-Math.cos(yaw)*.17,ey=V().set(p.x,p.y+eyeF,p.z),fd=V().set(fx,0,fz),fl=fd.length();fd.normalize();
   const cl=Math.min(fl,Math.max(0,rayWorld(ey,fd,fl+.25)-.25));cam.position.set(p.x+fd.x*cl,p.y+eyeF,p.z+fd.z*cl);
   if(punch>.01){punch*=Math.exp(-16*dt);cam.position.y-=punch*.02;cam.rotation.z=shoulder*punch*.006}else punch=0;
@@ -750,14 +752,14 @@ function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overla
    if(!sp_){let g=null;me.gun.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position||o.material.blending===THREE.AdditiveBlending)return;let v=true,q=o;while(q&&q!==me.gun.parent){if(!q.visible)v=false;q=q.parent}if(v&&(!g||o.geometry.attributes.position.count>g.geometry.attributes.position.count))g=o});
     if(g){if(!g.geometry.boundingBox)g.geometry.computeBoundingBox();const m=me.gun.matrixWorld.clone().invert().multiply(g.matrixWorld),bb=g.geometry.boundingBox,mn=bb.min,mx=bb.max;
      // sight point: the middle of the rifle's sight window; on the others just under the highest point, 30% back from the muzzle. centre: middle of the gun
-     const s=P.weapon===0?V().set(0,.1825,-.046):P.weapon===LONG?V().set(0,.124,.012):P.weapon===PISTOL?V().set(0,.106,.062):V().set(0,mx.y-.035,mn.z+(mx.z-mn.z)*.3),c=V().set(0,(mn.y+mx.y)/2,(mn.z+mx.z)/2);s.applyMatrix4(m);c.applyMatrix4(m);if(isFinite(s.x+s.y+s.z+c.x+c.y+c.z))sp_=fpSight[key]={s,c}}}
+     const s=P.weapon===0?V().set(0,.1825,-.046):P.weapon===LONG?V().set(0,.124,.012):P.weapon===PISTOL?V().set(0,.106,.062):V().set(0,mx.y-.035,mn.z+(mx.z-mn.z)*.3),c=V().set(0,(mn.y+mx.y)/2,(mn.z+mx.z)/2);s.applyMatrix4(m);c.applyMatrix4(m);if(isFinite(s.x+s.y+s.z+c.x+c.y+c.z)){sp_={s,c};if(!rel&&!free&&!(me.extend>.002)&&!P.twirl)fpSight[key]=sp_}}} // kept only when the gun rests in its normal place: measured mid-reload or mid-slide it would stay off-centre for good
    if(sp_){
    // [screen x, screen y (down), distance in metres at 105 FOV, use the gun centre, follow strength, lag seconds]
    const ST=fpAds>.5?[0,(P.weapon===SMG||P.weapon===SHOTGUN)?.06:P.weapon===0||P.weapon>=LONG?0:.05,1.05,0,1,.07]:tac?[.64,.0,.95,1,1,.14]:rel?[.42,.3,.95,1,.55,.28]:[.26,.1,.98,0,1,.12];
    const tanV=Math.tan(cam.fov*Math.PI/360),tanH=tanV*cam.aspect,tanRef=Math.tan(52.5*Math.PI/180),k=(1/(cfg.fpw||1))*tanRef/tanH; // the gun keeps its on-screen size whatever the FOV is set to
    const d=ST[2]*k-(ST[3]?0:P.weapon===0?.2575:fpAds>.5&&P.weapon===LONG?.62:P.weapon===PISTOL?.35:0),cr=V().set(1,0,0).applyQuaternion(cam.quaternion),cu=V().set(0,1,0).applyQuaternion(cam.quaternion),cf=V().set(0,0,-1).applyQuaternion(cam.quaternion);
    const loc=ST[3]?sp_.c:sp_.s,at=me.gun.localToWorld(loc.clone());
-   const tgt=cam.position.clone().addScaledVector(cf,d).addScaledVector(cr,ST[0]*tanH*d).addScaledVector(cu,-ST[1]*tanV*d);
+   const tgt=cam.position.clone().addScaledVector(cf,d).addScaledVector(cr,ST[0]*shoulderPos*tanH*d).addScaledVector(cu,-ST[1]*tanV*d);
    tgt.sub(at).multiplyScalar(free?0:ST[4]);if(!isFinite(tgt.x+tgt.y+tgt.z))tgt.set(0,0,0);if(!isFinite(fpOff.x+fpOff.y+fpOff.z))fpOff.set(0,0,0);fpOff.lerp(tgt,1-Math.exp(-dt/ST[5]));me.g.position.add(fpOff)}}
   ART.tick();return}
  if(fpOn0)fpMesh(false);

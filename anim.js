@@ -17,10 +17,10 @@ function crawlLeg(i,d){const a=CRAWL_DRAG[i],b=CRAWL_DRAW[i];for(let k=0;k<3;k++
 // The skeleton does the bending (body.js reads o.bent)
 const HINGE={chest:.3,lift:.75,neck:.66,head:.65};
 // ---------- survivor animation (you and teammates). Visual only: movement and hit boxes never read any of this ----------
-// st: 0 run, 1 roll, 12 mantle, 2 side flip, 3 slide, 4 crouch, 5 air, 6 sprint, 9 side slide, 10 backward slide
+// st: 0 run, 1 roll, 12 mantle, 2 side flip, 3 slide, 4 crouch, 5 air, 6 sprint, 9 side slide, 10 backward slide, 18 backflip (the dodge when you go backwards)
 const KEYS=['bx','by','bz','py','h0','h1','k0','k1','z0','z1','hy','gx','gy','gz','ox','oy','oz','ads','y0','y1','tc','oh'];
 function animate(o,st,prog,speed,dir,side,dt,ex){
- if(st===2){const f=o.a&&o.a.fp;prog=o.a?o.a.fp=f===undefined||prog<f-.3?prog:Math.max(prog,Math.min(1,prog+.12,f+dt/.55)):prog}else if(o.a)o.a.fp=undefined; // teammates' progress arrives in steps: run on between them
+ if(st===2||st===18){const f=o.a&&o.a.fp;prog=o.a?o.a.fp=f===undefined||prog<f-.3?prog:Math.max(prog,Math.min(1,prog+.12,f+dt/(st===18?.5:.55))):prog}else if(o.a)o.a.fp=undefined; // teammates' progress arrives in steps: run on between them
  o.mp=prog;const thru=st===12&&Math.abs(dir)>1;if(st===12)dir=Math.sign(dir||0);o.vlt=st===12?dir:0; // thru: the vault goes through a window, so you stay low
  if(st===11){st=10;prog=.5;o.crawl=true}else o.crawl=false; // knocked and crawling: the backward-slide belly pose held mid-ride
  const g=o.g,b=o.b;dt=Math.max(dt,1e-4);
@@ -33,13 +33,13 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
  const yw=g.rotation.y,vf=-(Math.sin(yw)*a.vx+Math.cos(yw)*a.vz),vr=Math.cos(yw)*a.vx-Math.sin(yw)*a.vz;
  const air=st===5;if(air)a.fall=Math.min(a.fall,a.vy);
  if(a.air&&!air){a.land=st===1||st===3||st===9||st===10?0:Math.min(1,.25-a.fall/11);a.fall=0}a.air=air;a.land*=Math.exp(-9*dt);
- const ads=!!(ex&&ex.ads)&&st!==1&&st!==2&&st!==9,aimUp=ads||!!(ex&&ex.firing),pitch=ex?ex.pitch:0,kick=ex?ex.kick:0;
+ const ads=!!(ex&&ex.ads)&&st!==1&&st!==2&&st!==9&&st!==18,aimUp=ads||!!(ex&&ex.firing),pitch=ex?ex.pitch:0,kick=ex?ex.kick:0;
  const moving=speed>.5,sprint=st===6,amp=moving?Math.min(1,speed/7.3):0;
  // tactical sprint (visual only): gun up in the strong hand, the other arm pumping. Any aim, fire, reload, knife or other move drops it
  const tac=sprint&&moving&&!o.knife&&!ads&&!(ex&&(ex.firing||ex.reload)),pw=o.wi===1||o.wi===8,oneHand=pw&&!ads&&!o.knife&&(st===0||st===4||st===5||st===6);
  if(moving&&(st===0||sprint||st===4||o.crawl))o.phase+=dt*(5+speed*.7);a.idle+=dt;
  const ph=o.phase,s=Math.sin(ph),T={bx:0,by:0,bz:0,py:1.14,h0:0,h1:0,k0:-.06,k1:-.06,z0:0,z1:0,hy:0,gx:0,gy:0,gz:0,ox:0,oy:0,oz:0,ads:ads?1:0,y0:0,y1:0,tc:tac?1:0,oh:oneHand?1:0};
- let brace=0,seat=0,prone=0;
+ let brace=0,seat=0,prone=0,arch=0;
  let rate=20;
  if(st===7){rate=28;const k=prog<.22?prog/.22:prog<.55?1:Math.max(0,1-(prog-.55)/.45); // tackled: down on his back, then up
   T.bx=1.4*k;T.py=1.14-.8*k;T.h0=1.6*k-T.bx;T.h1=1.25*k-T.bx;T.k0=-.3*k;T.k1=-1.5*k;T.z0=-.2*k;T.z1=.2*k;T.gx=-.9*k;T.oy=-.1*k}
@@ -49,9 +49,15 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
   T['z'+far]=-dir*Math.min(1.22*sm(prog/.24),left);T['z'+near]=dir*Math.min(A_,1.02)*(1-done);
   T['h'+near]=.16+.2*push;T['k'+near]=-.12-.5*push*sm(prog/.06)-.45*done;T['h'+far]=.1+.35*touch;T['k'+far]=-.08-.6*touch;
   T.bx=-.1-.2*push-.12*touch;T.gx=.12;T.gy=.5*side;T.oz=.1;T.oy=-.03}
+ else if(st===18){ // backflip: sink and throw the arms, leave the ground facing forward, hips up and over with the back arched, head hanging and the legs trailing loose, then the feet come through and catch you
+  const sm=smooth,L=(x,y,t)=>x+(y-x)*t,go=sm((prog-.06)/.14),mid=sm((prog-.12)/.2)*(1-sm((prog-.54)/.2)),over=sm((prog-.56)/.18),down=sm((prog-.8)/.14);rate=55;arch=mid;
+  T.bx=L(L(-.42*sm(prog/.06),.12,go),-.22,over);T.oh=1;
+  for(let i=0;i<2;i++){const e=i?1:-1;T['h'+i]=L(L(L(.95,-.42+.1*e,go),.75,over),.55,down);T['k'+i]=L(L(L(-1.25,-.62-.14*e,go),-1.0,over),-.95,down);T['z'+i]=e*L(.05,.13,go)}
+  T.gx=L(-.3,.35,go);T.gy=.25*side;T.gz=-.5*side*mid;T.ox=.16*side*go;T.oy=.04;T.oz=.02}
  else if(st===3||st===9||st===10){
   // three beats: drop onto the hip, ride it while the speed bleeds off, then push back up
-  const drop=smooth(prog/.16),up=smooth((prog-.74)/.26),ride=drop*(1-up),settle=smooth((prog-.16)/.55),scrape=Math.sin(a.idle*47)*.012*(1-settle)*ride;
+  if(st===10&&a.tail)a.dive=true;else if(st!==10)a.dive=false; // straight out of a backflip: already on the way down
+  const drop=smooth((prog+(a.dive?.09:0))/.16),up=smooth((prog-.74)/.26),ride=drop*(1-up),settle=smooth((prog-.16)/.55),scrape=Math.sin(a.idle*47)*.012*(1-settle)*ride;
   rate=26;brace=aimUp?0:ride;
   if(st===9){ // side slide: down on one hip, torso propped up, legs long, top knee crossing over. dir is the way you travel
    const sd=dir||1,low=sd>0?0:1,top=1-low; // the leg on the ground, and the one lying over it
@@ -109,21 +115,23 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
  if(ads){ // weapon up to the shoulder, following the crosshair, shoulders squared in
   rate=Math.max(rate,22);const low=st===3,flat=st===10;T.ox=flat?0:-.08*side;T.oy=flat?0:low?.14:.2;T.oz=flat?0:low?-.04:-.13;if(pw&&!flat&&!low){T.ox=-.19*side;T.oy=.11;T.oz=-.2}T.gx=pitch-T.bx*(low||flat?1:.9);T.gy=-T.by*.6;T.gz=0;
   if(st===0||sprint){T.bx=Math.max(T.bx,-.2)-.07;T.by+=.1*side;if(!moving){T.py=1.08;T.h0=.3;T.h1=-.16;T.k0=-.34;T.k1=-.22}}}
- else if(aimUp&&st!==1&&st!==2){T.gx=pitch-T.bx*.9;T.gy=-T.by}
+ else if(aimUp&&st!==1&&st!==2&&st!==18){T.gx=pitch-T.bx*.9;T.gy=-T.by}
  // knife out: low, bladed stance, and the lunge drives off the back leg
  if(o.knife&&(st===0||st===5||st===6||st===4)){const q=o.strike||0,lead=side>0?1:0,rear=1-lead,on=q>0&&st!==4;T.gx=pitch*.55-T.bx*.35;T.gy=-T.by*.5;T.gz=T.ox=T.oy=T.oz=0;
   if(!moving&&st===0&&!on){T.py=1.05+Math.sin(a.idle*2.4)*.01;T.bx=-.2;T['h'+rear]=.62-T.bx*.6;T['k'+rear]=-.62;T['h'+lead]=-.34-T.bx*.6;T['k'+lead]=-.34}
   if(on){rate=q<.42?70:26;const v=l=>BODY.strikeAt(l,q);T.bx=v([-.2,.16,.04,-.66,-.6,-.2]);T.by=0;T.bz=0;T.hy=0;if(!air)T.py=v([1.05,1.15,1.12,.81,.84,1.05]);
    T['h'+lead]=v([.1,1.2,1.5,1.28,1.2,.1])-T.bx*.6;T['k'+lead]=v([-.4,-1.7,-1.5,-1.0,-1.0,-.4]);T['h'+rear]=v([-.1,-.1,-.45,-.95,-.85,-.1])-T.bx*.6;T['k'+rear]=v([-.3,-.4,-.3,-.18,-.3,-.3]);T.gx=pitch*.7}}
  o.brace=(o.brace||0)+(brace-(o.brace||0))*ease(brace?20:30);o.braceSide=st===9?dir||1:0;o.shoulder=side;
- const c=a.c;for(const k of KEYS)c[k]+=(T[k]-c[k])*ease(k==='ads'?24:rate);
+ const c=a.c;if(st===10&&a.tail){c.bx+=a.tail[0];c.py+=a.tail[1]}if(st!==10&&st!==18)a.dive=false;a.tail=null; // out of a backflip into the slide: what was left of the turn carries on into the drop
+ for(const k of KEYS)c[k]+=(T[k]-c[k])*ease(k==='ads'?24:rate);
  // landing: an instant dip that springs back
  const L=a.land,py=c.py-.24*L,bx=c.bx-.2*L;
  // rolls and flips turn around the middle of the body, eased in and out
- const p=Math.max(0,Math.min(1,prog)),turn=st===2?flipTurn(p):st===1?(p*.45+p*p*(3-2*p)*.55)*Math.PI*2:0;
- const spin=_Q.setFromEuler(_E.set(st===1?-turn:0,0,st===2?-dir*turn:0));
+ const p=Math.max(0,Math.min(1,prog)),turn=st===2?flipTurn(p):st===18?backTurn(p):st===1?(p*.45+p*p*(3-2*p)*.55)*Math.PI*2:0;
+ const spin=_Q.setFromEuler(_E.set(st===1?-turn:st===18?turn:0,0,st===2?-dir*turn:0));
  b.quaternion.setFromEuler(_E.set(bx,c.by,c.bz,'YXZ')).premultiply(spin);
- const mid=st===1?.34:st===2?.3:0,lift=st===1?-.2*Math.sin(p*Math.PI):st===2?.36*Math.pow(Math.sin(p*Math.PI),1.3)-.3*Math.exp(-Math.pow((p-.17)/.1,2))-.26*Math.exp(-Math.pow((p-.86)/.09,2)):0;
+ const mid=st===1?.34:st===2?.3:st===18?.12:0,lift=st===1?-.2*Math.sin(p*Math.PI):st===2?.36*Math.pow(Math.sin(p*Math.PI),1.3)-.3*Math.exp(-Math.pow((p-.17)/.1,2))-.26*Math.exp(-Math.pow((p-.86)/.09,2)):st===18?.46*Math.pow(Math.sin(Math.max(0,Math.min(1,(p-.08)/.84))*Math.PI),.9)-.14*Math.exp(-Math.pow((p-.06)/.06,2))-.02*Math.exp(-Math.pow((p-.94)/.07,2)):0;
+ if(st===18&&p>.6)a.tail=[turn-Math.PI*2,lift];
  _P.set(0,mid,0).applyQuaternion(spin);b.position.set(-_P.x,py+mid-_P.y+lift,-_P.z);
  const [l0,l1]=o.legs;l0.rotation.set(c.h0+.5*L,c.hy+c.y0,c.z0);l1.rotation.set(c.h1+.5*L,c.hy+c.y1,c.z1);
  a.seat=(a.seat||0)+(seat-(a.seat||0))*ease(26);if(a.seat<.002)a.seat=0;
@@ -132,7 +140,8 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
  if(a.seat){const lead=side>0?1:0;
   for(const[i,p]of[[lead,SEAT.lead],[1-lead,SEAT.fold]]){SQ.set(p[0],p[1]*side,p[2]*side,p[3]).normalize();o.legs[i].quaternion.slerp(SQ,a.seat);o.knees[i].rotation.x+=(p[4]-o.knees[i].rotation.x)*a.seat}}
  a.prone=(a.prone||0)+(prone-(a.prone||0))*ease(26);if(a.prone<.002)a.prone=0;o.extend=a.prone;
- o.bent=a.prone*(o.crawl?.42:1);
+ a.arch=(a.arch||0)+(arch-(a.arch||0))*ease(45);if(a.arch<.002)a.arch=0;o.arch=a.arch; // the backflip bends the same hinged back, the other way up
+ o.bent=Math.max(a.prone*(o.crawl?.42:1),a.arch*.95);
  if(a.prone)for(let i=0;i<2;i++){const dr=o.crawl?Math.max(0,Math.sin(o.phase+(i?Math.PI:0)))*(moving?1:0):0,k=o.crawl?proneLeg(i,b.quaternion,0,crawlLeg(i,dr)):proneLeg(i,b.quaternion,Math.sin(a.idle*9+i*2.6)*.09);o.legs[i].quaternion.slerp(PQ,a.prone);o.knees[i].rotation.x+=(k-o.knees[i].rotation.x)*a.prone}
  // the weapon and arms turn about the shoulders, not the hips
  o.tac=c.tc;o.oh=c.oh;const gun=o.gun;gun.scale.x=side;gun.rotation.set(c.gx+kick*.07,c.gy,c.gz,'YXZ');
@@ -141,5 +150,7 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
  if(o.bent){const u=HINGE.lift*o.bent,r=.45-HINGE.chest;gun.position.y+=HINGE.chest+r*Math.cos(u)-.45;gun.position.z+=r*Math.sin(u)}}
 // how far round the flip is, in radians: quick off the floor, round by the time the first foot lands
 const flipTurn=p=>{const q=Math.max(0,Math.min(1,p/.95));return(q*.5+q*q*(3-2*q)*.5)*Math.PI*2};
+// the backflip starts slowly (the hips are highest about a quarter of the way round), whips the feet through and settles
+const backTurn=p=>{const q=Math.pow(Math.max(0,Math.min(1,(p-.05)/.9)),1.42);return q*q*(3-2*q)*Math.PI*2};
 const TAC={gx:1.1,gy:.1,gz:-.18,ox:.26,oy:-.03,oz:.06};
 const _Q=new THREE.Quaternion(),_E=new THREE.Euler(),_P=new THREE.Vector3();

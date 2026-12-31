@@ -355,12 +355,12 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
  const bq=b.quaternion,bp=b.position;
  // --- hips and spine: lean into speed changes, shoulders counter the hips, chest hinges up in the belly slide ---
  r.pos[0].set(0,-.1,0).applyQuaternion(bq).add(bp);r.pos[0].x+=Math.sin(ph)*.016*run*w;const lk=1+r.tall/(THIGH+SHIN);if(r.tall)r.pos[0].add(va.set(0,r.tall,0).applyQuaternion(bq));
- const side=o.gun.scale.x<0?-1:1,lift=(o.bent||0)*.75,lean=clamp(-p.az*.009,-.22,.22)*w,bank=clamp(-p.ax*.008,-.2,.2)*w,twist=Math.sin(ph)*.16*run*w*(1-.4*sprint),breath=Math.sin(p.t*1.9)*.014*(1-run),tumble=st===1||st===2||st===7||dead>0,square=x.dual?0:-side*(1-.6*((o.tac||0)))*(o.knife&&!tumble?strikeAt(SWING.square,o.strike):tumble?.12:x.square===undefined?.4:x.square)*(1-dead);
+ const side=o.gun.scale.x<0?-1:1,lift=(o.bent||0)*.75,lean=clamp(-p.az*.009,-.22,.22)*w,bank=clamp(-p.ax*.008,-.2,.2)*w,twist=Math.sin(ph)*.16*run*w*(1-.4*sprint),breath=Math.sin(p.t*1.9)*.014*(1-run),tumble=st===1||st===2||st===7||st===18||dead>0,square=x.dual?0:-side*(1-.6*((o.tac||0)))*(o.knife&&!tumble?strikeAt(SWING.square,o.strike):tumble?.12:x.square===undefined?.4:x.square)*(1-dead);
  r.q[0].copy(bq).multiply(rot(0,twist*.8,-Math.sin(ph)*.045*run));place(r,1);
  r.q[1].copy(bq).multiply(rot(lift*.4+lean*.5+fl*.05,square*.4,bank*.5));place(r,2);
  r.q[2].copy(bq).multiply(rot(lift+lean+breath+fl*.11,square-twist*.7+fl*fs*.16,bank+fl*fs*.05));place(r,3);
  // the head stays level and on the target
- q1.copy(r.q[2]);if(!tumble){q2.setFromEuler(e0.set((x.pitch||0)*.7+(x.crowd?.02*Math.sin(p.t*2.3):0)-fl*.1,x.look||0,(x.crowd?.05*Math.sin(p.t*1.3):0),'YXZ'));q1.slerp(q2,.86)}else if(dead)q1.multiply(rot(.35*dead,0,.25*dead*fs));
+ q1.copy(r.q[2]);if(!tumble){q2.setFromEuler(e0.set((x.pitch||0)*.7+(x.crowd?.02*Math.sin(p.t*2.3):0)-fl*.1,x.look||0,(x.crowd?.05*Math.sin(p.t*1.3):0),'YXZ'));q1.slerp(q2,.86)}else if(st===18)q1.multiply(rot(.6*(o.arch||0),0,0));else if(dead)q1.multiply(rot(.35*dead,0,.25*dead*fs));
  r.q[3].copy(r.q[2]).slerp(q1,.5);place(r,4);r.q[4].copy(q1);
  // --- legs ---
  for(let i=0;i<2;i++){const S=i?'R':'L',sx=i?1:-1,T=I['thigh'+S],K=I['shin'+S],F=I['foot'+S],hip=o.legs[i],knee=o.knees[i];
@@ -385,7 +385,9 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
   r.q[C].copy(r.q[2]);place(r,C);place(r,U);
   va.copy(h);if(job===1&&o.wi===4&&o.pumpK)va.z+=o.pumpK*PUMP_TRAVEL*CHARS.kit.HOLD[4].size;if(act)va.applyQuaternion(act.quaternion).add(act.position);else{va.x*=gun.scale.x;va.applyQuaternion(gun.quaternion).add(gun.position)}va.applyQuaternion(bq).add(bp); // goal, seen from the feet
   if(p.climb>.002&&!(p.vlt&&p.vlt===sx))va.lerp(vb.set(sx*CL.w,CL.y,CL.z).addScaledVector(sideFx(k),1),p.climb);
-  if(freeK>.002&&job===1&&!(p.climb>.5)){const f=sx*cs*pump;vb.set(sx*(.1+.07*(1-pump)),-.4+.2*Math.max(0,f)*pump-.04*pump,-.03-.3*f).applyQuaternion(r.q[2]).add(r.pos[U]);va.lerp(vb,freeK)}
+  if(freeK>.002&&job===1&&!(p.climb>.5)){const f=sx*cs*pump;vb.set(sx*(.1+.07*(1-pump)),-.4+.2*Math.max(0,f)*pump-.04*pump,-.03-.3*f).applyQuaternion(r.q[2]).add(r.pos[U]);
+   if(st===18)vb.set(sx*(.3+.16*(o.arch||0)),.05+.2*(o.arch||0),-.3+.45*(o.arch||0)).applyQuaternion(r.q[2]).add(r.pos[U]); // the free arm is flung wide
+   va.lerp(vb,freeK)}
   vm.set(0,0,-1);if(!act)vm.applyQuaternion(gun.quaternion);if(x.palm&&!k)vm.copy(x.palm);vm.applyQuaternion(bq);
   if(dead){vb.set(sx*(.55+.12*fs*sx),.25,.12*sx*fs).applyQuaternion(r.q[2]).add(r.pos[2]);va.lerp(vb,smooth(dead*1.4))}
   va.sub(r.pos[0]);if(p.fresh)p.hand[k].copy(va);else p.hand[k].lerp(va,ease(tumble?60:swap!==p.swap?20:70));
@@ -421,7 +423,7 @@ const v_climb=new THREE.Vector3();
 // The points live in the world, so running, turning, jumping and stopping all pull on them. Worked out in the body's own frame, against the torso, legs and floor
 const CAPS=[['hips','chest',.15,.165],['thighR','shinR',.115,.08],['thighL','shinL',.115,.08],['shinR','footR',.08,.07],['shinL','footL',.08,.07]].map(([a,b,r,q])=>[ID[a],ID[b],r,q]);
 function drapeStep(o,dt,st){const p=o.body,r=p.rig,m=r.boneMatrices,C=p.cloth,g=o.g,P=g.position,sx=g.scale.x,sy=g.scale.y,cs=Math.cos(g.rotation.y),sn=Math.sin(g.rotation.y),live=p.lod<2;
- const air=st===5||st===1||st===2||st===7;p.wind=(p.wind||p.seed*3)+dt;const t=p.wind,steps=live?Math.min(4,Math.max(1,Math.ceil(dt/.009))):0,h=steps?dt/steps:0;
+ const air=st===5||st===1||st===2||st===7||st===18;p.wind=(p.wind||p.seed*3)+dt;const t=p.wind,steps=live?Math.min(4,Math.max(1,Math.ceil(dt/.009))):0,h=steps?dt/steps:0;
  for(const c of C){const d=c.d,n=d.n,K=d.cols,R=d.R,X=c.x,V=c.v,T=c.t,rest=d.rest;
   // where each point would be if the cloth were stiff
   for(let i=0;i<n;i++){const x=rest[i*3],y=rest[i*3+1],z=rest[i*3+2];let u=0,v=0,w=0;for(const[b,k]of d.base[i]){const q=b*16;u+=k*(m[q]*x+m[q+4]*y+m[q+8]*z+m[q+12]);v+=k*(m[q+1]*x+m[q+5]*y+m[q+9]*z+m[q+13]);w+=k*(m[q+2]*x+m[q+6]*y+m[q+10]*z+m[q+14])}T[i*3]=u;T[i*3+1]=v;T[i*3+2]=w}

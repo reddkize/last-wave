@@ -48,7 +48,7 @@ const PARK=(()=>{
   const v=P.vel.length(),far=Math.hypot(P.p.x-mark.p.x,P.p.z-mark.p.z)>.8||Math.abs(P.p.y-mark.p.y)>.8;top=Math.max(top,v);if(!running&&far)running=true;if(running)run+=dt;
   const n={s:P.slide>0,r:P.roll>0,m:!!P.mantle};
   if(n.s&&!was.s)move(P.slideSide?'SIDE SLIDE':P.slideBack?'BACK SLIDE':'SLIDE');
-  if(n.r&&!was.r)move(P.flip?'FLIP':'ROLL');
+  if(n.r&&!was.r)move(P.flip?'FLIP':P.back?'BACKFLIP':'ROLL');
   if(n.m&&!was.m)move(P.mantle.small||P.mantle.vault?'VAULT':'MANTLE');
   was=n}
  // timing moves are named where they happen, the mistimed hop too: that is the one you want to know about
