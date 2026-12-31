@@ -27,10 +27,10 @@ function botTrim(){if(net.role!=='host'||net.match)return;const mode=hostPeer()?
  if(ch){botPublish();if(screen_==='lobby')show('lobby')}}
 const botHere=()=>peers().some(p=>p.bot);
 // ----- match -----
-function botsBegin(m,ids,spots){if(net.role!=='host')return;for(const b of net.bots){const i=ids.indexOf(b.id),at=spots&&spots[Math.max(0,i)];if(at)b.p.set(at.x,at.y,at.z);Object.assign(b,{alive:true,hp:duelHP(),sh:duelSH(),prot:3,respawn:0,cool:1,burst:0,vy:0,shots:0,applied:{},tm:0});
+function botsBegin(m,ids,spots){if(net.role!=='host')return;for(const b of net.bots){b.ammo=1;const i=ids.indexOf(b.id),at=spots&&spots[Math.max(0,i)];if(at)b.p.set(at.x,at.y,at.z);Object.assign(b,{alive:true,hp:duelHP(),sh:duelSH(),prot:3,respawn:0,cool:1,burst:0,vy:0,shots:0,applied:{},tm:0});
   Object.assign(b.pres,{mm:m,X:{},KB:{},LH:{},a:[0,0,0,1,0,botGun(b)],al:1,hp:duelHP(),sh:duelSH(),H:duelHP(),pr:1})}}
-// what a bot carries follows the game style, like everyone else: the sniper in Snipers Only, the revolver in One in the Chamber, its own step of the ladder in Gun Game, otherwise the rifle
-const botGun=b=>{const s=ffaSub();return s==='sniper'?SNIPER:s==='chamber'?1:s==='gun'?LADDER[Math.min(LADDER.length-1,net.gg&&net.gg[b.id]||0)]:0};
+// what a bot carries follows the game style, like everyone else: the sniper in Snipers Only, the revolver in One in the Chamber (the knife once its one bullet is spent), its own step of the ladder in Gun Game, otherwise the rifle
+const botGun=b=>{const s=ffaSub();return s==='sniper'?SNIPER:s==='chamber'?b.ammo?1:KNIFE:s==='gun'?LADDER[Math.min(LADDER.length-1,net.gg&&net.gg[b.id]||0)]:0};
 // how it uses each gun: distance it likes, furthest shot, rounds per burst (at least, plus up to)
 const BOT_USE={0:[0,60,4,5],1:[2,45,1,0],2:[-99,2.3,1,0],3:[-3,32,6,8],4:[-4,22,1,0],5:[14,60,1,0]};
 const botEye=(p,h=1.7)=>V().set(p.x,p.y+h,p.z);
@@ -49,7 +49,7 @@ function botsStep(dt){if(net.role!=='host'||net.mode!=='ffa'||!net.match||!net.b
  for(const b of net.bots){const take=(who,tot)=>{const k=who+'>'+b.id,add=(+tot||0)-(b.applied[k]||0);if(add>0){b.applied[k]=+tot;botHurt(b,add,who)}};
   take(myself()?.peer,net.pvp[b.id]);for(const p of real)if(!p.sameTab)take(p.peer,p.presence.X&&p.presence.X[b.id])}
  for(const b of net.bots){const pr=b.pres;b.tm+=dt;
-  if(!b.alive){b.respawn-=dt;if(b.respawn<=0){const everyone=[...humans,...net.bots.filter(o=>o!==b&&o.alive).map(o=>o.p)];const n=spawnPoint(everyone,30,65);b.p.set(n.x,n.y,n.z);Object.assign(b,{alive:true,hp:duelHP(),sh:duelSH(),prot:2.5,cool:.8,burst:0});pr.al=1}
+  if(!b.alive){b.respawn-=dt;if(b.respawn<=0){const everyone=[...humans,...net.bots.filter(o=>o!==b&&o.alive).map(o=>o.p)];const n=spawnPoint(everyone,30,65);b.p.set(n.x,n.y,n.z);Object.assign(b,{alive:true,hp:duelHP(),sh:duelSH(),prot:2.5,cool:.8,burst:0,ammo:1});pr.al=1}
    else{pr.al=0}}
   else{b.prot=Math.max(0,b.prot-dt);b.cool-=dt;
    const T_=botTargets(b);let tgt=null,td=1e9,tsee=false;
@@ -65,7 +65,7 @@ function botsStep(dt){if(net.role!=='host'||net.mode!=='ffa'||!net.match||!net.b
     if(b.cool<=0&&td<U[1]){ // the rifle fires bursts of 4 to 8 rounds at its own rate; every other gun keeps its own rate, magazine and reload
      const W=WEAPONS[G];if(b.burst<=0)b.burst=U[2]+(Math.random()*U[3]|0);b.burst--;
      if(G===SNIPER)b.cool=(W.rate+Math.random()*.7)/.9;
-     else{b.cool=W.rate/.9;if(b.burst<=0)b.cool=G&&U[2]===1?b.cool+Math.random()*.25:(.3+Math.random()*.45)/.9;if(G&&W.size&&--b.mag<=0){b.mag=msize(G);b.cool=Math.max(b.cool,(W.each?W.reload*msize(G):W.reload)/.9)}}
+     else{b.cool=W.rate/.9;if(b.burst<=0)b.cool=G&&U[2]===1?b.cool+Math.random()*.25:(.3+Math.random()*.45)/.9;if(G===1&&ffaSub()==='chamber')b.ammo=0;else if(G&&W.size&&--b.mag<=0){b.mag=msize(G);b.cool=Math.max(b.cool,(W.each?W.reload*msize(G):W.reload)/.9)}}
      b.shots++;pr.a[4]=b.shots;
      const lands=Math.random()<(G===KNIFE?.7:BOT_ACC),hd=Math.random()<.12;if(G!==KNIFE)pr.tr=botTrace(b,tgt,lands,hd);if(lands){const head=hd,dmg=G===KNIFE?KNIFE_PVP*(head?2:1):power(W,td,head,false)*(W.pellets?W.pellets*(.5+Math.random()*.4):1);pr.LH[tgt.id]=[G,head?1:0];
       if(tgt.human)pr.X[tgt.id]=(pr.X[tgt.id]||0)+dmg;else botHurt(tgt.bot,dmg,b.id,head,G)}}}

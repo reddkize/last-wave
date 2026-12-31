@@ -14,8 +14,8 @@ let heard=0,hkills=0,hheard=0,bossDone=true,bossWait=2,evoMode=false; // evoMode
 const EVO={easy:['Easy',.75],normal:['Normal',1],hard:['Hard',1.25],hardcore:['Hardcore',1.5]};let evoTier='normal',evoDone=0;const tally={shots:0,hits:0};
 // Duel: rounds of one life each, first to 3 round wins; every round starts with 150 health (a boss's) plus the boss shield (250 as two bars of 125)
 // Free For All: a quarter less of both (112 + 188 = 300)
-let FFA_TIME=360;const DUEL_WINS=3,DUEL_HP=150,DUEL_LIVES=1,DUEL_SHIELD=250,duelHP=()=>net.mode==='ffa'?112:DUEL_HP,duelSH=()=>net.mode==='ffa'?188:DUEL_SHIELD,duelT=[],duelOn=()=>(net.mode==='duel'||net.mode==='ffa')&&!!net.match,ffaOn=()=>net.mode==='ffa'&&!!net.match,FFA_RESPAWN=3;
-// Free For All styles: '' normal, 'gun' Gun Game (one gun, each kill moves you up a ladder), 'chamber' One in the Chamber (revolver only, one round, reload after every shot), 'sniper' Snipers Only (sniper and knife)
+let FFA_TIME=360;const DUEL_WINS=3,DUEL_HP=150,DUEL_LIVES=1,DUEL_SHIELD=250,duelHP=()=>net.mode==='ffa'?ffaSub()==='chamber'?1:112:DUEL_HP,duelSH=()=>net.mode==='ffa'?ffaSub()==='chamber'?1:188:DUEL_SHIELD,duelT=[],duelOn=()=>(net.mode==='duel'||net.mode==='ffa')&&!!net.match,ffaOn=()=>net.mode==='ffa'&&!!net.match,FFA_RESPAWN=3;
+// Free For All styles: '' normal, 'gun' Gun Game (one gun, each kill moves you up a ladder), 'chamber' One in the Chamber (revolver and knife, one health and one shield, one bullet: a kill gives it back, a miss does not), 'sniper' Snipers Only (sniper and knife)
 const ffaSub=()=>ffaOn()?net.msub||'':'',msize=i=>ffaSub()==='chamber'&&i===1?1:WEAPONS[i].size,SUBS={'':'Normal',gun:'Gun Game',chamber:'One in the Chamber',sniper:'Snipers Only'};
 const accuracy=()=>tally.shots?tally.hits/tally.shots*100:0,BB_TIER={easy:{hp:.6,sk:0},normal:{hp:1,sk:.35},hard:{hp:1.35,sk:.55},hardcore:{hp:1.7,sk:.8}}, // Boss Battle: its own steps, on the whole bar (health and the shield you also have), and the skill the boss starts with
  tough=()=>BB.on?BB_TIER[evoTier].hp:HPX[bossTier()]*squadUp()*(henWaves()?BOSS_UP[bossTier()].hp:1);
@@ -192,11 +192,11 @@ function roll(){if(P.down||P.held||P.tased||P.mantle||P.roll||P.st<27*STAM*SLR||
  P.roll=P.rollLen=P.flip?.55:.5;beep(200,.2,'triangle',.06);buzz('hzMove')}
 function toggleView(){cfg.fp=cfg.fp?0:1;saveCfg();beep(cfg.fp?1100:700,.05,'square',.04,500)}
 function swapShoulder(){shoulder=-shoulder;beep(900,.04,'square',.04,500)}
-// Revolver, shotgun and sniper load one round at a time: `reload` is the time per round (old whole reload / rounds: revolver 2.6/6, shotgun 1.9/8), so stopping early keeps what is already in.
+// Revolver, shotgun and sniper load one round at a time: `reload` is the time per round (revolver and Long Rifle: twice the time between shots), so stopping early keeps what is already in.
 // Every number that decides how good a gun is, in one place. dmg = body damage; head and legs multiply it;
 // full damage to `near` metres, sliding to `min` times that at `far`. Shotgun: pellets, and how wide they spread aimed and from the hip
 const WEAPONS=[{name:'RIFLE',size:30,rate:.12,reload:1.5,auto:true,dmg:26,head:2.5,near:30,far:65,min:.65},
- {name:'REVOLVER',size:6,rate:.66,reload:.4763,each:true,dmg:100,head:2,legs:.5,near:15,far:32,min:.5},{name:'KNIFE',size:0,rate:.4,dmg:50},
+ {name:'REVOLVER',size:6,rate:.66,reload:1.32,each:true,dmg:100,head:2,legs:.5,near:15,far:32,min:.5},{name:'KNIFE',size:0,rate:.4,dmg:50},
  {name:'SMG',size:35,rate:.075,reload:1.25,auto:true,dmg:21,head:1.9,near:9,far:21,min:.3},
  {name:'SHOTGUN',size:8,rate:.55,reload:.26125,each:true,dmg:13,head:1.5,near:17.5,far:43.5,min:.5,pellets:10,ads:.03,hip:.044},
  {name:'SNIPER',size:6,rate:1.265,reload:.99,each:true,dmg:1000,head:1,near:300,far:301,min:1,half:true},
@@ -212,7 +212,9 @@ const carried=()=>P.rocket?[...loadout(),ROCKET]:loadout(); // the knife is not 
 // full damage up to `near` metres, sliding down to `min` times that at `far`
 const falloff=(d,near,far,min)=>d<=near?1:d>=far?min:1-(1-min)*(d-near)/(far-near);
 const power=(w,d,head,legs)=>w.dmg*(head?w.head:legs?w.legs||1:1)*falloff(d,w.near,w.far,w.min);
-function reload(){const w=WEAPONS[P.weapon];if(!P.down&&!P.mantle&&!P.rev&&!P.tased&&w.size&&!P.reload&&P.mag[P.weapon]<msize(P.weapon)){P.reload=w.reload;P.twirl=0;reloadStart(P.weapon)}}
+// One in the Chamber: there is nothing to reload with. A kill of any kind puts the one bullet back, ready to fire at once
+function chamberKill(){if(ffaSub()!=='chamber'||!P.alive)return;P.mag[1]=1;P.ready[1]=0;if(P.weapon===1)P.cool=0;reloadRound(1,true)}
+function reload(){const w=WEAPONS[P.weapon];if(ffaSub()==='chamber'){if(!P.mag[1]&&P.weapon===1&&P.cool<=0){P.cool=.2;beep(1500,.025,'square',.05,900)}return}if(!P.down&&!P.mantle&&!P.rev&&!P.tased&&w.size&&!P.reload&&P.mag[P.weapon]<msize(P.weapon)){P.reload=w.reload;P.twirl=0;reloadStart(P.weapon)}}
 function pickWeapon(i){if(i===P.weapon||i===undefined||i===ROCKET&&!P.rocket)return;if(P.weapon!==KNIFE)P.lastGun=P.weapon;P.strike=null;P.weapon=i;P.reload=0;P.tapped=false;P.cool=Math.max(.2875,(P.ready[i]||0)-T);// weapon swap is 15% slower (.25 s before); swapping never skips a gun's delay
  stopReload();P.twirl=0;beep(700,.05,'triangle',.05,300);if(i===1)twirl();if(i!==KNIFE&&!P.mag[i])reload()}
 function switchWeapon(step){const o=carried();if(P.weapon===KNIFE)return pickWeapon(o.includes(P.lastGun)?P.lastGun:o[0]);pickWeapon(o[(o.indexOf(P.weapon)+step+o.length)%o.length])}

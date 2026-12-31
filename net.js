@@ -150,7 +150,7 @@ function ggFeed(k,v,lh){if(ffaSub()!=='gun'||k==='_'||k===v)return;const g=net.g
  if((g[k]||0)>=fin){if(knife&&!net.ggWin)net.ggWin=k}else{g[k]=(g[k]||0)+1;if(k===me_)ggApply()}
  if(knife&&(g[v]||0)>0){g[v]--}}
 function ffaFeed(killer,victim){const me_=myself()?.peer;let lh=(killer===me_?net.lh:net.lhSeen&&net.lhSeen[killer])?.[victim];if(killer==='_')lh=[ROCKET,0];ggFeed(killer,victim,lh);
- if(victim===me_)streakReset();else if(killer===me_&&!(lh&&lh[0]===ROCKET))streakUp();feedAdd(pname(killer),pname(victim),lh?lh[0]:-1,lh&&lh[1],killer===me_,victim===me_)}
+ if(victim===me_)streakReset();else if(killer===me_){if(!(lh&&lh[0]===ROCKET))streakUp();chamberKill()}else if(net.role==='host'){const b=net.bots.find(b=>b.id===killer);if(b)b.ammo=1}feedAdd(pname(killer),pname(victim),lh?lh[0]:-1,lh&&lh[1],killer===me_,victim===me_)}
 function kfPush(k,label,w,h){(net.kfOut||(net.kfOut=[])).push([++net.kfSeq,k,label,w,h?1:0]);if(net.kfOut.length>8)net.kfOut.shift()}
 function kfRead(list){const me_=myself()?.peer;for(const e of list){if(e[0]<=net.kfSeen)continue;net.kfSeen=e[0];feedAdd(e[1]===me_?'You':pname(e[1]),e[2],e[3],e[4],e[1]===me_,false)}}
 function ffaScores(){const me_=myself()?.peer,rows=(net.party||[]).map((id,i)=>{let k=0,d=0;for(const v in net.kbSeen||{}){const c=net.kbSeen[v];if(c&&c[id])k+=c[id]}for(const q in(net.kbSeen||{})[id]||{})d+=net.kbSeen[id][q];const m=net.mates.get(id);

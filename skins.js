@@ -453,7 +453,7 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  const HK=!!o.hockey,HEM=HK?.9:.93,CUFF=HK?.635:.3,A=[.62,-.785],WT=HK?[[.8,.268,.212],[.93,.264,.202],[1.12,.252,.176],[1.32,.246,.15],[1.48,.262,.152],[1.62,.264,.142],[1.8,.25,.142]]:[[.8,.25,.178],[.93,.245,.172],[1.12,.23,.152],[1.32,.23,.138],[1.48,.255,.146],[1.62,.262,.14],[1.8,.25,.142]],body=tube(WT,2.7);
  if(HK)for(const q of skin)if(q.pid===3||q.pid===4){const f=q.f;q.f=(x,y,z)=>Math.max(f(x,y,z),.55-(Math.abs(x)-.245)*.62+(y-1.61)*.785)} // bare arm only from just inside the cuff
  const core=(x,y,z)=>{const s=(y-(1.752-.3*Math.abs(x)-.42*Math.max(0,-z)-.1*Math.max(0,z)))*.957,d=body(x,y,z),h=clamp(.5+.5*(s-d)/.05,0,1);return d+(s-d)*h+.05*h*(1-h)};
- const arm=sx=>{const p=t=>[sx*(.245+A[0]*t),1.61+A[1]*t,0];return U(.05,O([sx*.25,1.606,0],[.098,.09,.098]),C(p(.02),p(.17),.092,.104),...(HK?[C(p(.12),p(.53),.102,.066),C(p(.5),p(.72),.064,.14)]:[C(p(.15),p(.5),.103,.137)]))};
+ const arm=sx=>{const p=t=>[sx*(.245+A[0]*t),1.61+A[1]*t,0];return U(.05,O([sx*.25,1.606,0],[.098,.09,.098]),C(p(.02),p(.17),.092,.104),...(HK?[C(p(.12),p(.38),.102,.078),C(p(.36),p(.72),.079,.066)]:[C(p(.15),p(.5),.103,.137)]))};
  const tee=U(.055,U(.075,core,arm(1),arm(-1)),O([.1,1.5,-.088],[.105,.085,.07]),O([-.1,1.5,-.088],[.105,.085,.07]),O([.11,1.52,.07],[.105,.12,.075]),O([-.11,1.52,.07],[.105,.12,.075]));
  const along=(x,y)=>(Math.abs(x)-.245)*A[0]+(y-1.61)*A[1],out=(x,y,z)=>smooth((core(x,y,z)-.002)/.115);
  // who carries it: chest and spine for the body, collarbone over the top, the upper arm for everything outside the body line
@@ -461,7 +461,7 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
   const fo=HK?smooth((along(x,y)-.35)/.16+.5):0;return[[ID['uarm'+S],a*(1-fo)],[ID['farm'+S],a*fo],[ID['clav'+S],(1-a)*c],[ID.chest,b*(1-t)],[ID.spine,b*t*.6*(1-h)],[ID.hips,b*t*(.4+.6*h)*(1-g)],[ID['thigh'+S],b*t*(.4+.6*h)*g*(.5+Math.min(.5,Math.abs(x)*4))],[ID['thigh'+(x>0?'L':'R')],b*t*(.4+.6*h)*g*(.5-Math.min(.5,Math.abs(x)*4))]].filter(q=>q[1]>.004).sort((p,q)=>q[1]-p[1]).slice(0,4).map((q,i,l)=>[q[0],q[1]/l.reduce((m,e)=>m+e[1],0)])};
  const turn=(a,b)=>{const v=Math.atan2(a,b)/6.28319;return v<0?v+1:v},HY=[1.25,1.09,HEM];
  const hemNet={skirt:true,pad:HK?.036:.024,cols:8,ys:HY,w:teeW,k:150,round_:HK?.08:.05,ring:(u,r)=>{const a=u*6.28319,[w,d]=lerp(WT,HY[r]);return[Math.sin(a)*w,HY[r],Math.cos(a)*d]},round:(x,y,z)=>turn(x/.24,z/.15),down:(x,y,z)=>y>=HY[0]||out(x,y,z)>.5?0:y>HY[1]?(HY[0]-y)/(HY[0]-HY[1]):1+(HY[1]-y)/(HY[1]-HY[2])};
- const T0=HK?.5:.1,CR=HK?[.072,.108]:[.1,.12],cuffNet=sx=>({skirt:true,free:true,cols:5,ys:HK?[1.22,1.112]:[1.53,1.36],w:teeW,k:110,reach:.03,round_:HK?.034:.026, // the cuff may swing, but never further than the gap between sleeve and arm
+ const T0=HK?.5:.1,CR=HK?[.075,.07]:[.1,.12],cuffNet=sx=>({skirt:true,free:true,cols:5,ys:HK?[1.22,1.112]:[1.53,1.36],w:teeW,k:110,reach:.03,round_:HK?.034:.026, // the cuff may swing, but never further than the gap between sleeve and arm
  
   ring:(u,r)=>{const a=u*6.28319,t=r?CUFF:T0,q=CR[r]*Math.cos(a);return[sx*(.245+A[0]*t+.785*q),1.61+A[1]*t+.62*q,CR[r]*Math.sin(a)]},
   round:(x,y,z)=>turn(z,(Math.abs(x)-.245)*.785+(y-1.61)*.62),down:(x,y,z)=>x*sx<=0?0:Math.min((along(x,y)-T0)/(CUFF-T0),(core(x,y,z)-.04)/.09)});
@@ -534,7 +534,7 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  else if(pid==8.0){float X=vBind.x-sign(vBind.x)*.142,tp=.05+.062*smoothstep(0.,1.,(vBind.z+.2)/.17);float u=abs(X)+max(0.,tp-vBind.y)*1.1,c=.0165;
   float ck=mod(floor(u/c+.5)+floor((vBind.z+.3)/c),2.);diffuseColor.rgb=mix(vec3(.93,.9,.82),vec3(.055,.055,.06),ck);}
  else if(pid==9.0){if(abs(vBind.y-.034)<.0022)diffuseColor.rgb=vec3(.08);}`;
- return{tag:-1,skin,longSleeve:HK?{c:o.tee,pid:1,r:.07,off:.67-CUFF}:null,tuck:HK?'pid==6.0?.17*smoothstep(.7,.88,position.y):0.0':'',body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.07})],paint,decal:()=>BEANIE.worn(),decalMat:HK?BEANIE.violet:BEANIE.mat,print:geo=>HK?shirtPrint(geo,1,.42,.42,1.6):shirtPrint(geo,1,.425,.425*1.125,1.635),printMat:HK?nameMat:shredMat,patch:geo=>HK?shirtPrint(geo,-1,.37,.37,1.585):shirtPrint(geo,-1,.135,.18,1.525),patchMat:HK?crestMat:chestMat}}
+ return{tag:-1,skin,longSleeve:HK?{c:o.tee,pid:1,r:.06,off:.67-CUFF}:null,tuck:HK?'pid==6.0?.17*smoothstep(.7,.88,position.y):0.0':'',body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.07})],paint,decal:()=>BEANIE.worn(),decalMat:HK?BEANIE.violet:BEANIE.mat,print:geo=>HK?shirtPrint(geo,1,.42,.42,1.6):shirtPrint(geo,1,.425,.425*1.125,1.635),printMat:HK?nameMat:shredMat,patch:geo=>HK?shirtPrint(geo,-1,.37,.37,1.585):shirtPrint(geo,-1,.135,.18,1.525),patchMat:HK?crestMat:chestMat}}
 // ---------- the tall one: a lean ballplayer's build. Black ribbed tank, huge 90s jeans stacking on two-tone slip-ons, choppy dark fringe, stubble ----------
 const TALL={tallboy:{tank:0x17171b,denim:0x34588f,shoe:0xb0202b,sole:0xf5f2ea}};
 const tattooMat=(()=>{let m=null;return()=>{if(m)return m;const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');x.strokeStyle='#1b1d22';x.lineCap=x.lineJoin='round';
