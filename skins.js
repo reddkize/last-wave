@@ -460,29 +460,48 @@ function armWrap(geo){const P=geo.attributes.position,N=geo.attributes.normal,A=
 // ---------- the baggy pants: enormous from the hip down, cloth stacked in ruffles at the knee, then gathered into a soft cuff on top of the shoe. Pot, and PJ's black outfit ----------
 const CORD=0x25130b,WASHED=0x34588f;
 // denim: the same pair in Pot's old washed blue jean cloth (PJ's black outfit)
-function cords(skin,denim){const{ID,smooth,clamp}=BODY,hyp=Math.hypot,CUFF=.158,TOP=.212,PY=.56;
+// jorts: cut off open under the knee, from {colour, fade, thread, black} (Sky Shred), with the pocket higher and 10% smaller
+function cords(skin,denim,jorts){const{ID,smooth,clamp}=BODY,hyp=Math.hypot,HEM=.445,CUFF=jorts?HEM:.158,TOP=.212,PY=jorts?.665:.56,PK=jorts?.9:1;
  const lerp=(T,y)=>{let i=1;while(i<T.length-1&&y>T[i][0])i++;const a=T[i-1],b=T[i],t=smooth((y-a[0])/(b[0]-a[0]));return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]};
  const tube=(T,n,cx=()=>0)=>(x,y,z)=>{const[w,d]=lerp(T,y),X_=x-cx(y),q=Math.pow(Math.pow(Math.abs(X_)/w,n)+Math.pow(Math.abs(z)/d,n),1/n),r=hyp(X_,z);return r<1e-4?-d:r*(1-1/(q||1e-6))};
- const CX=y=>.176-.066*clamp((y-.55)/.45,0,1)-.034*smooth((.48-y)/.28),hips=tube([[.84,.214,.16],[.95,.202,.144],[1.03,.18,.115],[1.2,.15,.08]],2.5);
- const pant=sx=>tube([[.1,.073,.078],[TOP-.012,.077,.082],[TOP+.004,.074,.079],[.262,.108,.112],[.33,.136,.138],[.46,.15,.154],[.58,.15,.158],[.8,.13,.148],[.95,.112,.131],[1.02,.09,.1]],2.35,y=>sx*CX(y)),pl=pant(1),pr=pant(-1);
+ const CX=y=>.176-.066*clamp((y-.55)/.45,0,1)-.034*smooth((.48-y)/.28),hips=tube([[.84,.214,.16],[.95,.202,.144],[1.03,.18,.115],[1.2,.15,.08]].map(q=>jorts?[q[0],q[1]*.965,q[2]*.88]:q),2.5);
+ const pant=sx=>tube(jorts?[[.3,.152,.156],[.45,.158,.162],[.6,.152,.158],[.78,.13,.142],[.93,.106,.122],[1.02,.09,.1]]:[[.1,.073,.078],[TOP-.012,.077,.082],[TOP+.004,.074,.079],[.262,.108,.112],[.33,.136,.138],[.46,.15,.154],[.58,.15,.158],[.8,.13,.148],[.95,.112,.131],[1.02,.09,.1]],2.35,y=>sx*CX(y)),pl=pant(1),pr=pant(-1);
  // the ruffles: soft rolls that go most of the way round, set differently on each leg, strongest at the knee, a second set where the leg gathers over the cuff
- const fold=(x,y,z)=>{const a=Math.atan2(Math.abs(x)-CX(y),z),L=x<0,knee=Math.exp(-Math.pow((y-(L?.5:.455))/(L?.1:.12),2))*(.8+.2*Math.sin(a*(L?1:2)+(L?2.4:.5))),low=Math.exp(-Math.pow((y-.27)/.04,2)),up=smooth((y-.6)/.1);
-  return knee*smooth((Math.abs(x)-.02)/.055)*((L?.68:.8)*Math.sin(y*(L?77:86)+(L?2.3:0)+Math.sin(a+x*2)*(L?-1.9:1.5)+Math.sin(a*2)*.6)+.2*Math.sin(a*(L?4:5)+y*(L?-17:20)))+low*(.36*Math.sin(a*(L?8:9)+(L?1.3:0))+.4*Math.sin(y*95+(L?2-a:a)))+up*.35*Math.sin(a*4+y*9)};
+ const fold=(x,y,z)=>{const a=Math.atan2(Math.abs(x)-CX(y),z),L=x<0,Y=jorts?y-.115:y,knee=(jorts?.8:1)*Math.exp(-Math.pow((Y-(L?.5:.455))/(L?.1:.12),2))*(.8+.2*Math.sin(a*(L?1:2)+(L?2.4:.5))),low=jorts?0:Math.exp(-Math.pow((y-.27)/.04,2)),rim=jorts?.55*smooth((.56-y)/.12)*Math.sin(a*(L?4:3)+(L?.6:1.9)):0,up=smooth((y-.6)/.1);
+  return rim+knee*smooth((Math.abs(x)-.02)/.055)*((L?.68:.8)*Math.sin(y*(L?77:86)+(L?2.3:0)+Math.sin(a+x*2)*(L?-1.9:1.5)+Math.sin(a*2)*.6)+.2*Math.sin(a*(L?4:5)+y*(L?-17:20)))+low*(.36*Math.sin(a*(L?8:9)+(L?1.3:0))+.4*Math.sin(y*95+(L?2-a:a)))+up*.35*Math.sin(a*4+y*9)};
  const f=(x,y,z)=>{const h=Math.max(hips(x,y,z),.85-y,y-1.04),l=Math.max(Math.min(pl(x,y,z),pr(x,y,z)),y-.98,(y<.8?.02:.02-(y-.8)*.4)-Math.abs(x)),k=Math.max(.035-Math.abs(h-l),0)/.035,d=Math.min(h,l)-k*k*.035*.25;if(Math.abs(d)>.06)return d;
   // a cargo pocket stands off the outside of the left knee, with a flap over its top. The ruffles run up to it, not across it
-  const pk=-x-CX(y)>.05?smooth((.1-Math.abs(z))/.014)*smooth((.126-Math.abs(y-PY))/.014):0,flap=pk*smooth((y-PY-.044)/.012);return d-.0105*fold(x,y,z)*(1-.85*pk)-.019*pk-.007*flap};
- const w=(x,y,z)=>{const h=smooth((y-.84)/.18),S=x>0?'R':'L',T=x>0?'L':'R',c=clamp(.5+Math.abs(x)/.05,0,1),k=smooth((.74-y)/.36),q=smooth((.2-y)/.17)*.4;return[[ID.hips,h],[ID['thigh'+S],(1-h)*c*(1-k)],[ID['shin'+S],(1-h)*c*k*(1-q)],[ID['foot'+S],(1-h)*c*k*q],[ID['thigh'+T],(1-h)*(1-c)]].filter(v=>v[1]>.004).slice(0,4)};
- skin.push({f,lo:[-.4,CUFF-.05,-.21],hi:[.36,1.2,.21],s:.0185,bones:['hips'],w,c:denim?WASHED:CORD,pid:6,split:.8,trim:[(x,y)=>y<CUFF?[0,y-CUFF,0]:null]});
+  const pk=-x-CX(y)>.05?smooth((.1*PK-Math.abs(z))/.014)*smooth((.126*PK-Math.abs(y-PY))/.014):0,flap=pk*smooth((y-PY-.044*PK)/.012);return d-.0105*fold(x,y,z)*(1-.85*pk)-.019*pk-.007*flap};
+ const w=(x,y,z)=>{const h=smooth((y-.84)/.18),S=x>0?'R':'L',T=x>0?'L':'R',c=Math.max(clamp(.5+Math.abs(x)/.05,0,1),smooth((.87-y)/.07)),k=jorts?.5*smooth((.64-y)/.2):smooth((.74-y)/.36),q=smooth((.2-y)/.17)*.4;return[[ID.hips,h],[ID['thigh'+S],(1-h)*c*(1-k)],[ID['shin'+S],(1-h)*c*k*(1-q)],[ID['foot'+S],(1-h)*c*k*q],[ID['thigh'+T],(1-h)*(1-c)]].filter(v=>v[1]>.004).slice(0,4)};
+ skin.push({f,lo:[-.4,CUFF-.05,-.21],hi:[.36,1.2,.21],s:.0185,bones:['hips'],w,c:jorts?jorts.colour:denim?WASHED:CORD,pid:6,split:.8,trim:[(x,y)=>y<CUFF?[0,y-CUFF,0]:null]});
  const cx_=`.176-.066*clamp((y-.55)/.45,0.,1.)-.034*smoothstep(0.,1.,(.48-y)/.28)`;
- const pocket=`if(vBind.x<0.&&lx>.05){vec2 q=vec2(vBind.z,y-${PY.toFixed(3)});float bx=max(abs(q.x)-.094,abs(q.y)-.12),fl=q.y-.042-.024*abs(q.x)/.094;if(bx<.012){if(abs(bx-.003)<.005)b*=.42;else if(bx<0.){
+ const pocket=`if(vBind.x<0.&&lx>.05){vec2 q=vec2(vBind.z,y-${PY.toFixed(3)})/${PK.toFixed(2)};float bx=max(abs(q.x)-.094,abs(q.y)-.12),fl=q.y-.042-.024*abs(q.x)/.094;if(bx<.012){if(abs(bx-.003)<.005)b*=.42;else if(bx<0.){
    if(abs(fl)<.0045)b*=.38;else if(fl<0.&&fl>-.02)b*=.72;else if(abs(bx+.009)<.0019||abs(fl-.01)<.0017)b=mix(b,th,.75);
    if(length(vec2(abs(q.x)-.06,q.y-.074))<.0105)b=vec3(.62,.55,.42)*(.7+.5*step(q.y-.075,0.));}}}`;
+ if(jorts)return` else if(pid==6.0){vec3 b=diffuseColor.rgb,wash=${jorts.fade},th=${jorts.thread};float x_=abs(vBind.x),y=vBind.y,cx=${cx_},lx=x_-cx,an=atan(lx,vBind.z),far=length(fwidth(vBind))*1.;
+  // the weave: fine slanted twill with uneven yarns, lost far away
+  float near=1.-smoothstep(.0011,.0034,far),yarn=fract(sin(floor(an*62.)*12.98)*437.5),tw=sin((an*.15*1050.)+y*1050.);b*=1.+near*(.085*tw+.13*(yarn-.5));
+  // cloudy wear, a strong fade down the front and back of the thighs, whiskers at the hip and honeycombs behind the knee
+  float cl=sin(vBind.x*37.+y*15.+sin(vBind.z*23.))*sin(y*31.+vBind.z*27.+sin(vBind.x*19.)*1.3);b*=1.+.1*cl;
+  float fade=exp(-pow(lx/.07,2.)-pow((y-.68)/.18,2.));b=mix(b,wash,fade*${jorts.black?'.42':'.5'}*(.86+.14*cl));
+  float whisk=smoothstep(.5,1.,sin(y*78.+lx*30.+sin(lx*40.)*.6))*smoothstep(.13,.04,abs(y-.86))*step(vBind.z,-.02);b=mix(b,wash,whisk*.3);
+  float L=step(vBind.x,0.),wv=sin(mix(y*86.-9.9+sin(an+vBind.x*2.)*1.5,y*77.-6.6-sin(an+vBind.x*2.)*1.9,L)),st=smoothstep(.76,.62,y)*smoothstep(.44,.5,y);b=mix(b,wash,.2*st*smoothstep(.45,1.,wv));b*=1.-.14*st*smoothstep(-.1,.9,-wv);
+  // side seam: a raised fold with puckers and two rows of stitching
+  float dash=step(.28,fract(y*62.));if(lx>.03&&!(vBind.x<0.&&abs(y-${PY.toFixed(3)})<${(.124*PK).toFixed(3)})){float z_=abs(vBind.z);if(z_<.012)b*=.84+.1*sin(y*190.);b=mix(b,wash,.3*smoothstep(.012,.016,z_)*smoothstep(.026,.018,z_)*(.5+.5*sin(y*150.)));if(abs(z_-.0135)<.0018)b=mix(b,th,.8*mix(1.,dash,near));}
+  // the hem: roped where it was turned, one row of stitching, and a frayed edge
+  float h=y-${HEM.toFixed(3)},rope=.5+.5*sin(an*46.+h*160.),fz=fract(sin(floor(an*70.)*91.7)*437.6);if(h<.03){b=mix(b*.86,wash,.42*rope*smoothstep(.03,.02,h));if(abs(h-.03)<.0022)b*=.6;}if(abs(h-.0245)<.0018)b=mix(b,th,.85*mix(1.,step(.28,fract(an*24.)),near));if(h<.004+.007*fz)b=mix(b,wash*1.25+.08,.75);
+  if(x_<.004&&y>.84)b*=.6;if(vBind.z<-.05&&y>.84&&abs(vBind.x-.022)<.0018)b=mix(b,th,.7);
+  // front pockets: a curved edge with a rivet at each end
+  if(vBind.z<-.02&&y>.8){float pc=length(vec2(lx-.075,(y-1.0)*.62))-.092;if(abs(pc)<.003)b*=.6;else if(abs(pc-.008)<.0018||abs(pc-.014)<.0016)b=mix(b,th,.75);}
+  if(vBind.z>.07){vec2 q=vec2(lx,y-.875);float bx=max(abs(q.x)-.06,max(q.y-.06,-q.y-.06-.35*(.06-abs(q.x))));if(abs(bx-.004)<.0035)b*=.66;if(abs(bx+.002)<.0018||abs(bx+.009)<.0016)b=mix(b,th,.8);if(bx<0.&&abs(q.y-.012-.3*abs(q.x))<.0018)b=mix(b,th,.7);if(bx<-.01)b=mix(b,wash,.16*(.5+.5*cl));if(length(vec2(abs(q.x)-.055,q.y-.055))<.006)b=vec3(.62,.42,.22);}
+  ${pocket}
+  if(!gl_FrontFacing)b*=.36;diffuseColor.rgb=b;}`;
  if(denim)return` else if(pid==6.0){vec3 b=diffuseColor.rgb;float x_=abs(vBind.x),y=vBind.y,cx=${cx_},lx=x_-cx,an=atan(lx,vBind.z);
   float gr=sin(vBind.x*41.+y*13.)*sin(y*37.+vBind.z*29.)*.5+.5;b*=.92+.11*gr;
   float fade=exp(-pow(lx/.075,2.)-pow((y-.66)/.26,2.));b=mix(b,vec3(.56,.68,.82),fade*.5);
   float whisk=smoothstep(.55,1.,sin(y*70.+lx*24.))*smoothstep(.14,.05,abs(y-.86))*step(vBind.z,-.02);b=mix(b,vec3(.62,.73,.85),whisk*.16);
   float st=smoothstep(.62,.36,y);b*=1.-.15*st*smoothstep(-.2,.9,-sin(vBind.x<0.?y*77.+2.3-sin(an+vBind.x*2.)*1.9:y*86.+sin(an+vBind.x*2.)*1.5));
-  vec3 th=vec3(.72,.53,.27);if(lx>.03&&y>.25&&!(vBind.x<0.&&abs(y-${PY.toFixed(3)})<.124)){if(abs(vBind.z)<.012)b*=.84;if(abs(abs(vBind.z)-.014)<.0017)b=mix(b,th,.65);}
+  vec3 th=vec3(.72,.53,.27);if(lx>.03&&y>.25&&!(vBind.x<0.&&abs(y-${PY.toFixed(3)})<${(.124*PK).toFixed(3)})){if(abs(vBind.z)<.012)b*=.84;if(abs(abs(vBind.z)-.014)<.0017)b=mix(b,th,.65);}
   if(y<${TOP.toFixed(3)})b*=.86;if(abs(y-${TOP.toFixed(3)})<.004)b*=.5;else if(abs(y-${(CUFF+.012).toFixed(3)})<.0022)b=mix(b,th,.8);
   if(x_<.004&&y>.84)b*=.6;
   if(vBind.z>.08){vec2 q=vec2(lx,y-.86);float bx=max(abs(q.x)-.062,max(q.y-.062,-q.y-.062-.35*(.062-abs(q.x))));if(abs(bx)<.0021)b=mix(b,th,.85);if(bx<0.&&abs(q.y-.012-.3*abs(q.x))<.0019)b=mix(b,th,.7);}
@@ -494,7 +513,7 @@ function cords(skin,denim){const{ID,smooth,clamp}=BODY,hyp=Math.hypot,CUFF=.158,
   float cuff=step(y,${TOP.toFixed(3)}),u=an*14.+.12*sin(y*60.),g=fract(u),rib=smoothstep(.0,.26,g)*smoothstep(1.,.62,g),wide=length(fwidth(vBind.xz))*110.,near=1.-smoothstep(.45,1.3,wide);
   b*=1.+.26*nap+.1*(fz-.5)*near;b=mix(b,b*mix(.34,1.22+.26*smoothstep(.3,.5,g)*smoothstep(.72,.5,g),rib),near);
   float st=smoothstep(.62,.36,y)*smoothstep(.3,.36,y);b*=1.-.12*st*smoothstep(-.2,.9,-sin(vBind.x<0.?y*77.+2.3-sin(an+vBind.x*2.)*1.9:y*86.+sin(an+vBind.x*2.)*1.5));
-  vec3 th=vec3(.24,.14,.085);if(lx>.03&&abs(vBind.z)<.007&&y>.25&&!(vBind.x<0.&&abs(y-${PY.toFixed(3)})<.124))b*=.6;
+  vec3 th=vec3(.24,.14,.085);if(lx>.03&&abs(vBind.z)<.007&&y>.25&&!(vBind.x<0.&&abs(y-${PY.toFixed(3)})<${(.124*PK).toFixed(3)}))b*=.6;
   if(abs(y-${TOP.toFixed(3)})<.004)b*=.42;else if(cuff>.5&&abs(y-${(CUFF+.012).toFixed(3)})<.0022)b=mix(b,th,.7);
   if(x_<.004&&y>.84)b*=.55;
   if(vBind.z>.08){vec2 q=vec2(lx,y-.86);float bx=max(abs(q.x)-.062,max(q.y-.062,-q.y-.062-.35*(.062-abs(q.x))));if(abs(bx)<.0021)b=mix(b,th,.8);else if(abs(bx-.004)<.003)b*=.7;}
@@ -672,7 +691,7 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  // a tube with squared-off sides: half width and half depth by height
  const tube=(T,n,cx=()=>0)=>(x,y,z)=>{const[w,d]=lerp(T,y),X_=x-cx(y),q=Math.pow(Math.pow(Math.abs(X_)/w,n)+Math.pow(Math.abs(z)/d,n),1/n),r=hyp(X_,z);return r<1e-4?-d:r*(1-1/(q||1e-6))};
  const skin=[...BODY.human({skin:SKIN,top:null,sleeve:.8,pants:null,pants_len:.5,shinC:SKIN,jaw:.92,arm:.84,leg:.86,neck:.98,hand:.96})].filter(q=>q.pid!==8&&q.pid!==9);
- for(const q of skin){const f=q.f;if(q.pid===5&&!q.dy)q.f=(x,y,z)=>Math.max(f(x,y,z),1.63-y,Math.hypot(x,z-.008)-.083);else if(q.pid===7)q.f=(x,y,z)=>Math.max(f(x,y,z),.3-y,y-.515)} // nothing kept under the clothes
+ for(const q of skin){const f=q.f;if(q.pid===5&&!q.dy)q.f=(x,y,z)=>Math.max(f(x,y,z),1.63-y,Math.hypot(x,z-.008)-.083);else if(q.pid===7)q.f=(x,y,z)=>Math.max(f(x,y,z),.3-y,y-.64)} // nothing kept under the clothes
  // ----- the tee: one piece of cloth from collar to hem to cuffs, so there is no seam to open at the shoulder -----
  const HK=!!o.hockey,HEM=HK?.9:.93,CUFF=HK?.635:.3,A=[.62,-.785],WT=HK?[[.8,.268,.212],[.93,.264,.202],[1.12,.252,.176],[1.32,.246,.15],[1.48,.262,.152],[1.62,.264,.142],[1.8,.25,.142]]:[[.8,.25,.178],[.93,.245,.172],[1.12,.23,.152],[1.32,.23,.138],[1.48,.255,.146],[1.62,.262,.14],[1.8,.25,.142]],body=tube(WT,2.7);
  if(HK)for(const q of skin)if(q.pid===3||q.pid===4){const f=q.f;q.f=(x,y,z)=>Math.max(f(x,y,z),.55-(Math.abs(x)-.245)*.62+(y-1.61)*.785)} // bare arm only from just inside the cuff
@@ -718,10 +737,7 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  if(VN){skin.push({made:VN.strip(-.002,.0165,.0065),line:false,lo:[0,0,0],hi:[1,1,1],s:.02,bones:['chest'],w:teeW,c:0xedab1a,pid:21});skin.push({made:VN.strip(.0165,.029,.0045),line:false,lo:[0,0,0],hi:[1,1,1],s:.02,bones:['chest'],w:teeW,c:0x2b2566,pid:21})}
  else skin.push({made:rib,line:false,lo:[-.115,1.64,-.105],hi:[.115,1.78,.12],s:.02,bones:['chest'],w:teeW,c:o.tee,pid:21});
  // ----- jorts: straight wide legs to the knee, cut square, with daylight between them -----
- const LEG=.47,hips=tube([[.88,.2,.13],[.97,.186,.112],[1.03,.165,.095],[1.2,.15,.08]],2.6),pant=sx=>tube([[.3,.119,.128],[.47,.116,.126],[.75,.11,.124],[.9,.103,.122],[1.0,.09,.1]],2.7,y=>sx*(.139-.034*clamp((y-.47)/.5,0,1)));
- const pl=pant(1),pr=pant(-1),jort=(x,y,z)=>{const h=Math.max(hips(x,y,z),.88-y,y-1.04),l=Math.max(Math.min(pl(x,y,z),pr(x,y,z)),y-.98);return U(.03,()=>h,()=>l)(0,0,0)};
- const jortW=(x,y,z)=>{const h=smooth((y-.86)/.17),S=x>0?'R':'L',O_=x>0?'L':'R',c=clamp(.5+Math.abs(x)/.05,0,1),k=smooth((.6-y)/.14)*.42;return[[ID.hips,h],[ID['thigh'+S],(1-h)*c*(1-k)],[ID['shin'+S],(1-h)*c*k],[ID['thigh'+O_],(1-h)*(1-c)]].filter(q=>q[1]>.004)};
- skin.push({f:jort,lo:[-.29,LEG-.05,-.17],hi:[.29,1.2,.17],s:.021,bones:['hips'],w:jortW,c:o.pants,pid:6,trim:[(x,y)=>y<LEG?[0,y-LEG,0]:null]});
+ const jortPaint=cords(skin,true,{colour:o.pants,black:o.black,fade:o.black?'vec3(.3,.3,.31)':'vec3(.66,.69,.62)',thread:o.black?'vec3(.55,.55,.56)':'vec3(.62,.42,.2)'});
  // ----- ribbed tube socks to mid shin, and low slip-ons on a flat white sole -----
  for(const[s,sx]of[['R',1],['L',-1]]){const X0=sx*.14;
   skin.push({f:C([X0,.1,.004],[sx*.1385,.4,-.002],.05,.0685),trim:[(x,y)=>y>.335?[0,y-.335,0]:null],lo:[X0-.09,.06,-.09],hi:[X0+.09,.38,.09],s:.0175,bones:['shin'+s,'foot'+s],soft:.03,c:0xf4f3ef,pid:13});
@@ -744,16 +760,7 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
   else if(abs(ct-${(CUFF-.026).toFixed(3)})<.0022&&abs(vBind.x)>.32)b*=.74;
   if(!gl_FrontFacing)b*=.5;diffuseColor.rgb=b;}
  else if(pid==21.0){diffuseColor.rgb*=.8+.1*sin(atan(vBind.x,vBind.z-.008)*110.);}
- else if(pid==6.0){vec3 b=diffuseColor.rgb;float ax=abs(vBind.x),cx=.139-.034*clamp((vBind.y-.47)/.5,0.,1.),lx=ax-cx;
-  float gr=sin(vBind.x*41.+vBind.y*13.)*sin(vBind.y*37.+vBind.z*29.)*.5+.5;b*=.93+.1*gr;
-  float fade=exp(-pow(lx/.06,2.)-pow((vBind.y-.72)/.17,2.));b=mix(b,${o.black?'vec3(.3,.3,.31)':'vec3(.66,.69,.62)'},fade*${o.black?'.45':'.55'});
-  float edge=0.;if(lx>.03&&abs(vBind.z)<.011)edge=.12;if(vBind.y<${(LEG+.02).toFixed(3)})edge=.2;b*=1.-edge;
-  vec3 th=${o.black?'vec3(.55,.55,.56)':'vec3(.62,.42,.2)'};
-  if(vBind.y>${LEG}+.0&&abs(vBind.y-${(LEG+.022).toFixed(3)})<.0018)b=mix(b,th,.75);
-  if(lx>.03&&abs(abs(vBind.z)-.013)<.0016)b=mix(b,th,.6);
-  if(ax<.004&&vBind.y>.86)b*=.62;
-  if(vBind.z>.07){vec2 q=vec2(lx,vBind.y-.915);float bx=max(abs(q.x)-.05,max(q.y-.05,-q.y-.052-.35*(.05-abs(q.x))));if(abs(bx)<.0018)b=mix(b,th,.8);}
-  if(!gl_FrontFacing)b*=.4;diffuseColor.rgb=b;}
+${jortPaint}
  else if(pid==13.0){float an=atan(vBind.x-sign(vBind.x)*.14,vBind.z);diffuseColor.rgb*=.88+.12*smoothstep(-.3,.5,sin(an*30.));if(vBind.y>.318)diffuseColor.rgb*=.95;}
  else if(pid==8.0){float X=vBind.x-sign(vBind.x)*.142,tp=.05+.062*smoothstep(0.,1.,(vBind.z+.2)/.17);float u=abs(X)+max(0.,tp-vBind.y)*1.1,c=.0165;
   float ck=mod(floor(u/c+.5)+floor((vBind.z+.3)/c),2.);diffuseColor.rgb=mix(vec3(.93,.9,.82),vec3(.055,.055,.06),ck);}
