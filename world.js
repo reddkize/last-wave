@@ -106,7 +106,7 @@ function fetchCiao(){return mapJob||(mapJob=(async()=>{for(const f of['ciao_tex.
 // puts a map in place: its blocks, its walking tiles, its looks. Asking for the one already there does nothing
 let mapWant=0;
 async function setMap(id){if(!MAPS[id])id='carpark';const mine=++mapWant;if(id==='ciao')await fetchCiao();if(mine!==mapWant||id===mapId)return;mapId=id;const ciao=id==='ciao',rng=id==='range',cnl=id==='canal';if(rng)RANGE.build();if(cnl)CANAL.build();
- solids.length=0;for(const b of ciao?CIAO.data.solids:rng?RANGE.solids:cnl?CANAL.solids:carSolids)solids.push(Array.isArray(b)?{x0:b[0],y0:b[1],z0:b[2],x1:b[3],y1:b[4],z1:b[5]}:b);gridN=-1;FENCE=cnl?CANAL.edges:null;RAMPS=cnl?CANAL.ramps:ciao?CIAO.data.ramps.map(r=>({x0:r[0],z0:r[1],x1:r[2],z1:r[3],a:r[4]})):null;LOW=MAPS[id].low||0;buildNav();
+ solids.length=0;for(const b of ciao?CIAO.data.solids:rng?RANGE.solids:cnl?CANAL.solids:carSolids)solids.push(Array.isArray(b)?{x0:b[0],y0:b[1],z0:b[2],x1:b[3],y1:b[4],z1:b[5]}:b);gridN=-1;FENCE=cnl?CANAL.edges:null;WINS=cnl?CANAL.windows:null;RAMPS=cnl?CANAL.ramps:ciao?CIAO.data.ramps.map(r=>({x0:r[0],z0:r[1],x1:r[2],z1:r[3],a:r[4]})):null;LOW=MAPS[id].low||0;buildNav();
  carPark.visible=!ciao&&!rng&&!cnl;if(!cnl&&typeof CANAL!=='undefined')CANAL.leave();if(!rng&&typeof RANGE!=='undefined')RANGE.leaveMap();if(ciao&&!CIAO.group.parent)scene.add(CIAO.group);if(typeof CIAO!=='undefined'&&CIAO.group)CIAO.group.visible=ciao;
  if(ciao)CIAO.enter();else if(rng)RANGE.enterMap();else if(cnl)CANAL.enter();else{cam.near=.1;ART.light()}applyGraphics();P.p.copy(startAt());camera(1);
  // the first time, draw every section once behind the menu, so nothing has to be sent to the graphics card mid-match
@@ -138,7 +138,7 @@ function rayWorld(o,d,max){if(gridN!==solids.length)buildGrid();let best=max;sta
  if(d.y<0){const t=(LOW-o.y)/d.y;if(t>0&&t<best)best=t}return best}
 // every block overlapping a standing space, in map order
 // FENCE: a fence for bodies only, up to the sky (Canal's water). Bullets, sight and the camera go through it; it can't be climbed or kicked off
-let FENCE=null,RAMPS=null;
+let FENCE=null,RAMPS=null,WINS=null; // WINS: open windows you can climb through
 function hits(x,y,z,r,h){if(gridN!==solids.length)buildGrid();const found=[];stamp++;
  const i1=gx(x+r),j1=gz(z+r);for(let j=gz(z-r);j<=j1;j++)for(let i=gx(x-r);i<=i1;i++){const c=grid[j*GW+i];for(let k=0;k<c.length;k++){const n=c[k];if(seen[n]===stamp)continue;seen[n]=stamp;const b=solids[n];
   if(x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z1&&y<b.y1-.01&&y+h>b.y0)found.push(n)}}

@@ -92,33 +92,41 @@ function closeGap(k,d,h){for(let i=0;i<5&&Math.abs(d)>.002;i++){d/=2;P.p[k]+=d;i
 // (.45 s for a low ledge to 1.14 s for a full climb). The crosshair picks the ledge when there is more than one. Ledges up to 3 m above the floor you left are always in reach;
 // up to 4.3 m needs a sprint and the crosshair on the ledge. Aim at one that is higher still and you run three steps up and come back down.
 // Falling past a ledge with jump held and the crosshair on it: you catch it and hang. Tap jump twice while climbing or hanging to push off backwards. A quick tap at a wall is still a wall jump.
-const MANTLE={cap:3,high:4.3,grab:2.35,low:.55,min:.455,max:1.136,span:2.7,back:[.55,.4,.25],step:.1,hang:2.08,sag:.16,off:.36,tap:.2,twice:.35,near:.9};
+const MANTLE={cap:3,high:4.3,grab:2.35,low:.55,min:.455,max:1.136,span:2.7,back:[.55,.4,.25],step:.1,hang:2.08,sag:.16,off:.36,tap:.2,twice:.35,near:.9,sill:5.3};
 const sprinty=()=>wantsSprint()&&!P.tired||P.vel.length()>SPEED.walk*1.2;
 // where the crosshair meets the wall in front of you: its height, and how far off to the side
 function aimAtWall(ix,iz,px,pz){const d=V();cam.getWorldDirection(d);const o=cam.position,k=d.x*ix+d.z*iz;if(k<.12)return null;const t=((px-o.x)*ix+(pz-o.z)*iz)/k;if(t<0)return null;
  return{y:o.y+d.y*t,side:Math.abs((o.x+d.x*t-px)*-iz+(o.z+d.z*t-pz)*ix)}}
 // what the crosshair has rested on during the last moments: you aim at a ledge from a distance, then run at it with your eyes still up
-const eyed=[];let eyedT=0;
-function noteAim(){if(T<eyedT)eyedT=0;if(T-eyedT<.08||!sprinty()&&!held('jump'))return;eyedT=T;const d=V();cam.getWorldDirection(d);const o=cam.position,k=rayWorld(o,d,26);while(eyed.length&&(T-eyed[0].t>1.3||T<eyed[0].t))eyed.shift();if(k<26)eyed.push({x:o.x+d.x*k,y:o.y+d.y*k,z:o.z+d.z*k,t:T})}
+const eyed=[];let eyedT=0,eyeWin=null,eyeWinT=-9;
+// windows: the last one the crosshair was in, and the one whose sill block b is. A window needs only the crosshair, no sprint, and can be up to 5.3 m up (the upstairs ones)
+function noteWindow(){if(!WINS)return;if(T<eyeWinT)eyeWinT=-9;const d=V();cam.getWorldDirection(d);const o=cam.position;let bt=26;for(const w of WINS){const k=w.x?d.z:d.x;if(Math.abs(k)<.05)continue;const t=(w.c-(w.x?o.z:o.x))/k;if(t<0||t>bt)continue;const u=w.x?o.x+d.x*t:o.z+d.z*t,y=o.y+d.y*t;if(u<w.u0-.5||u>w.u1+.5||y<w.y0-.8||y>w.y1+.5||rayWorld(o,d,t)<t-.7)continue;bt=t;eyeWin=w;eyeWinT=T}}
+function windowOf(b,top){if(!WINS)return null;for(const w of WINS)if(Math.abs(w.y0-top)<.03){const u=w.x?P.p.x:P.p.z,b0=w.x?b.z0:b.x0,b1=w.x?b.z1:b.x1;if(b0<w.c&&b1>w.c&&u>w.u0-.4&&u<w.u1+.4&&(w.x?b.x0<w.u1&&b.x1>w.u0:b.z0<w.u1&&b.z1>w.u0))return w}return null}
+function noteAim(){if(T<eyedT)eyedT=0;if(T-eyedT<.08)return;eyedT=T;noteWindow();if(!sprinty()&&!held('jump'))return;const d=V();cam.getWorldDirection(d);const o=cam.position,k=rayWorld(o,d,26);while(eyed.length&&(T-eyed[0].t>1.3||T<eyed[0].t))eyed.shift();if(k<26)eyed.push({x:o.x+d.x*k,y:o.y+d.y*k,z:o.z+d.z*k,t:T})}
 const eyedLedge=(b,top,lo,hi)=>eyed.some(e=>T-e.t<1.3&&e.y>top-lo&&e.y<top+hi&&e.x>b.x0-.3&&e.x<b.x1+.3&&e.z>b.z0-.3&&e.z<b.z1+.3&&Math.hypot(e.x-P.p.x,e.z-P.p.z)<3);
+// is block b in the way between you and window w?
+function between(w,b){const u=Math.max(w.u0+.45,Math.min(w.u1-.45,w.x?P.p.x:P.p.z)),x=w.x?u:w.c,z=w.x?w.c:u;for(let i=0;i<=4;i++){const k=i/5,X=P.p.x+(x-P.p.x)*k,Z=P.p.z+(z-P.p.z)*k;if(X>b.x0-.42&&X<b.x1+.42&&Z>b.z0-.42&&Z<b.z1+.42&&!(b.x0-.02<x&&b.x1+.02>x&&b.z0-.02<z&&b.z1+.02>z))return i>0||(X-b.x0+.42>.1&&b.x1+.42-X>.1&&Z-b.z0+.42>.1&&b.z1+.42-Z>.1)}return false}
 function findLedge(){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),sp=P.vel.length(),dx=sp>1.5?P.vel.x/sp:fx,dz=sp>1.5?P.vel.y/sp:fz,fall=P.vy<-6,run=sprinty(),fy=P.fy||0,R_=P.vy<4?1.25:.8; // in the air a ledge you aim at is caught from a little further out
- let best=null,score=1e9,wall=null;
- for(const b of hits(P.p.x,P.p.y+.3,P.p.z,R_,MANTLE.high+.5)){if(b.edge)continue;
-  const nx=P.p.x-Math.max(b.x0,Math.min(b.x1,P.p.x)),nz=P.p.z-Math.max(b.z0,Math.min(b.z1,P.p.z)),d=Math.hypot(nx,nz);if(d<.05||d>R_)continue;
-  const ix=-nx/d,iz=-nz/d;if(ix*dx+iz*dz<.35&&ix*fx+iz*fz<.35)continue; // moving or looking at the wall
-  const aim=aimAtWall(ix,iz,P.p.x+ix*d,P.p.z+iz*d),top=b.y1,rise=top-P.p.y,on=!!aim&&aim.side<1.6&&Math.abs(aim.y-top)<MANTLE.near+(fall?.5:0);
+ const aimW=eyeWin&&T-eyeWinT<.3&&Math.abs((eyeWin.x?P.p.z:P.p.x)-eyeWin.c)<2.2&&Math.abs((eyeWin.x?P.p.x:P.p.z)-(eyeWin.u0+eyeWin.u1)/2)<2&&eyeWin.y0-(P.fy||0)<=MANTLE.sill?eyeWin:null;let best=null,score=1e9,wall=null;
+ for(const b of hits(P.p.x,P.p.y+.3,P.p.z,R_,(WINS?MANTLE.sill:MANTLE.high)+.5)){if(b.edge)continue;
+  const w=windowOf(b,b.y1);let nx=P.p.x-Math.max(b.x0,Math.min(b.x1,P.p.x)),nz=P.p.z-Math.max(b.z0,Math.min(b.z1,P.p.z));if(w)w.x?nx=0:nz=0;const d=Math.hypot(nx,nz);if(d<.05||d>R_)continue; // through a window you go straight, even from beside it
+  const ix=-nx/d,iz=-nz/d;if(ix*dx+iz*dz<.35&&ix*fx+iz*fz<.35&&!(w&&eyeWin===w&&T-eyeWinT<.5))continue; // moving or looking at the wall, or your crosshair in the window as you run past
+  const aim=aimAtWall(ix,iz,P.p.x+ix*d,P.p.z+iz*d),top=b.y1,rise=top-P.p.y,on=w&&(eyeWin===w&&T-eyeWinT<2||!!aim&&aim.side<1.6&&aim.y>top-1&&aim.y<w.y1+.5)||!!aim&&aim.side<1.6&&Math.abs(aim.y-top)<MANTLE.near+(fall?.5:0);
   if(b.y0<P.p.y+.9&&(!wall||top>wall.top)&&d<.55)wall={top,ix,iz,d,on:!!aim&&aim.side<1.6&&aim.y>top-1.6||eyedLedge(b,top,1.3,.3)};
-  if(rise<MANTLE.low)continue;
-  const high=top-fy>MANTLE.cap;if(high&&!(run&&(on&&aim.y>top-.7||eyedLedge(b,top,1,.3))&&top-fy<=MANTLE.high))continue;
+  if(!w&&aimW&&!between(aimW,b))continue; // you are going for the window, not for the counter or rail beside it
+  if(rise<(w?-.3:MANTLE.low))continue; // jump at a low window and you are already level with the sill: straight through
+  const high=top-fy>MANTLE.cap;if(high&&!(w&&on&&top-fy<=MANTLE.sill)&&!(run&&(on&&aim.y>top-.7||eyedLedge(b,top,1,.3))&&top-fy<=MANTLE.high))continue;
   if(fall&&!on&&!eyedLedge(b,top,1,.3))continue;
   // is there wall under the ledge to run up? If not (a balcony rail in the open), your hands have to reach it from where you are
   const foot=!fall&&hits(P.p.x,P.p.y+.15,P.p.z,.8,.9).some(q=>!q.edge&&(Math.max(q.x0,Math.min(q.x1,P.p.x))-P.p.x)*ix+(Math.max(q.z0,Math.min(q.z1,P.p.z))-P.p.z)*iz>.05);
-  if(rise>MANTLE.grab&&!foot||d>.8&&!(on||eyedLedge(b,top,1,.3)))continue;
-  const off=Math.min(d,MANTLE.off),hx=P.p.x+ix*(d-off),hz=P.p.z+iz*(d-off);
-  if(hits(hx,P.p.y+.12,hz,.3,rise+1.75).length)continue; // something over your head on the way up
-  const s=(aim?Math.abs(aim.y-top):2)+(high?.2:0);if(s>=score)continue;
-  for(const k of MANTLE.back){const tx=P.p.x+ix*(d+k),tz=P.p.z+iz*(d+k);
-   if(!hits(tx,top+.05,tz,.4,2.1).length&&Math.abs(floorAt({x:tx,z:tz,y:top+.3},.4)-top)<.12){best={x:tx,z:tz,y:top,ix,iz,rise,gap:d,off,hx,hz,high,foot,fall};score=s;break}}}
+  if(rise>MANTLE.grab&&!foot&&!(w&&on)||d>.8&&!(on||eyedLedge(b,top,1,.3)))continue;
+  const off=Math.min(d,MANTLE.off),s=w&&on?eyeWin===w?-1:0:(aim?Math.abs(aim.y-top):2)+(high?.2:0);if(s>=score)continue;
+  // where along the wall: straight ahead, or for a window the spot nearest to you in the opening that has room (a counter may stand beside it)
+  const c0=w&&(w.u0+w.u1)/2,u0=w&&Math.max(w.u0+.45,Math.min(w.u1-.45,w.x?P.p.x:P.p.z));let got=false;
+  for(let q=0;q<(w?5:1)&&!got;q++){const u=w&&(q<3?u0+(c0-u0)*q/2:c0+(c0-u0)*(q-2)/2),hx=w&&w.x?u:P.p.x+ix*(d-off),hz=w&&!w.x?u:P.p.z+iz*(d-off);
+   if(hits(hx,P.p.y+.12,hz,.3,rise+1.75).length)continue; // something over your head on the way up
+   for(const k of MANTLE.back){const tx=w&&w.x?u:P.p.x+ix*(d+k),tz=w&&!w.x?u:P.p.z+iz*(d+k);
+    if(!hits(tx,top+.05,tz,.4,w?1.2:2.1).length&&Math.abs(floorAt({x:tx,z:tz,y:top+.3},.4)-top)<.12){best={x:tx,z:tz,y:top,ix,iz,rise,gap:d,off,hx,hz,high,foot,fall,win:!!w};score=s;got=true;break}}}}
  if(best)return best;
  // the ledge you aim at is out of reach: run at it anyway
  if(wall&&wall.on&&run&&wall.top-fy>MANTLE.high&&P.vy>0&&P.p.y-fy<.8){const off=Math.min(wall.d,MANTLE.off);return{miss:true,x:P.p.x,z:P.p.z,y:P.p.y+3,ix:wall.ix,iz:wall.iz,rise:3,gap:wall.d,off,hx:P.p.x+wall.ix*(wall.d-off),hz:P.p.z+wall.iz*(wall.d-off),foot:true}}
@@ -129,8 +137,9 @@ function startMantle(){if(P.mantle||P.roll||P.slide||P.tased||P.caught||P.down||
  // where you hang: hands on the edge, arms long, toes on the wall. A low ledge leaves you where you are, leaning on it. gap: from your middle to the wall
  const y0=P.p.y,floor=floorAt({x:l.hx,z:l.hz,y:y0},.3),hang=Math.max(floor+.02,l.y-MANTLE.hang); // hang: where your weight settles, arms straight
  const hy=l.miss?y0+1.15:Math.max(y0,Math.min(l.y-1.35,y0+Math.max(.95,l.y-2.03-y0))),climb=hy-y0,n=l.miss||l.high?3:Math.max(1,Math.min(3,Math.ceil(climb/.34))); // hy: the top of the steps
- const m=P.mantle={t:0,phase:0,steps:0,n,run:n*MANTLE.step*(l.high?1.2:1),dur:MANTLE.min+(MANTLE.max-MANTLE.min)*Math.max(0,Math.min(1,(l.rise-MANTLE.low)/(MANTLE.span-MANTLE.low))),x0:P.p.x,y0,z0:P.p.z,hy,low:Math.min(hy,hang),...l};
- if(l.fall||!l.foot||climb<.04){m.low=hang<l.y-.5?hang:m.low;hangOn(m)}
+ const m=P.mantle={t:0,phase:0,steps:0,n,run:n*MANTLE.step*(l.y-y0>MANTLE.high?1.6:l.high?1.2:1),dur:MANTLE.min+(MANTLE.max-MANTLE.min)*Math.max(0,Math.min(1,(l.rise-MANTLE.low)/(MANTLE.span-MANTLE.low))),x0:P.p.x,y0,z0:P.p.z,hy,low:Math.min(hy,hang),...l};
+ if(l.win&&l.rise<MANTLE.low){m.phase=2;m.vault=true;m.dur=.24;m.hx=P.p.x;m.hz=P.p.z;m.off=l.gap;m.low=P.p.y;beep(180,.1,'triangle',.05,260)}
+ else if(l.fall||!l.foot&&!(l.win&&l.high)||climb<.04){m.low=hang<l.y-.5?hang:m.low;hangOn(m)}
  P.vel.set(0,0);P.vy=0;P.anim=12;P.ground=false;buzz('hzMove');return true}
 // both hands on the edge: from wherever you are, your weight settles onto straight arms
 function hangOn(m){m.phase=1;m.t=0;m.sx=P.p.x;m.sy=P.p.y;m.sz=P.p.z;m.sag=Math.max(MANTLE.sag,Math.hypot(m.hx-m.sx,m.low-m.sy,m.hz-m.sz)/9);beep(95,.09,'triangle',.12,55);buzz('hzMove')}
@@ -156,7 +165,8 @@ function stepMantle(dt){const m=P.offM=P.mantle,e=x=>x*x*(3-2*x),hold=held('jump
  const k=Math.min(1,m.t/m.dur),R=m.y-m.low,seg=(a,b)=>e(Math.max(0,Math.min(1,(k-a)/(b-a)))),r1_=Math.min(R,1.28),r2=Math.min(r1_,.92),
   drop=R-(R-r1_)*seg(0,.4)-(r1_-r2)*seg(.34,.62)-r2*seg(.58,.94),fw=.2*seg(.36,.62)+.8*seg(.6,1);
  P.p.y=m.y-drop;P.p.x=m.hx+(m.x-m.hx)*fw;P.p.z=m.hz+(m.z-m.hz)*fw;
- if(k>=1){P.p.set(m.x,m.y,m.z);P.mantle=P.offM=null;P.ground=true;P.fy=m.y;P.landed=-9;P.vel.set(m.ix*2.2,m.iz*2.2);beep(120,.08,'sine',.05)}}
+ if(m.vault){P.p.x=m.hx+(m.x-m.hx)*k;P.p.z=m.hz+(m.z-m.hz)*k;P.p.y=m.low+(m.y-m.low)*Math.min(1,k*2)} // no stop on the sill: one smooth move
+ if(k>=1){P.p.set(m.x,m.y,m.z);P.mantle=P.offM=null;if(m.win&&!canStand())P.crouch=P.low=true;P.ground=true;P.fy=m.y;P.landed=-9;P.vel.set(m.ix*(m.vault?3.2:2.2),m.iz*(m.vault?3.2:2.2));beep(120,.08,'sine',.05)}}
 function stepWall(){if(P.mantle)return;if(P.ground){P.wall=P.wallUsed=P.wallPress=null;P.wallLock=0;return}
  const c=wallTouch();if(!c){P.wall=null;return}
  if(c.key===P.wallUsed||(P.wall&&P.wall.key===c.key))return; // one kick per wall face until you land or touch another
