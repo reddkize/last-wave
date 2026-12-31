@@ -748,8 +748,17 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
   skin.push({f:C([X0,.1,.004],[sx*.1385,.4,-.002],.05,.0685),trim:[(x,y)=>y>.335?[0,y-.335,0]:null],lo:[X0-.09,.06,-.09],hi:[X0+.09,.38,.09],s:.0175,bones:['shin'+s,'foot'+s],soft:.03,c:0xf4f3ef,pid:13});
   slipOn(skin,s,sx,0xf1ece0,0xf7f5f0,SHOE)}
  // ----- hair curling out from under the beanie, and the beanie itself -----
- const lock=(a,y,l,r,k)=>{const s=Math.sin(a),c=-Math.cos(a);return C([s*.135,y,.012+c*.14],[s*(.15+k),y-l,.014+c*(.155+k)],r,r*.42)};
- skin.push({f:U(.014,...[1,-1].flatMap(q=>[lock(q*1.28,1.985,.07,.022,0),lock(q*1.95,1.965,.075,.03,.008),lock(q*2.3,1.955,.1,.034,.012),lock(q*2.7,1.945,.105,.035,.008)]),lock(3.14,1.94,.11,.036,.014),O([0,1.95,.05],[.13,.06,.115])),lo:[-.21,1.79,-.13],hi:[.21,2.03,.24],s:.0135,bones:['head'],c:HAIR,dy:BODY.HEAD_DROP});
+ // each lock is its own piece on its own short string of points, so it swings by itself: light and quick at the temples, heavy and slow at the nape
+ const HD=BODY.HEAD_DROP,lock=(a,y0,l,r,k,W)=>{const s=Math.sin(a),c=-Math.cos(a),y=y0+HD,p=[s*.135,y,.012+c*.14],q=[s*(.15+k),y-l,.014+c*(.155+k)],n=W.n||3,f=C(p,q,r,r*.42),top=y-.012,low=y-l-r*.3;
+  const path=Y=>{const t=(y-Y)/l;return[p[0]+(q[0]-p[0])*t,Y,p[2]+(q[2]-p[2])*t]},b=r+.012;
+  skin.push({f,lo:[Math.min(p[0],q[0])-b,y-l-b,Math.min(p[2],q[2])-b],hi:[Math.max(p[0],q[0])+b,y+b,Math.max(p[2],q[2])+b],s:.0125,bones:['head'],w:()=>[[ID.head,1]],c:HAIR,
+   nets:[{strip:[p[0],p[2]],path,ys:Array.from({length:n},(_,i)=>top+(low-top)*i/(n-1)),reach:l*W.far,lock:{...W,skull:[0,1.95+HD,.012,.128,.17,.136]}}]})};
+ for(const q of[1,-1]){const v=q>0?1:1.13; // the two sides never keep time with each other
+  lock(q*1.28,1.985,.07,.022,0,{far:.42,k:230*v,damp:7.5,g:9,fr:12,a:.5,gf:2.6,ph:q});lock(q*1.95,1.965,.075,.03,.008,{far:.46,k:175/v,damp:6,g:12,fr:10.5,a:.55,gf:2.1,ph:2+q});
+  lock(q*2.3,1.955,.1,.034,.012,{far:.52,n:4,k:128*v,damp:4.6,g:15,fr:9,a:.5,gf:1.8,ph:4+q*1.4});lock(q*2.7,1.945,.105,.035,.008,{far:.55,n:4,k:104/v,damp:4,g:17,fr:8,a:.45,gf:1.6,ph:5.5+q*.8})}
+ lock(3.14,1.94,.11,.036,.014,{far:.58,n:4,k:88,damp:3.4,g:19,fr:7.2,a:.45,gf:1.4,ph:.6});
+ // the hair they grow from, which stays put: the scalp under the hat and down the nape
+ skin.push({f:U(.02,O([0,1.95,.05],[.13,.06,.115]),O([0,1.9,.058],[.112,.07,.094])),lo:[-.17,1.8,-.1],hi:[.17,2.03,.2],s:.0135,bones:['head'],c:HAIR,dy:HD});
  skin.push({f:BEANIE.f,lo:[-.19,1.93,-.2],hi:[.19,2.21,.22],s:.0165,bones:['head'],c:0x17161a,dy:BODY.HEAD_DROP,pid:10});
  const paint=`if(pid==10.0){if(vBind.y<1.965-.2*vBind.z)diffuseColor.rgb=${HK?'vec3(.17,.145,.4)':'vec3(.62,.05,.05)'};}
  else if(pid==1.0){float ct=(abs(vBind.x)-.245)*.62-(vBind.y-1.61)*.785;vec3 b=diffuseColor.rgb;${HK?`

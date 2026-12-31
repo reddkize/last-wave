@@ -124,13 +124,13 @@ const skirtW=(x,y)=>{const t=smooth((1.04-y)/.36)*.86,r=clamp(.5+x/.2,0,1);retur
 function panelsOf(S){if(S.panels!==undefined)return S.panels;const out=[],lk_={};let start=N;
  const add=d=>{const cols=d.cols||1,R=d.ys.length,n=cols*R,rest=new Float32Array(n*3),base=[];d.start=start;d.n=n;d.cols=cols;d.R=R;start+=n;
   const rad=y=>{const q=d.rows,h=y-1.14;let j=1;while(j<q.length-1&&h<q[j][0])j++;const a=q[j-1],b=q[j],t=clamp((a[0]-h)/(a[0]-b[0]),0,1),ra=a[1]||.19,rb=b[1]||.19;return[ra+(rb-ra)*t,b[2]||.72]};
-  for(let r=0;r<R;r++)for(let c=0;c<cols;c++){const y=d.ys[r],i=r*cols+c;let q;if(d.strip)q=[d.strip[0],y,d.strip[1]];else if(d.ring)q=d.ring(c/cols,r);else if(d.at)q=d.at(cols>1?c/(cols-1):.5,y);else{const a=d.a0+(d.a1-d.a0)*c/(d.skirt?cols:cols-1),[w,sq]=rad(y),s=Math.sin(a),k=-Math.cos(a),e=1/Math.hypot(s/w,k/(w*sq));q=[s*e,y,k*e]}
+  for(let r=0;r<R;r++)for(let c=0;c<cols;c++){const y=d.ys[r],i=r*cols+c;let q;if(d.path)q=d.path(y);else if(d.strip)q=[d.strip[0],y,d.strip[1]];else if(d.ring)q=d.ring(c/cols,r);else if(d.at)q=d.at(cols>1?c/(cols-1):.5,y);else{const a=d.a0+(d.a1-d.a0)*c/(d.skirt?cols:cols-1),[w,sq]=rad(y),s=Math.sin(a),k=-Math.cos(a),e=1/Math.hypot(s/w,k/(w*sq));q=[s*e,y,k*e]}
    rest.set(q,i*3);base.push(d.w?d.w(...q):d.strip?[[d.lock?ID.head:ID.hips,1]]:d.skirt?skirtW(q[0],y):capeW(q[0],y))}
   d.rest=rest;d.base=base;d.back=d.strip&&!d.lock?Math.sign(d.strip[1]):0;out.push(d);return out.length-1};
  for(const p of S.body||[])if(p.panel)p.sway=add(p.panel);else if(p.flap){const h=p.geo(5).parameters.height*.5,y=p.at[1]+1.14;p.sway=add({strip:[p.at[0],p.at[2]],ys:[y+h*.9,y,y-h],wide:p.geo(5).parameters.width})}
   else if(p.lg){const k=p.lg.id;if(lk_[k]===undefined)lk_[k]=add({strip:p.lg.at,ys:p.lg.ys,wide:.05,lock:p.lg});p.sway=lk_[k]}
  for(const q of S.skin||[])for(const d of q.nets||[])add(d);
- if(S.cape)add(S.cape);S.bones=start;if(start>64)throw Error('too many cloth points');return S.panels=out.length?out:null}
+ if(S.cape)add(S.cape);S.bones=start;if(start>144)throw Error('too many cloth points');return S.panels=out.length?out:null}
 // the four nearest points of the net, or null above its fixed edge
 function swayW(d,x,y,z){const ys=d.ys;let r=1,v;if(d.ring){const q=Math.min(d.down(x,y,z),ys.length-1.0001);if(q<=0)return null;r=(q|0)+1;v=q-r+1}else{if(y>=ys[0])return null;while(r<ys.length-1&&y<ys[r])r++;v=clamp((ys[r-1]-y)/(ys[r-1]-ys[r]),0,1)}let c0=0,c1=0,u=0;
  if(d.cols>1){let a;if(d.ring)a=d.round(x,y,z)*d.cols;else if(d.uv)a=clamp(d.uv(x,y,z),0,1)*(d.cols-1);else{a=Math.atan2(x,-z);if(a<0)a+=6.28319;a=(a-d.a0)/(d.a1-d.a0)*(d.skirt?d.cols:d.cols-1);if(!d.skirt)a=clamp(a,0,d.cols-1)}
@@ -280,7 +280,7 @@ function* shape(id,spec,lod,tag){const S=spec(),bag=new Bag(),nets=panelsOf(S),W
  let line=null;if(lod===0){line=new THREE.BufferGeometry();for(const k of['position','normal','skinIndex','skinWeight',...(S.tuck?['aux']:[])])line.setAttribute(k,g.attributes[k]);line.setIndex(new THREE.BufferAttribute(new I(bag.line),1));line.boundingSphere=g.boundingSphere}
  shapes[id]={g,line,tris:(bag.idx.length+(line?bag.line.length:0))/3}}
 // ---------- pose data handed to the graphics card: one small texture of bone matrices per character ----------
-class Rig{constructor(){this.boneMatrices=new Float32Array(16*16*4);this.boneTextureSize=16;this.boneTexture=new THREE.DataTexture(this.boneMatrices,16,16,THREE.RGBAFormat,THREE.FloatType);this.bones=NAMES;this.frame=-1;this.dirty=true;this.sc=new Float32Array(N).fill(1);this.tall=0;this.long=null;this.pos=REST.map(v=>v.clone());this.q=NAMES.map(()=>new THREE.Quaternion())}
+class Rig{constructor(size=16){this.boneMatrices=new Float32Array(size*size*4);this.boneTextureSize=size;this.boneTexture=new THREE.DataTexture(this.boneMatrices,size,size,THREE.RGBAFormat,THREE.FloatType);this.bones=NAMES;this.frame=-1;this.dirty=true;this.sc=new Float32Array(N).fill(1);this.tall=0;this.long=null;this.pos=REST.map(v=>v.clone());this.q=NAMES.map(()=>new THREE.Quaternion())}
  // `h`: how much taller than everyone else, all of it in the legs. Looks only
  stretch(h){this.tall=h;if(h){const k=1+h/(THIGH+SHIN);this.long=new Float32Array(N);for(const n of['thighR','thighL','shinR','shinL'])this.long[ID[n]]=k}return this}
  update(){if(this.dirty){this.boneTexture.needsUpdate=true;this.dirty=false}}
@@ -299,7 +299,7 @@ class Rig{constructor(){this.boneMatrices=new Float32Array(16*16*4);this.boneTex
  dispose(){this.boneTexture.dispose()}}
 // every body part of a character: groups the game already moves (g, b, legs, knees, gun, models) plus the smooth body
 let made=0;
-function build(o,key,spec,tag){const S=spec(),rig=new Rig().stretch(S.tall||0),L=[0,1,2].map(i=>null),top=geometry(key,spec,S.crowd?1:0,tag),m=new THREE.SkinnedMesh(top.g,material(S.paint,S.tuck)),l=new THREE.SkinnedMesh(top.line||top.g,inkOf(S.tuck));
+function build(o,key,spec,tag){const S=spec(),rig=new Rig((panelsOf(S),S.bones>64?24:16)).stretch(S.tall||0),L=[0,1,2].map(i=>null),top=geometry(key,spec,S.crowd?1:0,tag),m=new THREE.SkinnedMesh(top.g,material(S.paint,S.tuck)),l=new THREE.SkinnedMesh(top.line||top.g,inkOf(S.tuck));
  for(const q of[m,l]){q.bindMode='detached';q.bind(rig,new THREE.Matrix4());q.frustumCulled=true;o.g.add(q)}m.castShadow=true;l.visible=!!top.line;
  o.body={cloth:hangCloth(S),rig,mesh:m,line:l,key,spec,tag,lod:S.crowd?1:0,crowd:!!S.crowd,tris:top.tris,phase:Math.random(),run:0,gait:1,vx:0,vz:0,ax:0,az:0,px:null,pz:0,py:0,dir:[0,-1],hand:[V3(),V3()],fresh:true,flinch:0,seed:(made++*2.399)%6.283,style:S.gait||{}};
  // cloth and other loose things hang from the chest
@@ -456,6 +456,9 @@ function drapeStep(o,dt,st){const p=o.body,r=p.rig,m=r.boneMatrices,C=p.cloth,g=
       if(!d.free)for(let k=0;k<CAPS.length;k++){if(!k&&skirt)continue;const Q=CAPS[k],a=r.pos[Q[0]],b=r.pos[Q[1]],ex=b.x-a.x,ey=b.y-a.y,ez=b.z-a.z;let s=((x-a.x)*ex+(y-a.y)*ey+(z-a.z)*ez)/(ex*ex+ey*ey+ez*ez);s=s<0?0:s>1?1:s;const rx=x-a.x-ex*s,ry=y-a.y-ey*s,rz=z-a.z-ez*s,D=Math.sqrt(rx*rx+ry*ry+rz*rz)||1e-5,rad=(Q[2]+(Q[3]-Q[2])*s)*c.fat+(d.pad||(strip?.022:skirt?.05:.035));if(D<rad){const q=rad/D-1;x+=rx*q;y+=ry*q;z+=rz*q}}
       if(cape){const D=(x-hx)*bx_+(y-hy)*by_+(z-hz)*bz_,min=Math.min(.13-.1*f,rest[j+2]*.85);if(D<min){const q=min-D;x+=bx_*q;y+=by_*q;z+=bz_*q}else if(D>maxZ){const q=maxZ-D;x+=bx_*q;y+=by_*q;z+=bz_*q}const top=X[(i%K)*3+1]-.1*(i/K|0);if(y>top&&!air)y=top;else if(y>top+.25)y=top+.25}
       else if(strip){const D=((x-hx)*bx_+(y-hy)*by_+(z-hz)*bz_)*d.back;if(D<.09){const q=(.09-D)*d.back;x+=bx_*q;y+=by_*q;z+=bz_*q}}
+      // a lock of hair rests against the head and never goes into it: an egg round the skull, in the head's own frame
+      if(lk&&lk.skull){const q=ID.head*16,E=lk.skull,u=x-m[q+12],v=y-m[q+13],w=z-m[q+14],a=m[q]*u+m[q+1]*v+m[q+2]*w-E[0],b=m[q+4]*u+m[q+5]*v+m[q+6]*w-E[1],e=m[q+8]*u+m[q+9]*v+m[q+10]*w-E[2],D=Math.sqrt(a*a/(E[3]*E[3])+b*b/(E[4]*E[4])+e*e/(E[5]*E[5]))||1e-5;
+       if(D<1){const n_=1/D-1,A_=a*n_,B_=b*n_,C_=e*n_;x+=m[q]*A_+m[q+4]*B_+m[q+8]*C_;y+=m[q+1]*A_+m[q+5]*B_+m[q+9]*C_;z+=m[q+2]*A_+m[q+6]*B_+m[q+10]*C_}}
       if(!air&&y<.025){y=.025;const q=1-Math.min(1,6*h);const gx=c.o[j]-ax*h,gz=c.o[j+2]-az*h;x=gx+(x-gx)*q;z=gz+(z-gz)*q}
       X[j]=x;X[j+1]=y;X[j+2]=z}
      // it does not stretch: each point hangs from the one above
