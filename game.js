@@ -128,7 +128,8 @@ function findLedge(reach){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),sp=P.vel.len
   for(let q=0;q<(w?5:1)&&!got;q++){const u=w&&(q<3?u0+(c0-u0)*q/2:c0+(c0-u0)*(q-2)/2),hx=w&&w.x?u:P.p.x+ix*(d-off),hz=w&&!w.x?u:P.p.z+iz*(d-off);
    if(hits(hx,P.p.y+.12,hz,.3,rise+1.75).length)continue; // something over your head on the way up
    for(const k of MANTLE.back){const tx=w&&w.x?u:P.p.x+ix*(d+k),tz=w&&!w.x?u:P.p.z+iz*(d+k);
-    if(!hits(tx,top+.05,tz,.4,w?1.2:2.1).length&&Math.abs(floorAt({x:tx,z:tz,y:top+.3},.4)-top)<.12){best={small,x:tx,z:tz,y:top,ix,iz,rise,gap:d,off,hx,hz,high,foot,fall,win:!!w};score=s;got=true;break}}}}
+    let y=top,flat=!hits(tx,top+.05,tz,.4,w?1.2:2.1).length&&Math.abs(floorAt({x:tx,z:tz,y:top+.3},.4)-top)<.12;if(!flat&&!w){y=floorAt({x:tx,z:tz,y:top+.3},.4);flat=y>top-.02&&!hits(tx,y+.02,tz,.4,2.1).length} /* a gently sloping roof counts too: you land on the slope */
+    if(flat){best={small,x:tx,z:tz,y,ix,iz,rise,gap:d,off,hx,hz,high,foot,fall,win:!!w};score=s;got=true;break}}}}
  if(best)return best;
  // the ledge you aim at is out of reach: run at it anyway
  if(wall&&wall.on&&run&&wall.top-fy>MANTLE.high&&P.vy>0&&P.p.y-fy<.8){const off=Math.min(wall.d,MANTLE.off);return{miss:true,x:P.p.x,z:P.p.z,y:P.p.y+3,ix:wall.ix,iz:wall.iz,rise:3,gap:wall.d,off,hx:P.p.x+wall.ix*(wall.d-off),hz:P.p.z+wall.iz*(wall.d-off),foot:true}}

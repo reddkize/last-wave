@@ -109,7 +109,7 @@ function fetchCiao(){return mapJob||(mapJob=(async()=>{for(const f of['ciao_tex.
 // puts a map in place: its blocks, its walking tiles, its looks. Asking for the one already there does nothing
 let mapWant=0;
 async function setMap(id){if(!MAPS[id])id='carpark';const mine=++mapWant;if(id==='ciao')await fetchCiao();if(id==='southwood'&&!SOUTHWOOD.made)await SOUTHWOOD.font();if(mine!==mapWant||id===mapId)return;mapId=id;const ciao=id==='ciao',rng=id==='range',cnl=codeMap();if(rng)RANGE.build();if(cnl)cnl.build();
- solids.length=0;for(const b of ciao?CIAO.data.solids:rng?RANGE.solids:cnl?cnl.solids:carSolids)solids.push(Array.isArray(b)?{x0:b[0],y0:b[1],z0:b[2],x1:b[3],y1:b[4],z1:b[5]}:b);gridN=-1;FENCE=cnl?cnl.edges:null;WINS=cnl?cnl.windows:null;HILL=cnl&&cnl.hill||null;RAMPS=cnl?cnl.ramps:ciao?CIAO.data.ramps.map(r=>({x0:r[0],z0:r[1],x1:r[2],z1:r[3],a:r[4]})):null;LOW=MAPS[id].low||0;buildNav();
+ solids.length=0;for(const b of ciao?CIAO.data.solids:rng?RANGE.solids:cnl?cnl.solids:carSolids)solids.push(Array.isArray(b)?{x0:b[0],y0:b[1],z0:b[2],x1:b[3],y1:b[4],z1:b[5]}:b);gridN=-1;FENCE=cnl?cnl.edges:null;WINS=cnl?cnl.windows:null;HILL=cnl&&cnl.hill||null;ROUND=cnl&&cnl.round||null;RAMPS=cnl?cnl.ramps:ciao?CIAO.data.ramps.map(r=>({x0:r[0],z0:r[1],x1:r[2],z1:r[3],a:r[4]})):null;LOW=MAPS[id].low||0;buildNav();
  carPark.visible=!ciao&&!rng&&!cnl;for(const m of[typeof CANAL!=='undefined'&&CANAL,typeof SOUTHWOOD!=='undefined'&&SOUTHWOOD])if(m&&m!==cnl)m.leave();if(!rng&&typeof RANGE!=='undefined')RANGE.leaveMap();if(ciao&&!CIAO.group.parent)scene.add(CIAO.group);if(typeof CIAO!=='undefined'&&CIAO.group)CIAO.group.visible=ciao;
  if(ciao)CIAO.enter();else if(rng)RANGE.enterMap();else if(cnl)cnl.enter();else{cam.near=.1;ART.light()}applyGraphics();P.p.copy(startAt());camera(1);
  // the first time, draw every section once behind the menu, so nothing has to be sent to the graphics card mid-match
@@ -141,7 +141,9 @@ function rayWorld(o,d,max){if(gridN!==solids.length)buildGrid();let best=max;sta
  if(d.y<0){const t=(LOW-o.y)/d.y;if(t>0&&t<best)best=t}return HILL===null?best:hillRay(o,d,best)}
 // every block overlapping a standing space, in map order
 // FENCE: a fence for bodies only, up to the sky (Canal's water). Bullets, sight and the camera go through it; it can't be climbed or kicked off
-let FENCE=null,RAMPS=null,WINS=null; // WINS: open windows you can climb through
+// ROUND: a town with rounded corners. Bodies are eased back along the curve, so you run round it without catching (x, z: where the curve begins, r: its radius)
+const OUTSIDE={x0:-1e3,y0:-50,z0:-1e3,x1:1e3,y1:1e3,z1:1e3,edge:true};function cornerOut(x,z,r){if(ROUND===null)return 0;const a=Math.abs(x)-ROUND.x,b=Math.abs(z)-ROUND.z;return a>0&&b>0?Math.hypot(a,b)-(ROUND.r-r):0}
+let FENCE=null,ROUND=null,RAMPS=null,WINS=null; // WINS: open windows you can climb through
 // HILL: sloping ground (SouthWood's river banks). Its height is read at your middle; bullets, sight and the camera meet the same surface
 function hillAt(x,z){return HILL===null?null:HILL.at(x,z)}
 function hillRay(o,d,best){const H=HILL;let r=best;for(const s of[-1,1]){let a=0,b=r,p,q,k;
@@ -151,10 +153,10 @@ function hillRay(o,d,best){const H=HILL;let r=best;for(const s of[-1,1]){let a=0
 function hits(x,y,z,r,h){if(gridN!==solids.length)buildGrid();const found=[];stamp++;
  const i1=gx(x+r),j1=gz(z+r);for(let j=gz(z-r);j<=j1;j++)for(let i=gx(x-r);i<=i1;i++){const c=grid[j*GW+i];for(let k=0;k<c.length;k++){const n=c[k];if(seen[n]===stamp)continue;seen[n]=stamp;const b=solids[n];
   if(x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z1&&y<b.y1-.01&&y+h>b.y0)found.push(n)}}
- if(found.length>1)found.sort((a,b)=>a-b);for(let k=0;k<found.length;k++)found[k]=solids[found[k]];if(FENCE)for(const b of FENCE)if(y+h>b.y0&&y<b.y1-.01&&x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z1)found.push(b);return found}
-function move(a,dx,dz,r,h){let blocked=false;for(const[k,v]of[['x',dx],['z',dz]]){if(!v)continue;const old=a.p[k];a.p[k]+=v;const touch=hits(a.p.x,a.p.y,a.p.z,r,h);
- if(touch.length){const top=Math.max(...touch.map(b=>b.y1));if(top-a.p.y<=.4&&!hits(a.p.x,top,a.p.z,r,h).length)a.p.y=top;else{a.p[k]=old;blocked=true;continue}}
-  const up=hillAt(a.p.x,a.p.z);if(up!==null&&up>a.p.y){const q=up-a.p.y<=.75?hits(a.p.x,up,a.p.z,r,h):null,to=q&&q.length?Math.max(...q.map(b=>b.y1)):up;if(q&&(!q.length||to-up<=.4&&!hits(a.p.x,to,a.p.z,r,h).length))a.p.y=to;else{a.p[k]=old;blocked=true}}}
+ if(found.length>1)found.sort((a,b)=>a-b);for(let k=0;k<found.length;k++)found[k]=solids[found[k]];if(FENCE)for(const b of FENCE)if(y+h>b.y0&&y<b.y1-.01&&x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z1)found.push(b);if(cornerOut(x,z,r)>.03)found.push(OUTSIDE);return found}
+function move(a,dx,dz,r,h){let blocked=false;for(const[k,v]of[['x',dx],['z',dz]]){if(!v)continue;const old=a.p[k],k2=k==='x'?'z':'x',old2=a.p[k2];a.p[k]+=v;const co=cornerOut(a.p.x,a.p.z,r);if(co>0){const s=1-co/(co+ROUND.r-r),X=Math.sign(a.p.x)*ROUND.x,Z=Math.sign(a.p.z)*ROUND.z;a.p.x=X+(a.p.x-X)*s;a.p.z=Z+(a.p.z-Z)*s}const touch=hits(a.p.x,a.p.y,a.p.z,r,h);
+ if(touch.length){const top=Math.max(...touch.map(b=>b.y1));if(top-a.p.y<=.4&&!hits(a.p.x,top,a.p.z,r,h).length)a.p.y=top;else{a.p[k]=old;a.p[k2]=old2;blocked=true;continue}}
+  const up=hillAt(a.p.x,a.p.z);if(up!==null&&up>a.p.y){const q=up-a.p.y<=.75?hits(a.p.x,up,a.p.z,r,h):null,to=q&&q.length?Math.max(...q.map(b=>b.y1)):up;if(q&&(!q.length||to-up<=.4&&!hits(a.p.x,to,a.p.z,r,h).length))a.p.y=to;else{a.p[k]=old;a.p[k2]=old2;blocked=true}}}
  a.p.x=Math.max(-AX+r,Math.min(AX-r,a.p.x));a.p.z=Math.max(-AZ+r,Math.min(AZ-r,a.p.z));return blocked}
 function floorAt(p,r){if(gridN!==solids.length)buildGrid();let f=LOW;const x0=p.x-r,x1=p.x+r,z0=p.z-r,z1=p.z+r,y=p.y+.05,i1=gx(x1),j1=gz(z1);
  for(let j=gz(z0);j<=j1;j++)for(let i=gx(x0);i<=i1;i++){const c=grid[j*GW+i];for(let k=0;k<c.length;k++){const b=solids[c[k]];if(b.y1>f&&b.y1<=y&&x1>b.x0&&x0<b.x1&&z1>b.z0&&z0<b.z1)f=b.y1}}const up=hillAt(p.x,p.z);return up!==null&&up>f&&up<=y+.3?up:f}
