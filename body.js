@@ -305,7 +305,7 @@ function build(o,key,spec,tag){const S=spec(),rig=new Rig().stretch(S.tall||0),L
  // cloth and other loose things hang from the chest
  const hook=o.body.hook=new THREE.Group();hook.matrixAutoUpdate=false;o.g.add(hook);
  for(const[k,make,mat]of[['decal',S.decal,S.decalMat],['print',S.print,S.printMat],['patch',S.patch,S.patchMat]])if(make){const d=new THREE.SkinnedMesh(make(top.g),mat());d.bindMode='detached';d.bind(rig,new THREE.Matrix4());d.frustumCulled=true;d.geometry.boundingSphere=top.g.boundingSphere;o.g.add(d);o.body[k]=d}
- pose(o,.016,0);return o}
+ if(S.chain)CHAIN.add(o);pose(o,.016,0);return o}
 function setLod(o,lod){const b=o.body;if(b.lod===lod&&b.set)return;b.set=true;b.lod=lod;const q=geometry(b.key,b.spec,lod,b.tag);b.mesh.geometry=q.g;b.line.visible=!!q.line;if(q.line)b.line.geometry=q.line;
  if(b.crowd)o.models[0].children[1].geometry=lod?CHARS.kit.scrap:CHARS.kit.liteGeo(0)}
 // ---------- posing ----------
@@ -404,7 +404,7 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
   aim(r,U,va.copy(ve).sub(r.pos[U]),vd);r.pos[F].copy(ve);vg.copy(vf).sub(ve);aim(r,F,vg,vd);r.pos[D].copy(vf);
   if(freeK>.002&&job===1){vm.set(0,0,-1).applyQuaternion(r.q[2]);vk.lerp(vm,freeK).normalize()}aim(r,D,vk,va.set(-sx,.2,0))}
  p.swap=swap;if(o.knife)wield(o,swap?'L':'R');
- const fresh=p.fresh;p.fresh=false;r.bake();if(p.cloth){if(fresh)for(const c of p.cloth)c.on=false;drapeStep(o,dt,st)}const sc=b.scale.x;p.mesh.scale.setScalar(sc);p.line.scale.setScalar(sc);if(p.decal)p.decal.scale.setScalar(sc);if(p.print)p.print.scale.setScalar(sc);if(p.patch)p.patch.scale.setScalar(sc)
+ const fresh=p.fresh;p.fresh=false;r.bake();if(p.chain)CHAIN.step(o,dt);if(p.cloth){if(fresh)for(const c of p.cloth)c.on=false;drapeStep(o,dt,st)}const sc=b.scale.x;p.mesh.scale.setScalar(sc);p.line.scale.setScalar(sc);if(p.decal)p.decal.scale.setScalar(sc);if(p.print)p.print.scale.setScalar(sc);if(p.patch)p.patch.scale.setScalar(sc)
  if(p.hook.children.length){m0.makeRotationFromQuaternion(r.q[2]).setPosition(r.pos[2]);p.hook.matrix.copy(m0).multiply(m1.makeTranslation(0,1.14-J.chest[1],0));p.hook.matrixWorldNeedsUpdate=true}}
 // ---------- hands on a ledge ----------
 // During a mantle both hands leave the gun (it goes on the back) and hold the real edge: o.lip = [height of the edge in the world, distance to it]. CL is where, seen from the feet
