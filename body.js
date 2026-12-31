@@ -396,7 +396,7 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
   if(p.climb>.002&&!(p.vlt&&p.vlt===sx))va.lerp(vb.set(sx*CL.w,CL.y,CL.z).addScaledVector(sideFx(k),1),p.climb);
   if(freeK>.002&&job===1&&!(p.climb>.5)){const f=sx*cs*pump;vb.set(sx*(.1+.07*(1-pump)-(.08+.07*Math.max(0,f))*RN),-.4+.2*Math.max(0,f)*pump-.04*pump+RN*((.1+.17*SP)*Math.max(0,f)+.12*Math.max(0,-f)),-.03-(.3+(f<0?.16:.02)*SP)*f-.05*RN).applyQuaternion(r.q[2]).add(r.pos[U]);
    // flat out: the front fist comes up to the chin, the back arm is thrown long behind
-   if(SP>.01){const F_=Math.max(0,sx*cs),R_=Math.max(0,-sx*cs);vb.lerp(vd.set(sx*(.03-.17*F_+.04*R_),-.34+.5*F_-.2*R_,-.06-.09*F_+.38*R_).applyQuaternion(r.q[2]).add(r.pos[U]),SP*tacK)}
+   if(SP>.01){const F_=Math.max(0,sx*cs),R_=Math.max(0,-sx*cs);vb.lerp(vd.set(sx*(.03-.17*F_+.04*R_),-.34+.6*F_-.23*R_,-.09-.17*F_+.29*R_).applyQuaternion(r.q[2]).add(r.pos[U]),SP*tacK)}
    if(st===18)vb.set(sx*(.3+.16*(o.arch||0)),.05+.2*(o.arch||0),-.3+.45*(o.arch||0)).applyQuaternion(r.q[2]).add(r.pos[U]); // the free arm is flung wide
    va.lerp(vb,freeK)}
   vm.set(0,0,-1);if(!act)vm.applyQuaternion(gun.quaternion);if(x.palm&&!k)vm.copy(x.palm);vm.applyQuaternion(bq);
