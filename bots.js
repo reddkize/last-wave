@@ -28,7 +28,9 @@ function botTrim(){if(net.role!=='host'||net.match)return;const mode=hostPeer()?
 const botHere=()=>peers().some(p=>p.bot);
 // ----- match -----
 function botsBegin(m,ids,spots){if(net.role!=='host')return;for(const b of net.bots){const i=ids.indexOf(b.id),at=spots&&spots[Math.max(0,i)];if(at)b.p.set(at.x,at.y,at.z);Object.assign(b,{alive:true,hp:duelHP(),sh:duelSH(),prot:3,respawn:0,cool:1,burst:0,vy:0,shots:0,applied:{},tm:0});
-  Object.assign(b.pres,{mm:m,X:{},KB:{},LH:{},al:1,hp:duelHP(),sh:duelSH(),H:duelHP(),pr:1})}}
+  Object.assign(b.pres,{mm:m,X:{},KB:{},LH:{},a:[0,0,0,1,0,botGun()],al:1,hp:duelHP(),sh:duelSH(),H:duelHP(),pr:1})}}
+// what the bots carry: the sniper in Snipers Only, otherwise the rifle
+const botGun=()=>ffaSub()==='sniper'?SNIPER:0;
 const botEye=(p,h=1.7)=>V().set(p.x,p.y+h,p.z);
 function botTargets(me_){const L=[];
  if(P.alive&&P.prot<=0)L.push({id:myself()?.peer,p:P.p,human:true});
@@ -53,17 +55,17 @@ function botsStep(dt){if(net.role!=='host'||net.mode!=='ffa'||!net.match||!net.b
     if(see&&(!tsee||d<td)){tgt=t;td=d;tsee=true}else if(!tsee&&d<td){tgt=t;td=d}}
    let mx=0,mz=0,sp=6.3*b.pace*.9;
    b.turnT-=dt;if(b.turnT<=0){b.turnT=(.8+Math.random()*1.6)/1.1;if(Math.random()<.6)b.side*=-1}
-   if(tgt&&tsee){const dx=tgt.p.x-b.p.x,dz=tgt.p.z-b.p.z,l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l,want=b.range;
+   if(tgt&&tsee){const dx=tgt.p.x-b.p.x,dz=tgt.p.z-b.p.z,l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l,G=botGun(),want=G?b.range+14:b.range;if(G&&b.saw!==tgt.id){b.saw=tgt.id;b.cool=Math.max(b.cool,.7+Math.random()*.5)} // a sniper needs a moment on every new target
     // aggressive: close in to about its own range, strafing the whole time
     const push=td>want+2?.9:td<want-3?-.6:.15;mx=nx*push-nz*b.side*.99;mz=nz*push+nx*b.side*.99;const m=Math.hypot(mx,mz)||1;mx/=m;mz/=m;if(td>25)sp*=1.5;
     b.yaw=Math.atan2(-nx,-nz);
     if(b.cool<=0&&td<60){ // bursts of 4 to 8 rounds at the rifle's own rate
      if(b.burst<=0)b.burst=4+(Math.random()*5|0);
-     b.cool=WEAPONS[0].rate/.9;b.burst--;if(b.burst<=0)b.cool=(.3+Math.random()*.45)/.9;
+     b.cool=G?(WEAPONS[G].rate+Math.random()*.7)/.9:WEAPONS[0].rate/.9;b.burst--;if(!G&&b.burst<=0)b.cool=(.3+Math.random()*.45)/.9;
      b.shots++;pr.a[4]=b.shots;
-     const lands=Math.random()<BOT_ACC,hd=Math.random()<.12;pr.tr=botTrace(b,tgt,lands,hd);if(lands){const head=hd,dmg=power(WEAPONS[0],td,head,false);pr.LH[tgt.id]=[0,head?1:0];
-      if(tgt.human)pr.X[tgt.id]=(pr.X[tgt.id]||0)+dmg;else botHurt(tgt.bot,dmg,b.id,head,0)}}}
-   else{let n=null;if(humans.length)n=nextStep({p:b.p});if(n){const ax=n.x-b.p.x,az=n.z-b.p.z,l=Math.hypot(ax,az)||1;mx=ax/l;mz=az/l;b.yaw=Math.atan2(-ax,-az);sp*=1.45}
+     const lands=Math.random()<BOT_ACC,hd=Math.random()<.12;pr.tr=botTrace(b,tgt,lands,hd);if(lands){const head=hd,dmg=power(WEAPONS[G],td,head,false);pr.LH[tgt.id]=[G,head?1:0];
+      if(tgt.human)pr.X[tgt.id]=(pr.X[tgt.id]||0)+dmg;else botHurt(tgt.bot,dmg,b.id,head,G)}}}
+   else{b.saw=null;let n=null;if(humans.length)n=nextStep({p:b.p});if(n){const ax=n.x-b.p.x,az=n.z-b.p.z,l=Math.hypot(ax,az)||1;mx=ax/l;mz=az/l;b.yaw=Math.atan2(-ax,-az);sp*=1.45}
     else{mx=-Math.sin(b.yaw);mz=-Math.cos(b.yaw)}}
    const ox=b.p.x,oz=b.p.z;if(move(b,mx*sp*dt,mz*sp*dt,.4,2.1)&&Math.random()<dt*3)b.side*=-1;
    b.stuck=(mx||mz)&&Math.hypot(b.p.x-ox,b.p.z-oz)<sp*dt*.3?b.stuck+dt:0;if(b.stuck>.5){b.stuck=0;b.side*=-1;b.turnT=0;if(!tsee)b.yaw+=Math.PI*(Math.random()-.5)}
