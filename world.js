@@ -98,22 +98,24 @@ const litMesh=GEO.buildWorld(looks);
 // (the neon list above is no longer drawn)
 
 // ---------- the two maps. Car Park is built here; the Cellar is fetched the first time someone picks it ----------
-const MAPS={carpark:{name:'Car Park',note:'Dead city, open streets, towers and a crashed airliner',start:[0,0,14],top:2.2,drop:4.3},ciao:{name:'Cellar',note:'Italian alleys by night: Ballroom, Wine Cellar, Nightlife',start:[0,3.5,14.6],top:3.6,low:-.7,drop:4.15},canal:{name:'Canal',note:'Two houses, one street and a canal all round, dressed for the Day of the Dead',start:[0,0,2],top:2.2}};
+const MAPS={carpark:{name:'Car Park',note:'Dead city, open streets, towers and a crashed airliner',start:[0,0,14],top:2.2,drop:4.3},ciao:{name:'Cellar',note:'Italian alleys by night: Ballroom, Wine Cellar, Nightlife',start:[0,3.5,14.6],top:3.6,low:-.7,drop:4.15},canal:{name:'Canal',note:'Two houses, one street and a canal all round, dressed for the Day of the Dead',start:[0,0,2],top:2.2},eastwood:{name:'Eastwood',note:'A western town split by a dry riverbed: saloon, stables, sheriff and red rock all round',start:[0,0,-9.2],top:2.2,low:-2.4,drop:4.3}};
+// the two maps built in code share one way in
+const codeMap=()=>mapId==='canal'?CANAL:mapId==='eastwood'?EASTWOOD:null;
 let mapId='carpark',mapJob=null;const carSolids=solids.slice(),carPark=new THREE.Group();
 const startAt=(x=0)=>{const s=MAPS[mapId].start;return V().set(s[0]+x,s[1],s[2])};
 const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Cellar could not be loaded. Check your connection and try again.'));document.head.appendChild(s)});
 function fetchCiao(){return mapJob||(mapJob=(async()=>{for(const f of['ciao_tex.js','ciao_map.js','ciao.js'])await script(f);await CIAO.build()})().catch(e=>{mapJob=null;throw e}))}
 // puts a map in place: its blocks, its walking tiles, its looks. Asking for the one already there does nothing
 let mapWant=0;
-async function setMap(id){if(!MAPS[id])id='carpark';const mine=++mapWant;if(id==='ciao')await fetchCiao();if(mine!==mapWant||id===mapId)return;mapId=id;const ciao=id==='ciao',rng=id==='range',cnl=id==='canal';if(rng)RANGE.build();if(cnl)CANAL.build();
- solids.length=0;for(const b of ciao?CIAO.data.solids:rng?RANGE.solids:cnl?CANAL.solids:carSolids)solids.push(Array.isArray(b)?{x0:b[0],y0:b[1],z0:b[2],x1:b[3],y1:b[4],z1:b[5]}:b);gridN=-1;FENCE=cnl?CANAL.edges:null;WINS=cnl?CANAL.windows:null;RAMPS=cnl?CANAL.ramps:ciao?CIAO.data.ramps.map(r=>({x0:r[0],z0:r[1],x1:r[2],z1:r[3],a:r[4]})):null;LOW=MAPS[id].low||0;buildNav();
- carPark.visible=!ciao&&!rng&&!cnl;if(!cnl&&typeof CANAL!=='undefined')CANAL.leave();if(!rng&&typeof RANGE!=='undefined')RANGE.leaveMap();if(ciao&&!CIAO.group.parent)scene.add(CIAO.group);if(typeof CIAO!=='undefined'&&CIAO.group)CIAO.group.visible=ciao;
- if(ciao)CIAO.enter();else if(rng)RANGE.enterMap();else if(cnl)CANAL.enter();else{cam.near=.1;ART.light()}applyGraphics();P.p.copy(startAt());camera(1);
+async function setMap(id){if(!MAPS[id])id='carpark';const mine=++mapWant;if(id==='ciao')await fetchCiao();if(id==='eastwood'&&!EASTWOOD.made)await EASTWOOD.font();if(mine!==mapWant||id===mapId)return;mapId=id;const ciao=id==='ciao',rng=id==='range',cnl=codeMap();if(rng)RANGE.build();if(cnl)cnl.build();
+ solids.length=0;for(const b of ciao?CIAO.data.solids:rng?RANGE.solids:cnl?cnl.solids:carSolids)solids.push(Array.isArray(b)?{x0:b[0],y0:b[1],z0:b[2],x1:b[3],y1:b[4],z1:b[5]}:b);gridN=-1;FENCE=cnl?cnl.edges:null;WINS=cnl?cnl.windows:null;RAMPS=cnl?cnl.ramps:ciao?CIAO.data.ramps.map(r=>({x0:r[0],z0:r[1],x1:r[2],z1:r[3],a:r[4]})):null;LOW=MAPS[id].low||0;buildNav();
+ carPark.visible=!ciao&&!rng&&!cnl;for(const m of[typeof CANAL!=='undefined'&&CANAL,typeof EASTWOOD!=='undefined'&&EASTWOOD])if(m&&m!==cnl)m.leave();if(!rng&&typeof RANGE!=='undefined')RANGE.leaveMap();if(ciao&&!CIAO.group.parent)scene.add(CIAO.group);if(typeof CIAO!=='undefined'&&CIAO.group)CIAO.group.visible=ciao;
+ if(ciao)CIAO.enter();else if(rng)RANGE.enterMap();else if(cnl)cnl.enter();else{cam.near=.1;ART.light()}applyGraphics();P.p.copy(startAt());camera(1);
  // the first time, draw every section once behind the menu, so nothing has to be sent to the graphics card mid-match
  if(ciao&&!CIAO.ready){CIAO.ready=true;CIAO.gather(-1);R.render(scene,cam);CIAO.graphics();camera(1)}}
 
 function applyGraphics(){R.setPixelRatio(cfg.scale);R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
- if(mapId==='ciao')CIAO.graphics();if(mapId==='canal')CANAL.graphics();litMesh.trim.visible=cfg.detail;for(const m of litMesh.parts){if(m.userData.extra)m.visible=cfg.detail;if(m.userData.foliage)m.visible=cfg.foliage}
+ if(mapId==='ciao')CIAO.graphics();if(codeMap())codeMap().graphics();litMesh.trim.visible=cfg.detail;for(const m of litMesh.parts){if(m.userData.extra)m.visible=cfg.detail;if(m.userData.foliage)m.visible=cfg.foliage}
  if(typeof ART!=='undefined'&&mapId==='carpark'){scene.fog.far=cfg.view*1.15;scene.fog.near=cfg.view*.22;hemi.intensity=1.05*cfg.bright;sun.intensity=1.15*cfg.bright;fill.intensity=.34*cfg.bright;
   for(const g of ART.grounds)g.material.color.setScalar(.95*cfg.bright);ART.flames.visible=ART.embers.visible=cfg.detail;
   // plain colours for weak machines
@@ -142,7 +144,7 @@ let FENCE=null,RAMPS=null,WINS=null; // WINS: open windows you can climb through
 function hits(x,y,z,r,h){if(gridN!==solids.length)buildGrid();const found=[];stamp++;
  const i1=gx(x+r),j1=gz(z+r);for(let j=gz(z-r);j<=j1;j++)for(let i=gx(x-r);i<=i1;i++){const c=grid[j*GW+i];for(let k=0;k<c.length;k++){const n=c[k];if(seen[n]===stamp)continue;seen[n]=stamp;const b=solids[n];
   if(x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z1&&y<b.y1-.01&&y+h>b.y0)found.push(n)}}
- if(found.length>1)found.sort((a,b)=>a-b);for(let k=0;k<found.length;k++)found[k]=solids[found[k]];if(FENCE)for(const b of FENCE)if(y+h>b.y0&&x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z1)found.push(b);return found}
+ if(found.length>1)found.sort((a,b)=>a-b);for(let k=0;k<found.length;k++)found[k]=solids[found[k]];if(FENCE)for(const b of FENCE)if(y+h>b.y0&&y<b.y1-.01&&x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z1)found.push(b);return found}
 function move(a,dx,dz,r,h){let blocked=false;for(const[k,v]of[['x',dx],['z',dz]]){if(!v)continue;const old=a.p[k];a.p[k]+=v;const touch=hits(a.p.x,a.p.y,a.p.z,r,h);
  if(touch.length){const top=Math.max(...touch.map(b=>b.y1));if(top-a.p.y<=.4&&!hits(a.p.x,top,a.p.z,r,h).length)a.p.y=top;else{a.p[k]=old;blocked=true}}}
  a.p.x=Math.max(-AX+r,Math.min(AX-r,a.p.x));a.p.z=Math.max(-AZ+r,Math.min(AZ-r,a.p.z));return blocked}
@@ -157,7 +159,7 @@ for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=i-AX+.5,z=j-AZ+.5,here=[];
  const tops=new Set([LOW]);for(const b of solids)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&(b.y1<8||b.y1>8.1&&b.y1<9))tops.add(Math.round(b.y1*100)/100);
  for(const y of tops)if(!solids.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y0<=y+.02&&b.y1>y+.02)&&!hits(x,y,z,.4,2.2).some(b=>b.y1>y+.4)){let top=99;for(const b of solids)if(b.y1>y+.02&&b.y0<top&&x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1)top=b.y0;const n={x,y,z,i,j,top,from:[],d:1e9};here.push(n);nodes.push(n)}
  cells.push(here)}
-for(const n of nodes)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])for(const m of cellAt(n.i+a,n.j+b))if(walkable(n,m))m.from.push(n);
+for(const n of nodes)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])for(const m of cellAt(n.i+a,n.j+b))if(walkable(n,m)){if(railed(n,m))(n.rail||(n.rail=new Set())).add(m);else m.from.push(n)}
 // "home" is every tile you can walk to from the middle of the map AND walk back from. Enemies only ever appear there
 {const ref=cellAt(AX,AZ)[0]||nodes[0],out=new Set([ref]),back=new Set([ref]),qo=[ref],qb=[ref];
  for(let h=0;h<qb.length;h++)for(const n of qb[h].from)if(!back.has(n)){back.add(n);qb.push(n)}
@@ -170,7 +172,9 @@ const cellAt=(i,j)=>i<0||j<0||i>=NX||j>=NZ?[]:cells[j*NX+i];
 // steep stairs climb two steps from one tile to the next; RAMPS says where those are
 // (only along the flight, never from its side: a:0 runs along x, 1 along z)
 const onRamp=(n,m)=>RAMPS!==null&&RAMPS.some(r=>(r.a===undefined?r.x1-r.x0>r.z1-r.z0+.05?m.z===n.z:r.z1-r.z0>r.x1-r.x0+.05?m.x===n.x:true:r.a?m.x===n.x:m.z===n.z)&&n.x>r.x0-1&&n.x<r.x1+1&&n.z>r.z0-1&&n.z<r.z1+1&&m.x>r.x0-1&&m.x<r.x1+1&&m.z>r.z0-1&&m.z<r.z1+1);
-const walkable=(n,m)=>(m.y-n.y<=.4||m.y-n.y<=.78&&onRamp(n,m))&&n.y-m.y<=(MAPS[mapId].drop||3.6)&&(n.y-m.y<=.4||n.y+1.9<m.top);
+// on the maps built in code a railing between two tiles closes the way: nobody plans a route through it (they used to push against the bridge rail for good)
+const railed=(n,m)=>{if(!codeMap())return false;const y=Math.max(n.y,m.y)+.42;for(let i=1;i<7;i++)if(hits(n.x+(m.x-n.x)*i/7,y,n.z+(m.z-n.z)*i/7,.05,1).length)return true;return false};
+const walkable=(n,m)=>!(n.rail&&n.rail.has(m))&&(m.y-n.y<=.4||m.y-n.y<=.78&&onRamp(n,m))&&n.y-m.y<=(MAPS[mapId].drop||3.6)&&(n.y-m.y<=.4||n.y+1.9<m.top);
 // an open, level tile: not a ledge, a railing top or the lid of a small block
 const open4=n=>[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>cellAt(n.i+a,n.j+b).some(m=>m.home&&Math.abs(m.y-n.y)<=.4));
 buildNav();

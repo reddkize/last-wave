@@ -111,7 +111,7 @@ function findLedge(){const fx=-Math.sin(yaw),fz=-Math.cos(yaw),sp=P.vel.length()
  for(const b of hits(P.p.x,P.p.y+.3,P.p.z,R_,(WINS?MANTLE.sill:MANTLE.high)+.5)){if(b.edge)continue;
   const w=windowOf(b,b.y1);let nx=P.p.x-Math.max(b.x0,Math.min(b.x1,P.p.x)),nz=P.p.z-Math.max(b.z0,Math.min(b.z1,P.p.z));if(w)w.x?nx=0:nz=0;const d=Math.hypot(nx,nz);if(d<.05||d>R_)continue; // through a window you go straight, even from beside it
   const ix=-nx/d,iz=-nz/d;if(ix*dx+iz*dz<.35&&ix*fx+iz*fz<.35&&!(w&&eyeWin===w&&T-eyeWinT<.5))continue; // moving or looking at the wall, or your crosshair in the window as you run past
-  const aim=aimAtWall(ix,iz,P.p.x+ix*d,P.p.z+iz*d),top=b.y1,rise=top-P.p.y,on=w&&(eyeWin===w&&T-eyeWinT<2||!!aim&&aim.side<1.6&&aim.y>top-1&&aim.y<w.y1+.5)||!!aim&&aim.side<1.6&&Math.abs(aim.y-top)<MANTLE.near+(fall?.5:0);
+  const aim=aimAtWall(ix,iz,P.p.x+ix*d,P.p.z+iz*d),top=b.y1,rise=top-P.p.y,on=w&&(eyeWin===w&&T-eyeWinT<2||pitch>.8&&top-fy>MANTLE.cap&&ix*fx+iz*fz>.5||!!aim&&aim.side<1.6&&aim.y>top-1&&aim.y<w.y1+.5)||!!aim&&aim.side<1.6&&Math.abs(aim.y-top)<MANTLE.near+(fall?.5:0);
   if(b.y0<P.p.y+.9&&(!wall||top>wall.top)&&d<.55)wall={top,ix,iz,d,on:!!aim&&aim.side<1.6&&aim.y>top-1.6||eyedLedge(b,top,1.3,.3)};
   if(!w&&aimW&&!between(aimW,b))continue; // you are going for the window, not for the counter or rail beside it
   if(rise<(w?-.3:MANTLE.low))continue; // jump at a low window and you are already level with the sill: straight through

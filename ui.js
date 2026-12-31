@@ -72,7 +72,7 @@ function back(){if(screen_==='gear')return show('pause');if(screen_==='bosses'&&
 function hideMenu(){if(typeof STAGE!=='undefined')STAGE.hide();$('menu').style.display='none';screen_='';if(document.activeElement)document.activeElement.blur();setMusic(false)}
 function play(){state='play';overlay=false;clearInput();hideMenu();startAudio();lock()}
 // fetches and sets up a map, with a note on screen while it loads. False if it could not be done
-async function pickMap(id){net.error='';const slow=id==='ciao'&&!(typeof CIAO!=='undefined'&&CIAO.ready)||id==='canal'&&!CANAL.made,at=screen_;if(slow){busy='Loading '+MAPS[id].name+'…';if(at)show(at);await wait(30)}
+async function pickMap(id){net.error='';const slow=id==='ciao'&&!(typeof CIAO!=='undefined'&&CIAO.ready)||id==='canal'&&!CANAL.made||id==='eastwood'&&!EASTWOOD.made,at=screen_;if(slow){busy='Loading '+MAPS[id].name+'…';if(at)show(at);await wait(30)}
  try{await setMap(id);return true}catch(e){net.error=e.message;cfg.map='carpark';saveCfg();if(net.role==='host')send({map:'carpark'});setMap('carpark');return false}finally{if(slow||net.error){busy='';if(screen_)show(screen_)}}}
 async function solo(){BB.off();if(busy||!await pickMap(cfg.map))return;party=1;net.role=null;net.match=0;net.mode='coop';net.evo=net.sub=net.msub='';clearMates();bandana=Math.random()<.5?0x2f7bff:0xff2a3a;resetMatch();waveWait=CINE.len+1.6;CINE.start();play()}
 function pause(){if(state!=='play'||overlay)return resume();clearInput();if(net.match||RANGE.on)overlay=true;else state='pause';if(document.pointerLockElement)document.exitPointerLock();show('pause')}
@@ -182,7 +182,7 @@ $('card').addEventListener('input',e=>{const{k,letter}=e.target.dataset;
 // a client in the lobby starts when the host does
 function watchHost(){if(net.role!=='client'||net.match||state==='play'&&!RANGE.on)return;const s=hostPeer()?.presence;
  if(!hostPeer()){net.error='The host closed the lobby.';leaveLobby();if(state!=='dead')show('main');return}
- if(s.m&&s.m!==net.lastSeen&&Array.isArray(s.party)&&s.party.includes(myself()?.peer)){net.lastSeen=s.m;const lobby=net.lobby;RANGE.going();pickMap(s.map==='ciao'||s.map==='canal'?s.map:'carpark').then(ok=>{if(ok&&net.lobby===lobby&&!net.match)beginMatch(s.m,s.col,s.party,s.mode,s.evo,s.tier,s.sub,s.bb)})}}
+ if(s.m&&s.m!==net.lastSeen&&Array.isArray(s.party)&&s.party.includes(myself()?.peer)){net.lastSeen=s.m;const lobby=net.lobby;RANGE.going();pickMap(MAPS[s.map]&&s.map!=='range'?s.map:'carpark').then(ok=>{if(ok&&net.lobby===lobby&&!net.match)beginMatch(s.m,s.col,s.party,s.mode,s.evo,s.tier,s.sub,s.bb)})}}
 
 function applyHud(){const s=document.documentElement.style;s.setProperty('--hx',cfg.hud*100+'vw');s.setProperty('--hy',cfg.hud*100+'vh');s.setProperty('--brk',cfg.brkText);s.setProperty('--hitk',cfg.hitSize)}
 // ---------- crosshair ----------

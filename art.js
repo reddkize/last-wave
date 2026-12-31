@@ -99,7 +99,7 @@ const ART=(()=>{const r=TEX.rand,HAZE=0x8d6670,WARM=[196,120,88],COOL=[112,90,12
  function drift(t){const c=cam.position;for(let i=0;i<EN;i++){const x=ep[i*3]+t*(.5+(i%5)*.12),z=ep[i*3+2]+Math.sin(t*.7+i)*.6,y=(ep[i*3+1]+t*(.18+(i%7)*.04))%7;const X=wrap(x,c.x),Z=wrap(z,c.z);eb.setXYZ(i,X,(X-c.x)**2+(Z-c.z)**2<16?-9:y+.15,Z)}eb.needsUpdate=true}
  // haze colour follows the view: orange looking into the sun, violet looking away
  const warm=new THREE.Color(`rgb(${WARM})`),cool=new THREE.Color(`rgb(${COOL})`),look=new THREE.Vector3(),sunFlat=new THREE.Vector3(GEO.SUN.x,0,GEO.SUN.z).normalize();
- function tick(){if(mapId==='range'){RANGE.look();return blobShadows()}if(mapId==='ciao'){CIAO.tick();return blobShadows()}if(mapId==='canal'){CANAL.tick();return blobShadows()}const t=performance.now()/1000;sky.position.copy(cam.position);
+ function tick(){if(mapId==='range'){RANGE.look();return blobShadows()}if(mapId==='ciao'){CIAO.tick();return blobShadows()}if(codeMap()){codeMap().tick();return blobShadows()}const t=performance.now()/1000;sky.position.copy(cam.position);
   fires.forEach(([x,y,z,s],i)=>{const f=1+Math.sin(t*11+i*5)*.14+Math.sin(t*23+i)*.08;dummy.position.set(x,y+s*(f-1)*.4,z);dummy.rotation.set(0,Math.atan2(cam.position.x-x,cam.position.z-z),0);dummy.scale.set(s*(2-f),s*f,1);dummy.updateMatrix();flames.setMatrixAt(i,dummy.matrix)});flames.instanceMatrix.needsUpdate=true;
   cam.getWorldDirection(look);look.y=0;const k=(1+look.normalize().dot(sunFlat))/2;scene.fog.color.copy(cool).lerp(warm,k*k);
   if(embers.visible)drift(t);
