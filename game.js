@@ -94,7 +94,7 @@ function closeGap(k,d,h){for(let i=0;i<5&&Math.abs(d)>.002;i++){d/=2;P.p[k]+=d;i
 // up to 4.3 m needs a sprint and the crosshair on the ledge. Aim at one that is higher still and you run three steps up and come back down.
 // A ledge below your own head, or any window you can climb through: a tap is enough and never turns into a wall jump, and the pull-up on a low one is 50% quicker.
 // Falling past a ledge with jump held and the crosshair on it: you catch it and hang. Tap jump twice while climbing or hanging to push off backwards. A quick tap (under .1 s) at a taller wall is still a wall jump.
-const MANTLE={cap:3,high:4.3,grab:2.35,low:.55,min:.455,max:1.136,span:2.7,auto:1.75,back:[.55,.4,.25],step:.05,hang:2.08,sag:.08,off:.36,tap:.1,head:2.1,quick:1.5,rush:1.25,twice:.35,near:.9,sill:5.3};
+const MANTLE={cap:3,high:4.3,grab:2.35,low:.55,min:.455,max:1.136,span:2.7,auto:1.75,back:[.55,.4,.25],step:.05,hang:2.08,sag:.08,off:.36,tap:.1,head:2.1,quick:1.5,rush:1.3125,climb:1.15,twice:.35,near:.9,sill:5.3};
 const sprinty=()=>wantsSprint()&&!P.tired||P.vel.length()>SPEED.walk*1.2;
 // where the crosshair meets the wall in front of you: its height, and how far off to the side
 function aimAtWall(ix,iz,px,pz){const d=V();cam.getWorldDirection(d);const o=cam.position,k=d.x*ix+d.z*iz;if(k<.12)return null;const t=((px-o.x)*ix+(pz-o.z)*iz)/k;if(t<0)return null;
@@ -145,12 +145,12 @@ function startMantle(tapped,auto){if(P.mantle||P.roll||P.slide||P.tased||P.caugh
  // where you hang: hands on the edge, arms long, toes on the wall. A low ledge leaves you where you are, leaning on it. gap: from your middle to the wall
  const y0=P.p.y,floor=floorAt({x:l.hx,z:l.hz,y:y0},.3),hang=Math.max(floor+.02,l.y-MANTLE.hang); // hang: where your weight settles, arms straight
  const hy=l.miss?y0+1.15:Math.max(y0,Math.min(l.y-1.35,y0+Math.max(.95,l.y-2.03-y0))),climb=hy-y0,n=l.miss||l.high?3:Math.max(1,Math.min(3,Math.ceil(climb/.34))); // hy: the top of the steps
- const m=P.mantle={t:0,phase:0,steps:0,n,run:n*(l.miss?.1:MANTLE.step)*(l.y-y0>MANTLE.high?1.6:l.high?1.2:1)/(l.small?MANTLE.rush:1),dur:(MANTLE.min+(MANTLE.max-MANTLE.min)*Math.max(0,Math.min(1,(l.rise-MANTLE.low)/(MANTLE.span-MANTLE.low))))/(l.small?MANTLE.quick*MANTLE.rush:1),x0:P.p.x,y0,z0:P.p.z,hy,low:Math.min(hy,hang),pace:auto?Math.max(9.5,P.vel.length()):0,...l};
+ const m=P.mantle={t:0,phase:0,steps:0,n,run:n*(l.miss?.1:MANTLE.step)*(l.y-y0>MANTLE.high?1.6:l.high?1.2:1)/(l.small?MANTLE.rush:MANTLE.climb),dur:(MANTLE.min+(MANTLE.max-MANTLE.min)*Math.max(0,Math.min(1,(l.rise-MANTLE.low)/(MANTLE.span-MANTLE.low))))/(l.small?MANTLE.quick*MANTLE.rush:MANTLE.climb),x0:P.p.x,y0,z0:P.p.z,hy,low:Math.min(hy,hang),pace:auto?Math.max(9.5,P.vel.length()):0,...l};
  if((l.win||l.small)&&l.rise<MANTLE.low){m.phase=2;m.vault=true;m.dur=.24/MANTLE.rush;m.hx=P.p.x;m.hz=P.p.z;m.off=l.gap;m.low=P.p.y;beep(180,.1,'triangle',.05,260)}
  else if(l.fall||!l.foot&&!(l.win&&l.high)||climb<.04){m.low=hang<l.y-.5?hang:m.low;hangOn(m)}
  P.vel.set(0,0);P.vy=0;P.anim=12;P.ground=false;buzz('hzMove');return true}
 // both hands on the edge: from wherever you are, your weight settles onto straight arms
-function hangOn(m){m.phase=1;m.t=0;m.sx=P.p.x;m.sy=P.p.y;m.sz=P.p.z;m.sag=Math.max(MANTLE.sag,Math.hypot(m.hx-m.sx,m.low-m.sy,m.hz-m.sz)/(m.pace||18))/(m.small?MANTLE.rush:1);beep(95,.09,'triangle',.12,55);buzz('hzMove')}
+function hangOn(m){m.phase=1;m.t=0;m.sx=P.p.x;m.sy=P.p.y;m.sz=P.p.z;m.sag=Math.max(MANTLE.sag,Math.hypot(m.hx-m.sx,m.low-m.sy,m.hz-m.sz)/(m.pace||18))/(m.small?MANTLE.rush:MANTLE.climb);beep(95,.09,'triangle',.12,55);buzz('hzMove')}
 // 0 to .3: the steps, .3: hanging, .3 to 1: the pull-up. Teammates are sent this one number
 const mantleProg=m=>m.phase===0?.1*(3-m.n+m.n*Math.min(1,m.t/m.run)):m.phase===1?.3:.3+.7*Math.min(1,m.t/m.dur);
 // jump pressed again while on the wall: two quick taps push you off backwards
