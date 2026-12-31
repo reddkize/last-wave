@@ -28,9 +28,11 @@ function botTrim(){if(net.role!=='host'||net.match)return;const mode=hostPeer()?
 const botHere=()=>peers().some(p=>p.bot);
 // ----- match -----
 function botsBegin(m,ids,spots){if(net.role!=='host')return;for(const b of net.bots){const i=ids.indexOf(b.id),at=spots&&spots[Math.max(0,i)];if(at)b.p.set(at.x,at.y,at.z);Object.assign(b,{alive:true,hp:duelHP(),sh:duelSH(),prot:3,respawn:0,cool:1,burst:0,vy:0,shots:0,applied:{},tm:0});
-  Object.assign(b.pres,{mm:m,X:{},KB:{},LH:{},a:[0,0,0,1,0,botGun()],al:1,hp:duelHP(),sh:duelSH(),H:duelHP(),pr:1})}}
-// what the bots carry: the sniper in Snipers Only, otherwise the rifle
-const botGun=()=>ffaSub()==='sniper'?SNIPER:0;
+  Object.assign(b.pres,{mm:m,X:{},KB:{},LH:{},a:[0,0,0,1,0,botGun(b)],al:1,hp:duelHP(),sh:duelSH(),H:duelHP(),pr:1})}}
+// what a bot carries follows the game style, like everyone else: the sniper in Snipers Only, the revolver in One in the Chamber, its own step of the ladder in Gun Game, otherwise the rifle
+const botGun=b=>{const s=ffaSub();return s==='sniper'?SNIPER:s==='chamber'?1:s==='gun'?LADDER[Math.min(LADDER.length-1,net.gg&&net.gg[b.id]||0)]:0};
+// how it uses each gun: distance it likes, furthest shot, rounds per burst (at least, plus up to)
+const BOT_USE={0:[0,60,4,5],1:[2,45,1,0],2:[-99,2.3,1,0],3:[-3,32,6,8],4:[-4,22,1,0],5:[14,60,1,0]};
 const botEye=(p,h=1.7)=>V().set(p.x,p.y+h,p.z);
 function botTargets(me_){const L=[];
  if(P.alive&&P.prot<=0)L.push({id:myself()?.peer,p:P.p,human:true});
@@ -55,15 +57,17 @@ function botsStep(dt){if(net.role!=='host'||net.mode!=='ffa'||!net.match||!net.b
     if(see&&(!tsee||d<td)){tgt=t;td=d;tsee=true}else if(!tsee&&d<td){tgt=t;td=d}}
    let mx=0,mz=0,sp=6.3*b.pace*.9;
    b.turnT-=dt;if(b.turnT<=0){b.turnT=(.8+Math.random()*1.6)/1.1;if(Math.random()<.6)b.side*=-1}
-   if(tgt&&tsee){const dx=tgt.p.x-b.p.x,dz=tgt.p.z-b.p.z,l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l,G=botGun(),want=G?b.range+14:b.range;if(G&&b.saw!==tgt.id){b.saw=tgt.id;b.cool=Math.max(b.cool,.7+Math.random()*.5)} // a sniper needs a moment on every new target
+   if(tgt&&tsee){const dx=tgt.p.x-b.p.x,dz=tgt.p.z-b.p.z,l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l,G=botGun(b),U=BOT_USE[G],want=Math.max(1.2,b.range+U[0]);if(pr.a[5]!==G||b.gun!==G){b.gun=pr.a[5]=G;b.mag=msize(G);b.burst=0;b.cool=Math.max(b.cool,.45)}if(G===SNIPER&&b.saw!==tgt.id){b.saw=tgt.id;b.cool=Math.max(b.cool,.7+Math.random()*.5)} // a sniper needs a moment on every new target
     // aggressive: close in to about its own range, strafing the whole time
     const push=td>want+2?.9:td<want-3?-.6:.15;mx=nx*push-nz*b.side*.99;mz=nz*push+nx*b.side*.99;const m=Math.hypot(mx,mz)||1;mx/=m;mz/=m;if(td>25)sp*=1.5;
     b.yaw=Math.atan2(-nx,-nz);
-    if(b.cool<=0&&td<60){ // bursts of 4 to 8 rounds at the rifle's own rate
-     if(b.burst<=0)b.burst=4+(Math.random()*5|0);
-     b.cool=G?(WEAPONS[G].rate+Math.random()*.7)/.9:WEAPONS[0].rate/.9;b.burst--;if(!G&&b.burst<=0)b.cool=(.3+Math.random()*.45)/.9;
+    if(G===KNIFE&&td>2)sp*=1.3;
+    if(b.cool<=0&&td<U[1]){ // the rifle fires bursts of 4 to 8 rounds at its own rate; every other gun keeps its own rate, magazine and reload
+     const W=WEAPONS[G];if(b.burst<=0)b.burst=U[2]+(Math.random()*U[3]|0);b.burst--;
+     if(G===SNIPER)b.cool=(W.rate+Math.random()*.7)/.9;
+     else{b.cool=W.rate/.9;if(b.burst<=0)b.cool=G&&U[2]===1?b.cool+Math.random()*.25:(.3+Math.random()*.45)/.9;if(G&&W.size&&--b.mag<=0){b.mag=msize(G);b.cool=Math.max(b.cool,(W.each?W.reload*msize(G):W.reload)/.9)}}
      b.shots++;pr.a[4]=b.shots;
-     const lands=Math.random()<BOT_ACC,hd=Math.random()<.12;pr.tr=botTrace(b,tgt,lands,hd);if(lands){const head=hd,dmg=power(WEAPONS[G],td,head,false);pr.LH[tgt.id]=[G,head?1:0];
+     const lands=Math.random()<(G===KNIFE?.7:BOT_ACC),hd=Math.random()<.12;if(G!==KNIFE)pr.tr=botTrace(b,tgt,lands,hd);if(lands){const head=hd,dmg=G===KNIFE?KNIFE_PVP*(head?2:1):power(W,td,head,false)*(W.pellets?W.pellets*(.5+Math.random()*.4):1);pr.LH[tgt.id]=[G,head?1:0];
       if(tgt.human)pr.X[tgt.id]=(pr.X[tgt.id]||0)+dmg;else botHurt(tgt.bot,dmg,b.id,head,G)}}}
    else{b.saw=null;let n=null;if(humans.length)n=nextStep({p:b.p});if(n){const ax=n.x-b.p.x,az=n.z-b.p.z,l=Math.hypot(ax,az)||1;mx=ax/l;mz=az/l;b.yaw=Math.atan2(-ax,-az);sp*=1.45}
     else{mx=-Math.sin(b.yaw);mz=-Math.cos(b.yaw)}}
