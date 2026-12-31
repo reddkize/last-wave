@@ -94,7 +94,7 @@ function closeGap(k,d,h){for(let i=0;i<5&&Math.abs(d)>.002;i++){d/=2;P.p[k]+=d;i
 // up to 4.3 m needs a sprint and the crosshair on the ledge. Aim at one that is higher still and you run three steps up and come back down.
 // A ledge below your own head, or any window you can climb through: a tap is enough and never turns into a wall jump, and the pull-up on a low one is 50% quicker.
 // Falling past a ledge with jump held and the crosshair on it: you catch it and hang. Tap jump twice while climbing or hanging to push off backwards. A quick tap (under .1 s) at a taller wall is still a wall jump.
-const MANTLE={cap:3,high:4.3,grab:2.35,low:.55,min:.455,max:1.136,span:2.7,auto:1.75,back:[.55,.4,.25],step:.05,hang:2.08,sag:.08,off:.36,tap:.1,head:2.1,quick:1.5,rush:1.3125,climb:1.15,twice:.35,near:.9,sill:5.3};
+const MANTLE={cap:3,high:4.3,grab:2.35,low:.55,min:.455,max:1.136,span:2.7,auto:1.75,back:[.55,.4,.25],step:.05,hang:2.08,sag:.08,off:.36,tap:.1,head:2.1,quick:1.5,rush:1.3125,climb:1.38,through:1.55,lift:.5,twice:.35,near:.9,sill:5.3};
 const sprinty=()=>wantsSprint()&&!P.tired||P.vel.length()>SPEED.walk*1.2;
 // where the crosshair meets the wall in front of you: its height, and how far off to the side
 function aimAtWall(ix,iz,px,pz){const d=V();cam.getWorldDirection(d);const o=cam.position,k=d.x*ix+d.z*iz;if(k<.12)return null;const t=((px-o.x)*ix+(pz-o.z)*iz)/k;if(t<0)return null;
@@ -145,7 +145,7 @@ function startMantle(tapped,auto){if(P.mantle||P.roll||P.slide||P.tased||P.caugh
  // where you hang: hands on the edge, arms long, toes on the wall. A low ledge leaves you where you are, leaning on it. gap: from your middle to the wall
  const y0=P.p.y,floor=floorAt({x:l.hx,z:l.hz,y:y0},.3),hang=Math.max(floor+.02,l.y-MANTLE.hang); // hang: where your weight settles, arms straight
  const hy=l.miss?y0+1.15:Math.max(y0,Math.min(l.y-1.35,y0+Math.max(.95,l.y-2.03-y0))),climb=hy-y0,n=l.miss||l.high?3:Math.max(1,Math.min(3,Math.ceil(climb/.34))); // hy: the top of the steps
- const m=P.mantle={t:0,phase:0,steps:0,n,run:n*(l.miss?.1:MANTLE.step)*(l.y-y0>MANTLE.high?1.6:l.high?1.2:1)/(l.small?MANTLE.rush:MANTLE.climb),dur:(MANTLE.min+(MANTLE.max-MANTLE.min)*Math.max(0,Math.min(1,(l.rise-MANTLE.low)/(MANTLE.span-MANTLE.low))))/(l.small?MANTLE.quick*MANTLE.rush:MANTLE.climb),x0:P.p.x,y0,z0:P.p.z,hy,low:Math.min(hy,hang),pace:auto?Math.max(9.5,P.vel.length()):0,...l};
+ const m=P.mantle={t:0,phase:0,steps:0,n,run:n*(l.miss?.1:MANTLE.step)*(l.y-y0>MANTLE.high?1.6:l.high?1.2:1)/(l.small?MANTLE.rush:MANTLE.climb),dur:(MANTLE.min+(MANTLE.max-MANTLE.min)*Math.max(0,Math.min(1,(l.rise-MANTLE.low)/(MANTLE.span-MANTLE.low))))/(l.small?MANTLE.quick*MANTLE.rush*(l.win?MANTLE.through:1):MANTLE.climb),x0:P.p.x,y0,z0:P.p.z,hy,low:Math.min(hy,hang),pace:auto?Math.max(9.5,P.vel.length()):0,...l};
  if((l.win||l.small)&&l.rise<MANTLE.low){m.phase=2;m.vault=true;m.dur=.24/MANTLE.rush;m.hx=P.p.x;m.hz=P.p.z;m.off=l.gap;m.low=P.p.y;beep(180,.1,'triangle',.05,260)}
  else if(l.fall||!l.foot&&!(l.win&&l.high)||climb<.04){m.low=hang<l.y-.5?hang:m.low;hangOn(m)}
  P.vel.set(0,0);P.vy=0;P.anim=12;P.ground=false;buzz('hzMove');return true}
@@ -168,12 +168,14 @@ function stepMantle(dt){const m=P.offM=P.mantle,e=x=>x*x*(3-2*x),hold=held('jump
   if(n>m.steps){m.steps=n;beep(150-(3-m.n+n)*12,.05,'triangle',.07,70)}
   const out=.12;P.p.x=m.x0+(m.hx-m.ix*out-m.x0)*e(k);P.p.z=m.z0+(m.hz-m.iz*out-m.z0)*e(k);P.p.y=m.y0+(m.hy-m.y0)*(k>=1?1:u);
   if(k>=1){if(m.miss){P.mantle=null;P.noMantle=T+.7;P.vel.set(-m.ix*1.6,-m.iz*1.6);P.vy=.6;P.anim=5;beep(200,.12,'triangle',.05,90)}else hangOn(m)}return}
- if(m.phase===1){const q=e(Math.min(1,m.t/m.sag));P.p.set(m.sx+(m.hx-m.sx)*q,m.sy+(m.low-m.sy)*q,m.sz+(m.hz-m.sz)*q);if(hold||m.t<m.sag)return;m.phase=2;m.t=0;beep(180,.1,'triangle',.05,260)}
+ if(m.phase===1&&m.win&&m.small){ // a low window: your run carries straight on, already rising, and never settles against the wall. MANTLE.lift: how much of the rise is done by the time you reach the sill
+  const q=Math.min(1,m.t/m.sag);P.p.set(m.sx+(m.hx-m.sx)*q,m.sy+(m.low+(m.y-m.low)*MANTLE.lift-m.sy)*e(q),m.sz+(m.hz-m.sz)*q);if(q<1)return;m.phase=2;m.t=0;beep(180,.1,'triangle',.05,260)}
+ else if(m.phase===1){const q=e(Math.min(1,m.t/m.sag));P.p.set(m.sx+(m.hx-m.sx)*q,m.sy+(m.low-m.sy)*q,m.sz+(m.hz-m.sz)*q);if(hold||m.t<m.sag)return;m.phase=2;m.t=0;beep(180,.1,'triangle',.05,260)}
  // the pull-up: chest to the edge, forearms over it, then the feet
  const k=Math.min(1,m.t/m.dur),R=m.y-m.low,seg=(a,b)=>e(Math.max(0,Math.min(1,(k-a)/(b-a)))),r1_=Math.min(R,1.28),r2=Math.min(r1_,.92),
   drop=R-(R-r1_)*seg(0,.4)-(r1_-r2)*seg(.34,.62)-r2*seg(.58,.94),fw=.2*seg(.36,.62)+.8*seg(.6,1);
  P.p.y=m.y-drop;P.p.x=m.hx+(m.x-m.hx)*fw;P.p.z=m.hz+(m.z-m.hz)*fw;
- if(m.small&&!m.vault){const f=seg(m.win?.24:.14,1);P.p.x=m.hx+(m.x-m.hx)*f;P.p.z=m.hz+(m.z-m.hz)*f;P.p.y=m.low+R*seg(0,m.win?.38:.5)} // a low ledge is a vault: up and over in one swing, MANTLE.rush times as fast as the climb it came from
+ if(m.small&&!m.vault){const f=m.win?1-Math.pow(1-k,1.35):seg(.14,1),u=m.win?MANTLE.lift+(1-MANTLE.lift)*Math.min(1,k/.42):seg(0,.5);P.p.x=m.hx+(m.x-m.hx)*f;P.p.z=m.hz+(m.z-m.hz)*f;P.p.y=m.low+R*u} // a low ledge is a vault: up and over in one swing, MANTLE.rush times as fast as the climb it came from
  if(m.vault){P.p.x=m.hx+(m.x-m.hx)*k;P.p.z=m.hz+(m.z-m.hz)*k;P.p.y=m.low+(m.y-m.low)*Math.min(1,k*2)} // no stop on the sill: one smooth move
  if(k>=1){P.p.set(m.x,m.y,m.z);P.mantle=P.offM=null;if(m.win&&!canStand())P.crouch=P.low=true;P.ground=true;P.fy=m.y;P.landed=-9;P.vel.set(m.ix*(m.vault?3.2:2.2),m.iz*(m.vault?3.2:2.2));beep(120,.08,'sine',.05)}}
 function stepWall(){if(P.mantle)return;if(P.ground){P.wall=P.wallUsed=P.wallPress=null;P.wallLock=0;return}
@@ -215,7 +217,7 @@ const power=(w,d,head,legs)=>w.dmg*(head?w.head:legs?w.legs||1:1)*falloff(d,w.ne
 // One in the Chamber: there is nothing to reload with. A kill of any kind puts the one bullet back, ready to fire at once
 function chamberKill(){if(ffaSub()!=='chamber'||!P.alive)return;P.mag[1]=1;P.ready[1]=0;if(P.weapon===1)P.cool=0;reloadRound(1,true)}
 function reload(){const w=WEAPONS[P.weapon];if(ffaSub()==='chamber'){if(!P.mag[1]&&P.weapon===1&&P.cool<=0){P.cool=.2;beep(1500,.025,'square',.05,900)}return}if(!P.down&&!P.mantle&&!P.rev&&!P.tased&&w.size&&!P.reload&&P.mag[P.weapon]<msize(P.weapon)){P.reload=w.reload;P.twirl=0;reloadStart(P.weapon)}}
-function pickWeapon(i){if(i===P.weapon||i===undefined||i===ROCKET&&!P.rocket)return;if(P.weapon!==KNIFE)P.lastGun=P.weapon;P.strike=null;P.weapon=i;P.reload=0;P.tapped=false;P.cool=Math.max(.2875,(P.ready[i]||0)-T);// weapon swap is 15% slower (.25 s before); swapping never skips a gun's delay
+function pickWeapon(i){if(i===P.weapon||i===undefined||i===ROCKET&&!P.rocket)return;if(P.weapon!==KNIFE)P.lastGun=P.weapon;P.strike=null;P.weapon=i;P.reload=0;P.tapped=false;P.cool=Math.max(.3076,(P.ready[i]||0)-T);// weapon swap (.2875 s before, now 7% slower); swapping never skips a gun's delay
  stopReload();P.twirl=0;beep(700,.05,'triangle',.05,300);if(i===1)twirl();if(i!==KNIFE&&!P.mag[i])reload()}
 function switchWeapon(step){const o=carried();if(P.weapon===KNIFE)return pickWeapon(o.includes(P.lastGun)?P.lastGun:o[0]);pickWeapon(o[(o.indexOf(P.weapon)+step+o.length)%o.length])}
 // automatic weapons fire while held; the others once per press
@@ -760,7 +762,7 @@ function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overla
   ART.tick();return}
  if(fpOn0)fpMesh(false);
  eye+=(((!focus&&P.kn)?1.2:(!focus&&(P.slide||P.down))?1.45:(!focus&&P.crouch)?1.75:2.2)-eye)*(1-Math.exp(-18*dt));
- shoulderPos+=(shoulder-shoulderPos)*(1-Math.exp(-24*dt));
+ shoulderPos+=(shoulder-shoulderPos)*(1-Math.exp(-22.43*dt)); // 7% slower than it was (24)
  const pivot=V().set(p.x,p.y+(focus?1.15:eye),p.z),d=V().set(0,0,-1).applyEuler(cam.rotation),dist=focus?7.5:ads?2.2:cfg.closeCam?3:4.3; // spectating: centred on the middle of the body and pulled back so the whole player fits
  // the swap never moves your character more than a quarter of the screen
  const side=focus?0:Math.min(ads?.75:1.05,(.235)*dist*t)*shoulderPos;
