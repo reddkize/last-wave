@@ -62,15 +62,18 @@ function kit(){if(!ac)return false;if(fxBus)return true;
 function burst_(out,t,dur,vol,type,f0,f1,q=.8){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(f1||f0,t+dur);
  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(f);f.connect(g);g.connect(out);s.start(t,Math.random()*.5);s.stop(t+dur)}
 // crack (the bang), body (mid punch), sub (the thump), and a mechanical clack after it
-const GUNS={0:[.1,.75,3200,.09,190,.5,110,.09,.22],1:[.22,.95,2400,.16,150,.8,80,.2,.3],3:[.065,.55,4200,.055,240,.35,140,.06,.16],4:[.3,1.1,1600,.26,120,1,55,.28,.3],5:[.55,1.1,2800,.3,100,1,42,.45,.35]};
+const GUNS={0:[.1,.75,3200,.09,190,.5,110,.09,.22],1:[.22,.95,2400,.16,150,.8,80,.2,.3],3:[.065,.55,4200,.055,240,.35,140,.06,.16],4:[.3,1.1,1600,.26,120,1,55,.28,.3],5:[.55,1.1,2800,.3,100,1,42,.45,.35],7:[.24,1.05,2900,.17,135,.75,66,.24,.3]};
 let rackBuf=null,rackReq=false;
 function rackPlay(t,vol){if(!rackBuf){if(!rackReq&&ac){rackReq=true;fetch('shotrack.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(x=>{rackBuf=x}).catch(()=>{rackReq=false})}return false}
  const src=ac.createBufferSource(),g=ac.createGain();src.buffer=rackBuf;g.gain.value=1.4*vol;src.connect(g);g.connect(fxBus);src.start(t+Math.max(0,WEAPONS[4].rate-.46));return true}
-function gunSound(i,vol=1){if(!kit()||!GUNS[i])return;const[len,crack,cf,bodyLen,bodyF,sub,subF,subLen,clack]=GUNS[i],t=ac.currentTime,j=.94+Math.random()*.12;
+// silenced: no bang, a flat puff out of the can and the slide clacking
+function hushSound(vol){const t=ac.currentTime,j=.95+Math.random()*.1;burst_(fxBus,t,.075,.85*vol,'bandpass',1250*j,420,.9);burst_(fxBus,t,.13,.5*vol,'lowpass',620*j,150);tone(fxBus,190*j,t,.06,'sine',.42*vol,80);burst_(fxBus,t+.028,.022,.42*vol,'bandpass',3300*j,0,7);burst_(fxBus,t+.066,.02,.3*vol,'bandpass',2300*j,0,7)}
+function gunSound(i,vol=1){if(!kit())return;if(i===8)return hushSound(vol);if(!GUNS[i])return;const[len,crack,cf,bodyLen,bodyF,sub,subF,subLen,clack]=GUNS[i],t=ac.currentTime,j=.94+Math.random()*.12;
  burst_(fxBus,t,len,crack*vol,'bandpass',cf*j,cf*.25,.5);burst_(fxBus,t,.022,.9*vol,'highpass',5000*j);
  tone(fxBus,bodyF*2.2*j,t,bodyLen,'square',.22*vol,bodyF*.45);tone(fxBus,subF*2*j,t,subLen,'sine',sub*vol*1.35,subF*.5);tone(fxBus,subF*1.1,t+.008,subLen*1.7,'sine',sub*vol*.55,subF*.4);
  burst_(fxBus,t+len*.55,.025,clack*vol*.6,'bandpass',2600*j,0,6);
  if(i===4){if(!rackPlay(t,vol)){burst_(fxBus,t+.38,.05,.45*vol,'bandpass',1400,0,4);burst_(fxBus,t+.52,.05,.55*vol,'bandpass',900,0,4)}} // pump: the recorded re-rack, the rack ends as the fire pause ends (loudest hit of the clip is 0.22 s in)
+ if(i===7){burst_(fxBus,t+.05,.45,.22*vol,'lowpass',1000,160);burst_(fxBus,t+.12,.035,.42*vol,'bandpass',1900,0,5);burst_(fxBus,t+.22,.035,.5*vol,'bandpass',1350,0,5)} // short echo, then the lever down and up
  if(i===5){burst_(fxBus,t+.08,.9,.3*vol,'lowpass',900,120);burst_(fxBus,t+.42,.05,.5*vol,'bandpass',1800,0,5);burst_(fxBus,t+.58,.05,.5*vol,'bandpass',1200,0,5)}} // echo, then the bolt
 // melee: a heavy whoosh as the arm comes over, a wet thud when it lands, a steel scrape when it is drawn
 function knifeSound(){if(!kit())return;const t=ac.currentTime;burst_(fxBus,t+.05,.2,.75,'bandpass',420,3600,1.4);burst_(fxBus,t+.1,.12,.4,'highpass',2600);tone(fxBus,120,t+.03,.16,'triangle',.18,70)}

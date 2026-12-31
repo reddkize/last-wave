@@ -192,7 +192,7 @@ function sniperGeo(){const k=Kit();
   .box(GUNMETAL,.56,.042,.01,.02,.04).tube(EDGE,.77,.79,.046,.019).tube(EDGE,.5,.52,.046,.0195);
  for(const y of[-.01,.02,.05])k.box(0x383a2a,-.32,y,.1,.004,.003,.0285);
  return k.geo()}
-const magGeos={};const magGeoFor=(i,sk='')=>magGeos[i+sk]||(magGeos[i+sk]=i===0?rifleMag(Kit()).geo():smgMagSkin(sk));
+const magGeos={};const magGeoFor=(i,sk='')=>magGeos[i+sk]||(magGeos[i+sk]=i===0?rifleMag(Kit()).geo():i===8?pistolMag(Kit()).geo():smgMagSkin(sk));
 function smgMagSkin(sk){const d=SMG_SKINS[sk]||null;SKIN=d;try{return smgMag(Kit(),d).geo()}finally{SKIN=null}}
 // Big Top Bazooka: the killstreak rocket launcher (Free For All only, never in a menu). Striped tube, brass funnel, bunting, top-hat sight and a clown-head rocket in the muzzle
 const CRED=0xa8322a,CCREAM=0xe3d3ae,CBLUE=0x2f4d6b,CORANGE=0xc8691f,CNOSE=0xc4281f;
@@ -214,6 +214,84 @@ function rocketGeo(){const k=Kit(),ball=(hex,u,y,r,x=0,sy=1)=>{const g=new THREE
  ball(0x1a1a1c,1.37,Y+.034,.012,-.04);ball(0x1a1a1c,1.37,Y+.034,.012,.04);
  {const g=new THREE.ConeGeometry(.06,.14,LITE?8:14);g.rotateX(-Math.PI/2);g.rotateY(0);g.translate(0,Y+.11,-1.26);k.add(g,CBLUE)}ball(BRASS,1.2,Y+.2,.022);
  return k.geo()}
-const WEAPON_GEO=[rifleGeo,revolverGeo,knifeGeo,smgGeo,shotgunGeo,sniperGeo,rocketGeo];
+// ---- the two steel guns: NoRobo's plate and the car park's ribbed steel, drawn with their own bright-metal material (steelMat below) ----
+const PLATE_=0x7d8693,RIB_=0xa3adbc,SHADE_=0x565f6c,BRONZE_=0x9a6a3a,HIDE=0x4b3324,HIDE2=0x35241a,MATTE=0x232224;
+// long rifle: eight-sided barrel over a loading tube, slotted heat shield, ring rear sight and a post, a frame stock with a hide cheek wrap
+function longGeo(){const k=Kit(),ring=(hex,u,y,r,t)=>{const g=new THREE.TorusGeometry(r,t,LITE?5:8,LITE?10:20);g.translate(0,y,-u);k.add(g,hex)};
+ k.side(PLATE_,[[-.1,-.012],[.2,-.012],[.2,.08],[.165,.092],[-.03,.092],[-.082,.066],[-.1,.034]],.052)
+  .side(SHADE_,[[-.06,.004],[.178,.004],[.178,.058],[-.044,.058],[-.06,.04]],.057,0,.002)
+  .side(RIB_,[[-.045,.014],[.07,.014],[.07,.05],[-.034,.05]],.061,0,.002)
+  .cone(PLATE_,.2,.97,.062,.0205,.0175,0,8).tube(SHADE_,.2,.82,.02,.0145).tube(RIB_,.812,.832,.02,.0165)
+  // fore end in hide-wrapped steel, heat shield above it
+  .side(HIDE,[[.205,-.012],[.49,-.004],[.5,.012],[.5,.034],[.205,.034]],.05).box(SHADE_,.35,.0355,.3,.006,.056)
+  .side(PLATE_,[[.205,.04],[.56,.04],[.575,.05],[.56,.09],[.205,.094]],.056,0,.003).box(RIB_,.375,.0955,.34,.006,.03);
+ for(const s of[-1,1]){for(let i=0;i<9;i++)k.box(BLACK,.232+i*.036,.068,.02,.03,.004,s*.0275,.35);for(let u=.225;u<.48;u+=.03)k.box(HIDE2,u,.012,.006,.034,.003,s*.0255,.25)}
+ // barrel bands, vented muzzle block
+ k.box(SHADE_,.6,.042,.022,.078,.044).box(RIB_,.79,.042,.018,.076,.042).pin(BRONZE_,.6,.042,.006,.05).pin(BRONZE_,.79,.042,.005,.048)
+  .tube(SHADE_,.95,1.045,.062,.0265).tube(RIB_,.946,.956,.062,.029).tube(RIB_,1.035,1.047,.062,.0285).tube(BLACK,1.044,1.05,.062,.0125);
+ for(const s of[-1,1])for(let u=.973;u<1.03;u+=.021)k.box(BLACK,u,.062,.009,.03,.004,s*.0255);for(let u=.973;u<1.03;u+=.021)k.box(BLACK,u,.0875,.009,.004,.024);
+ // iron sights: ring at the back, guarded post at the front, both on the same line
+ k.box(SHADE_,-.012,.098,.04,.014,.032).box(PLATE_,-.012,.106,.016,.01,.02).box(SHADE_,.915,.09,.034,.03,.018).box(BLACK,.915,.112,.006,.026,.005).box(GOLD,.9135,.1225,.003,.005,.005);ring(SHADE_,-.012,.124,.0145,.0032);
+ for(const s of[-1,1])k.box(SHADE_,.915,.114,.02,.034,.004,s*.0135).pin(BRONZE_,-.012,.106,.0055,.006,s*.013);
+ // hammer, loading gate, ejection slot, bolts, side saddle with five rounds
+ k.side(SHADE_,[[-.082,.07],[-.066,.084],[-.09,.108],[-.112,.112],[-.108,.1],[-.094,.092]],.013).box(BLACK,.075,.0915,.085,.006,.03).box(RIB_,.05,.0925,.05,.006,.022)
+  .box(BLACK,.13,.026,.042,.022,.003,.029).box(BRONZE_,.126,.026,.034,.015,.004,.0295).box(HIDE2,.055,.03,.15,.036,.006,-.032);
+ for(let i=0;i<5;i++)k.tube(BRASS,.0+i*.0265,.0+i*.0265+.012,.034,.0085,-.041,10);
+ for(let i=0;i<5;i++){const g=new THREE.CylinderGeometry(.0085,.0085,.05,LITE?6:10);g.translate(-.041,.036,-(.006+i*.0265));k.add(g,BRASS);const h=new THREE.CylinderGeometry(.004,.0078,.018,LITE?6:10);h.translate(-.041,.07,-(.006+i*.0265));k.add(h,BRONZE_)}
+ for(const[u,y]of[[-.078,.02],[.186,.02],[.186,.072],[.055,.075]])k.pin(BRONZE_,u,y,.0065,.06);
+ // wrist and frame stock
+ k.side(HIDE,[[-.095,.04],[-.175,.03],[-.215,.012],[-.225,-.03],[-.19,-.05],[-.135,-.04],[-.095,-.014]],.044)
+  .side(PLATE_,[[-.2,.03],[-.44,.034],[-.44,.01],[-.215,.0]],.03).side(PLATE_,[[-.2,-.03],[-.225,-.046],[-.43,-.125],[-.44,-.105],[-.215,-.008]],.026)
+  .side(SHADE_,[[-.425,.045],[-.452,.045],[-.458,-.04],[-.45,-.135],[-.422,-.135],[-.432,-.04]],.046).box(BLACK,-.458,-.045,.01,.17,.05)
+  .side(HIDE,[[-.25,.044],[-.39,.046],[-.39,.0],[-.25,-.004]],.042).box(BRONZE_,-.262,.02,.008,.052,.046).box(BRONZE_,-.378,.022,.008,.052,.046).pin(RIB_,-.31,-.075,.007,.034);
+ for(const s of[-1,1])for(let i=0;i<4;i++)k.box(HIDE2,-.115-i*.024,-.002,.005,.05,.003,s*.0225,-.25);
+ return k.geo()}
+// the lever is its own mesh, so it can swing after every shot. Drawn around its pin
+const LEVER={u:.06,y:-.012,swing:.95};
+function leverGeo(){const k=Kit(),pts=[[.06,-.012],[.045,-.05],[.0,-.058],[-.028,-.046],[-.05,-.066],[-.09,-.088],[-.14,-.09],[-.168,-.07],[-.166,-.048],[-.125,-.046],[-.07,-.034],[-.03,-.03]];
+ for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[c,d]=pts[i],L=Math.hypot(c-a,d-b);k.box(i%2?RIB_:PLATE_,(a+c)/2,(b+d)/2,L+.008,.0105,.016,0,Math.atan2(d-b,c-a))}
+ k.box(BLACK,.012,-.034,.009,.034,.009,0,.3).pin(BRONZE_,.06,-.012,.009,.03);const g=k.geo();g.translate(0,-LEVER.y,LEVER.u);return g}
+let _lg=null;const leverGeoOnce=()=>_lg||(_lg=leverGeo());
+// P228 with a silencer as long as the gun. The magazine is separate for the reload
+function pistolMag(k){return k.side(SHADE_,[[-.058,-.02],[-.022,-.02],[-.062,-.152],[-.102,-.146]],.024).side(BLACK,[[-.05,-.138],[-.045,-.155],[-.123,-.145],[-.118,-.128]],.038)}
+function pistolGeo(noMag){const k=Kit();if(!noMag)pistolMag(k);
+ // slide: flat steel sides, sloped top, cocking grooves; frame, dust cover with rail
+ k.side(SHADE_,[[-.082,.038],[.158,.038],[.162,.05],[.162,.078],[.152,.088],[-.074,.088],[-.086,.076]],.04).box(PLATE_,.04,.0885,.2,.004,.024)
+  .side(GUNMETAL,[[-.076,.038],[.15,.038],[.15,.014],[.068,.01],[.05,.0],[-.03,-.002],[-.05,-.01],[-.092,.016],[-.1,.034]],.036)
+  .side(MATTE,[[-.088,.018],[-.014,.0],[-.026,-.05],[-.052,-.138],[-.118,-.128],[-.1,-.06],[-.082,-.02]],.042)
+  // trigger guard, trigger
+  .box(GUNMETAL,.03,-.056,.066,.008,.016).box(GUNMETAL,.066,-.026,.008,.066,.016,0,-.12).box(BLACK,.018,-.024,.009,.036,.009,0,.35).box(GUNMETAL,-.008,-.048,.012,.02,.016)
+  // barrel, coupler and the big can
+  .tube(RIB_,.16,.186,.062,.0125).tube(SHADE_,.18,.196,.062,.02,0,6).tube(RIB_,.196,.214,.062,.0345).cone(MATTE,.21,.226,.062,.034,.039,0,24).tube(MATTE,.226,.486,.062,.039,0,24).cone(MATTE,.486,.5,.062,.039,.034,0,24).tube(BLACK,.498,.503,.062,.012);
+ for(const u of[.25,.4,.468])k.tube(SHADE_,u,u+.006,.062,.0398,0,24);
+ for(let i=0;i<8;i++){const a=i/8*6.283+.39;k.box(BLACK,.306,.062+Math.sin(a)*.0385,.062,.0085,.0085,Math.cos(a)*.0385).box(RIB_,.205,.062+Math.sin(a)*.0345,.012,.008,.008,Math.cos(a)*.0345)}
+ for(const s of[-1,1]){for(let i=0;i<6;i++)k.box(BLACK,-.07+i*.0105,.063,.0045,.036,.003,s*.0202,.12);
+  // grip panel: raised squares like the photo, screws
+  for(let r=0;r<5;r++)for(let c=0;c<3;c++)k.box(0x35343a,-.034-r*.0085-c*.0158,-.024-r*.0225,.0122,.0165,.004,s*.0215,-.25);
+  k.pin(RIB_,-.082,-.004,.0045,.004,s*.0205,8).pin(RIB_,-.094,-.112,.0045,.004,s*.0215,8).pin(RIB_,.055,.024,.005,.004,s*.0185,8).pin(RIB_,-.02,.024,.0045,.004,s*.0185,8)}
+ for(let u=.085;u<.146;u+=.016)k.box(BLACK,u,.0115,.007,.006,.026);
+ // ejection port, extractor, decocker with a red dot, slide stop, hammer, high sights that clear the can
+ k.box(BLACK,.055,.076,.058,.024,.022,.0105).box(RIB_,.055,.07,.05,.014,.016,.0112).box(RIB_,.01,.066,.03,.005,.003,.0205)
+  .box(RIB_,-.012,.02,.03,.009,.005,-.0195).box(RIB_,-.045,.026,.026,.008,.005,-.0195).pin(0xd0342a,-.052,.044,.0035,.003,-.0205,8)
+  .side(RIB_,[[-.084,.046],[-.076,.062],[-.098,.08],[-.11,.078],[-.1,.06]],.01)
+  .box(BLACK,.146,.0985,.01,.022,.005).box(0xf0efe8,.1405,.106,.002,.005,.004);
+ for(const s of[-1,1])k.box(BLACK,-.062,.0985,.012,.022,.009,s*.009).box(0xf0efe8,-.0685,.104,.002,.004,.004,s*.009);
+ k.box(BLACK,-.062,.091,.014,.008,.027);
+ return k.geo()}
+// bright worn steel for those two, one shared material. The reflection bands are NoRobo's; the brushed grain, ribs and the odd rust fleck come from the car park's plate.
+// Everything is worked out in the pixel from the gun's own shape: no texture to load, and dark or brown parts (hide, grips, the can) are left alone
+let _sm=null;const steelMat=()=>_sm||(_sm=(()=>{const m=new THREE.MeshPhongMaterial({vertexColors:true,emissive:0x141214,specular:0x8a8680,shininess:60});
+ m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vG;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vG=position;');
+  s.fragmentShader=`varying vec3 vG;float mt_;float h_(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float n_(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h_(i),h_(i+vec2(1.,0.)),f.x),mix(h_(i+vec2(0.,1.)),h_(i+1.),f.x),f.y);}\n`+s.fragmentShader
+   .replace('#include <color_fragment>',`#include <color_fragment>
+ {vec3 c=diffuseColor.rgb;float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));mt_=smoothstep(.15,.3,mx)*smoothstep(.36,.24,(mx-mn)/max(mx,.01));
+  vec2 q=vec2(vG.z,vG.y+vG.x*.7);float gr=n_(q*vec2(14.,520.))*.6+n_(q*vec2(30.,1100.))*.4,bl=n_(q*vec2(16.,22.)+3.7),ru=smoothstep(.76,.86,n_(q*vec2(34.,46.)+9.1)*.65+n_(q*vec2(110.,130.))*.35);
+  diffuseColor.rgb*=1.+mt_*((gr-.5)*.2+(bl-.5)*.26);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.19,.09),ru*mt_*.75);mt_*=1.-ru;}`)
+   .replace('#include <specularmap_fragment>','#include <specularmap_fragment>\n specularStrength*=.08+.75*mt_;')
+   .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+ {vec3 rf=reflect(-normalize(vViewPosition),normal);float sk=smoothstep(.18,.5,rf.y)*(1.-smoothstep(.62,.9,rf.y)),sd=smoothstep(.55,.72,abs(rf.x))*(1.-smoothstep(.82,.95,abs(rf.x)))*smoothstep(-.6,.2,rf.y);totalEmissiveRadiance+=vec3(.31,.29,.33)*(sk*.42+sd*.32)*mt_;}`)};
+ m.customProgramCacheKey=()=>'steelgun';return m})());
+const LONG=7,PISTOL=8,gunMatFor=i=>i===LONG||i===PISTOL?steelMat():CHARS.kit.gunMat;
+const WEAPON_GEO=[rifleGeo,revolverGeo,knifeGeo,smgGeo,shotgunGeo,sniperGeo,rocketGeo,longGeo,pistolGeo];
 // cheaper build of the same gun for the raider crowd
 function WEAPON_LITE(i){LITE=true;try{return WEAPON_GEO[i]()}finally{LITE=false}}

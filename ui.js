@@ -248,7 +248,7 @@ PARK.hud();ffaHud();feedHud();hitT-=dt;hurt=Math.max(0,hurt-dt*2);flashSpread=Ma
  waveTitle(state==='play'&&P.alive&&!evoDone&&!foes.length&&(!wave||bossDone)&&!duelOn()&&!RANGE.on&&!PARK.on()&&!BB.on&&!CINE.on?nth(wave+1)+' Wave':'')}
 applyHud();resetMatch();camera(1);show('main');ACCT.load().then(()=>{if(screen_==='main')show('main')});
 // the raiders' and bosses' surface is compiled during loading, not when the first one walks in
-{const f=RAIDERS.make(-1,bandana),h=HENCH.make(0),s=new THREE.Sprite(new THREE.SpriteMaterial({color:0xffffff,depthWrite:false}));scene.add(s);R.compile(scene,cam);scene.remove(f.g);scene.remove(h.g);scene.remove(s)}warmAll();requestAnimationFrame(loop);
+{const f=RAIDERS.make(-1,bandana),h=HENCH.make(0),s=new THREE.Sprite(new THREE.SpriteMaterial({color:0xffffff,depthWrite:false}));const sg=new THREE.Mesh(CHARS.kit.gunGeo(PISTOL),steelMat());scene.add(sg);scene.add(s);R.compile(scene,cam);scene.remove(sg);scene.remove(f.g);scene.remove(h.g);scene.remove(s)}warmAll();requestAnimationFrame(loop);
 if(cfg.map!=='carpark')pickMap(cfg.map);
 
 // ---------- free for all HUD: clock, live leaderboard, kill feed ----------

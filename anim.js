@@ -34,7 +34,7 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
  const ads=!!(ex&&ex.ads)&&st!==1&&st!==2&&st!==9,aimUp=ads||!!(ex&&ex.firing),pitch=ex?ex.pitch:0,kick=ex?ex.kick:0;
  const moving=speed>.5,sprint=st===6,amp=moving?Math.min(1,speed/7.3):0;
  // tactical sprint (visual only): gun up in the strong hand, the other arm pumping. Any aim, fire, reload, knife or other move drops it
- const tac=sprint&&moving&&!o.knife&&!ads&&!(ex&&(ex.firing||ex.reload)),pw=o.wi===1,oneHand=pw&&!ads&&!o.knife&&(st===0||st===4||st===5||st===6);
+ const tac=sprint&&moving&&!o.knife&&!ads&&!(ex&&(ex.firing||ex.reload)),pw=o.wi===1||o.wi===8,oneHand=pw&&!ads&&!o.knife&&(st===0||st===4||st===5||st===6);
  if(moving&&(st===0||sprint||st===4||o.crawl))o.phase+=dt*(5+speed*.7);a.idle+=dt;
  const ph=o.phase,s=Math.sin(ph),T={bx:0,by:0,bz:0,py:1.14,h0:0,h1:0,k0:-.06,k1:-.06,z0:0,z1:0,hy:0,gx:0,gy:0,gz:0,ox:0,oy:0,oz:0,ads:ads?1:0,y0:0,y1:0,tc:tac?1:0,oh:oneHand?1:0};
  let brace=0,seat=0,prone=0;

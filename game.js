@@ -194,8 +194,10 @@ const WEAPONS=[{name:'RIFLE',size:30,rate:.12,reload:1.5,auto:true,dmg:26,head:2
  {name:'SMG',size:35,rate:.075,reload:1.25,auto:true,dmg:21,head:1.9,near:9,far:21,min:.3},
  {name:'SHOTGUN',size:8,rate:.55,reload:.26125,each:true,dmg:13,head:1.5,near:17.5,far:43.5,min:.5,pellets:10,ads:.03,hip:.044},
  {name:'SNIPER',size:6,rate:1.265,reload:.99,each:true,dmg:1000,head:1,near:300,far:301,min:1,half:true},
- {name:'GIGGLE STICK',size:1,rate:.6,reload:0,dmg:0}]; // half: half a boss's full health and shield per hit
-const KNIFE=2,SMG=3,SHOTGUN=4,SNIPER=5,ROCKET=6,PICKABLE=[0,SMG,SHOTGUN,SNIPER,1];
+ {name:'GIGGLE STICK',size:1,rate:.6,reload:0,dmg:0},
+ {name:'LONG RIFLE',size:12,rate:.3,reload:.25,each:true,dmg:79,head:2,near:70,far:120,min:.8},
+ {name:'P228',size:13,rate:.17,reload:1.2,dmg:47,head:2,near:16,far:36,min:.5}]; // half: half a boss's full health and shield per hit
+const KNIFE=2,SMG=3,SHOTGUN=4,SNIPER=5,ROCKET=6,PICKABLE=[0,SMG,SHOTGUN,SNIPER,1,LONG,PISTOL];
 // Gun Game ladder: weakest to strongest, back down, then the knife. A knife kill on the last step wins; a knife kill on a victim sends him down a step.
 const LADDER=[1,SMG,0,SHOTGUN,SNIPER,SHOTGUN,0,SMG,1,KNIFE],ggLv=()=>Math.min(LADDER.length-1,net.gg&&net.gg[myself()?.peer]||0);
 function ggApply(){if(!P.alive)return;const g=loadout()[0];P.mag=WEAPONS.map((w,i)=>msize(i));P.ready=[];stopReload();P.reload=0;P.tapped=false;if(P.weapon!==g)pickWeapon(g);P.lastGun=g;showWeapon(me,P.weapon);beep(520,.08,'square',.05,900)}
@@ -300,7 +302,7 @@ function stepPlayer(dt){if(P.offM&&!P.mantle)offWall();
 }
 const muzzleFlash=new THREE.Mesh(new THREE.OctahedronGeometry(.085),new THREE.MeshBasicMaterial({color:0xffc46a,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
 muzzleFlash.scale.set(1,1,2.3);muzzleFlash.visible=false;me.gun.add(muzzleFlash);
-const TIPS=CHARS.kit.HOLD.map((h,i)=>{const[u,y]=[[.74,.05],[.38,.052],[0,0],[.36,.055],[.67,.058],[.92,.046],[1.08,.1]][i];return[h.at[0],h.at[1]+y*h.size,h.at[2]-u*h.size]});
+const TIPS=CHARS.kit.HOLD.map((h,i)=>{const[u,y]=[[.74,.05],[.38,.052],[0,0],[.36,.055],[.67,.058],[.92,.046],[1.08,.1],[1.05,.062],[.505,.062]][i];return[h.at[0],h.at[1]+y*h.size,h.at[2]-u*h.size]});
 // SMG skins: swap the gun (and its reload magazine) on any soldier
 function setSmgSkin(o,sk){sk=SMG_SKINS[sk]?sk:'';o.sk=sk;const m=o.models&&o.models[3];if(!m)return;const w=m.children[1],r=o.rig&&o.rig[3];if(r){w.geometry=WEAPON_GEO[3](true,sk||undefined);if(r.mag)r.mag.geometry=magGeoFor(3,sk)}else w.geometry=CHARS.kit.skinGeo(3,sk)}
 // rifle skin from the store (cosmetic; the server decides who owns it): 'magma' or ''
@@ -326,14 +328,14 @@ function poseMe(dt){me.moved=true;const turned=(P.roll&&!P.flip)||(P.slide&&!P.s
  me.g.rotation.y=face+me.swing;
  const armed=P.weapon!==KNIFE&&!P.down,kick=armed?Math.max(0,Math.min(1,(flashSpread-.45)/.55)):0;
  me.knife=P.weapon===KNIFE&&!P.down;me.strike=me.knife&&P.strike?Math.max(.01,Math.min(1,P.strike.t/MELEE.time)):0;
- me.pumpK=shotPump();const pm=me.models[SHOTGUN]&&me.models[SHOTGUN].pump;if(pm)pm.position.z=me.pumpK*PUMP_TRAVEL;
+ me.pumpK=shotPump();const pm=me.models[SHOTGUN]&&me.models[SHOTGUN].pump;if(pm)pm.position.z=me.pumpK*PUMP_TRAVEL;const lv=me.models[LONG]&&me.models[LONG].lever;if(lv)lv.rotation.x=shotLever()*LEVER.swing;
  showWeapon(me,P.weapon);animate(me,P.anim,P.kn?.5:P.mantle?mantleProg(P.mantle):P.down?1-P.down/TACKLE.down:P.roll?1-P.roll/P.rollLen:P.slide?1-P.slide/.75:0,P.vel.length(),P.anim===9?P.slideSide:P.flip,shoulder,dt,{ads:armed&&playing()&&held('aim'),firing:armed&&playing()&&held('fire'),reload:P.reload>0,pitch,kick});
  RIG.step(me,dt,P.weapon);
  spinRevolver(dt);
  me.lip=P.mantle?[P.mantle.y,(P.mantle.hx+P.mantle.ix*P.mantle.off-P.p.x)*P.mantle.ix+(P.mantle.hz+P.mantle.iz*P.mantle.off-P.p.z)*P.mantle.iz]:null;
  BODY.pose(me,dt,P.anim,{pitch,hands:BODY.hands(me,P.weapon),square:armed&&(held('aim')||held('fire'))?.48:.4});
  bladeTrail(me,dt);
- muzzleFlash.visible=kick>.35;if(muzzleFlash.visible){muzzleFlash.position.set(...TIPS[P.weapon]);
+ muzzleFlash.visible=kick>.35&&P.weapon!==PISTOL;if(muzzleFlash.visible){muzzleFlash.position.set(...TIPS[P.weapon]);
   if(me.extend>.03&&P.reload<=0&&me.rig[P.weapon]){const r=me.rig[P.weapon];muzzleFlash.position.add(RIG.aimHold(P.weapon).sub(r.home).multiplyScalar(me.extend));}muzzleFlash.rotation.z=Math.random()*3}}
 
 const PIVOT=new THREE.Vector3(0,-.03,-.05),PV=new THREE.Vector3();
@@ -411,6 +413,8 @@ function blast(r){const from=TRC.myMuzzle().clone(),got=new Map(),w=WEAPONS[SHOT
 const RACK_AT=.09,RACK_PEAK=.31;
 function shotPump(){if(P.weapon!==SHOTGUN||P.reload||!(P.ready[SHOTGUN]>0))return 0;const t=T-(P.ready[SHOTGUN]-WEAPONS[SHOTGUN].rate),e=x=>x*x*(3-2*x);
  if(t<RACK_AT||t>=WEAPONS[SHOTGUN].rate)return 0;return t<RACK_PEAK?e((t-RACK_AT)/(RACK_PEAK-RACK_AT)):e(1-(t-RACK_PEAK)/(WEAPONS[SHOTGUN].rate-RACK_PEAK))}
+// long rifle: the lever drops and comes back up between shots
+function shotLever(){if(P.weapon!==LONG||P.reload||!(P.ready[LONG]>0))return 0;const r=WEAPONS[LONG].rate,k=(T-(P.ready[LONG]-r))/r;return k<.15||k>=.95?0:Math.sin((k-.15)/.8*Math.PI)}
 function fire(){if(P.weapon===ROCKET){if(P.rocket&&ffaOn())fireRocket();return}const i=P.weapon,w=WEAPONS[i],r=trace(i===SNIPER&&!scoped);P.mag[i]--;tally.shots++;P.twirl=0;buzz('hzFire');
  P.cool=w.auto?Math.max(P.cool,-.02)+w.rate:w.rate;P.ready[i]=T+w.rate;flashSpread=1;
  gunSound(i);
@@ -732,12 +736,12 @@ function camera(dt,focus){const p=focus||P.p,ads=!focus&&state==='play'&&!overla
    if(!sp_){let g=null;me.gun.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position||o.material.blending===THREE.AdditiveBlending)return;let v=true,q=o;while(q&&q!==me.gun.parent){if(!q.visible)v=false;q=q.parent}if(v&&(!g||o.geometry.attributes.position.count>g.geometry.attributes.position.count))g=o});
     if(g){if(!g.geometry.boundingBox)g.geometry.computeBoundingBox();const m=me.gun.matrixWorld.clone().invert().multiply(g.matrixWorld),bb=g.geometry.boundingBox,mn=bb.min,mx=bb.max;
      // sight point: the middle of the rifle's sight window; on the others just under the highest point, 30% back from the muzzle. centre: middle of the gun
-     const s=P.weapon===0?V().set(0,.1825,-.046):V().set(0,mx.y-.035,mn.z+(mx.z-mn.z)*.3),c=V().set(0,(mn.y+mx.y)/2,(mn.z+mx.z)/2);s.applyMatrix4(m);c.applyMatrix4(m);if(isFinite(s.x+s.y+s.z+c.x+c.y+c.z))sp_=fpSight[key]={s,c}}}
+     const s=P.weapon===0?V().set(0,.1825,-.046):P.weapon===LONG?V().set(0,.124,.012):P.weapon===PISTOL?V().set(0,.106,.062):V().set(0,mx.y-.035,mn.z+(mx.z-mn.z)*.3),c=V().set(0,(mn.y+mx.y)/2,(mn.z+mx.z)/2);s.applyMatrix4(m);c.applyMatrix4(m);if(isFinite(s.x+s.y+s.z+c.x+c.y+c.z))sp_=fpSight[key]={s,c}}}
    if(sp_){
    // [screen x, screen y (down), distance in metres at 105 FOV, use the gun centre, follow strength, lag seconds]
-   const ST=fpAds>.5?[0,(P.weapon===SMG||P.weapon===SHOTGUN)?.06:P.weapon===0?0:.05,1.05,0,1,.07]:tac?[.64,.0,.95,1,1,.14]:rel?[.42,.3,.95,1,.55,.28]:[.26,.1,.98,0,1,.12];
+   const ST=fpAds>.5?[0,(P.weapon===SMG||P.weapon===SHOTGUN)?.06:P.weapon===0||P.weapon>=LONG?0:.05,1.05,0,1,.07]:tac?[.64,.0,.95,1,1,.14]:rel?[.42,.3,.95,1,.55,.28]:[.26,.1,.98,0,1,.12];
    const tanV=Math.tan(cam.fov*Math.PI/360),tanH=tanV*cam.aspect,tanRef=Math.tan(52.5*Math.PI/180),k=(1/(cfg.fpw||1))*tanRef/tanH; // the gun keeps its on-screen size whatever the FOV is set to
-   const d=ST[2]*k-(P.weapon===0&&!ST[3]?.2575:0),cr=V().set(1,0,0).applyQuaternion(cam.quaternion),cu=V().set(0,1,0).applyQuaternion(cam.quaternion),cf=V().set(0,0,-1).applyQuaternion(cam.quaternion);
+   const d=ST[2]*k-(ST[3]?0:P.weapon===0?.2575:fpAds>.5&&P.weapon===LONG?.62:P.weapon===PISTOL?.35:0),cr=V().set(1,0,0).applyQuaternion(cam.quaternion),cu=V().set(0,1,0).applyQuaternion(cam.quaternion),cf=V().set(0,0,-1).applyQuaternion(cam.quaternion);
    const loc=ST[3]?sp_.c:sp_.s,at=me.gun.localToWorld(loc.clone());
    const tgt=cam.position.clone().addScaledVector(cf,d).addScaledVector(cr,ST[0]*tanH*d).addScaledVector(cu,-ST[1]*tanV*d);
    tgt.sub(at).multiplyScalar(free?0:ST[4]);if(!isFinite(tgt.x+tgt.y+tgt.z))tgt.set(0,0,0);if(!isFinite(fpOff.x+fpOff.y+fpOff.z))fpOff.set(0,0,0);fpOff.lerp(tgt,1-Math.exp(-dt/ST[5]));me.g.position.add(fpOff)}}

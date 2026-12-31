@@ -29,7 +29,7 @@ const TRC=(()=>{const N=160,V3=THREE.Vector3,g=new THREE.BufferGeometry(),F=(n,k
  // two colours for each survivor: shots alternate between them, so a burst reads as separate rounds
  const COL={potsticker:[0x6dff3a,0xc8ff4a],potstickerG:[0xffb81f,0xffe680],robo:[0xff8a1f,0xffc24a],nomad:[0x1fe0c8,0x7dffe0],nomadW:[0x2f8cff,0x36e0ff],amethyst:[0xb04cff,0xff4fd8],redskies:[0xff1f35,0xff5a48],pj:[0xffc21f,0xa060ff],pjB:[0xa060ff,0xffc21f],pjC:[0xffc21f,0xffe9a8],skyshred:[0xff5a14,0xffb31f],skyshredB:[0xff5a14,0xff2f2f],tallboy:[0x49c8ff,0xb8f2ff]};
  // by gun: kind in the shader, seconds on screen, half width in metres, size of the mark
- const GUN={0:[0,.14,.07,.34],1:[1,.22,.1,.46],3:[0,.11,.055,.28],4:[3,.13,.04,.2],5:[2,.65,.3,.62],6:[1,.2,.07,.4]};
+ const GUN={0:[0,.14,.07,.34],1:[1,.22,.1,.46],3:[0,.11,.055,.28],4:[3,.13,.04,.2],5:[2,.65,.3,.62],6:[1,.2,.07,.4],7:[1,.26,.085,.46],8:[0,.1,.05,.3]};
  let at=0,now=0,lo=1e9,hi=-1;const c0=new THREE.Color(),c1=new THREE.Color(),seq={};
  function put(kind,life,w,a,b){const i=at++%N;for(let k=0;k<4;k++){const o=i*4+k;A.aA.setXYZ(o,a.x,a.y,a.z);A.aB.setXYZ(o,b.x,b.y,b.z);A.aC.setXYZ(o,c0.r,c0.g,c0.b);A.aD.setXYZ(o,c1.r,c1.g,c1.b);A.aI.setXYZW(o,now,life,w,kind)}lo=Math.min(lo,i);hi=Math.max(hi,i)}
  // hit: 0 a wall, 1 a body, 2 a head, -1 nothing (open sky)

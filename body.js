@@ -495,12 +495,12 @@ const point=(o,name,out,dy=0)=>out.set(0,dy,0).applyQuaternion(o.body.rig.q[ID[n
 const EMPTY=new THREE.BufferGeometry();EMPTY.setAttribute('position',new THREE.Float32BufferAttribute([],3));EMPTY.boundingSphere=new THREE.Sphere();
 function actor(key,spec,tag,guns,at,crowd){const g=new THREE.Group(),b=new THREE.Group(),{gunMat,HOLD}=CHARS.kit,gunGeo=crowd?CHARS.kit.liteGeo:CHARS.kit.gunGeo;b.position.y=1.14;g.add(b);const legs=[],knees=[];
  for(const x of[-.14,.14]){const hip=new THREE.Group(),knee=new THREE.Group();hip.position.set(x,-.1,0);knee.position.y=-.52;hip.add(knee);b.add(hip);legs.push(hip);knees.push(knee)}
- const gun=new THREE.Group(),models=guns.map((w,i)=>{const m=new THREE.Group();m.visible=!i;m.add(new THREE.Mesh(EMPTY,gunMat));for(const p of at||[HOLD[w].at]){const q=new THREE.Mesh(gunGeo(w),gunMat);q.position.set(...p);q.scale.setScalar(HOLD[w].size);q.castShadow=true;m.add(q);if(w===4&&!crowd&&!m.pump){const pm=new THREE.Mesh(pumpGeo(),gunMat);pm.castShadow=true;q.add(pm);m.pump=pm}}gun.add(m);return m});b.add(gun);
+ const gun=new THREE.Group(),models=guns.map((w,i)=>{const m=new THREE.Group();m.visible=!i;m.add(new THREE.Mesh(EMPTY,gunMat));for(const p of at||[HOLD[w].at]){const q=new THREE.Mesh(gunGeo(w),gunMatFor(w));q.position.set(...p);q.scale.setScalar(HOLD[w].size);q.castShadow=true;m.add(q);if(w===4&&!crowd&&!m.pump){const pm=new THREE.Mesh(pumpGeo(),gunMat);pm.castShadow=true;q.add(pm);m.pump=pm}if(w===7&&!m.lever){const lv=new THREE.Mesh(leverGeoOnce(),gunMatFor(7));lv.position.set(0,LEVER.y,-LEVER.u);q.add(lv);m.lever=lv}}gun.add(m);return m});b.add(gun);
  const o={g,b,legs,knees,gun,models,lods:[],far:0,phase:0};build(o,key,spec,tag);scene.add(g);return o}
 // where the middle of each fist sits on each weapon, in the weapon's own measurements: forward, up, across. [grip hand, other hand]
-const HOLDS=[[[-.062,-.095],[.33,-.012]],[[-.075,-.08],[-.06,-.115,-.052]],[[-.07,0],null],[[-.055,-.055],[.2,-.04]],[[-.115,-.022],[.36,-.008]],[[-.1,-.062],[.34,.002]],[[-.12,-.03],[.34,-.02]]];
+const HOLDS=[[[-.062,-.095],[.33,-.012]],[[-.075,-.08],[-.06,-.115,-.052]],[[-.07,0],null],[[-.055,-.055],[.2,-.04]],[[-.115,-.022],[.36,-.008]],[[-.1,-.062],[.34,.002]],[[-.12,-.03],[.34,-.02]],[[-.15,-.012],[.34,-.006]],[[-.075,-.08],[-.06,-.115,-.052]]];
 const gripAt=(i,at,k=0)=>{const q=HOLDS[i][k],s=CHARS.kit.HOLD[i].size;return q?V3(at[0]+(q[2]||0)*s,at[1]+q[1]*s,at[2]-q[0]*s):V3(-.34,.28,-.3)};
-const gripsAt=(i,at)=>{const g=[gripAt(i,at),gripAt(i,at,1)];g.long=i!==1&&i!==2;return g},GRIP=CHARS.kit.HOLD.map((h,i)=>gripsAt(i,h.at)),KN=[V3(),V3()];
+const gripsAt=(i,at)=>{const g=[gripAt(i,at),gripAt(i,at,1)];g.long=i!==1&&i!==2&&i!==8;return g},GRIP=CHARS.kit.HOLD.map((h,i)=>gripsAt(i,h.at)),KN=[V3(),V3()];
 // players: hands follow the reload, the brace and the knife
 function hands(o,w,cool){const r=o.rig&&o.rig[w];if(r&&r.live.visible){KN[0].copy(r.handR.position);KN[1].copy(r.handL.position);KN.long=false;return KN}
  if(w===2){strikeAt(SWING.knife,o.strike,KN[0]);strikeAt(SWING.free,o.strike,KN[1]);KN.long=false;
