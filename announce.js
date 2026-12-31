@@ -14,7 +14,7 @@ const ANN=(()=>{const GAP=5,PUBLIC=5, // seconds allowed between two kills of a 
   low.type='lowshelf';low.frequency.value=140;for(let i=0;i<1025;i++){const x=(i/512-1)*2,a=Math.abs(x);c[i]=Math.sign(x)*(a<.6?a:.6+.38*Math.tanh((a-.6)/.38))}clip.curve=c;const half=cx.createGain();half.gain.value=.5; // soft ceiling, so more bass never crackles
   d.delayTime.value=.21;lp.type='lowpass';lp.frequency.value=2300;hp.type='highpass';hp.frequency.value=110;inp.connect(low);low.connect(half);half.connect(clip);clip.connect(to);clip.connect(d);d.connect(hp);hp.connect(lp);lp.connect(wet);lp.connect(fb);fb.connect(d);wet.connect(to);
   return{inp,set(b,e){low.gain.value=12*b;wet.gain.value=.75*e*(1-.5*b*e);fb.gain.value=e?.22+.4*e:0}}}
- const colour=()=>{if(!fx)fx=chain(ac,out);fx.set(V01('annBass',.2),V01('annEcho',.2));return fx.inp};
+ const colour=()=>{if(!fx)fx=chain(ac,out);fx.set(V01('annBass',.4),V01('annEcho',.4));return fx.inp};
  function start(k,wait,vol){if(!ac||!buf[k]||!buf[k].b)return load(k),null;if(!out){out=ac.createGain();out.connect(prioOut)}out.gain.value=cfg.ann===undefined?1:cfg.ann;if(!out.gain.value)return null;
   const s=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime+wait;s.buffer=buf[k].b;g.gain.value=vol;s.connect(g);g.connect(k==='humil'?out:colour());s.start(t);return{s,g,end:t+buf[k].b.duration}}
  const stop=c=>{if(c)try{c.g.gain.setTargetAtTime(0,ac.currentTime,.02);c.s.stop(ac.currentTime+.12)}catch(e){}};
