@@ -434,3 +434,11 @@ th{font-size:12px;color:#b8ac9c;text-align:left;padding:2px 16px 2px 0;font-weig
 .bbgrid .pic,.bbgrid .rnd{display:block;width:100%;aspect-ratio:1/1;background:#2b221d no-repeat 50% 9%/240%}
 .bbgrid .rnd{display:flex;align-items:center;justify-content:center;font:400 54px 'Black Ops One',Impact,sans-serif;color:#ffc23a}
 .bbgrid b{display:block;letter-spacing:0;font:400 12.5px/1.2 'Black Ops One',Impact,sans-serif;padding-top:5px}.bbgrid small{display:block;font:600 11px/1.3 system-ui;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+
+/* Parkour: the move you just did, and the two checkpoint buttons */
+#pk{position:absolute;left:0;right:0;bottom:calc(150*var(--u));text-align:center;pointer-events:none;display:none}
+#pk b{display:block;font:400 calc(34*var(--u))/1.1 'Bangers','Black Ops One',Impact,sans-serif;letter-spacing:.06em;color:#ffd36a;text-shadow:calc(3*var(--u)) calc(3*var(--u)) 0 #1c0b08;opacity:0;min-height:1.1em}
+#pk.go b{animation:pkgo 1.3s ease-out both}
+#pk i{display:block;margin-top:calc(8*var(--u));font:normal calc(12*var(--u)) 'Press Start 2P',monospace;color:#fff1d0;opacity:.85;text-shadow:calc(2*var(--u)) calc(2*var(--u)) 0 #000c}
+@keyframes pkgo{0%{opacity:0;transform:scale(1.25)}10%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#pk.go b{animation-duration:1.3s;animation-timing-function:steps(2)}}

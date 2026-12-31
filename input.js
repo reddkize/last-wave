@@ -16,17 +16,18 @@ const USE={HOLD:.25,target:null,pend:null,on:false,
  step(dt,t){this.target=t;const down=playing()&&held('revive'),first=cfg.useMode==='use';this.on=false;
   if(!this.shared()){this.pend=null;if(!down)this.was=false;else if(t&&t.hold)this.on=true;else if(t&&!this.was)t.run();if(down)this.was=true;return}
   const p=this.pend;if(!p)return;
-  if(!down){this.pend=null;if(!p.done&&p.t<this.HOLD){if(first&&t&&t.run)t.run();else reload()}return}
+  if(!down){this.pend=null;if(!p.done&&p.t<this.HOLD){if(first&&t&&t.run)t.run();else reloadPress()}return}
   p.t+=dt;if(t&&t.hold){if(first||p.t>=this.HOLD){this.on=true;if(p.t>=this.HOLD)p.done=true}return}
-  if(p.done||p.t<this.HOLD)return;p.done=true;if(first)reload();else if(t&&t.run)t.run()},
+  if(p.done||p.t<this.HOLD)return;p.done=true;if(first)reloadPress();else if(t&&t.run)t.run()},
  // "HOLD X", "TAP X" or "PRESS E", with the button's name on the controller in your hands
  hint(t){const d=this.dev(),v=d.revive,ps=pad&&/playstation|dualsense|dualshock|054c/i.test(pad.id),n=usingPad()?padName(v).split(' / ')[ps?1:0]||padName(v):keyName(v);return(t.hold?'HOLD ':!this.shared()?'PRESS ':cfg.useMode==='use'?'TAP ':'HOLD ')+n.toUpperCase()}};
+const reloadPress=()=>PARK.on()?PARK.back():reload(); // Parkour has no use for a reload: the button takes you back to your checkpoint
 function axes(){if(overlay)return{f:0,s:0};if(usingPad())return{f:-stick.my,s:stick.mx};return{f:(held('forward')?1:0)-(held('back')?1:0),s:(held('right')?1:0)-(held('left')?1:0)}}
 // sprinting works in every direction
 const moveAmount=()=>{const{f,s}=axes();return Math.hypot(f,s)};
 const wantsSprint=()=>usingPad()?sprintLatch&&moveAmount()>.38:held('sprint')&&moveAmount()>0;
 function act(a){if(a==='pause')return pause();if(!playing())return;
- if(a==='jump')jump();else if(a==='crouch')crouchPress();else if(a==='roll')roll();else if(a==='reload'){if(!USE.claim())reload()}else if(a==='shoulder')swapShoulder();else if(a==='view')toggleView();else if(a==='sprint'&&usingPad())sprintLatch=true;else if(a==='fire')P.tapped=true;else if(a==='weapon'&&!usingPad())switchWeapon(1)}
+ if(a==='jump')jump();else if(a==='crouch')crouchPress();else if(a==='roll')roll();else if(a==='reload'){if(!USE.claim())reloadPress()}else if(a==='shoulder')swapShoulder();else if(a==='view')toggleView();else if(a==='sprint'&&usingPad())sprintLatch=true;else if(a==='fire')P.tapped=true;else if(a==='weapon'&&!usingPad())switchWeapon(1)}
 let lastCrouchTap=0,lastWheel=0,tapSnap=null;
 // controller only: a second tap of the crouch button becomes a dodge roll.
 // The first tap already crouched or started a slide (and paid its stamina); the second tap undoes that first, so the roll starts clean and can't be refused for lack of stamina

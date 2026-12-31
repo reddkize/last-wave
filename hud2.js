@@ -18,7 +18,7 @@ let off=null,ox=0,oz=0,key='';const PM=5.1,W=52,CS=312,pad=30;
 function buildMap(){const S=solids;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const b of S){x0=Math.min(x0,b.x0);x1=Math.max(x1,b.x1);z0=Math.min(z0,b.z0);z1=Math.max(z1,b.z1)}
  if(!S.length){x0=-42;x1=42;z0=-41;z1=41}ox=x0-pad;oz=z0-pad;const w=Math.ceil((x1-x0+2*pad)*PM),h=Math.ceil((z1-z0+2*pad)*PM);
  off=document.createElement('canvas');off.width=w;off.height=h;const c=off.getContext('2d');
- const info=b=>({h:b.y1-b.y0,a:(b.x1-b.x0)*(b.z1-b.z0)}),R=b=>c.fillRect((b.x0-ox)*PM,(b.z0-oz)*PM,(b.x1-b.x0)*PM,(b.z1-b.z0)*PM);
+ const info=b=>({h:b.y1<.05&&b.y0<-.5?.1:b.y1-b.y0,a:(b.x1-b.x0)*(b.z1-b.z0)}),R=b=>c.fillRect((b.x0-ox)*PM,(b.z0-oz)*PM,(b.x1-b.x0)*PM,(b.z1-b.z0)*PM);
  const sorted=S.slice().sort((a,b)=>a.y1-b.y1);
  c.fillStyle='rgba(255,241,208,.10)';for(const b of sorted){const i=info(b);if(i.h<.6&&i.a>8)R(b)}                     // floors and upper levels
  c.fillStyle='rgba(176,168,150,.78)';for(const b of sorted){const i=info(b);if(i.h>=.4&&i.h<2.1&&!(i.h<.6&&i.a>8))R(b)}  // cover
@@ -58,7 +58,9 @@ function update(){const play=state==='play';if(state==='menu')return;
  const q=Math.round(Math.max(0,Math.min(100,hpv))/4)*4;if(cache.hq!==q){cache.hq=q;hd.style.width=q+'%'}
  const s=Math.round(P.st);if(cache.st!==s||cache.tr!==P.tired){cache.st=s;cache.tr=P.tired;stb.style.width=s+'%';stb.style.background=P.tired?'#d07a3a':'#fff1d0'}
  const solo=!ff&&!dl&&!RANGE.on;wv.style.display=solo?'':'none';
- if(solo){const bb=BB.on;if(cache.bb!==bb){cache.bb=bb;const d=wv.querySelectorAll('.dim');d[0].textContent=bb?'ROUND':'WAVE';d[1].textContent=bb?'YOU':'KILLS';d[3].textContent=bb?'BOSSES':'SCORE'}txt(wvn,'wv',two(wave||1));txt($('wvk'),'k',bb?BB.w+' / 3':String(kills));const t=Math.floor(matchTime);txt($('wvt'),'t',Math.floor(t/60)+':'+two(t%60));txt($('wvs'),'s',bb?BB.l+' / 3':fmt(score(kills,matchTime)))}
+ const pk=PARK.on();if(cache.pk!==pk){cache.pk=pk;cache.bb=undefined;if(pk){const d=wv.querySelectorAll('.dim');d[0].textContent='SPEED';d[1].textContent='BEST';d[2].textContent='RUN';d[3].textContent='HOPS'}else wv.querySelectorAll('.dim')[2].textContent='TIME'}
+ if(pk){txt(wvn,'wv',two(Math.round(PARK.speed())));txt($('wvk'),'k',PARK.top.toFixed(1));const t=PARK.run;txt($('wvt'),'t',Math.floor(t/60)+':'+(t%60<10?'0':'')+(t%60).toFixed(1));txt($('wvs'),'s',String(P.chain))}
+ else if(solo){const bb=BB.on;if(cache.bb!==bb){cache.bb=bb;const d=wv.querySelectorAll('.dim');d[0].textContent=bb?'ROUND':'WAVE';d[1].textContent=bb?'YOU':'KILLS';d[3].textContent=bb?'BOSSES':'SCORE'}txt(wvn,'wv',two(wave||1));txt($('wvk'),'k',bb?BB.w+' / 3':String(kills));const t=Math.floor(matchTime);txt($('wvt'),'t',Math.floor(t/60)+':'+two(t%60));txt($('wvs'),'s',bb?BB.l+' / 3':fmt(score(kills,matchTime)))}
  // ammo
  const w=WEAPONS[P.weapon],kn=P.weapon===KNIFE,L=carried();
  const lh=L.map((g,i)=>`<span class="${g===P.weapon?'on':''}${g===ROCKET?' gg':''}">${g===P.weapon?'&#9654; ':''}${i+1} ${WEAPONS[g].name}</span>`).join('')+`<span class="${kn?'on':''}">${kn?'&#9654; ':''}F KNIFE</span>`;
