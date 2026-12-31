@@ -376,14 +376,16 @@ const isLow=f=>f.anim===1||f.anim===2||f.anim===3;
 const HP=V(),SKEL=[['head',.13,.22,true,false],['chest',.06,.34,false,false],['hips',0,.28,false,false],['shinL',0,.19,false,true],['shinR',0,.19,false,true],['footL',0,.19,false,true],['footR',0,.19,false,true]];
 function pose(f){f.g.updateMatrixWorld(true);f.vol=SKEL.map(([n,up,h,head,legs])=>{BODY.point(f,n,HP,up);return{x0:HP.x-h,x1:HP.x+h,y0:HP.y-h,y1:HP.y+h,z0:HP.z-h,z1:HP.z+h,head,legs}})}
 // a survivor's head box sits where his head is drawn: leaning into a run carries it well ahead of his feet
-const HB={x:0,z:0,y0:0,y1:0};function headBox(f){const p=f.p,hy=f.hy||1;HB.x=p.x;HB.z=p.z;HB.y0=p.y+1.75*hy;HB.y1=p.y+2.2*hy;const st=f.duel&&f.o&&f.o.body&&f.a?f.a[0]:-1;
- if((st===0||st===6||st===5)&&hy>.85){BODY.point(f.o,'head',HP,.13);const g=f.o.g.position,x=HP.x-g.x,z=HP.z-g.z,y=Math.max(-.4,Math.min(0,HP.y-g.y-1.92));if(x*x+z*z<.8){HB.x+=x;HB.z+=z;HB.y0+=y;HB.y1+=y}}return HB}
+const HB={x:0,z:0,y0:0,y1:0,dx:0,dz:0};function headBox(f){const p=f.p,hy=f.hy||1;HB.x=p.x;HB.z=p.z;HB.dx=HB.dz=0;HB.y0=p.y+1.75*hy;HB.y1=p.y+2.2*hy;const st=f.duel&&f.o&&f.o.body&&f.a?f.a[0]:-1;
+ if((st===0||st===6||st===5)&&hy>.85){BODY.point(f.o,'head',HP,.13);const g=f.o.g.position,x=HP.x-g.x,z=HP.z-g.z,y=Math.max(-.4,Math.min(0,HP.y-g.y-1.92));if(x*x+z*z<.8){HB.x+=x;HB.z+=z;HB.dx=x*.55;HB.dz=z*.55;HB.y0+=y;HB.y1+=y}}return HB}
+// and the body box reaches forward with the chest (it keeps everything it covered before)
+const reachBox=(p,H,bw,y1)=>({x0:p.x-bw+Math.min(0,H.dx),x1:p.x+bw+Math.max(0,H.dx),y0:p.y,y1,z0:p.z-bw+Math.min(0,H.dz),z1:p.z+bw+Math.max(0,H.dz)});
 function cast(o,d,max){let t=rayWorld(o,d,max),foe=null,head=false,legs=false;for(const f of duelT.length?[...foes,...duelT]:foes){const p=f.p;
  if(f.ray){const tr=f.ray(o,d,t);if(tr<t){t=tr;foe=f;head=legs=false}continue}
  if(f.vol){for(const v of f.vol){const tv=rayBox(o,d,v,t);if(tv<t){t=tv;foe=f;head=v.head;legs=v.legs}}continue}
  const ws=f.ws||1,hy=f.hy||1,hw=.25*ws,bw=.45*ws;
  const H=headBox(f),neck=H.y0,th=rayBox(o,d,{x0:H.x-hw,x1:H.x+hw,y0:H.y0,y1:H.y1,z0:H.z-hw,z1:H.z+hw},t);if(th<t){t=th;foe=f;head=true;legs=false}
- const tb=rayBox(o,d,{x0:p.x-bw,x1:p.x+bw,y0:p.y,y1:neck,z0:p.z-bw,z1:p.z+bw},t);if(tb<t){t=tb;foe=f;head=false;legs=o.y+d.y*tb<p.y+.95*hy}}return{t,foe,head,legs}}
+ const tb=rayBox(o,d,reachBox(p,H,bw,neck),t);if(tb<t){t=tb;foe=f;head=false;legs=o.y+d.y*tb<p.y+.95*hy}}return{t,foe,head,legs}}
 function trace(spread){const d=V();cam.getWorldDirection(d);
  // through the scope the bullet leaves from your eye: what is on the crosshair is what you hit
  if(scoped){const s=cast(cam.position,d,300);aim.copy(cam.position).addScaledVector(d,s.t);blocked=false;return{m:muzzle(),end:aim.clone(),foe:s.foe,head:s.head,legs:s.legs,dist:s.t,dir:d}}
@@ -656,7 +658,7 @@ function assist(dt){if(!usingPad())return 1;let best=null,bd=1e9,bf=null;const f
   if(len<55&&off<Math.atan(1/len)+.035&&off<bd&&rayWorld(cam.position,to,len)>=len-.01){best=to;bd=off;bf=f}}
  if(!best)return 1;
  // already on the target (the crosshair's line passes through one of its hit volumes): stop dragging it back to the chest. On the head, almost no pull and no slow-down; on the body, follow sideways only
- let onHead=false,onBody=false;if(bf){const p=bf.p,ws=bf.ws||1,hy=bf.hy||1,hw=.25*ws,bw=.45*ws,H=headBox(bf);for(const v of bf.vol||[{head:1,x0:H.x-hw,x1:H.x+hw,y0:H.y0,y1:H.y1,z0:H.z-hw,z1:H.z+hw},{x0:p.x-bw,x1:p.x+bw,y0:p.y,y1:H.y0,z0:p.z-bw,z1:p.z+bw}]){if(rayBox(cam.position,fwd,v,70)<70){if(v.head)onHead=true;else onBody=true}}}
+ let onHead=false,onBody=false;if(bf){const p=bf.p,ws=bf.ws||1,hy=bf.hy||1,hw=.25*ws,bw=.45*ws,H=headBox(bf);for(const v of bf.vol||[{head:1,x0:H.x-hw,x1:H.x+hw,y0:H.y0,y1:H.y1,z0:H.z-hw,z1:H.z+hw},reachBox(p,H,bw,H.y0)]){if(rayBox(cam.position,fwd,v,70)<70){if(v.head)onHead=true;else onBody=true}}}
  const pullK=onHead?.12:onBody?.4:1,pitchK=onHead||onBody?0:1;
  if(Math.hypot(stick.lx,stick.ly,stick.mx,stick.my)>0||held('fire')){const step=ASSIST*(held('aim')?1.1:.75)*dt*pullK,a=Math.atan2(-best.x,-best.z)-yaw,dy=Math.atan2(Math.sin(a),Math.cos(a)),dp=Math.asin(best.y)-pitch;
   yaw+=Math.max(-step,Math.min(step,dy));pitch+=pitchK*Math.max(-step/2,Math.min(step/2,dp))}

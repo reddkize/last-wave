@@ -106,7 +106,7 @@ const BLOOK=(()=>{const{ball,box,cone,lathe,ring,limb}=CHARS.kit,{drape,glasses,
     layer(S,1,(x,y)=>.034+.011*Math.sin((y+x*x*3.4)*78)*mn(1,(1.72-y)/.08)+.05*mx(0,(1.7-y)/.3)*(1-Math.abs(x)/.16),(x,y,z)=>mx(Math.abs(x)-half(y),z+.02,1.4-y,y-1.715,-.05+.07*mn(1,mx(0,(1.71-y)/.15))+.012*mx(0,(1.55-y)/.15)-q(x,y,z)),RED,12,[-.18,1.37,-.4],[.18,1.74,0],{s:.0125,bones:['chest']});
     const K=S[S.length-1],pts=Y.flatMap(y=>[-1,0,1].map(c=>[c*half(y)*.8,y,front(c*half(y)*.8,y)]));K.w=()=>wc;K.nets=[{strip:[0,-.2],cols:3,pts,ys:Y,ring:true,w:()=>wc,reach:.17,down:(x,y)=>(1.7-y)/.1,round:(x,y)=>mx(0,mn(1,x/(half(y)*1.6)+.5))*.6667,lock:{k:48,damp:2.6,g:12,fr:6.5,a:.6,gf:1.6,ph:1,face:[0,0,-1,.004]}}]}},
   body:()=>[...CHAP.fringe(1).map(p=>({...p,pid:21})),...CHAP.fringe(-1).map(p=>({...p,pid:21})),
-   T(14,[-.1,.1].map(x=>ball(GOLD,.017,.017,.011,x,.17,-.24)),
+   T(14,[-.1,.1].map(x=>ball(GOLD,.017,.017,.011,x,.17,-.19)),
     // rounds in loops round the back of the belt
     ...[1.75,2.05,2.35,2.65,2.95,3.25,3.55,3.85,4.15,4.45].map(a=>{const s=Math.sin(a),k=-Math.cos(a);return hp({...cyl(GOLD,.011,.0095,.062,s*.226,-.055,k*.186),size:.08,line:false})})),
    // a square silver buckle and four engraved conchos

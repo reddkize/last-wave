@@ -104,9 +104,9 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
   const mix=(u,v)=>u+(v-u)*d;const fw=Math.max(0,Math.min(1,(vf-4)/6));T.bx=mix(-.2,.04)-.2*fw;T.py=mix(1.19,1.14);T.h0=mix(1.15,.5)-T.bx;T.k0=mix(-1.85,-.65);T.h1=mix(-.25,.18)-T.bx;T.k1=mix(-.75,-.45);T.z0=mix(0,-.08);T.z1=mix(0,.08);T.gx=mix(.08,-.12)+.2*fw;T.oy=mix(.03,.07)}
  else{ // running, sprinting, standing
   const back=vf<-.6,A=(sprint?1.08:.78)*amp,knee=sprint?1.75:1.35,way=back?-1:1;
-  // the faster he goes the further he leans into it: about 24 degrees at a run, 50 flat out. `fw` is how much of the speed is forward, so strafing and backing up stay upright
+  // the faster he goes the further he leans into it: about 24 degrees at a run, 42 flat out. `fw` is how much of the speed is forward, so strafing and backing up stay upright
   const fw=Math.max(0,Math.min(1,(vf-1.5)/4.5))*amp;
-  T.bx=sprint?-.3-.57*fw:back?.04:-.08-.05*amp-.28*fw;T.by=s*(sprint?.14:.08)*amp;T.bz=-clamp(vr*.014,.14);
+  T.bx=sprint?-.3-.46*fw:back?.04:-.08-.05*amp-.28*fw;T.by=s*(sprint?.14:.08)*amp;T.bz=-clamp(vr*.014,.14);
   T.py=1.14+(Math.abs(s)-.55)*(sprint?.13:.085)*amp+(moving?0:Math.sin(a.idle*2)*.008);
   T.hy=moving?clamp(back?Math.atan2(vr,-vf):Math.atan2(-vr,Math.max(vf,.01)),.95):0;
   T.h0=Math.sin(ph)*A*way-T.bx;T.h1=-Math.sin(ph)*A*way-T.bx;
