@@ -101,17 +101,21 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
    T.h1=L(L(.35,-kick,hang),-.12-.25*over,over)*w-T.bx*w;T.k1=L(-.4-Math.max(0,kick)*1.6,-.12,stand);T.z0=-.12*w-.62*Math.sin(Math.PI*sm((k-.44)/.42));T.z1=.1*w;T.by=.18*over*w}} // the first knee swings out and round the edge, not through the wall
  else if(st===4){const w=moving?Math.sin(ph)*.3:0;T.bx=-.35;T.py=.7;T.h0=1.5+w;T.k0=-2.1;T.h1=.45-w;T.k1=-1.6}
  else if(air){const d=Math.max(0,Math.min(1,.5-a.vy/9)); // 0 rising, 1 falling
-  const mix=(u,v)=>u+(v-u)*d;T.bx=mix(-.2,.04);T.py=mix(1.19,1.14);T.h0=mix(1.15,.5)-T.bx;T.k0=mix(-1.85,-.65);T.h1=mix(-.25,.18)-T.bx;T.k1=mix(-.75,-.45);T.z0=mix(0,-.08);T.z1=mix(0,.08);T.gx=mix(.08,-.12);T.oy=mix(.03,.07)}
+  const mix=(u,v)=>u+(v-u)*d;const fw=Math.max(0,Math.min(1,(vf-4)/6));T.bx=mix(-.2,.04)-.2*fw;T.py=mix(1.19,1.14);T.h0=mix(1.15,.5)-T.bx;T.k0=mix(-1.85,-.65);T.h1=mix(-.25,.18)-T.bx;T.k1=mix(-.75,-.45);T.z0=mix(0,-.08);T.z1=mix(0,.08);T.gx=mix(.08,-.12)+.2*fw;T.oy=mix(.03,.07)}
  else{ // running, sprinting, standing
   const back=vf<-.6,A=(sprint?1.08:.78)*amp,knee=sprint?1.75:1.35,way=back?-1:1;
-  T.bx=sprint?-.36:(back?.04:-.06-.07*amp);T.by=s*(sprint?.14:.08)*amp;T.bz=-clamp(vr*.014,.14);
+  // the faster he goes the further he leans into it: about 24 degrees at a run, 50 flat out. `fw` is how much of the speed is forward, so strafing and backing up stay upright
+  const fw=Math.max(0,Math.min(1,(vf-1.5)/4.5))*amp;
+  T.bx=sprint?-.3-.57*fw:back?.04:-.08-.05*amp-.28*fw;T.by=s*(sprint?.14:.08)*amp;T.bz=-clamp(vr*.014,.14);
   T.py=1.14+(Math.abs(s)-.55)*(sprint?.13:.085)*amp+(moving?0:Math.sin(a.idle*2)*.008);
   T.hy=moving?clamp(back?Math.atan2(vr,-vf):Math.atan2(-vr,Math.max(vf,.01)),.95):0;
   T.h0=Math.sin(ph)*A*way-T.bx;T.h1=-Math.sin(ph)*A*way-T.bx;
   T.k0=-.1-Math.max(0,Math.cos(ph)*way)*knee*amp;T.k1=-.1-Math.max(0,-Math.cos(ph)*way)*knee*amp;
-  if(sprint&&tac){const c2=Math.cos(ph*2);T.gx=TAC.gx+.05*c2;T.gy=TAC.gy*side;T.gz=TAC.gz*side+s*.05;T.ox=TAC.ox*side;T.oy=TAC.oy+Math.sin(ph*2)*.03;T.oz=TAC.oz;T.bx-=.05;T.by*=.6}
-  else if(sprint){T.gx=-.42;T.gy=.55*side;T.ox=.03*side;T.oz=-.13;T.oy=.03+Math.sin(ph*2)*.035;T.gz=s*.08}
-  else{T.oy=Math.sin(ph*2)*.018*amp+(moving?0:Math.sin(a.idle*2)*.006);T.gy=-T.by}}
+  if(sprint&&tac){const c2=Math.cos(ph*2);T.gx=TAC.gx+.05*c2;T.gy=TAC.gy*side;T.gz=TAC.gz*side+s*.05;T.ox=TAC.ox*side;T.oy=TAC.oy+Math.sin(ph*2)*.03;T.oz=TAC.oz;T.by*=.6;
+   // the gun keeps its angle whatever the back does, and the arm that carries it drives against the leg
+   const q=o.body?Math.cos(o.body.phase*6.2832)*side:0;T.gx-=T.bx+.41;T.oz-=.075*q;T.oy+=.03*q}
+  else if(sprint){T.gx=-.78-T.bx;T.gy=.55*side;T.ox=.03*side;T.oz=-.13;T.oy=.03+Math.sin(ph*2)*.035;T.gz=s*.08}
+  else{T.oy=Math.sin(ph*2)*.018*amp+(moving?0:Math.sin(a.idle*2)*.006);T.gy=-T.by;T.gx=.28*fw}}
  if(ads){ // weapon up to the shoulder, following the crosshair, shoulders squared in
   rate=Math.max(rate,22);const low=st===3,flat=st===10;T.ox=flat?0:-.08*side;T.oy=flat?0:low?.14:.2;T.oz=flat?0:low?-.04:-.13;if(pw&&!flat&&!low){T.ox=-.19*side;T.oy=.11;T.oz=-.2}T.gx=pitch-T.bx*(low||flat?1:.9);T.gy=-T.by*.6;T.gz=0;
   if(st===0||sprint){T.bx=Math.max(T.bx,-.2)-.07;T.by+=.1*side;if(!moving){T.py=1.08;T.h0=.3;T.h1=-.16;T.k0=-.34;T.k1=-.22}}}
@@ -153,5 +157,5 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
 const flipTurn=p=>{const q=Math.max(0,Math.min(1,p/.95));return(q*.5+q*q*(3-2*q)*.5)*Math.PI*2};
 // the backflip starts slowly (the hips are highest about a quarter of the way round), whips the feet through and settles
 const backTurn=p=>{const q=Math.pow(Math.max(0,Math.min(1,(p-.05)/.9)),1.42);return q*q*(3-2*q)*Math.PI*2};
-const TAC={gx:1.1,gy:.1,gz:-.18,ox:.26,oy:-.03,oz:.06};
+const TAC={gx:1.1,gy:.1,gz:-.12,ox:.13,oy:-.03,oz:.06};
 const _Q=new THREE.Quaternion(),_E=new THREE.Euler(),_P=new THREE.Vector3();

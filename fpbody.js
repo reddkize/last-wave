@@ -47,7 +47,8 @@ const FPB=(()=>{const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),D2R=Math.PI/180
   if((st===1||st===2||st===18)&&o.spin){Q.setFromEuler(turn(st,o.mp||0,P.flip||0)).multiply(qi.copy(o.spin).invert());M.multiply(M1.makeTranslation(o.spinAt.x,o.spinAt.y,o.spinAt.z)).multiply(M1.makeRotationFromQuaternion(Q)).multiply(M1.makeTranslation(-o.spinAt.x,-o.spinAt.y,-o.spinAt.z))}
   else if(st===12){const B_=o.b.position;Q.copy(o.b.quaternion).invert();M.multiply(M1.makeTranslation(B_.x,B_.y,B_.z)).multiply(M1.makeRotationFromQuaternion(Q)).multiply(M1.makeTranslation(-B_.x,-B_.y,-B_.z))} // upright under you, whatever the climb does with your back
   // hang it from the eyes
-  n.copy(rig.pos[I.neck]).applyMatrix4(M);f.set(-Math.sin(yaw),0,-Math.cos(yaw));a.copy(cam.position).addScaledVector(f,-H[0]);a.y-=H[1];a.sub(n);a.y=Math.min(0,a.y)*Math.max(H[2],.0)+Math.max(0,a.y)*H[2];
+  n.copy(rig.pos[I.neck]).applyMatrix4(M);f.set(-Math.sin(yaw),0,-Math.cos(yaw));// a runner's neck is well ahead of his hips: the hips come forward by that much, so you still see your legs when you look down
+  const ahead=st===0||st===6||st===5?Math.max(0,-rig.pos[I.neck].z+rig.pos[I.hips].z-(st===6?.25:.1)):0;a.copy(cam.position).addScaledVector(f,ahead-H[0]);a.y-=H[1];a.sub(n);a.y=Math.min(0,a.y)*Math.max(H[2],.0)+Math.max(0,a.y)*H[2];
   if(fresh)off.copy(a);else off.lerp(a,1-Math.exp(-30*dt));M.premultiply(M1.makeTranslation(off.x,off.y,off.z));
   // rule 1. The same picture at every field of view: a narrow view brings the legs up a little more
   r.set(Math.cos(yaw),0,-Math.sin(yaw));const half=cam.fov/2,room=Math.max(-6,Math.min(12,44-half))*Math.min(1,H[3]/10);let up=(H[3]+room)*D2R,over=-9;

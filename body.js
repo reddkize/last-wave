@@ -350,10 +350,10 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
  p.gait+=((onFoot?1:0)-p.gait)*ease(onFoot?14:22);p.run+=((moving?Math.min(1,speed/2.6):0)-p.run)*ease(10);
  const sprint=clamp((speed-7.5)/5,0,1),half=low?.3:Math.min(.56,.3+.045*speed)+.05*sprint,duty=low?.6:(speed<4?.6-.24*clamp((speed-1)/3,0,1):.36+.02*(1-sprint)-.06*sprint),stride=2*half/duty;
  if(moving){p.phase=(p.phase+speed*dt/stride)%1;const d=ease(20);p.dir[0]+=(vx/speed-p.dir[0])*d;p.dir[1]+=(vz/speed-p.dir[1])*d}
- const w=p.gait,run=p.run,ph=p.phase*6.2832;
+ const w=p.gait,run=p.run,ph=p.phase*6.2832,RN=o.a&&!x.crowd&&!low?run*w:0,SP=RN*sprint; // RN, SP: a survivor running, and flat out
  if(x.crowd){ // raiders have no animation of their own: a hunched, loping scavenger
   const h=G.hunch===undefined?.1:G.hunch;b.rotation.set(-(h+.05*run)+(x.tilt||0),0,Math.sin(ph)*.035*run);b.position.set(0,1.12-.02*run,0);o.gun.rotation.set(h+.05*run-.06*run*Math.sin(ph*2),.05*Math.sin(ph)*run,0);o.gun.position.set(0,.012*Math.sin(ph*2+.6)*run,0)}
- if(onFoot&&!low){const want=(x.crowd?1.125-.025*run:1.11-.05*run)-.03*sprint+Math.sin(ph*2+1)*.034*run+(1-run)*Math.sin(p.t*1.9)*.005;b.position.y+=(want-b.position.y)*w}
+ if(onFoot&&!low){const want=(x.crowd?1.125-.025*run:1.11-.05*run)-.03*sprint-.035*SP+Math.sin(ph*2+1)*(.034+.012*SP)*run+(1-run)*Math.sin(p.t*1.9)*.005;b.position.y+=(want-b.position.y)*w}
  if(b.scale.x>1.01&&p.was<=1.01)p.flinch=1;p.was=b.scale.x;p.flinch*=Math.exp(-9*dt);const fl=p.flinch,fs=Math.sin(p.seed*7);
  const bq=b.quaternion,bp=b.position;
  // --- hips and spine: lean into speed changes, shoulders counter the hips, chest hinges up in the belly slide ---
@@ -363,7 +363,7 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
  r.q[1].copy(bq).multiply(rot(lift*.4+lean*.5+fl*.05,square*.4,bank*.5));place(r,2);
  r.q[2].copy(bq).multiply(rot(lift+lean+breath+fl*.11,square-twist*.7+fl*fs*.16,bank+fl*fs*.05));place(r,3);
  // the head stays level and on the target
- q1.copy(r.q[2]);if(!tumble){q2.setFromEuler(e0.set((x.pitch||0)*.7+(x.crowd?.02*Math.sin(p.t*2.3):0)-fl*.1,x.look||0,(x.crowd?.05*Math.sin(p.t*1.3):0),'YXZ'));q1.slerp(q2,.86)}else if(st===18)q1.multiply(rot(.6*(o.arch||0),0,0));else if(dead)q1.multiply(rot(.35*dead,0,.25*dead*fs));
+ q1.copy(r.q[2]);if(!tumble){q2.setFromEuler(e0.set((x.pitch||0)*.7-.06*RN-.12*SP+(x.crowd?.02*Math.sin(p.t*2.3):0)-fl*.1,x.look||0,(x.crowd?.05*Math.sin(p.t*1.3):0),'YXZ'));q1.slerp(q2,.86)}else if(st===18)q1.multiply(rot(.6*(o.arch||0),0,0));else if(dead)q1.multiply(rot(.35*dead,0,.25*dead*fs));
  r.q[3].copy(r.q[2]).slerp(q1,.5);place(r,4);r.q[4].copy(q1);
  // --- legs ---
  for(let i=0;i<2;i++){const S=i?'R':'L',sx=i?1:-1,T=I['thigh'+S],K=I['shin'+S],F=I['foot'+S],hip=o.legs[i],knee=o.knees[i];
@@ -372,13 +372,14 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
   const u=(p.phase+i*.5)%1;let along,up=0,toe=0; // planted while it travels back under you, lifted on the way forward
   if(u<duty){along=half*(1-2*u/duty);toe=u/duty>.72?-(u/duty-.72)*2.1:u/duty<.14?(1-u/duty/.14)*.22*run:0}
   else{const k=(u-duty)/(1-duty);along=half*(2*smooth(k)-1);up=Math.sin(Math.PI*Math.min(1,k*1.15))*(low?.13:(.1+.05*Math.min(speed,4.5))+.15*sprint);toe=-Math.sin(Math.PI*k)*.85}
-  const wide=sx*(.14-.04*run)*(G.wide||1);
-  vd.set(wide+p.dir[0]*along*run,.08+up*run,p.dir[1]*along*run+(1-run)*sx*(low?.22:.1)+(low?.06:0));vd.lerp(vc,1-w); // where the ankle goes
-  ve.copy(root).lerp(vc,.5).negate().add(vb);if(ve.lengthSq()<.004)ve.set(0,0,-1);ve.normalize();vf.set(sx*.12,.05,-1).normalize();ve.lerp(vf,w).normalize();
+  const wide=sx*(.14-.04*run-.022*RN-.013*SP)*(G.wide||1),drive=(.1*RN+.12*SP);
+  if(u>=duty)up+=.1*SP*Math.sin(Math.PI*Math.min(1,(u-duty)/(1-duty)*1.5))+.17*SP*smooth(((u-duty)/(1-duty)-.3)/.25)*(1-smooth(((u-duty)/(1-duty)-.78)/.22)); // the heel snaps up behind before the knee comes through, and the knee stays high until he reaches for the ground
+  vd.set(wide+p.dir[0]*(along-drive)*run,.08+up*run,p.dir[1]*(along-drive)*run+(1-run)*sx*(low?.22:.1)+(low?.06:0));vd.lerp(vc,1-w); // where the ankle goes
+  ve.copy(root).lerp(vc,.5).negate().add(vb);if(ve.lengthSq()<.004)ve.set(0,0,-1);ve.normalize();vf.set(sx*(.12-.1*RN),.05,-1).normalize();ve.lerp(vf,w).normalize();
   ik(root,vd,ve,THIGH*lk,SHIN*lk);vf.copy(sideOut);vg.copy(kneeOut);vh.copy(endOut);
   aim(r,T,va.copy(vg).sub(root),vf);r.pos[K].copy(vg);vk.copy(vh).sub(vg);aim(r,K,vk,vf);r.pos[F].copy(vh);
   // feet lie flat while planted and follow the shin otherwise
-  va.set(0,-.12,-1).applyQuaternion(r.q[K]);vb.set(sx*.08,0,-1).normalize().applyAxisAngle(X_,toe*run);va.lerp(vb,w).normalize();vc.copy(vk).negate().normalize().lerp(UP,w).normalize();aim(r,F,va,vc)}
+  va.set(0,-.12,-1).applyQuaternion(r.q[K]);vb.set(sx*(.08-.06*RN),0,-1).normalize().applyAxisAngle(X_,toe*run);va.lerp(vb,w).normalize();vc.copy(vk).negate().normalize().lerp(UP,w).normalize();aim(r,F,va,vc)}
  climb(o,p,dt,st,bq,bp);
  // --- arms: the middle of each fist goes exactly where it holds the gun. With the gun on the other shoulder the arms trade jobs ---
  const gun=o.gun,H=x.hands||GRIP[0],act=x.act,swap=!act&&!x.dual&&gun.scale.x<0;
@@ -388,17 +389,19 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
   r.q[C].copy(r.q[2]);place(r,C);place(r,U);
   va.copy(h);if(job===1&&o.wi===4&&o.pumpK)va.z+=o.pumpK*PUMP_TRAVEL*CHARS.kit.HOLD[4].size;if(act)va.applyQuaternion(act.quaternion).add(act.position);else{va.x*=gun.scale.x;va.applyQuaternion(gun.quaternion).add(gun.position)}va.applyQuaternion(bq).add(bp); // goal, seen from the feet
   if(p.climb>.002&&!(p.vlt&&p.vlt===sx))va.lerp(vb.set(sx*CL.w,CL.y,CL.z).addScaledVector(sideFx(k),1),p.climb);
-  if(freeK>.002&&job===1&&!(p.climb>.5)){const f=sx*cs*pump;vb.set(sx*(.1+.07*(1-pump)),-.4+.2*Math.max(0,f)*pump-.04*pump,-.03-.3*f).applyQuaternion(r.q[2]).add(r.pos[U]);
+  if(freeK>.002&&job===1&&!(p.climb>.5)){const f=sx*cs*pump;vb.set(sx*(.1+.07*(1-pump)-(.08+.07*Math.max(0,f))*RN),-.4+.2*Math.max(0,f)*pump-.04*pump+RN*((.1+.17*SP)*Math.max(0,f)+.12*Math.max(0,-f)),-.03-(.3+(f<0?.16:.02)*SP)*f-.05*RN).applyQuaternion(r.q[2]).add(r.pos[U]);
+   // flat out: the front fist comes up to the chin, the back arm is thrown long behind
+   if(SP>.01){const F_=Math.max(0,sx*cs),R_=Math.max(0,-sx*cs);vb.lerp(vd.set(sx*(.03-.17*F_+.04*R_),-.34+.5*F_-.2*R_,-.06-.09*F_+.38*R_).applyQuaternion(r.q[2]).add(r.pos[U]),SP*tacK)}
    if(st===18)vb.set(sx*(.3+.16*(o.arch||0)),.05+.2*(o.arch||0),-.3+.45*(o.arch||0)).applyQuaternion(r.q[2]).add(r.pos[U]); // the free arm is flung wide
    va.lerp(vb,freeK)}
   vm.set(0,0,-1);if(!act)vm.applyQuaternion(gun.quaternion);if(x.palm&&!k)vm.copy(x.palm);vm.applyQuaternion(bq);
   if(dead){vb.set(sx*(.55+.12*fs*sx),.25,.12*sx*fs).applyQuaternion(r.q[2]).add(r.pos[2]);va.lerp(vb,smooth(dead*1.4))}
   va.sub(r.pos[0]);if(p.fresh)p.hand[k].copy(va);else p.hand[k].lerp(va,x.snap&&tumble?1:ease(tumble?60:swap!==p.swap?20:70));
   // the elbow: out to the side for the arm behind a stock, down for the arm under the barrel
-  if(H.long&&!act&&!dead)job?vc.set(sx*.42,-1,.1):vc.set(sx*(H.wing||1),-.42,.12);else vc.set(sx*(x.crowd||x.act?.2:.45),-.8,.35);
+  if(H.long&&!act&&!dead){const in_=1-.55*RN*(1-(o.a?o.a.c.ads:0));job?vc.set(sx*.42*in_,-1,.1):vc.set(sx*(H.wing||1)*in_,-.42-.3*(1-in_),.12+.4*(1-in_))}else vc.set(sx*(x.crowd||x.act?.2:.45),-.8,.35);
   if(p.climb>.002&&!(p.vlt&&p.vlt===sx))vc.lerp(vd.set(sx*(.3+.5*CL.up),-1+.5*CL.up,.15+.75*CL.up),p.climb);
   if(x.elbow&&!k)vc.copy(x.elbow);
-  if(freeK>.002){if(job===1)vd.set(sx*.5,-.3,.9);else vd.set(sx*.55,-.8,.3);vc.lerp(vd,freeK)}vc.applyQuaternion(r.q[2]);
+  if(freeK>.002){if(job===1){const F_=SP*tacK*clamp(.5+sx*cs*.8,0,1);vd.set(sx*(.5-.38*RN),-.3-.7*F_,.9-1.25*F_)}else vd.set(sx*(.55-.33*RN),-.8,.3+.25*RN);vc.lerp(vd,freeK)}vc.applyQuaternion(r.q[2]);
   if(o.knife&&!job&&o.strike){const k=clamp(1-Math.abs(o.strike-.2)/.2,0,1);vc.lerp(vd.set(sx*1.1,.35,-.5).applyQuaternion(r.q[2]),k)}
   vk.copy(vm);for(let n=0;n<(x.crowd?2:3);n++){vb.copy(p.hand[k]).add(r.pos[0]).addScaledVector(vk,-FIST*(1-dead));
    if(!n){const far=vb.distanceTo(r.pos[U])-.665;if(far>0){vd.copy(vb).sub(r.pos[U]).setLength(Math.min(far,.11));vh.copy(r.pos[U]).sub(r.pos[C]);vd.add(vh);q1.setFromUnitVectors(vh.normalize(),vd.normalize());r.q[C].premultiply(q1);place(r,U)}}
