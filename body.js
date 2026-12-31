@@ -107,7 +107,7 @@ function drape(c,rows,a0,a1,o={}){return{c,size:1,line:o.line,wrap:function*(W,l
    for(let j=0;j<H.length;j++){const[y,r,sq=.72]=H[j];for(let i=0;i<=n;i++){if(i%5===0)yield;const a=a0+(a1-a0)*i/n,s=Math.sin(a),k=-Math.cos(a),e=r?1/Math.hypot(s/r,k/(r*sq)):0,on=y+1.14>(o.free||1.0)?W.out('body',0,y+1.14,0,s,0,k,.34)+(o.gap||.016):0,R=Math.max(e,on)+(o.fold?Math.sin(a*o.fold+y*1.5)*.014*clamp(((o.skirt?-.05:.5)-y)/(o.skirt?.4:.8),0,1):0);v.push([s*R,y+1.14+(o.torn&&j===H.length-1?(i*7%5-2)*o.torn:0),k*R])}}
    if(o.skirt)W.top.push((x,y,z)=>{const h=y-1.14;if(h>rows[0][0]||!rows[0])return 0;let j=1;while(j<rows.length-1&&h<rows[j][0])j++;const p=rows[j-1],q=rows[j],t=clamp((p[0]-h)/(p[0]-q[0]),0,1),r=p[1]+(q[1]-p[1])*t,sq=q[2]||.72,l=Math.hypot(x,z)||1,s=x/l,k=z/l;return Math.max(o.gap||.016,(r?1/Math.hypot(s/r,k/(r*sq)):0)-(y>.98?W.out('body',0,y,0,s,0,k):Math.max(0,l)))});
    for(let j=0;j<H.length-1;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i;idx.push(a,a+1,a+n+2,a,a+n+2,a+n+1)}
-   return{v,idx,hang:o.skirt?'skirt':'cloak',open:true}},panel:o.net&&{a0,a1:o.skirt?a0+6.28319:a1,rows,skirt:o.skirt,cols:o.net[0],ys:o.net[1].map(y=>y+1.14)},sway:o.on}}
+   return{v,idx,hang:o.skirt?'skirt':'cloak',open:true}},panel:o.net&&{a0,a1:o.skirt?a0+6.28319:a1,rows,skirt:o.skirt,cols:o.net[0],ys:o.net[1].map(y=>y+1.14),...(o.heavy||{})},sway:o.on}}
 // ready-made: an open vest, a flat disc, spectacles with arms that reach the ears, and paint on a face
 const vest=(c,o={})=>[...[-1,1].map(s=>sheet(c,[[.32,-.0],[.42,.28],[.62,.5],[.92,.52],[1.08,.42],[1.62,.33],[1.62,-.0]].map(([a,y])=>[s*(a+(y<.4?o.gape||0:0)),y+(y<.01?o.hem||0:0)]),{round:true,mid:[s*1.0,.27],up:.014,...o})),sheet(c,[[1.56,o.hem||0],[1.56,.33],[2.05,.42],[2.3,.53],[3.98,.53],[4.23,.42],[4.72,.33],[4.72,o.hem||0]],{round:true,mid:[3.14,.27],up:.014,...o})];
 const disc=(c,r,x,y,o)=>sheet(c,Array.from({length:14},(_,i)=>[x+Math.cos(i*.4488)*r,y+Math.sin(i*.4488)*r]),{line:false,...o});
@@ -124,13 +124,16 @@ const skirtW=(x,y)=>{const t=smooth((1.04-y)/.36)*.86,r=clamp(.5+x/.2,0,1);retur
 function panelsOf(S){if(S.panels!==undefined)return S.panels;const out=[],lk_={};let start=N;
  const add=d=>{const cols=d.cols||1,R=d.ys.length,n=cols*R,rest=new Float32Array(n*3),base=[];d.start=start;d.n=n;d.cols=cols;d.R=R;start+=n;
   const rad=y=>{const q=d.rows,h=y-1.14;let j=1;while(j<q.length-1&&h<q[j][0])j++;const a=q[j-1],b=q[j],t=clamp((a[0]-h)/(a[0]-b[0]),0,1),ra=a[1]||.19,rb=b[1]||.19;return[ra+(rb-ra)*t,b[2]||.72]};
-  for(let r=0;r<R;r++)for(let c=0;c<cols;c++){const y=d.ys[r],i=r*cols+c;let q;if(d.path)q=d.path(y);else if(d.strip)q=[d.strip[0],y,d.strip[1]];else if(d.ring)q=d.ring(c/cols,r);else if(d.at)q=d.at(cols>1?c/(cols-1):.5,y);else{const a=d.a0+(d.a1-d.a0)*c/(d.skirt?cols:cols-1),[w,sq]=rad(y),s=Math.sin(a),k=-Math.cos(a),e=1/Math.hypot(s/w,k/(w*sq));q=[s*e,y,k*e]}
+  for(let r=0;r<R;r++)for(let c=0;c<cols;c++){const y=d.ys[r],i=r*cols+c;let q;if(d.pts)q=d.pts[i];else if(d.path)q=d.path(y);else if(d.strip)q=[d.strip[0],y,d.strip[1]];else if(d.ring)q=d.ring(c/cols,r);else if(d.at)q=d.at(cols>1?c/(cols-1):.5,y);else{const a=d.a0+(d.a1-d.a0)*c/(d.skirt?cols:cols-1),[w,sq]=rad(y),s=Math.sin(a),k=-Math.cos(a),e=1/Math.hypot(s/w,k/(w*sq));q=[s*e,y,k*e]}
    rest.set(q,i*3);base.push(d.w?d.w(...q):d.strip?[[d.lock?ID.head:ID.hips,1]]:d.skirt?skirtW(q[0],y):capeW(q[0],y))}
-  d.rest=rest;d.base=base;d.back=d.strip&&!d.lock?Math.sign(d.strip[1]):0;out.push(d);return out.length-1};
- for(const p of S.body||[])if(p.panel)p.sway=add(p.panel);else if(p.flap){const h=p.geo(5).parameters.height*.5,y=p.at[1]+1.14;p.sway=add({strip:[p.at[0],p.at[2]],ys:[y+h*.9,y,y-h],wide:p.geo(5).parameters.width})}
+  d.rest=rest;d.base=base;if(d.pts&&!d.down)d.down=(x,y,z)=>along(d.pts,x,y,z);d.back=d.strip&&!d.lock?Math.sign(d.strip[1]):0;out.push(d);return out.length-1};
+ const seen=new Map(),once=d=>{if(!seen.has(d))seen.set(d,add(d));return seen.get(d)};
+ for(const p of S.body||[])if(p.panel)p.sway=add(p.panel);else if(p.net)p.sway=once(p.net);else if(p.flap){const h=p.geo(5).parameters.height*.5,y=p.at[1]+1.14;p.sway=add({strip:[p.at[0],p.at[2]],ys:[y+h*.9,y,y-h],wide:p.geo(5).parameters.width})}
   else if(p.lg){const k=p.lg.id;if(lk_[k]===undefined)lk_[k]=add({strip:p.lg.at,ys:p.lg.ys,wide:.05,lock:p.lg});p.sway=lk_[k]}
- for(const q of S.skin||[])for(const d of q.nets||[])add(d);
+ for(const q of S.skin||[])for(const d of q.nets||[])once(d);
  if(S.cape)add(S.cape);S.bones=start;if(start>144)throw Error('too many cloth points');return S.panels=out.length?out:null}
+// how far along a string of points a place is: 0 at the first, 1 at the second, and so on. Works for strings that hang, stand up or fold over
+function along(P,x,y,z){let best=9,at=0;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],u=b[0]-a[0],v=b[1]-a[1],w=b[2]-a[2],raw=((x-a[0])*u+(y-a[1])*v+(z-a[2])*w)/(u*u+v*v+w*w),t=clamp(raw,0,1),D=len(x-a[0]-u*t,y-a[1]-v*t,z-a[2]-w*t);if(D<best-1e-6){best=D;at=i+(i?t:Math.max(0,t))}}return at}
 // the four nearest points of the net, or null above its fixed edge
 function swayW(d,x,y,z){const ys=d.ys;let r=1,v;if(d.ring){const q=Math.min(d.down(x,y,z),ys.length-1.0001);if(q<=0)return null;r=(q|0)+1;v=q-r+1}else{if(y>=ys[0])return null;while(r<ys.length-1&&y<ys[r])r++;v=clamp((ys[r-1]-y)/(ys[r-1]-ys[r]),0,1)}let c0=0,c1=0,u=0;
  if(d.cols>1){let a;if(d.ring)a=d.round(x,y,z)*d.cols;else if(d.uv)a=clamp(d.uv(x,y,z),0,1)*(d.cols-1);else{a=Math.atan2(x,-z);if(a<0)a+=6.28319;a=(a-d.a0)/(d.a1-d.a0)*(d.skirt?d.cols:d.cols-1);if(!d.skirt)a=clamp(a,0,d.cols-1)}
@@ -175,10 +178,10 @@ function* hardPiece(bag,p,where,o,lod,W,crowd){
  const at=g.attributes;if(!at.normal)g.computeVertexNormals();const base=bag.count,n=at.position.count;K.setHex(p.c);const col={r:K.r,g:K.g,b:K.b};
  let y0=9,y1=-9;for(let i=0;i<n;i++){B.fromBufferAttribute(at.position,i).applyMatrix4(M);y0=Math.min(y0,B.y);y1=Math.max(y1,B.y)}
  // which bones carry it. Small pieces ride one bone whole; wide ones bend with the body
- const net=p.sway>=0&&W&&W.panels&&W.panels[p.sway],stuck=net&&!p.flap?swayW(net,p.at[0],p.at[1]+1.14,p.at[2])||(p.lg?[[ID.head,1]]:capeW(p.at[0],p.at[1]+1.14)):null,cy=p.at[1],head=where==='body'&&(p.on?p.on==='head':(y0+y1)/2>.7&&y1>.72),rigid=stuck?stuck:p.on&&p.on!=='head'?[[ID[p.on],1]]:head?[[ID.head,1]]:where==='shin'?[[ID[(cy<-.44?'foot':'shin')+side],1]]:rideAt||(where==='body'&&big<.075?weightBody(p.at[0],cy,p.at[2]):null);
+ const net=p.sway>=0&&W&&W.panels&&W.panels[p.sway],stuck=net&&!p.flap&&!p.net?swayW(net,p.at[0],p.at[1]+1.14,p.at[2])||(p.lg?[[ID.head,1]]:capeW(p.at[0],p.at[1]+1.14)):null,cy=p.at[1],head=where==='body'&&(p.on?p.on==='head':(y0+y1)/2>.7&&y1>.72),rigid=stuck?stuck:p.on&&p.on!=='head'?[[ID[p.on],1]]:head?[[ID.head,1]]:where==='shin'?[[ID[(cy<-.44?'foot':'shin')+side],1]]:rideAt||(where==='body'&&big<.075?weightBody(p.at[0],cy,p.at[2]):null);
  const flip=M.determinant()<0;
  for(let i=0;i<n;i++){if((ringed||slab)&&i%16===15){const x=M.clone();yield;M.copy(x);NM.getNormalMatrix(M)}B.fromBufferAttribute(at.position,i).applyMatrix4(M);A.fromBufferAttribute(at.normal,i).applyMatrix3(NM).normalize();const x=B.x+ox,y=B.y+oy,z=B.z;
-  const w=rigid||(net?swayW(net,x,y,z)||[[ID.hips,1]]:ringed||slab?W.w(where,x,y,z):where==='body'?weightBody(B.x,B.y,B.z):where==='thigh'?near(x,y,z,['hips','thigh'+side,'shin'+side],.04):near(x,y,z,['clav'+side,'uarm'+side,'farm'+side,'hand'+side],.02));
+  const w=p.net?(p.whole?swayW(net,p.at[0]+ox,p.at[1]+oy+(head?HEAD_DROP:0),p.at[2]):swayW(net,x,y+(head?HEAD_DROP:0),z))||net.base[0]:rigid||(net?swayW(net,x,y,z)||[[ID.hips,1]]:ringed||slab?W.w(where,x,y,z):where==='body'?weightBody(B.x,B.y,B.z):where==='thigh'?near(x,y,z,['hips','thigh'+side,'shin'+side],.04):near(x,y,z,['clav'+side,'uarm'+side,'farm'+side,'hand'+side],.02));
   const k=y1-y0>.03?(B.y-y0)/(y1-y0):.7;bag.vert(x,y+(head?HEAD_DROP:0),z,A.x,A.y,A.z,col,.8+.2*k,p.glow||0,p.pid||0,w)}
  const list=[];if(g.index)for(let i=0;i<g.index.count;i++)list.push(g.index.getX(i));else for(let i=0;i<n;i++)list.push(i);
  if(flip)for(let i=0;i<list.length;i+=3){const t=list[i];list[i]=list[i+1];list[i+1]=t}
@@ -438,11 +441,11 @@ function drapeStep(o,dt,st){const p=o.body,r=p.rig,m=r.boneMatrices,C=p.cloth,g=
    // the pelvis' own backward direction, so a cape never swings through to the front
    const bx_=2*(q0_.x*q0_.z+q0_.w*q0_.y),by_=2*(q0_.y*q0_.z-q0_.w*q0_.x),bz_=1-2*(q0_.x*q0_.x+q0_.y*q0_.y),maxZ=o.slung&&o.slung.visible?.42:9;
    for(let e=0;e<steps;e++){const tt=t-dt+h*(e+1),gust=(.5+.5*Math.sin(tt*.9+p.seed))*.9;
-    for(let i=K;i<n;i++){const j=i*3,row=(i/K|0),col=i%K,f=row/(R-1),x=X[j],y=X[j+1],z=X[j+2],k=cape?7-3*f:d.k?d.k:skirt?190-120*f:lk?lk.k:60,damp=cape?1.9:skirt?6:lk?lk.damp:5;c.o[j]=x;c.o[j+1]=y;c.o[j+2]=z;
+    for(let i=K;i<n;i++){const j=i*3,row=(i/K|0),col=i%K,f=row/(R-1),x=X[j],y=X[j+1],z=X[j+2],k=cape?7-3*f:d.soft?d.soft[0]+(d.soft[1]-d.soft[0])*f:d.k?d.k:skirt?190-120*f:lk?lk.k:60,damp=cape?1.9:skirt?d.damp||6:lk?lk.damp:5;c.o[j]=x;c.o[j+1]=y;c.o[j+2]=z;
      // air, a travelling ripple that grows with speed, gravity, and a little memory of its shape
      const wave=lk?(.22+.3*(.5+.5*Math.sin(tt*lk.gf+lk.ph*2+p.seed*.37))+c.sp*lk.a*.35)*f*Math.sin(tt*(lk.fr+c.sp*.3)-row*1.9+lk.ph):(.7+gust+c.sp*(cape?1.25:skirt?.8:.9))*f*Math.sin(tt*(6+c.sp*.55)-row*1.15+col*.7+p.seed),lift=(cape?.22:.12)*c.sp*f*Math.sin(tt*(3.6+c.sp*.35)+p.seed-row*.7);
      let ux=V[j],uy=V[j+1],uz=V[j+2];const nx=T[j],nz=T[j+2],l=Math.hypot(nx,nz)||1;
-     ux+=h*(-drag*ux+k*(T[j]-x)-damp*(ux-ax)+wave*nx/l+lift);uy+=h*(-drag*(skirt?clamp(uy,-2.5,2.5):clamp(uy,-6,6))-(skirt?G*.3:G)+k*(T[j+1]-y)*(cape?.3:1)-damp*(uy-ay));uz+=h*(-drag*uz+k*(T[j+2]-z)-damp*(uz-az)+wave*nz/l+(cape?gust*.8:0));
+     ux+=h*(-drag*ux+k*(T[j]-x)-damp*(ux-ax)+wave*nx/l+lift);uy+=h*(-drag*(skirt?clamp(uy,-2.5,2.5):clamp(uy,-6,6))-(skirt?G*(d.fall||.3):G)+k*(T[j+1]-y)*(cape?.3:1)-damp*(uy-ay));uz+=h*(-drag*uz+k*(T[j+2]-z)-damp*(uz-az)+wave*nz/l+(cape?gust*.8:0));
      const s2=ux*ux+uy*uy+uz*uz;if(s2>900){const q=30/Math.sqrt(s2);ux*=q;uy*=q;uz*=q}
      X[j]=x+(ux-ax)*h;X[j+1]=y+(uy-ay)*h;X[j+2]=z+(uz-az)*h} // steps are taken alongside the moving body, so the result is the same at any frame rate
     for(let i=0;i<K*3;i++)X[i]=T[i];
@@ -459,6 +462,8 @@ function drapeStep(o,dt,st){const p=o.body,r=p.rig,m=r.boneMatrices,C=p.cloth,g=
       // a lock of hair rests against the head and never goes into it: an egg round the skull, in the head's own frame
       if(lk&&lk.skull){const q=ID.head*16,E=lk.skull,u=x-m[q+12],v=y-m[q+13],w=z-m[q+14],a=m[q]*u+m[q+1]*v+m[q+2]*w-E[0],b=m[q+4]*u+m[q+5]*v+m[q+6]*w-E[1],e=m[q+8]*u+m[q+9]*v+m[q+10]*w-E[2],D=Math.sqrt(a*a/(E[3]*E[3])+b*b/(E[4]*E[4])+e*e/(E[5]*E[5]))||1e-5;
        if(D<1){const n_=1/D-1,A_=a*n_,B_=b*n_,C_=e*n_;x+=m[q]*A_+m[q+4]*B_+m[q+8]*C_;y+=m[q+1]*A_+m[q+5]*B_+m[q+9]*C_;z+=m[q+2]*A_+m[q+6]*B_+m[q+10]*C_}}
+      // hanging in front of something: it may swing out and sideways, never back through it
+      if(lk&&lk.face){const q=d.base[i][0][0]*16,F_=lk.face,a=m[q]*F_[0]+m[q+4]*F_[1]+m[q+8]*F_[2],b=m[q+1]*F_[0]+m[q+5]*F_[1]+m[q+9]*F_[2],e=m[q+2]*F_[0]+m[q+6]*F_[1]+m[q+10]*F_[2],D=(x-T[j])*a+(y-T[j+1])*b+(z-T[j+2])*e+F_[3];if(D<0){x-=a*D;y-=b*D;z-=e*D}}
       if(!air&&y<.025){y=.025;const q=1-Math.min(1,6*h);const gx=c.o[j]-ax*h,gz=c.o[j+2]-az*h;x=gx+(x-gx)*q;z=gz+(z-gz)*q}
       X[j]=x;X[j+1]=y;X[j+2]=z}
      // it does not stretch: each point hangs from the one above
