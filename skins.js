@@ -509,8 +509,8 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  const paint=`if(pid==10.0){if(vBind.y<1.965-.2*vBind.z)diffuseColor.rgb=${HK?'vec3(.17,.145,.4)':'vec3(.62,.05,.05)'};}
  else if(pid==1.0){float ct=(abs(vBind.x)-.245)*.62-(vBind.y-1.61)*.785;vec3 b=diffuseColor.rgb;${HK?`
   {vec3 PU=vec3(.152,.136,.374),SI=vec3(.93,.67,.1);float X=abs(vBind.x),kn=sin(vBind.x*430.)*sin(vBind.y*430.);bool slv=X>.3&&ct>.12;
-   // rings round the hem and both cuffs: purple over gold, twice, with a strip of green between the pairs
-   float h=slv?${CUFF.toFixed(3)}-ct:vBind.y-${HEM.toFixed(3)};if(h>.03&&h<.255){h=mod(h-.03,.13);if(h<.0475)b=SI;else if(h<.095)b=PU;}
+   // rings round the hem and both cuffs, from the top: gold, a strip of green, purple, gold
+   float h=slv?${CUFF.toFixed(3)}-ct:vBind.y-${HEM.toFixed(3)};if(h>.03&&h<.2075){h=mod(h-.03,.13);if(h<.0475)b=SI;else if(h<.095)b=PU;}
    // shoulder yoke
    if(!slv||ct<.2){float yk=vBind.y-(1.655-.36*max(0.,X-.09)-.25*max(0.,-vBind.z-.04));yk=min(yk+.0055,.14-ct);if(yk>0.)b=yk>.043?PU:SI;}
    b*=.95+.07*kn;
