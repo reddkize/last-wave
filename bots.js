@@ -14,7 +14,7 @@ function botCharacters(){const k=['potsticker','robo','nomad','redskies','pj','p
 // where a bot's round ends up, so everyone draws the same line: on you when it lands, past you into the wall when it does not
 function botTrace(b,t,lands,head){const o=botEye(b.p).clone(),e=new THREE.Vector3(t.p.x,t.p.y+(head?1.85:1.2),t.p.z);if(!lands){e.x+=(Math.random()<.5?-1:1)*(.55+Math.random()*.6);e.y+=(Math.random()-.4)*.9;const d=e.sub(o).normalize();e.copy(o).addScaledVector(d,rayWorld(o,d,90))}return[[b.shots,0,lands?head?2:1:0,...e.toArray().map(v=>Math.round(v*100)/100)]]}
 function botNew(){const used=new Set(net.bots.map(b=>b.id));let n=1;while(used.has('bot:'+n))n++;const id='bot:'+n,cs=botCharacters(),b={id,n,p:V(),yaw:0,vy:0,alive:true,hp:duelHP(),sh:duelSH(),prot:0,respawn:0,cool:0,burst:0,side:1,turnT:0,shots:0,applied:{},tm:0,pace:.92+Math.random()*.2,range:7+Math.random()*6,stuck:0,
-  pres:{id,t:Date.now()+n,dn:'Bot '+n,c:cs[Math.random()*cs.length|0],sk:'',rk:'',mm:0,p:[0,0,0,0],a:[0,0,0,1,0,0],al:1,kn:0,tm:0,ac:50,H:duelHP(),sc:'cyan',hp:duelHP(),sh:duelSH(),lv:1,rn:1,pr:0,hh:2.1,X:{},KB:{},LH:{}}};return b}
+  pres:{id,t:Date.now()+n,dn:'Bot '+n,c:cs[Math.random()*cs.length|0],sk:'',rk:'',mm:0,p:[0,0,0,0],a:[0,0,0,1,0,0],al:1,kn:0,tm:0,ac:50,H:duelHP(),sc:'cyan',hp:duelHP(),sh:duelSH(),lv:1,rn:1,pr:0,hh:2.1,X:{},KB:{},KW:{},LH:{}}};return b}
 function botEdit(what){if(!botRoom())return;
  if(what==='add'){const real=members().filter(p=>!p.bot).length;if(net.bots.length>=BOT_MAX||real+net.bots.length>=cap('ffa')){net.error='The lobby is full.';return show('lobby')}net.bots.push(botNew())}
  else if(what==='del')net.bots.pop();else if(what==='clear')net.bots.length=0;
@@ -28,7 +28,7 @@ function botTrim(){if(net.role!=='host'||net.match)return;const mode=hostPeer()?
 const botHere=()=>peers().some(p=>p.bot);
 // ----- match -----
 function botsBegin(m,ids,spots){if(net.role!=='host')return;for(const b of net.bots){b.ammo=1;const i=ids.indexOf(b.id),at=spots&&spots[Math.max(0,i)];if(at)b.p.set(at.x,at.y,at.z);Object.assign(b,{alive:true,hp:duelHP(),sh:duelSH(),prot:3,respawn:0,cool:1,burst:0,vy:0,shots:0,applied:{},tm:0});
-  Object.assign(b.pres,{mm:m,X:{},KB:{},LH:{},a:[0,0,0,1,0,botGun(b)],al:1,hp:duelHP(),sh:duelSH(),H:duelHP(),pr:1})}}
+  Object.assign(b.pres,{mm:m,X:{},KB:{},KW:{},LH:{},a:[0,0,0,1,0,botGun(b)],al:1,hp:duelHP(),sh:duelSH(),H:duelHP(),pr:1})}}
 // what a bot carries follows the game style, like everyone else: the sniper in Snipers Only, the revolver in One in the Chamber (the knife once its one bullet is spent), its own step of the ladder in Gun Game, otherwise the rifle
 const botGun=b=>{const s=ffaSub();return s==='sniper'?SNIPER:s==='chamber'?b.ammo?1:KNIFE:s==='gun'?LADDER[Math.min(LADDER.length-1,net.gg&&net.gg[b.id]||0)]:0};
 // how it uses each gun: distance it likes, furthest shot, rounds per burst (at least, plus up to)
@@ -40,7 +40,7 @@ function botTargets(me_){const L=[];
  for(const b of net.bots)if(b!==me_&&b.alive&&b.prot<=0)L.push({id:b.id,p:b.p,bot:b});
  return L}
 function botHurt(b,n,by,head,w){if(!b.alive||b.prot>0||!(n>0))return;const s=Math.min(b.sh,n);b.sh-=s;b.hp-=n-s;
- if(b.hp<=0){b.hp=0;b.sh=0;b.alive=false;b.respawn=3;b.pres.al=0;if(by)b.pres.KB[by]=(b.pres.KB[by]||0)+1}}
+ if(b.hp<=0){b.hp=0;b.sh=0;b.alive=false;b.respawn=3;b.pres.al=0;if(by){const h=w!==undefined?[w,head?1:0]:(by===myself()?.peer?net.lh:peers().find(p=>p.peer===by)?.presence?.LH)?.[b.id];if(h)b.pres.KW[by]=h;b.pres.KB[by]=(b.pres.KB[by]||0)+1}}}
 function botsStep(dt){if(net.role!=='host'||net.mode!=='ffa'||!net.match||!net.bots.length)return;
  const humans=[];if(P.alive)humans.push(P.p);for(const[id,m]of net.mates)if(!String(id).startsWith('bot:')&&m.alive&&!m.gone)humans.push(m.p);
  net.botFlow=(net.botFlow||0)-dt;if(net.botFlow<=0){net.botFlow=.35;if(humans.length)flow(humans.map(p=>({x:p.x,y:p.y,z:p.z})))}

@@ -43,7 +43,7 @@ const shotMats=[0x4fd84a,0xffd23b,0xff3b2a,0x5cc8ff].map(c=>new THREE.MeshBasicM
 function warmAll(){RAIDERS.warm(-1,bandana);for(let i=0;i<8;i++)BM.warm(i);for(let i=0;i<8;i++)RAIDERS.warm(i,bandana)}
 // every per-life field of the player in one place: a new match and a duel respawn both start from it
 const freshP=()=>({weapon:loadout()[0],mag:WEAPONS.map((w,i)=>msize(i)),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,back:false,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],rocket:0,streak:0,drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,kn:false,rv:0,anim:0,tased:null,down:0,caught:null,held:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
-function resetMatch(spawnAt){whirl(null,false);sirenStop();foes.splice(0).forEach(f=>{scene.remove(f.g);BODY.free(f)});shots.splice(0).forEach(s=>scene.remove(s.m));
+function resetMatch(spawnAt){setTimeout(()=>ANN.warm(),0);whirl(null,false);sirenStop();foes.splice(0).forEach(f=>{scene.remove(f.g);BODY.free(f)});shots.splice(0).forEach(s=>scene.remove(s.m));
  P.p.copy(spawnAt||startAt());P.vel.set(0,0);Object.assign(P,freshP());P.mantle=null;
  showWeapon(me,P.weapon);clearCorpses();heard=0;hkills=hheard=0;bossDone=true;bossWait=2;bossLeft=0;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;chiefSeen=false;clearAbilities();henReset();lastYaw=0;wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
 
@@ -1049,14 +1049,14 @@ function duelDamage(n,from){if(!P.alive||P.prot>0||!(n>0))return;{const o=net.ma
  const after=shieldBarsOf(P.shield,duelSH());
  if(after<before){const last=after===0;shieldBreak(last);breakFx({p:P.p,sc:cfg.shieldCol},last);myBreak(last?'YOUR SHIELD BROKE':'OUTER SHIELD BROKE')}
  else if(s>0){shieldSound();buzz('hzShield')}else{buzz('hzHurt');beep(90,.2,'sawtooth',.1)}
- if(P.hp<=0){P.hp=0;P.alive=false;P.mantle=null;P.lives=Math.max(0,P.lives-1);P.respawn=FFA_RESPAWN;P.shield=0;if(ffaOn())ffaDied(from);stopReload();P.reload=0;P.tapped=false;P.strike=null;scoped=false;clearInput();buzz('hzHurt');beep(70,.5,'sawtooth',.14)}}
+ if(P.hp<=0){P.hp=0;P.alive=false;P.mantle=null;P.lives=Math.max(0,P.lives-1);P.respawn=FFA_RESPAWN;P.shield=0;if(ffaOn())ffaDied(from);else if(net.lhSeen?.[from]?.[myself()?.peer]?.[0]===KNIFE)ANN.knife();stopReload();P.reload=0;P.tapped=false;P.strike=null;scoped=false;clearInput();buzz('hzHurt');beep(70,.5,'sawtooth',.14)}}
 function myBreak(text){const e=$('mybroke');if(!e)return;e.textContent=text;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
 // a new round: both players start from fresh, a different pair of tiles each round (the same on both machines)
 function duelRound(a,b){P.p.set(a.x,a.y,a.z);P.vel.set(0,0);Object.assign(P,freshP(),{hp:duelHP(),shield:duelSH(),lives:DUEL_LIVES,prot:3,respawn:0});
  showWeapon(me,P.weapon);yaw=Math.atan2(-(b.x-a.x),-(b.z-a.z));pitch=0;lastYaw=yaw;shoulder=shoulderPos=1;clearInput();scoped=false}
 function stepDuel(dt){if(!duelOn())return;if(P.prot>0)P.prot=Math.max(0,P.prot-dt);if(ffaOn()&&!P.alive&&P.respawn>0){P.respawn-=dt;if(P.respawn<=0)ffaRespawn()}}
 // free for all: I record who eliminated me (my own running totals go out as KB), then come back after 3 s on the tile farthest from everyone
-function ffaDied(by){net.killer=by||null;if(by){if(by==='_')net.killer='_';net.kbOut[by]=(net.kbOut[by]||0)+1;ffaFeed(by,myself()?.peer)}}
+function ffaDied(by){net.killer=by||null;if(by){if(by==='_')net.killer='_';net.kbOut[by]=(net.kbOut[by]||0)+1;const w=net.lhSeen?.[by]?.[myself()?.peer];if(w)net.kwOut[by]=w;ffaFeed(by,myself()?.peer)}}
 function ffaRespawn(){const others=[...net.mates.values()].filter(m=>m.alive),list=[];
  for(const q of spawnNodes){let d=1e9;for(const m of others)d=Math.min(d,Math.hypot(q.x-m.p.x,q.z-m.p.z));list.push([d,q])}
  list.sort((a,b)=>b[0]-a[0]);const q=list[Math.random()*Math.min(6,list.length)|0][1];
