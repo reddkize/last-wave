@@ -248,15 +248,17 @@ function face(d){const o=(c,rx,ry,rz,x,y,z,rot,far,glow)=>({c,at:[x,y,z],rot,siz
  if(d.mouth!==null)out.push(o(d.mouth||0x7d3f36,.034,.0062,.012,0,.759,-.131),o(d.lip||d.skin,.03,.0085,.013,0,.747,-.1285));return out}
 // ---------- the one material: flat bold colour, soft shadow in the creases, a warm rim ----------
 const UT={value:0};
-function finish(m,paint){m.onBeforeCompile=s=>{s.uniforms.uT=UT;s.vertexShader='attribute vec3 aux;varying vec3 vAux;varying vec3 vBind;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBind=position;vAux=aux;');
+// `tuck`: how many metres a point is worn under what hangs over it (GLSL, from `position` and `pid`). It is drawn in the same place but counts as that much further away, so a loose hem always lies over it
+const under=(v,tuck)=>tuck?v.replace('#include <project_vertex>','#include <project_vertex>\n {float pid=floor(aux.z*32.0+.5),tk='+tuck+';if(tk>0.0){vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.0+tk/max(.3,length(mvPosition.xyz))),1.0);gl_Position.z=q.z/q.w*gl_Position.w;}}'):v;
+function finish(m,paint,tuck){m.onBeforeCompile=s=>{s.uniforms.uT=UT;s.vertexShader='attribute vec3 aux;varying vec3 vAux;varying vec3 vBind;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBind=position;vAux=aux;');s.vertexShader=under(s.vertexShader,tuck);
   s.fragmentShader='uniform float uT;varying vec3 vAux;varying vec3 vBind;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+(paint?'float pid=floor(vAux.z*32.0+.5);\n'+paint:'')+'\ndiffuseColor.rgb*=mix(.5,1.06,vAux.x);')
    .replace('#include <specularmap_fragment>','#include <specularmap_fragment>\n'+(paint&&paint.indexOf('//GLOSS')>=0?'specularStrength*=((pid>.5&&pid<2.5)||(pid>3.5&&pid<4.5)||(pid>5.5&&pid<6.5))?'+(paint.indexOf('//METAL')>=0?'.3':'1.0')+':.03;':''))
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*(.13+vAux.y*1.6);'+(paint&&paint.indexOf('//GLOSS')>=0?'\n if((pid>.5&&pid<2.5)||(pid>3.5&&pid<4.5)||(pid>5.5&&pid<6.5)){vec3 rf=reflect(-normalize(vViewPosition),normal);float sk=smoothstep(.18,.5,rf.y)*(1.0-smoothstep(.62,.9,rf.y)),sd=smoothstep(.55,.72,abs(rf.x))*(1.0-smoothstep(.82,.95,abs(rf.x)))*smoothstep(-.6,.2,rf.y);totalEmissiveRadiance+=vec3(.30,.27,.36)*(sk*.36+sd*.3)'+(paint.indexOf('//METAL')>=0?'*.55':'')+';}':''))
    .replace('#include <fog_fragment>','float rim=pow(1.0-clamp(abs(dot(normalize(vViewPosition),normal)),0.0,1.0),3.0);gl_FragColor.rgb+=vec3(1.0,.64,.42)*rim*.3*(.35+gl_FragColor.rgb);\n#include <fog_fragment>')};
- m.customProgramCacheKey=()=>'body'+(paint||'');m.clone=function(){return finish(new THREE.MeshPhongMaterial().copy(this),paint)};return m}
-const mats={};const material=paint=>mats[paint||'']||(mats[paint||'']=finish(new THREE.MeshPhongMaterial({vertexColors:true,specular:paint&&paint.indexOf('//GLOSS')>=0?0x55555f:0x1c1614,shininess:paint&&paint.indexOf('//GLOSS')>=0?110:14,skinning:true,side:THREE.DoubleSide}),paint));
-function inkFinish(m){m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normalize(normal)*.0085;')};m.customProgramCacheKey=()=>'ink';m.clone=function(){return inkFinish(new THREE.MeshBasicMaterial().copy(this))};return m}
-const ink=inkFinish(new THREE.MeshBasicMaterial({color:0x1b100e,side:THREE.BackSide,skinning:true}));
+ m.customProgramCacheKey=()=>'body'+(paint||'')+(tuck||'');m.clone=function(){return finish(new THREE.MeshPhongMaterial().copy(this),paint,tuck)};return m}
+const mats={};const material=(paint,tuck)=>mats[(paint||'')+(tuck||'')]||(mats[(paint||'')+(tuck||'')]=finish(new THREE.MeshPhongMaterial({vertexColors:true,specular:paint&&paint.indexOf('//GLOSS')>=0?0x55555f:0x1c1614,shininess:paint&&paint.indexOf('//GLOSS')>=0?110:14,skinning:true,side:THREE.DoubleSide}),paint,tuck));
+function inkFinish(m,tuck){m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normalize(normal)*.0085;');if(tuck)s.vertexShader='attribute vec3 aux;\n'+under(s.vertexShader,tuck)};m.customProgramCacheKey=()=>'ink'+(tuck||'');m.clone=function(){return inkFinish(new THREE.MeshBasicMaterial().copy(this),tuck)};return m}
+const ink=inkFinish(new THREE.MeshBasicMaterial({color:0x1b100e,side:THREE.BackSide,skinning:true})),inks={},inkOf=t=>t?inks[t]||(inks[t]=inkFinish(ink.clone(),t)):ink;
 // ---------- geometry for one look at one level of detail (0 close up, 1 middle, 2 far) ----------
 // Built a sliver at a time (it is a generator), so a new look can be prepared during play without costing a frame
 const shapes={},jobs=new Map(),RES=[1.4,2.1,3.2],nameOf=(key,lod,tag)=>key+'/'+lod+'/'+(tag||0);
@@ -275,7 +277,7 @@ function* shape(id,spec,lod,tag){const S=spec(),bag=new Bag(),nets=panelsOf(S),W
  for(let i=2;i<bag.x.length;i+=3)bag.x[i]/=32;g.setAttribute('aux',new THREE.Float32BufferAttribute(bag.x,3));
  g.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint8Array(bag.si),4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(bag.sw,4));
  shapes[id+'#']={soft:softN,all:bag.idx.length/3,line:bag.line.length/3};const I=n>65535?Uint32Array:Uint16Array;g.setIndex(new THREE.BufferAttribute(new I(bag.idx),1));g.boundingSphere=new THREE.Sphere(V3(0,1,0),1.7);
- let line=null;if(lod===0){line=new THREE.BufferGeometry();for(const k of['position','normal','skinIndex','skinWeight'])line.setAttribute(k,g.attributes[k]);line.setIndex(new THREE.BufferAttribute(new I(bag.line),1));line.boundingSphere=g.boundingSphere}
+ let line=null;if(lod===0){line=new THREE.BufferGeometry();for(const k of['position','normal','skinIndex','skinWeight',...(S.tuck?['aux']:[])])line.setAttribute(k,g.attributes[k]);line.setIndex(new THREE.BufferAttribute(new I(bag.line),1));line.boundingSphere=g.boundingSphere}
  shapes[id]={g,line,tris:(bag.idx.length+(line?bag.line.length:0))/3}}
 // ---------- pose data handed to the graphics card: one small texture of bone matrices per character ----------
 class Rig{constructor(){this.boneMatrices=new Float32Array(16*16*4);this.boneTextureSize=16;this.boneTexture=new THREE.DataTexture(this.boneMatrices,16,16,THREE.RGBAFormat,THREE.FloatType);this.bones=NAMES;this.frame=-1;this.dirty=true;this.sc=new Float32Array(N).fill(1);this.tall=0;this.long=null;this.pos=REST.map(v=>v.clone());this.q=NAMES.map(()=>new THREE.Quaternion())}
@@ -297,7 +299,7 @@ class Rig{constructor(){this.boneMatrices=new Float32Array(16*16*4);this.boneTex
  dispose(){this.boneTexture.dispose()}}
 // every body part of a character: groups the game already moves (g, b, legs, knees, gun, models) plus the smooth body
 let made=0;
-function build(o,key,spec,tag){const S=spec(),rig=new Rig().stretch(S.tall||0),L=[0,1,2].map(i=>null),top=geometry(key,spec,S.crowd?1:0,tag),m=new THREE.SkinnedMesh(top.g,material(S.paint)),l=new THREE.SkinnedMesh(top.line||top.g,ink);
+function build(o,key,spec,tag){const S=spec(),rig=new Rig().stretch(S.tall||0),L=[0,1,2].map(i=>null),top=geometry(key,spec,S.crowd?1:0,tag),m=new THREE.SkinnedMesh(top.g,material(S.paint,S.tuck)),l=new THREE.SkinnedMesh(top.line||top.g,inkOf(S.tuck));
  for(const q of[m,l]){q.bindMode='detached';q.bind(rig,new THREE.Matrix4());q.frustumCulled=true;o.g.add(q)}m.castShadow=true;l.visible=!!top.line;
  o.body={cloth:hangCloth(S),rig,mesh:m,line:l,key,spec,tag,lod:S.crowd?1:0,crowd:!!S.crowd,tris:top.tris,phase:Math.random(),run:0,gait:1,vx:0,vz:0,ax:0,az:0,px:null,pz:0,py:0,dir:[0,-1],hand:[V3(),V3()],fresh:true,flinch:0,seed:(made++*2.399)%6.283,style:S.gait||{}};
  // cloth and other loose things hang from the chest

@@ -359,11 +359,12 @@ const BEANIE=(()=>{const{oval:O,join:U,cut:X}=BODY.sdf,cy=1.985,W=172,H=64;
  function stitches(){const m=[],rows=KNIT.split('|');for(let j=0;j<H;j++){const r=new Uint8Array(W),q=rows[j]||'';for(let i=0;i<q.length;i+=2)for(let c=q.charCodeAt(i)-40;c<q.charCodeAt(i+1)-40;c++)r[c]=r[c+86]=1;m.push(r)}
   return m.map((r,j)=>r.map((v,i)=>!v?0:(j&&!m[j-1][i])||(j<H-1&&!m[j+1][i])||!r[(i+1)%W]||!r[(i+W-1)%W]?1:2))}
  // every stitch is a small V of yarn. `px` is its size in pixels
- function paint(px=8,height=false){const S=stitches(),c=document.createElement('canvas');c.width=W*px;c.height=H*px;const x=c.getContext('2d'),C=[['#17161a','#26242b'],['#e8b422','#ffd84a'],['#b3141a','#d8262a']];x.fillStyle=height?'#000':'#0b0a0c';x.fillRect(0,0,c.width,c.height);x.lineCap='round';
+ function paint(px=8,height=false,ink){const S=stitches(),c=document.createElement('canvas');c.width=W*px;c.height=H*px;const x=c.getContext('2d'),C=[['#17161a','#26242b'],['#e8b422','#ffd84a'],['#b3141a','#d8262a']];if(ink)C.splice(0,3,...ink);x.fillStyle=height?'#000':'#0b0a0c';x.fillRect(0,0,c.width,c.height);x.lineCap='round';
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const v=S[j][i],X0=i*px,Y0=c.height-(j+1)*px;for(const s of[0,1]){const xa=X0+px*(s?.93:.07),xb=X0+px*.5;for(let q=0;q<2;q++){x.strokeStyle=height?(q?'#fff':'#777'):C[v][q];x.lineWidth=px*(q?.2:.46);x.beginPath();x.moveTo(xa+(s?-1:1)*px*.05,Y0+px*.02);x.lineTo(xb+(s?1:-1)*px*.14,Y0+px*1.0);x.stroke()}}}
   return c}
- let mat=null;
- return{f,geo,paint,stitches,rim,
+ let mat=null,mat2=null;
+ const dye=c=>{const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.anisotropy=8;return new THREE.MeshPhongMaterial({map:t,skinning:true,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.13,specular:0x0c0a0a,shininess:6})};
+ return{f,geo,paint,stitches,rim,violet:()=>mat2||(mat2=dye(paint(8,false,[['#17161a','#26242b'],['#a9adb8','#d3d6de'],['#2b2566','#3a3285']]))),
   worn:()=>{const g=geo(),n=g.attributes.position.count,p=g.attributes.position;for(let i=0;i<n;i++)p.setY(i,p.getY(i)+BODY.HEAD_DROP);const si=new Uint8Array(n*4),sw=new Float32Array(n*4);for(let i=0;i<n;i++){si[i*4]=BODY.ID.head;sw[i*4]=1}g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4));return g},
   mat:()=>{if(mat)return mat;const t=new THREE.CanvasTexture(paint(8));t.wrapS=THREE.RepeatWrapping;t.anisotropy=8;return mat=new THREE.MeshPhongMaterial({map:t,skinning:true,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.13,specular:0x0c0a0a,shininess:6})}}})();
 // a slim, low slip-on on a flat sole
@@ -373,7 +374,31 @@ function slipOn(skin_,s,sx,upper,sole,k=1){const skin={push:q=>{const f=q.f,X=sx
   skin.push({f:(x,y,z)=>Math.max(up(x,y,z),.02-y),lo:[X0-.08,.015,-.24],hi:[X0+.08,.135,.13],s:.0125,bones:['foot'+s],c:upper,pid:8});
   skin.push({f:(x,y,z)=>{const a=plan(x,z)-.006,b=Math.abs(y-.021)-.021;return Math.max(a,b)},lo:[X0-.085,-.005,-.245],hi:[X0+.085,.05,.135],s:.0145,bones:['foot'+s],c:sole,pid:9})}
 // ---------- Sky Shred: surfer-skater, lean and square-shouldered. Oversized tee, wide jorts, tube socks, checkered slip-ons, flame beanie ----------
-const SKY={skyshred:{tee:0x586a82,pants:0x5b81a8,black:0},skyshredB:{tee:0x1c1d22,pants:0x5e6066,black:1}};
+const SKY={skyshred:{tee:0x586a82,pants:0x5b81a8,black:0},skyshredB:{tee:0x1c1d22,pants:0x5e6066,black:1},skyshredH:{tee:0x247a1e,pants:0x5b81a8,black:0,hockey:1}};
+// the hockey jersey's own artwork: a crest for the chest, a name and number for the back
+const HKY={P:'#322a78',L:'#6a60c0',S:'#f3b322',G:'#b98a2a',K:'#131217'};
+const jerseyMat=draw=>{let m=null;return()=>{if(m)return m;const c=document.createElement('canvas');c.width=1024;c.height=1024;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.anisotropy=8;return m=new THREE.MeshPhongMaterial({map:t,transparent:true,alphaTest:.3,skinning:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,emissive:0x161616,shininess:5,specular:0x000000})}};
+const crestMat=jerseyMat(x=>{const{P,L,S,G,K}=HKY;x.lineJoin=x.lineCap='round';
+ // a burning puck
+ const fl=(k,c)=>{x.fillStyle=c;x.beginPath();x.moveTo(512-262*k,470);x.bezierCurveTo(512-300*k,330,512-200*k,300,512-236*k,300-190*k);x.bezierCurveTo(512-120*k,300-90*k,512-150*k,250,512-92*k,268);x.bezierCurveTo(512-104*k,170,512-40*k,300-190*k,512+22*k,300-262*k);x.bezierCurveTo(512+16*k,300-120*k,512+96*k,220,512+88*k,280);x.bezierCurveTo(512+150*k,240,512+130*k,300-100*k,512+216*k,300-176*k);x.bezierCurveTo(512+196*k,310,512+308*k,350,512+262*k,470);x.closePath();x.fill()};
+ const stick=(a,f)=>{x.save();x.translate(512,520);x.rotate(a);f();x.restore()};
+ // stick one way, skateboard the other
+ stick(-.78,()=>{for(const[w,c]of[[62,K],[46,S],[26,K]]){x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.moveTo(-500,0);x.lineTo(400,0);x.quadraticCurveTo(446,0,458,-44);x.lineTo(476,-130);x.stroke()}x.strokeStyle=S;x.lineWidth=20;for(const q of[-488,-456,-424]){x.beginPath();x.moveTo(q,-14);x.lineTo(q+14,14);x.stroke()}});
+ stick(.78,()=>{const deck=g=>{x.beginPath();x.moveTo(-400,-44-g);x.lineTo(400,-44-g);x.arc(400,0,44+g,-Math.PI/2,Math.PI/2);x.lineTo(-400,44+g);x.arc(-400,0,44+g,Math.PI/2,Math.PI*1.5);x.closePath()};deck(24);x.fillStyle=K;x.fill();deck(12);x.fillStyle=S;x.fill();deck(0);x.fillStyle=P;x.fill();x.fillStyle=S;for(const q of[-345,345])for(const u of[-22,22])for(const v of[-20,20]){x.beginPath();x.arc(q+u,v,7,0,7);x.fill()}});
+ x.save();x.translate(512,500);x.scale(.74,.74);x.translate(-512,-470);fl(1.12,K);fl(1.04,S);fl(.95,P);fl(.62,L);
+ const puck=(g,c,d)=>{x.fillStyle=c;x.beginPath();x.ellipse(512,470,262+g,92+g,0,Math.PI,0);x.lineTo(774+g,590);x.ellipse(512,590,262+g,92+g,0,0,Math.PI);x.closePath();x.fill()};puck(26,K);puck(14,S);puck(0,'#26242d');x.fillStyle='#3a3745';x.beginPath();x.ellipse(512,470,262,92,0,0,7);x.fill();x.strokeStyle=G;x.lineWidth=7;x.beginPath();x.ellipse(512,470,196,62,0,0,7);x.stroke();
+ // angry eyes and a grin on the rim
+ x.fillStyle=S;for(const q of[-1,1]){x.beginPath();x.moveTo(512+q*36,590);x.lineTo(512+q*166,548);x.quadraticCurveTo(512+q*150,622,512+q*72,618);x.closePath();x.fill();x.save();x.fillStyle=K;x.beginPath();x.arc(512+q*96,596,15,0,7);x.fill();x.restore()}
+ x.strokeStyle=S;x.lineWidth=13;x.beginPath();x.moveTo(420,642);x.quadraticCurveTo(512,672,604,642);x.stroke();x.restore();
+ // lettering
+ x.textAlign='center';x.font='italic 900 176px Impact,"Arial Black","Liberation Sans",sans-serif';x.save();x.translate(512,900);x.transform(1,-.07,0,1,0,0);for(const[w,c]of[[46,K],[28,P]]){x.lineWidth=w;x.strokeStyle=c;x.strokeText('SHRED',0,0)}x.fillStyle=S;x.fillText('SHRED',0,0);x.restore()});
+const nameMat=jerseyMat(x=>{const{P,S,K}=HKY;x.textAlign='center';x.lineJoin='miter';x.miterLimit=3;
+ // block digits, drawn as cut corners rather than a font so they look the same everywhere
+ const poly=(pts,X,Y,k)=>{x.beginPath();pts.forEach(([a,b],i)=>x[i?'lineTo':'moveTo'](X+a*k,Y+b*k));x.closePath()};
+ const six=[[.8,0],[3.2,0],[4,.8],[4,2.1],[2.7,2.1],[2.7,1.35],[1.3,1.35],[1.3,2.75],[3.2,2.75],[4,3.55],[4,6.2],[3.2,7],[.8,7],[0,6.2],[0,.8]],hole=[[1.3,4.05],[2.7,4.05],[2.7,5.65],[1.3,5.65]],seven=[[0,0],[4,0],[4,1.5],[2.35,7],[.85,7],[2.45,1.55],[1.2,1.55],[1.2,2.2],[0,2.2]];
+ const k=82,Y=370,A=150,B=546;for(const[w,c]of[[52,K],[34,P]]){x.lineWidth=w;x.strokeStyle=c;poly(six,A,Y,k);x.stroke();poly(seven,B,Y,k);x.stroke()}
+ x.fillStyle=S;poly(six,A,Y,k);x.fill();poly(seven,B,Y,k);x.fill();poly(hole,A,Y,k);x.save();x.globalCompositeOperation='destination-out';x.fill();x.restore();x.lineWidth=17;x.strokeStyle=P;poly(hole,A,Y,k);x.stroke();
+ x.font='900 176px Impact,"Arial Black","Liberation Sans",sans-serif';x.save();x.translate(512,268);x.scale(1.12,1);x.lineWidth=26;x.lineJoin='round';x.strokeStyle=P;x.strokeText('SKY SHRED',0,0,800);x.fillStyle=S;x.fillText('SKY SHRED',0,0,800);x.restore()});
 // Sky Shred's back print, in the style of an old surf-resort tee: arched varsity lettering over a wave, a sun and a deck. Both outfits, back only
 const shredMat=(()=>{let m=null;const draw=c=>{const x=c.getContext('2d'),W=1024,H=1152;x.clearRect(0,0,W,H);x.lineJoin=x.lineCap='round';x.textBaseline='alphabetic';x.textAlign='center';
  const RED='#e0483f',CREAM='#f6e9c8',GOLD='#f0b23c',TEAL='#2fa39a',DEEP='#17665f',INK='#121216';
@@ -425,19 +450,20 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  const skin=[...BODY.human({skin:SKIN,top:null,sleeve:.8,pants:null,pants_len:.5,shinC:SKIN,jaw:.92,arm:.84,leg:.86,neck:.98,hand:.96})].filter(q=>q.pid!==8&&q.pid!==9);
  for(const q of skin){const f=q.f;if(q.pid===5&&!q.dy)q.f=(x,y,z)=>Math.max(f(x,y,z),1.63-y,Math.hypot(x,z-.008)-.083);else if(q.pid===7)q.f=(x,y,z)=>Math.max(f(x,y,z),.3-y,y-.515)} // nothing kept under the clothes
  // ----- the tee: one piece of cloth from collar to hem to cuffs, so there is no seam to open at the shoulder -----
- const HEM=.93,CUFF=.3,A=[.62,-.785],body=tube([[.8,.25,.178],[.93,.245,.172],[1.12,.23,.152],[1.32,.23,.138],[1.48,.255,.146],[1.62,.262,.14],[1.8,.25,.142]],2.7);
+ const HK=!!o.hockey,HEM=HK?.9:.93,CUFF=HK?.635:.3,A=[.62,-.785],WT=HK?[[.8,.268,.212],[.93,.264,.202],[1.12,.252,.176],[1.32,.246,.15],[1.48,.262,.152],[1.62,.264,.142],[1.8,.25,.142]]:[[.8,.25,.178],[.93,.245,.172],[1.12,.23,.152],[1.32,.23,.138],[1.48,.255,.146],[1.62,.262,.14],[1.8,.25,.142]],body=tube(WT,2.7);
+ if(HK)for(const q of skin)if(q.pid===3||q.pid===4){const f=q.f;q.f=(x,y,z)=>Math.max(f(x,y,z),.55-(Math.abs(x)-.245)*.62+(y-1.61)*.785)} // bare arm only from just inside the cuff
  const core=(x,y,z)=>{const s=(y-(1.752-.3*Math.abs(x)-.42*Math.max(0,-z)-.1*Math.max(0,z)))*.957,d=body(x,y,z),h=clamp(.5+.5*(s-d)/.05,0,1);return d+(s-d)*h+.05*h*(1-h)};
- const arm=sx=>{const p=t=>[sx*(.245+A[0]*t),1.61+A[1]*t,0];return U(.05,O([sx*.25,1.606,0],[.098,.09,.098]),C(p(.02),p(.17),.092,.104),C(p(.15),p(.5),.103,.137))};
+ const arm=sx=>{const p=t=>[sx*(.245+A[0]*t),1.61+A[1]*t,0];return U(.05,O([sx*.25,1.606,0],[.098,.09,.098]),C(p(.02),p(.17),.092,.104),...(HK?[C(p(.12),p(.53),.102,.066),C(p(.5),p(.72),.064,.14)]:[C(p(.15),p(.5),.103,.137)]))};
  const tee=U(.055,U(.075,core,arm(1),arm(-1)),O([.1,1.5,-.088],[.105,.085,.07]),O([-.1,1.5,-.088],[.105,.085,.07]),O([.11,1.52,.07],[.105,.12,.075]),O([-.11,1.52,.07],[.105,.12,.075]));
  const along=(x,y)=>(Math.abs(x)-.245)*A[0]+(y-1.61)*A[1],out=(x,y,z)=>smooth((core(x,y,z)-.002)/.115);
  // who carries it: chest and spine for the body, collarbone over the top, the upper arm for everything outside the body line
- const teeW=(x,y,z)=>{const a=out(x,y,z),S=x>0?'R':'L',c=smooth((Math.abs(x)-.07)/.17)*smooth((y-1.44)/.14)*.55,t=smooth((1.5-y)/.35),h=smooth((1.0-y)/.6)*.35,b=(1-a)*(1-c),g=smooth((1.12-y)/.2)*.45;
-  return[[ID['uarm'+S],a],[ID['clav'+S],(1-a)*c],[ID.chest,b*(1-t)],[ID.spine,b*t*.6*(1-h)],[ID.hips,b*t*(.4+.6*h)*(1-g)],[ID['thigh'+S],b*t*(.4+.6*h)*g*(.5+Math.min(.5,Math.abs(x)*4))],[ID['thigh'+(x>0?'L':'R')],b*t*(.4+.6*h)*g*(.5-Math.min(.5,Math.abs(x)*4))]].filter(q=>q[1]>.004).sort((p,q)=>q[1]-p[1]).slice(0,4).map((q,i,l)=>[q[0],q[1]/l.reduce((m,e)=>m+e[1],0)])};
+ const teeW=(x,y,z)=>{const a=out(x,y,z),S=x>0?'R':'L',c=smooth((Math.abs(x)-.07)/.17)*smooth((y-1.44)/.14)*.55,t=smooth((1.5-y)/.35),h=smooth((1.0-y)/.6)*.35,b=(1-a)*(1-c),g=smooth((1.12-y)/.2)*(HK?.62:.45);
+  const fo=HK?smooth((along(x,y)-.35)/.16+.5):0;return[[ID['uarm'+S],a*(1-fo)],[ID['farm'+S],a*fo],[ID['clav'+S],(1-a)*c],[ID.chest,b*(1-t)],[ID.spine,b*t*.6*(1-h)],[ID.hips,b*t*(.4+.6*h)*(1-g)],[ID['thigh'+S],b*t*(.4+.6*h)*g*(.5+Math.min(.5,Math.abs(x)*4))],[ID['thigh'+(x>0?'L':'R')],b*t*(.4+.6*h)*g*(.5-Math.min(.5,Math.abs(x)*4))]].filter(q=>q[1]>.004).sort((p,q)=>q[1]-p[1]).slice(0,4).map((q,i,l)=>[q[0],q[1]/l.reduce((m,e)=>m+e[1],0)])};
  const turn=(a,b)=>{const v=Math.atan2(a,b)/6.28319;return v<0?v+1:v},HY=[1.25,1.09,HEM];
- const hemNet={skirt:true,pad:.024,cols:8,ys:HY,w:teeW,k:150,round_:.05,ring:(u,r)=>{const a=u*6.28319,[w,d]=lerp([[.93,.245,.172],[1.12,.23,.152],[1.32,.23,.138],[1.48,.255,.146]],HY[r]);return[Math.sin(a)*w,HY[r],Math.cos(a)*d]},round:(x,y,z)=>turn(x/.24,z/.15),down:(x,y,z)=>y>=HY[0]||out(x,y,z)>.5?0:y>HY[1]?(HY[0]-y)/(HY[0]-HY[1]):1+(HY[1]-y)/(HY[1]-HY[2])};
- const T0=.1,cuffNet=sx=>({skirt:true,free:true,cols:5,ys:[1.53,1.36],w:teeW,k:110,reach:.03,round_:.026, // the cuff may swing, but never further than the gap between sleeve and arm
+ const hemNet={skirt:true,pad:HK?.036:.024,cols:8,ys:HY,w:teeW,k:150,round_:HK?.08:.05,ring:(u,r)=>{const a=u*6.28319,[w,d]=lerp(WT,HY[r]);return[Math.sin(a)*w,HY[r],Math.cos(a)*d]},round:(x,y,z)=>turn(x/.24,z/.15),down:(x,y,z)=>y>=HY[0]||out(x,y,z)>.5?0:y>HY[1]?(HY[0]-y)/(HY[0]-HY[1]):1+(HY[1]-y)/(HY[1]-HY[2])};
+ const T0=HK?.5:.1,CR=HK?[.072,.108]:[.1,.12],cuffNet=sx=>({skirt:true,free:true,cols:5,ys:HK?[1.22,1.112]:[1.53,1.36],w:teeW,k:110,reach:.03,round_:HK?.034:.026, // the cuff may swing, but never further than the gap between sleeve and arm
  
-  ring:(u,r)=>{const a=u*6.28319,t=r?CUFF:T0,q=(r?.12:.1)*Math.cos(a);return[sx*(.245+A[0]*t+.785*q),1.61+A[1]*t+.62*q,(r?.12:.1)*Math.sin(a)]},
+  ring:(u,r)=>{const a=u*6.28319,t=r?CUFF:T0,q=CR[r]*Math.cos(a);return[sx*(.245+A[0]*t+.785*q),1.61+A[1]*t+.62*q,CR[r]*Math.sin(a)]},
   round:(x,y,z)=>turn(z,(Math.abs(x)-.245)*.785+(y-1.61)*.62),down:(x,y,z)=>x*sx<=0?0:Math.min((along(x,y)-T0)/(CUFF-T0),(core(x,y,z)-.04)/.09)});
  // crew neck: the cloth is cut on a true circle and finished with a ribbed band that follows the cut
  const NR=.0875,NZ=.008,cutAt=a=>{let lo=1.55,hi=1.85;const x=Math.sin(a)*NR,z=NZ+Math.cos(a)*NR;for(let i=0;i<16;i++){const m=(lo+hi)/2;if(tee(x,m,z)<0)lo=m;else hi=m}return lo},NC=(()=>{const c=[0,0,0];for(let i=0;i<48;i++){const a=i/48*6.28319,y=cutAt(a)/48;c[0]+=y;c[1]+=2*y*Math.cos(a);c[2]+=2*y*Math.cos(2*a)}return c})(),neckY=a=>NC[0]+NC[1]*Math.cos(a)+NC[2]*Math.cos(2*a);
@@ -449,9 +475,24 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
   // face the triangles the way the normals point
   const P=n=>[pos[n*3],pos[n*3+1],pos[n*3+2]],[p,q,r]=[P(idx[0]),P(idx[1]),P(idx[2])],u=q.map((v,n)=>v-p[n]),v=r.map((w,n)=>w-p[n]),d=(u[1]*v[2]-u[2]*v[1])*nor[idx[0]*3]+(u[2]*v[0]-u[0]*v[2])*nor[idx[0]*3+1]+(u[0]*v[1]-u[1]*v[0])*nor[idx[0]*3+2];
   if(d<0)for(let n=0;n<idx.length;n+=3)[idx[n],idx[n+1]]=[idx[n+1],idx[n]];return{pos,nor,ao,idx}};
- skin.push({f:(x,y,z)=>Math.max(tee(x,y,z),Math.abs(x)>.3?along(x,y)-CUFF-.045:-1),lo:[-.6,HEM-.06,-.24],hi:[.6,1.8,.24],s:.0205,bones:['chest'],w:teeW,nets:[hemNet,cuffNet(1),cuffNet(-1)],c:o.tee,pid:1,
-  trim:[(x,y,z)=>{const r=hyp(x,z-NZ);if(y<1.6||r>=NR)return null;const q=(NR-r)/(r||1e-6);return[-x*q,y-neckY(Math.atan2(x,z-NZ))+.001,-(z-NZ)*q]},(x,y)=>y<HEM&&Math.abs(x)<.32?[0,y-HEM,0]:null,(x,y)=>{const t=along(x,y)-CUFF;return t>0&&Math.abs(x)>.32&&y>1.12?[Math.sign(x)*A[0]*t,A[1]*t,0]:null}]});
- skin.push({made:rib,line:false,lo:[-.115,1.64,-.105],hi:[.115,1.78,.12],s:.02,bones:['chest'],w:teeW,c:o.tee,pid:21});
+ // the hockey jersey has a V neck instead: the band runs round the back of the neck, then down both sides to a point below the shoulder stripes
+ const VN=HK?(()=>{const e=.002,grad=p=>{const f=tee(...p);return[f,(tee(p[0]+e,p[1],p[2])-f)/e,(tee(p[0],p[1]+e,p[2])-f)/e,(tee(p[0],p[1],p[2]+e)-f)/e]},proj=p=>{p=[...p];for(let i=0;i<9;i++){const[f,a,b,c]=grad(p),q=.8*f/(a*a+b*b+c*c||1);p[0]-=a*q;p[1]-=b*q;p[2]-=c*q}return p},norm=p=>{const[,a,b,c]=grad(p),l=hyp(a,b,c)||1;return[a/l,b/l,c/l]};
+  const A0=1.28,TIP=1.612,S0=[Math.sin(A0)*NR,neckY(Math.PI-A0),NZ-Math.cos(A0)*NR],P1=[0,TIP,-.14],Cc=[.062,1.672,-.112],NV=16,NB=22,half=[];
+  for(let i=0;i<=NV;i++){const t=i/NV,u=1-t;half.push(proj([0,1,2].map(k=>u*u*P1[k]+2*u*t*Cc[k]+t*t*S0[k])))}half[0][0]=0;
+  for(let i=1;i<=NB;i++){const a=A0+(Math.PI-A0)*i/NB;half.push([Math.sin(a)*NR,neckY(Math.PI-a),NZ-Math.cos(a)*NR])}
+  const n=half.length,fr=half.map((p,i)=>{const N=norm(p);if(i===n-1)return{p,N,B:[0,0,1],k:1};const a=half[Math.max(0,i-1)],b=half[i+1],T=[0,1,2].map(k=>b[k]-a[k]),B=[T[1]*N[2]-T[2]*N[1],T[2]*N[0]-T[0]*N[2],T[0]*N[1]-T[1]*N[0]],l=hyp(...B)||1;if(!i){const l2=hyp(...T);return{p,N,B:[0,-1,0],k:Math.min(1.7,l2/hyp(T[0],0,0))}}return{p,N,B:B.map(v=>v/l),k:1}});
+  // B must point away from the neck
+  const m=fr[4];if(m.B[0]*1+m.B[1]*-1<0)for(let i=1;i<n-1;i++)fr[i].B=fr[i].B.map(v=>-v);
+  const strip=(w0,w1,H)=>res=>{const st=res>2?2:1,M=6,ring=[],pos=[],nor=[],ao=[],idx=[],half_=fr.filter((q,i)=>i%st===0||i===n-1),all=[...half_.map(q=>[q,1]),...half_.slice(1,-1).reverse().map(q=>[q,-1])],Nn=all.length;
+   for(const[q,sx]of all){const wm=(w0+w1)/2,ww=(w1-w0)/2;for(let e=0;e<M;e++){const t=(e+.5)/M*6.28319,c=Math.cos(t),s_=Math.sin(t),P=wm+ww*Math.sign(c)*Math.pow(Math.abs(c),.35),b=q.p.map((v,k)=>v+q.B[k]*P*q.k),o=proj(b),h=s_>0?H*(.55+.45*Math.pow(s_,.5)):-.006,N=norm(o);let v=o.map((a,k)=>a+N[k]*h),nn=[0,1,2].map(k=>N[k]*(s_>0?1:-.6)+q.B[k]*c*.7),l=hyp(...nn);pos.push(sx*v[0],v[1],v[2]);nor.push(sx*nn[0]/l,nn[1]/l,nn[2]/l);ao.push(1)}}
+   for(let i=0;i<Nn;i++)for(let e=0;e<M;e++){const j=(i+1)%Nn,a=i*M+e,b=i*M+(e+1)%M,c=j*M+e,d=j*M+(e+1)%M;for(const T of[[a,c,b],[b,c,d]]){const[p,q,r]=T.map(n=>pos.slice(n*3,n*3+3)),u=q.map((v,k)=>v-p[k]),v=r.map((w,k)=>w-p[k]),x=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],D=T.reduce((s,n)=>s+x[0]*nor[n*3]+x[1]*nor[n*3+1]+x[2]*nor[n*3+2],0);idx.push(...(D<0?[T[0],T[2],T[1]]:T))}}
+   return{pos,nor,ao,idx}};
+  const K=[0,4,8,12,16].map(i=>[fr[i].p[1]-(i?.004:.012),fr[i].p[0]+(i?.006:0)]),lim=y=>{if(y<=K[0][0])return-1;for(let i=1;i<5;i++)if(y<K[i][0])return K[i-1][1]+(K[i][1]-K[i-1][1])*(y-K[i-1][0])/(K[i][0]-K[i-1][0]);return K[4][1]};
+  return{strip,K,sink:(x,y,z)=>z>-.02||y<TIP-.02?0:.009*smooth((lim(y)-Math.abs(x))/.012)}})():null;
+ skin.push({f:(x,y,z)=>Math.max(tee(x,y,z)+(VN?VN.sink(x,y,z):0),Math.abs(x)>.3?along(x,y)-CUFF-.045:-1),lo:[HK?-.82:-.6,HEM-.06,-.24],hi:[HK?.82:.6,1.8,.24],s:HK?.0195:.0205,bones:['chest'],w:teeW,nets:[hemNet,cuffNet(1),cuffNet(-1)],c:o.tee,pid:1,
+  trim:[(x,y,z)=>{const r=hyp(x,z-NZ);if(y<1.6||r>=NR)return null;const q=(NR-r)/(r||1e-6);return[-x*q,y-neckY(Math.atan2(x,z-NZ))+.001,-(z-NZ)*q]},(x,y)=>y<HEM&&Math.abs(x)<.32?[0,y-HEM,0]:null,(x,y)=>{const t=along(x,y)-CUFF;return t>0&&Math.abs(x)>(HK?.42:.32)&&y>(HK?.9:1.12)?[Math.sign(x)*A[0]*t,A[1]*t,0]:null}]});
+ if(VN){skin.push({made:VN.strip(-.002,.0165,.0065),line:false,lo:[0,0,0],hi:[1,1,1],s:.02,bones:['chest'],w:teeW,c:0xedab1a,pid:21});skin.push({made:VN.strip(.0165,.029,.0045),line:false,lo:[0,0,0],hi:[1,1,1],s:.02,bones:['chest'],w:teeW,c:0x2b2566,pid:21})}
+ else skin.push({made:rib,line:false,lo:[-.115,1.64,-.105],hi:[.115,1.78,.12],s:.02,bones:['chest'],w:teeW,c:o.tee,pid:21});
  // ----- jorts: straight wide legs to the knee, cut square, with daylight between them -----
  const LEG=.47,hips=tube([[.88,.2,.13],[.97,.186,.112],[1.03,.165,.095],[1.2,.15,.08]],2.6),pant=sx=>tube([[.3,.119,.128],[.47,.116,.126],[.75,.11,.124],[.9,.103,.122],[1.0,.09,.1]],2.7,y=>sx*(.139-.034*clamp((y-.47)/.5,0,1)));
  const pl=pant(1),pr=pant(-1),jort=(x,y,z)=>{const h=Math.max(hips(x,y,z),.88-y,y-1.04),l=Math.max(Math.min(pl(x,y,z),pr(x,y,z)),y-.98);return U(.03,()=>h,()=>l)(0,0,0)};
@@ -465,8 +506,16 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  const lock=(a,y,l,r,k)=>{const s=Math.sin(a),c=-Math.cos(a);return C([s*.135,y,.012+c*.14],[s*(.15+k),y-l,.014+c*(.155+k)],r,r*.42)};
  skin.push({f:U(.014,...[1,-1].flatMap(q=>[lock(q*1.28,1.985,.07,.022,0),lock(q*1.95,1.965,.075,.03,.008),lock(q*2.3,1.955,.1,.034,.012),lock(q*2.7,1.945,.105,.035,.008)]),lock(3.14,1.94,.11,.036,.014),O([0,1.95,.05],[.13,.06,.115])),lo:[-.21,1.79,-.13],hi:[.21,2.03,.24],s:.0135,bones:['head'],c:HAIR,dy:BODY.HEAD_DROP});
  skin.push({f:BEANIE.f,lo:[-.19,1.93,-.2],hi:[.19,2.21,.22],s:.0165,bones:['head'],c:0x17161a,dy:BODY.HEAD_DROP,pid:10});
- const paint=`if(pid==10.0){if(vBind.y<1.965-.2*vBind.z)diffuseColor.rgb=vec3(.62,.05,.05);}
- else if(pid==1.0){float ct=(abs(vBind.x)-.245)*.62-(vBind.y-1.61)*.785;vec3 b=diffuseColor.rgb;
+ const paint=`if(pid==10.0){if(vBind.y<1.965-.2*vBind.z)diffuseColor.rgb=${HK?'vec3(.17,.145,.4)':'vec3(.62,.05,.05)'};}
+ else if(pid==1.0){float ct=(abs(vBind.x)-.245)*.62-(vBind.y-1.61)*.785;vec3 b=diffuseColor.rgb;${HK?`
+  {vec3 PU=vec3(.152,.136,.374),SI=vec3(.93,.67,.1);float X=abs(vBind.x),kn=sin(vBind.x*430.)*sin(vBind.y*430.);bool slv=X>.3&&ct>.12;
+   // rings round the hem and both cuffs: purple over gold, twice, with a strip of green between the pairs
+   float h=slv?${CUFF.toFixed(3)}-ct:vBind.y-${HEM.toFixed(3)};if(h>.03&&h<.255){h=mod(h-.03,.13);if(h<.0475)b=SI;else if(h<.095)b=PU;}
+   // shoulder yoke
+   if(!slv||ct<.2){float yk=vBind.y-(1.655-.36*max(0.,X-.09)-.25*max(0.,-vBind.z-.04));yk=min(yk+.0055,.14-ct);if(yk>0.)b=yk>.043?PU:SI;}
+   b*=.95+.07*kn;
+   // bare chest inside the V, darker where the band throws its shadow
+   if(vBind.z<-.005&&vBind.y>${VN.K[0][0].toFixed(4)}){float vy=vBind.y,vl=${VN.K.slice(1).reduceRight((r,q,i)=>`(vy<${q[0].toFixed(4)}?mix(${VN.K[i][1].toFixed(4)},${q[1].toFixed(4)},(vy-${VN.K[i][0].toFixed(4)})/${(q[0]-VN.K[i][0]).toFixed(4)}):${r})`,VN.K[4][1].toFixed(4))};if(X<vl)b=vec3(.735,.535,.39)*(.78+.22*smoothstep(.004,.022,vl-X));}}`:''}
   if(abs(vBind.x)<.3&&vBind.y<1.2){if(abs(vBind.y-${(HEM+.028).toFixed(3)})<.0022)b*=.74;}
   else if(abs(ct-${(CUFF-.026).toFixed(3)})<.0022&&abs(vBind.x)>.32)b*=.74;
   if(!gl_FrontFacing)b*=.5;diffuseColor.rgb=b;}
@@ -485,7 +534,7 @@ function skySpec(name){const o=SKY[name],{cone:C,oval:O,join:U,cut:X}=BODY.sdf,{
  else if(pid==8.0){float X=vBind.x-sign(vBind.x)*.142,tp=.05+.062*smoothstep(0.,1.,(vBind.z+.2)/.17);float u=abs(X)+max(0.,tp-vBind.y)*1.1,c=.0165;
   float ck=mod(floor(u/c+.5)+floor((vBind.z+.3)/c),2.);diffuseColor.rgb=mix(vec3(.93,.9,.82),vec3(.055,.055,.06),ck);}
  else if(pid==9.0){if(abs(vBind.y-.034)<.0022)diffuseColor.rgb=vec3(.08);}`;
- return{tag:-1,skin,body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.07})],paint,decal:()=>BEANIE.worn(),decalMat:BEANIE.mat,print:geo=>shirtPrint(geo,1,.425,.425*1.125,1.635),printMat:shredMat,patch:geo=>shirtPrint(geo,-1,.135,.18,1.525),patchMat:chestMat}}
+ return{tag:-1,skin,longSleeve:HK?{c:o.tee,pid:1,r:.07,off:.67-CUFF}:null,tuck:HK?'pid==6.0?.17*smoothstep(.7,.88,position.y):0.0':'',body:[...BODY.face({skin:SKIN,iris:0x4a3524,brow:HAIR,scowl:.07})],paint,decal:()=>BEANIE.worn(),decalMat:HK?BEANIE.violet:BEANIE.mat,print:geo=>HK?shirtPrint(geo,1,.42,.42,1.6):shirtPrint(geo,1,.425,.425*1.125,1.635),printMat:HK?nameMat:shredMat,patch:geo=>HK?shirtPrint(geo,-1,.37,.37,1.585):shirtPrint(geo,-1,.135,.18,1.525),patchMat:HK?crestMat:chestMat}}
 // ---------- the tall one: a lean ballplayer's build. Black ribbed tank, huge 90s jeans stacking on two-tone slip-ons, choppy dark fringe, stubble ----------
 const TALL={tallboy:{tank:0x17171b,denim:0x34588f,shoe:0xb0202b,sole:0xf5f2ea}};
 const tattooMat=(()=>{let m=null;return()=>{if(m)return m;const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');x.strokeStyle='#1b1d22';x.lineCap=x.lineJoin='round';
@@ -714,4 +763,4 @@ function make(name,colour){if(!CAST[name]&&!FIT[name]&&!SKY[name]&&!TALL[name]&&
  // the bots carry the rifle on their back when it isn't in their hands
  if(S.slung){const s=o.slung=new THREE.Mesh(gunGeo(0),gunMat);s.castShadow=true;s.scale.setScalar(.85);s.position.set(-.14,.25,S.slung);s.rotation.order='ZYX';s.rotation.set(0,Math.PI/2,.95);s.visible=false;o.body.hook.add(s)}
  o.char=name;if(S.extra)S.extra(o);BODY.pose(o,.016,0,{hands:BODY.GRIP[0]});return o}
-return{make,spec,BEANIE,names:{potsticker:'Chumlee',potstickerG:'Chumlee',robo:'No Robo',nomad:'Dune Nomad',nomadW:'Dune Nomad',amethyst:'Amethyst',redskies:'Red Skies',pj:'PJ',pjB:'PJ',pjC:'PJ',skyshred:'Sky Shred',skyshredB:'Sky Shred',tallboy:'Pot'}}})();
+return{make,spec,BEANIE,names:{potsticker:'Chumlee',potstickerG:'Chumlee',robo:'No Robo',nomad:'Dune Nomad',nomadW:'Dune Nomad',amethyst:'Amethyst',redskies:'Red Skies',pj:'PJ',pjB:'PJ',pjC:'PJ',skyshred:'Sky Shred',skyshredB:'Sky Shred',skyshredH:'Sky Shred',tallboy:'Pot'}}})();

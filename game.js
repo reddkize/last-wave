@@ -666,6 +666,7 @@ function fpArms(on){
   // the sleeves are built in the character's own rest-pose space and wear its real body material (same shader, so camo, gilding and other
   // animated skins show on the arms exactly as they do in third person); the same sampled colour and shading values as the real forearm
   const sample=bone=>{let best=-1,bw=0;for(let v=0;v<si.length/4;v++){for(let k=0;k<4;k++){if(si[v*4+k]===bone&&sw[v*4+k]>bw){bw=sw[v*4+k];best=v}}}return best},aux=og.attributes.aux;
+  const LS=SKINS.spec(me.char).longSleeve,LC=LS&&new THREE.Color(LS.c); // a loose long sleeve: its cloth hangs on its own bones, so it is not found on the forearm. Its colour, piece and cuff come from the character
   const bm=me.body.mesh.material,ink=BODY.ink,ms=[],tubes=[],cuffs=[],inks=[],rest=[];
   for(let s=0;s<2;s++){
    const fi=sample(s?ID.farmL:ID.farmR),hi=sample(s?ID.handL:ID.handR),J=BODY.J,nm=s?'L':'R',E=J['farm'+nm],H=J['hand'+nm];
@@ -675,13 +676,14 @@ function fpArms(on){
    const pos0=og.attributes.position,ax=dr.clone(),ux=Math.abs(ax.y)<.9?V().set(0,1,0).cross(ax).normalize():V().set(1,0,0).cross(ax).normalize(),wx=V().crossVectors(ax,ux),FV=[];let tmax=.01;
    for(let v=0;v<si.length/4;v++){let w=0;for(let k=0;k<4;k++)if(si[v*4+k]===(s?ID.farmL:ID.farmR))w+=sw[v*4+k];if(w<.5)continue;
     const dx=pos0.getX(v)-Wr.x,dy=pos0.getY(v)-Wr.y,dz=pos0.getZ(v)-Wr.z,t=dx*ax.x+dy*ax.y+dz*ax.z,a=Math.atan2(dx*wx.x+dy*wx.y+dz*wx.z,dx*ux.x+dy*ux.y+dz*ux.z);FV.push([t,a,v]);if(t>tmax)tmax=t}
-   const make=(len,r0,r1,vi)=>{const geo=new THREE.CylinderGeometry(r1,r0,len,14,1,false);geo.translate(0,len/2,0);geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(qr));geo.translate(Wr.x,Wr.y,Wr.z);
+   const make=(len,r0,r1,vi,off=0)=>{const geo=new THREE.CylinderGeometry(r1,r0,len,14,1,false);geo.translate(0,len/2+off,0);geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(qr));geo.translate(Wr.x,Wr.y,Wr.z);
     const n=geo.attributes.position.count,c=new Uint8Array(n*3),a2=new Float32Array(n*3),gp=geo.attributes.position;
     for(let i=0;i<n;i++){let v=vi;if(FV.length&&len>.2){const dx=gp.getX(i)-Wr.x,dy=gp.getY(i)-Wr.y,dz=gp.getZ(i)-Wr.z,t=Math.min(tmax,dx*ax.x+dy*ax.y+dz*ax.z),a=Math.atan2(dx*wx.x+dy*wx.y+dz*wx.z,dx*ux.x+dy*ux.y+dz*ux.z);let bd=1e9;for(const f of FV){let da=Math.abs(f[1]-a);if(da>Math.PI)da=2*Math.PI-da;const d=(f[0]-t)*(f[0]-t)+(da*.05)*(da*.05);if(d<bd){bd=d;v=f[2]}}}
+     if(LS&&len>.2){c[i*3]=LC.r*255;c[i*3+1]=LC.g*255;c[i*3+2]=LC.b*255;a2[i*3]=1;a2[i*3+2]=LS.pid/32;continue}
      c[i*3]=col.getX(v);c[i*3+1]=col.getY(v);c[i*3+2]=col.getZ(v);a2[i*3]=aux.getX(v);a2[i*3+1]=aux.getY(v);a2[i*3+2]=aux.getZ(v)}
     geo.setAttribute('color',new THREE.BufferAttribute(c,3,true));geo.setAttribute('aux',new THREE.BufferAttribute(a2,3));return geo};
    const mat=bm.clone();mat.skinning=false;mat.needsUpdate=true;const im=ink.clone();im.skinning=false;im.needsUpdate=true;
-   const gt=make(.8,.04,.05,fi),gc=make(.07,.047,.047,hi),t=new THREE.Mesh(gt,mat),c=new THREE.Mesh(gc,mat),ti=new THREE.Mesh(gt,im),ci=new THREE.Mesh(gc,im);
+   const gt=LS?make(.8,LS.r,.052,fi,LS.off):make(.8,.04,.05,fi),gc=make(.07,LS?.04:.047,LS?.04:.047,hi),t=new THREE.Mesh(gt,mat),c=new THREE.Mesh(gc,mat),ti=new THREE.Mesh(gt,im),ci=new THREE.Mesh(gc,im);
    for(const m of[t,c,ti,ci]){m.frustumCulled=false;me.g.add(m);ms.push(m)}tubes.push([t,ti]);cuffs.push([c,ci]);rest.push({Wr,dr})}
   // a forearm tattoo: his real arm is hidden in this view, so the same drawing goes on the left sleeve, on the side that faces you
   let art=null;const am=SKINS.spec(me.char).sleeveArt;if(am){const L=.35,a0=.98,t0=.085,n=[12,10],g=new THREE.BufferGeometry(),p=[],no=[],uv=[],ix=[];

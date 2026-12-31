@@ -10,7 +10,7 @@ function botPeers(){const L=net.lobby?net.lobby.peers():[];
  const h=L.find(p=>p.presence&&p.presence.h),B=h&&h.presence.BOTS;
  return Array.isArray(B)?B.filter(b=>b&&typeof b.id==='string'&&b.id.startsWith('bot:')).slice(0,BOT_MAX).map(b=>({peer:b.id,sameTab:false,bot:true,presence:b})):[]}
 const botRoom=()=>net.role==='host'&&(hostPeer()?.presence.mode||net.mode)==='ffa'&&!net.match;
-function botCharacters(){const k=['potsticker','robo','nomad','redskies','pj','pjB','pjC','skyshred','skyshredB','tallboy'].filter(c=>SKINS.names[c]);return k}
+function botCharacters(){const k=['potsticker','robo','nomad','redskies','pj','pjB','pjC','skyshred','skyshredB','skyshredH','tallboy'].filter(c=>SKINS.names[c]);return k}
 // where a bot's round ends up, so everyone draws the same line: on you when it lands, past you into the wall when it does not
 function botTrace(b,t,lands,head){const o=botEye(b.p).clone(),e=new THREE.Vector3(t.p.x,t.p.y+(head?1.85:1.2),t.p.z);if(!lands){e.x+=(Math.random()<.5?-1:1)*(.55+Math.random()*.6);e.y+=(Math.random()-.4)*.9;const d=e.sub(o).normalize();e.copy(o).addScaledVector(d,rayWorld(o,d,90))}return[[b.shots,0,lands?head?2:1:0,...e.toArray().map(v=>Math.round(v*100)/100)]]}
 function botNew(){const used=new Set(net.bots.map(b=>b.id));let n=1;while(used.has('bot:'+n))n++;const id='bot:'+n,cs=botCharacters(),b={id,n,p:V(),yaw:0,vy:0,alive:true,hp:duelHP(),sh:duelSH(),prot:0,respawn:0,cool:0,burst:0,side:1,turnT:0,shots:0,applied:{},tm:0,pace:.92+Math.random()*.2,range:7+Math.random()*6,stuck:0,
