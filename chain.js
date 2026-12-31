@@ -15,7 +15,7 @@ const CHAIN=(()=>{const N=18,LEN=.66,PITCH=LEN/(N-1),G=24,DRAG=2.2,A=[.138,.95,-
  const oval=(dx,dz,w,d)=>Math.pow(Math.pow(Math.abs(dx)/w,2.35)+Math.pow(Math.abs(dz)/d,2.35),1/2.35);
  const D=V3(),O=V3(),X_=V3(),M=new THREE.Matrix4();
  function step(o,dt){const c=o.body.chain,S=c.sim,r=o.body.rig,m=r.boneMatrices,g=o.g,P=g.position,k=g.scale.x||1,cs=Math.cos(g.rotation.y),sn=Math.sin(g.rotation.y),I=BODY.ID,HIP=I.hips,TH=I.thighR;
-  if(o.body.lod>1||!c.visible){S.on=false;c.children[0].visible=c.children[1].visible=o.body.lod<2;if(o.body.lod>1)return}else c.children[0].visible=c.children[1].visible=true;
+  if(o.body.lod>1||!c.visible&&!c.live){S.on=false;c.children[0].visible=c.children[1].visible=o.body.lod<2;if(o.body.lod>1)return}else c.children[0].visible=c.children[1].visible=true;
   const x=S.x,v=S.v,old=S.o,world=(q,j)=>{q[j]=P.x+(cs*T[0]+sn*T[2])*k;q[j+1]=P.y+T[1]*k;q[j+2]=P.z+(-sn*T[0]+cs*T[2])*k},home=(a,b,d)=>{a-=P.x;b-=P.y;d-=P.z;T[0]=(cs*a-sn*d)/k;T[1]=b/k;T[2]=(sn*a+cs*d)/k};
   const a0=S.a.slice(),b0=S.b.slice();apply(m,HIP,...A);world(S.a,0);apply(m,HIP,...B);world(S.b,0);const far=Math.hypot(S.a[0]-a0[0],S.a[1]-a0[1],S.a[2]-a0[2]);
   if(!S.on||far>1.6){for(let i=0;i<N;i++){const u=i/(N-1),s=Math.sin(u*Math.PI);apply(m,HIP,A[0]+(B[0]-A[0])*u+.15*s,A[1]+(B[1]-A[1])*u-.31*s,A[2]+(B[2]-A[2])*u);world(x,i*3)}v.fill(0);S.on=S.fresh=true;a0.set(S.a);b0.set(S.b)}

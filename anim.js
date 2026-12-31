@@ -133,6 +133,7 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
  const mid=st===1?.34:st===2?.3:st===18?.12:0,lift=st===1?-.2*Math.sin(p*Math.PI):st===2?.36*Math.pow(Math.sin(p*Math.PI),1.3)-.3*Math.exp(-Math.pow((p-.17)/.1,2))-.26*Math.exp(-Math.pow((p-.86)/.09,2)):st===18?.46*Math.pow(Math.sin(Math.max(0,Math.min(1,(p-.08)/.84))*Math.PI),.9)-.14*Math.exp(-Math.pow((p-.06)/.06,2))-.02*Math.exp(-Math.pow((p-.94)/.07,2)):0;
  if(st===18&&p>.6)a.tail=[turn-Math.PI*2,lift];
  _P.set(0,mid,0).applyQuaternion(spin);b.position.set(-_P.x,py+mid-_P.y+lift,-_P.z);
+ (o.spin||(o.spin=new THREE.Quaternion())).copy(spin);(o.spinAt||(o.spinAt=new THREE.Vector3())).set(0,py+mid+lift,0); // the turn and what it turns about: first person shows a smaller one (fpbody.js)
  const [l0,l1]=o.legs;l0.rotation.set(c.h0+.5*L,c.hy+c.y0,c.z0);l1.rotation.set(c.h1+.5*L,c.hy+c.y1,c.z1);
  a.seat=(a.seat||0)+(seat-(a.seat||0))*ease(26);if(a.seat<.002)a.seat=0;
  o.knees[0].rotation.x=c.k0-.95*L;o.knees[1].rotation.x=c.k1-.95*L;

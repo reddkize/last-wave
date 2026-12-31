@@ -390,7 +390,7 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
    va.lerp(vb,freeK)}
   vm.set(0,0,-1);if(!act)vm.applyQuaternion(gun.quaternion);if(x.palm&&!k)vm.copy(x.palm);vm.applyQuaternion(bq);
   if(dead){vb.set(sx*(.55+.12*fs*sx),.25,.12*sx*fs).applyQuaternion(r.q[2]).add(r.pos[2]);va.lerp(vb,smooth(dead*1.4))}
-  va.sub(r.pos[0]);if(p.fresh)p.hand[k].copy(va);else p.hand[k].lerp(va,ease(tumble?60:swap!==p.swap?20:70));
+  va.sub(r.pos[0]);if(p.fresh)p.hand[k].copy(va);else p.hand[k].lerp(va,x.snap&&tumble?1:ease(tumble?60:swap!==p.swap?20:70));
   // the elbow: out to the side for the arm behind a stock, down for the arm under the barrel
   if(H.long&&!act&&!dead)job?vc.set(sx*.42,-1,.1):vc.set(sx*(H.wing||1),-.42,.12);else vc.set(sx*(x.crowd||x.act?.2:.45),-.8,.35);
   if(p.climb>.002&&!(p.vlt&&p.vlt===sx))vc.lerp(vd.set(sx*(.3+.5*CL.up),-1+.5*CL.up,.15+.75*CL.up),p.climb);
