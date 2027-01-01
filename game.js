@@ -42,7 +42,7 @@ const shotMats=[0x4fd84a,0xffd23b,0xff3b2a,0x5cc8ff].map(c=>new THREE.MeshBasicM
 // everybody gets built in the background from the moment the page opens: the first raiders first
 function warmAll(){RAIDERS.warm(-1,bandana);for(let i=0;i<8;i++)BM.warm(i);for(let i=0;i<8;i++)RAIDERS.warm(i,bandana)}
 // every per-life field of the player in one place: a new match and a duel respawn both start from it
-const freshP=()=>({weapon:loadout()[0],mag:WEAPONS.map((w,i)=>msize(i)),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,back:false,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],rocket:0,streak:0,drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,kn:false,rv:0,wallFlip:null,anim:0,tased:null,down:0,caught:null,held:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
+let lives_=0;const freshP=()=>({born:++lives_,swapT:0,relWait:false,twirlAt:0,weapon:loadout()[0],mag:WEAPONS.map((w,i)=>msize(i)),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,back:false,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],rocket:0,streak:0,drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,kn:false,rv:0,wallFlip:null,anim:0,tased:null,down:0,caught:null,held:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
 function resetMatch(spawnAt){setTimeout(()=>ANN.warm(),0);whirl(null,false);sirenStop();foes.splice(0).forEach(f=>{scene.remove(f.g);BODY.free(f)});shots.splice(0).forEach(s=>scene.remove(s.m));
  P.p.copy(spawnAt||startAt());P.vel.set(0,0);Object.assign(P,freshP());P.mantle=null;
  showWeapon(me,P.weapon);clearCorpses();heard=0;hkills=hheard=0;bossDone=true;bossWait=2;bossLeft=0;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;chiefSeen=false;clearAbilities();henReset();lastYaw=0;wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
@@ -222,9 +222,9 @@ const falloff=(d,near,far,min)=>d<=near?1:d>=far?min:1-(1-min)*(d-near)/(far-nea
 const power=(w,d,head,legs)=>w.dmg*(head?w.head:legs?w.legs||1:1)*falloff(d,w.near,w.far,w.min);
 // One in the Chamber: there is nothing to reload with. A kill of any kind puts the one bullet back, ready to fire at once
 function chamberKill(){if(ffaSub()!=='chamber'||!P.alive)return;P.mag[1]=1;P.ready[1]=0;if(P.weapon===1)P.cool=0;reloadRound(1,true)}
-function reload(){const w=WEAPONS[P.weapon];if(ffaSub()==='chamber'){if(!P.mag[1]&&P.weapon===1&&P.cool<=0){P.cool=.2;beep(1500,.025,'square',.05,900)}return}if(!P.down&&!P.mantle&&!P.rev&&!P.tased&&w.size&&!P.reload&&P.mag[P.weapon]<msize(P.weapon)){P.reload=w.reload;P.twirl=0;reloadStart(P.weapon)}}
-function pickWeapon(i){if(i===P.weapon||i===undefined||i===ROCKET&&!P.rocket)return;SWAP.picked(P.weapon,i);if(P.weapon!==KNIFE)P.lastGun=P.weapon;P.strike=null;P.weapon=i;P.reload=0;P.tapped=false;P.cool=Math.max(.3076,(P.ready[i]||0)-T);// weapon swap (.2875 s before, now 7% slower); swapping never skips a gun's delay
- stopReload();P.twirl=0;beep(700,.05,'triangle',.05,300);if(i===1)twirl();if(i!==KNIFE&&!P.mag[i])reload()}
+function reload(){const w=WEAPONS[P.weapon];if(ffaSub()==='chamber'){if(!P.mag[1]&&P.weapon===1&&P.cool<=0){P.cool=.2;beep(1500,.025,'square',.05,900)}return}if(!P.down&&!P.mantle&&!P.rev&&!P.tased&&w.size&&!P.reload&&P.mag[P.weapon]<msize(P.weapon)){if(T<P.swapT){P.relWait=true;return}P.relWait=false;P.reload=w.reload;P.twirl=0;reloadStart(P.weapon)}}
+function pickWeapon(i){if(i===P.weapon||i===undefined||i===ROCKET&&!P.rocket)return;SWAP.picked(P.weapon,i);if(P.weapon!==KNIFE)P.lastGun=P.weapon;P.strike=null;P.weapon=i;P.reload=0;P.tapped=false;const t_=SWAP.time(i);P.swapT=T+t_;P.relWait=false;P.twirlAt=0;P.cool=Math.max(t_,(P.ready[i]||0)-T);// weapon swap: see yy.js; swapping never skips a gun's delay
+ stopReload();P.twirl=0;beep(700,.05,'triangle',.05,300);if(i===1)P.twirlAt=T+t_*.42;if(i!==KNIFE&&!P.mag[i])reload()}
 function switchWeapon(step){const o=carried();if(P.weapon===KNIFE)return pickWeapon(o.includes(P.lastGun)?P.lastGun:o[0]);if(o.length<2&&o[0]===P.weapon)return SWAP.solo();pickWeapon(o[(o.indexOf(P.weapon)+step+o.length)%o.length])}
 // automatic weapons fire while held; the others once per press
 function useWeapon(){if(P.prot>0&&ffaOn()){P.tapped=false;return} // Free For All: no firing while you are spawn-protected
@@ -266,6 +266,7 @@ let punch=0; // the camera takes the impact
 const turn=(v,a)=>{const c=Math.cos(a),s=Math.sin(a);v.set(v.x*c+v.y*s,-v.x*s+v.y*c)}; // same sense as yaw
 
 function stepPlayer(dt){if(P.offM&&!P.mantle)offWall();
+ if(T>=P.swapT&&P.relWait){P.relWait=false;reload()}if(P.twirlAt&&T>=P.twirlAt){P.twirlAt=0;if(P.weapon===1&&!P.reload)twirl()} // a reload asked for during a swap starts once the gun is up
  P.cool-=dt;P.rest+=dt;P.hurtAt+=dt;
  if(P.reload){P.reload-=dt;if(P.reload<=0){const w=WEAPONS[P.weapon];
   if(w.each){P.mag[P.weapon]++;reloadRound(P.weapon,P.mag[P.weapon]===msize(P.weapon));P.reload=P.mag[P.weapon]<msize(P.weapon)?w.reload+P.reload:0}
@@ -345,6 +346,7 @@ function poseMe(dt){me.moved=true;const off_=P.roll>0&&P.wallFlip!==null,turned=
  // the body swings into a slide or roll over a few frames; looking around stays instant
  me.swing=(me.swing===undefined?0:me.swing)*Math.exp(-18*dt);if(P.mantle)me.swing=0;if(turned!==me.turned){const ry=me.ry===undefined?me.g.rotation.y:me.ry;me.swing=Math.atan2(Math.sin(ry-face),Math.cos(ry-face));me.turned=turned}
  me.ry=face+me.swing;me.g.rotation.set(0,me.ry,0);
+ if(me.born!==P.born){me.born=P.born;me.swp=null} // a new life starts with the gun already up
  const wv=me.wv=SWAP.see(me,P.weapon,yyN,dt);me.swFP=!!(cfg.fp&&!CINE.on&&state==='play'&&P.alive&&!P.kn);
  const armed=P.weapon!==KNIFE&&!P.down,kick=armed?Math.max(0,Math.min(1,(flashSpread-.45)/.55)):0;
  me.knife=wv===KNIFE&&!P.down;me.strike=me.knife&&P.strike?Math.max(.01,Math.min(1,P.strike.t/MELEE.time)):0;
