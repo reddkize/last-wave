@@ -31,17 +31,17 @@ function Kit(){let _wn=0;const pos=[],nor=[],col=[],c=new THREE.Color(),w=new TH
 // ratio of the two distances. That ratio depends on how far away the gun is held, so `fitIrons` refits the square when your FOV, gun size or window shape changes
 const AIM_D=1.05,fitted=[],squeeze=(D,o)=>(D-o.near-o.span)/(D-o.near);let fitAt=0;
 function fitIrons(D){if(Math.abs(D-fitAt)<1e-4)return;fitAt=D;for(const o of fitted){const p=o.g.attributes.position,q=squeeze(D,o)/o.q;if(!(q>.3&&q<2))continue;for(let i=0;i<o.b-o.a;i++)p.setXY(o.a+i,o.x[i*3]*q,o.y+(o.x[i*3+1]-o.y)*q);p.needsUpdate=true}}
-function irons(k,style,y,[bu,bt],[fu,r,ft]){const S=IRON[style],hex=S.hex,t=S.t,wide=WIDE[S.gun],fit={near:SIGHT[S.gun][2],span:(fu-bu-.012)*S.size,y,a:k.at()},q0=fit.q=squeeze(1.282,fit);if(wide)r=(wide/2-t)/q0-.0039;const gap=(r+.0039)*q0,F=y-gap-.0016,top=y+gap*S.up;
+function irons(k,style,y,[bu,bt],[fu,r,ft]){const S=IRON[style],hex=S.hex,t=S.t,wide=WIDE[S.gun],fit={near:SIGHT[S.gun][2],span:(fu-bu-.012)*S.size,y,a:k.at()},q0=fit.q=squeeze(1.282,fit);const wire=S.wire||.0021,th=S.wire?.0016:.0032;if(wide)r=(wide/2-t)/q0-wire*1.857;const gap=(r+wire*1.857)*q0,F=y-gap-th/2,top=y+gap*S.up;
  // each plate is cut from its side view
  for(const d of[-1,1]){const s=new THREE.Shape();S.plate(F,top).forEach(([u,v],i)=>i?s.lineTo(u,v):s.moveTo(u,v));const g=new THREE.ExtrudeGeometry(s,LITE?{depth:t,bevelEnabled:false}:{depth:t-.0016,bevelEnabled:true,bevelThickness:.0008,bevelSize:.0008,bevelOffset:-.0008,bevelSegments:1});g.translate(0,0,-t/2);g.rotateY(Math.PI/2);
   const a=g.attributes.position;for(let i=0;i<a.count;i++)a.setX(i,a.getX(i)+d*(gap+t/2));g.translate(0,0,-bu);k.add(g,hex)}
- const w=(gap+t)*2;k.box(hex,bu+.003,F,.02,.0032,w-.001);if(S.bead)for(const s of[-1,1])k.box(...S.bead(bu,y,s*(gap+t/2)));fit.b=k.at();if(!LITE)k.rear=fit;S.foot(k,bu,F,bt,w,gap,y,top);
- hood(k,y,fu,r,ft)}
+ const w=(gap+t)*2;k.box(hex,bu+.003,F,.02,th,S.wire?w:w-.001);if(S.bead)for(const s of[-1,1])k.box(...S.bead(bu,y,s*(gap+t/2)));fit.b=k.at();if(!LITE)k.rear=fit;S.foot(k,bu,F,bt,w,gap,y,top);
+ hood(k,y,fu,r,ft,wire)}
 // the front circle with its red-tipped post
-function hood(k,y,fu,r,ft){
- const o=new THREE.TorusGeometry(r+.0018,.0021,LITE?4:7,LITE?10:26);o.scale(1,1,2.6);o.translate(0,y,-fu);k.add(o,GUNMETAL);
+function hood(k,y,fu,r,ft,wire=.0021){const z=wire/.0021;
+ const o=new THREE.TorusGeometry(r+wire*.857,wire,LITE?4:7,LITE?10:26);o.scale(1,1,2.6);o.translate(0,y,-fu);k.add(o,GUNMETAL);
  const b=y-r-.002;k.side(GUNMETAL,[[fu-.02,ft-.006],[fu+.014,ft-.006],[fu+.006,b],[fu-.007,b]],Math.min(.014,r*.75),0,.0015);
- k.box(BLACK,fu,y-r/2-.001,.0045,r-.002,.0026);const tip=new THREE.SphereGeometry(.0029,LITE?5:10,LITE?4:8);tip.translate(0,y,-fu+.0012);k.add(tip,0xff2f14)}
+ k.box(BLACK,fu,y-r/2-.001*z,.0045,r-.002*z,.0026*Math.max(.5,z));const tip=new THREE.SphereGeometry(.0029*Math.max(.55,z),LITE?5:10,LITE?4:8);tip.translate(0,y,-fu+.0012);k.add(tip,0xff2f14)}
 // SMG: a solid block across the back of the receiver, after the user's picture: thin outer walls, two rounded knurled posts inside them, the hood small between the posts.
 // It is exactly as wide as the receiver (RW) and its back is flush with the receiver's back, so seen down the sights the two edges run into each other
 function blockSight(k,y){const RW=.062,W=RW/2,back=-.09,base=.0895,floor=y-.0225,wall=.0046,n=LITE?2:6,P=Math.PI,
@@ -59,19 +59,19 @@ function blockSight(k,y){const RW=.062,W=RW/2,back=-.09,base=.0895,floor=y-.0225
  k.side(0x1f1f21,[[back+.044,floor-.01],[back+.085,floor-.02],[back+.08,y-.0165],[back+.066,y-.0128],[back+.056,y-.0135]],a*2-.0016,0,.0022);
  if(!LITE)k.pin(EDGE,back+.03,floor+.0003,.0016,.011,0,8)}
 // how wide the whole square is on these guns: as wide as the metal it stands on (the circle follows)
-const WIDE={1:.03,4:.03,8:.03};
+const WIDE={1:.0135,4:.03,8:.03};
 const IRON={
  // shotgun: long ramps that run down into the receiver, brass bead on each
  shotgun:{gun:4,size:.85,hex:GUNMETAL,t:.0048,up:.46,plate:(F,T)=>[[-.014,F-.002],[.082,F-.002],[.05,F+.007],[.016,T-.006],[.008,T],[-.004,T],[-.009,T-.006]],
   foot(k,u,F,b,w,gap,y){k.side(GUNMETAL,[[u-.022,b-.004],[u+.1,b-.004],[u+.07,F],[u-.008,F]],.016,0,.002)},bead:(u,y,x)=>[GOLD,u-.0125,y-.004,.003,.0042,.0036,x]},
- // revolver: two slim horns swept back like the hammer spur, on a narrow strap
- revolver:{gun:1,size:.95,hex:GUNMETAL,t:.004,up:.6,plate:(F,T)=>[[.0,F-.002],[.024,F-.002],[.0165,F+.008],[.009,T-.011],[-.001,T-.001],[-.01,T+.002],[-.005,T-.011],[-.001,F+.009]],
-  foot(k,u,F,b,w){k.side(GUNMETAL,[[u-.016,b-.004],[u+.06,b-.004],[u+.022,F],[u-.002,F]],.01,0,.002).pin(GOLD,u+.009,(F+b)/2,.0028,.0115,0,8)}},
+ // revolver: a fine little square, exactly as wide as the strap it stands on, its plates swept back like the hammer spur
+ revolver:{gun:1,size:.95,hex:GUNMETAL,t:.0016,wire:.0008,up:.6,plate:(F,T)=>[[.0,F-.002],[.024,F-.002],[.016,F+.004],[.008,T-.002],[-.004,T+.0006],[-.004,T-.003],[-.001,F+.003]],
+  foot(k,u,F,b,w){k.side(GUNMETAL,[[u-.016,b-.004],[u+.06,b-.004],[u+.022,F],[u-.002,F]],.0135,0,.0015).pin(GOLD,u+.009,(F+b)/2,.0028,.0142,0,8)}},
  // P228: thin steel fins with a hard angled cut, white dots, on a dovetail across the slide
  p228:{gun:8,size:.95,hex:0x8a93a0,t:.004,up:.4,plate:(F,T)=>[[-.009,F-.002],[.018,F-.002],[.018,F+.007],[.006,T],[-.009,T]],
   foot(k,u,F,b,w,gap,y){k.side(MATTE,[[u-.016,b-.003],[u+.024,b-.003],[u+.016,F],[u-.008,F]],.012,0,.0015).box(SHADE_,u+.004,b+.002,.022,.005,.03)},bead:(u,y,x)=>[0xf0efe8,u-.0098,y-.003,.0022,.0036,.003,x]}};
 // where the eye line goes through each gun: [height, forward, how much closer than usual the gun is held when aimed]. Guns with irons use the tip of the front post
-const SIGHT={0:[.205,.046,.2575],1:[.126,.3,.08],3:[.1335,.235,.28],4:[.123,.6,-.02],7:[.1395,-.012,.62],8:[.121,.14,.26]};
+const SIGHT={0:[.1991,.046,.2575],1:[.1175,.3,.08],3:[.1335,.235,.28],4:[.123,.6,-.02],7:[.1395,-.012,.62],8:[.121,.14,.26]};
 function rifleMag(k){k
   .side(GUNMETAL,[[.092,-.05],[.178,-.05],[.186,-.12],[.204,-.19],[.235,-.268],[.152,-.292],[.122,-.21],[.104,-.13]],.046)
   .side(EDGE,[[.118,-.06],[.128,-.06],[.142,-.16],[.18,-.27],[.17,-.273],[.132,-.165]],.052,0,0).side(EDGE,[[.152,-.06],[.162,-.06],[.176,-.155],[.214,-.262],[.204,-.265],[.166,-.16]],.052,0,0)
@@ -98,8 +98,8 @@ function rifleGeo(noMag){const k=Kit();if(!noMag)rifleMag(k);
  // sight window: square on top, rounded at the bottom, nothing in it
   .box(GUNMETAL,.035,.128,.135,.03,.07).box(EDGE,.035,.114,.15,.008,.05).pin(EDGE,.07,.128,.013,.02,.038).pin(EDGE,.005,.128,.013,.02,.038)
   .box(BLACK,-.09,.096,.05,.012,.075).box(GOLD,.075,.128,.012,.012,.064);
- {const Y=SIGHT[0][0],path=(s,w,t,b,r)=>{s.moveTo(-w,Y+t);s.lineTo(w,Y+t);s.lineTo(w,Y-b+r);const n=LITE?4:12;for(let i=1;i<=n;i++){const a=-i/n*Math.PI/2;s.lineTo(w-r+Math.cos(a)*r,Y-b+r+Math.sin(a)*r)}for(let i=0;i<=n;i++){const a=-Math.PI/2-i/n*Math.PI/2;s.lineTo(-w+r+Math.cos(a)*r,Y-b+r+Math.sin(a)*r)}s.lineTo(-w,Y+t);return s},
-   frame=(c,e,d,z)=>{const s=path(new THREE.Shape(),.04+e,.059+e,.059+e,.034+e);s.holes.push(path(new THREE.Path(),.04,.059,.059,.034));const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-.046-d/2+z);k.add(g,c)};
+ {const Y=SIGHT[0][0],H=.0531,path=(s,w,t,b,r)=>{s.moveTo(-w,Y+t);s.lineTo(w,Y+t);s.lineTo(w,Y-b+r);const n=LITE?4:12;for(let i=1;i<=n;i++){const a=-i/n*Math.PI/2;s.lineTo(w-r+Math.cos(a)*r,Y-b+r+Math.sin(a)*r)}for(let i=0;i<=n;i++){const a=-Math.PI/2-i/n*Math.PI/2;s.lineTo(-w+r+Math.cos(a)*r,Y-b+r+Math.sin(a)*r)}s.lineTo(-w,Y+t);return s},
+   frame=(c,e,d,z)=>{const s=path(new THREE.Shape(),.04+e,H+e,H+e,.034+e);s.holes.push(path(new THREE.Path(),.04,H,H,.034));const g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false});g.translate(0,0,-.046-d/2+z);k.add(g,c)};
   frame(GUNMETAL,.0085,.05,0);if(!LITE)frame(EDGE,.0025,.003,.0262)}
  // ejection port with dust cover, charging handle, selector, mag release, bolt release
  k.box(BLACK,.075,.05,.1,.03,.004,.0355).box(EDGE,.075,.068,.1,.004,.006,.0357).pin(EDGE,.03,.052,.004,.008,.0365)
@@ -278,7 +278,14 @@ function longGeo(){const k=Kit(),ring=(hex,u,y,r,t)=>{const g=new THREE.TorusGeo
   .tube(SHADE_,.95,1.045,.062,.0265).tube(RIB_,.946,.956,.062,.029).tube(RIB_,1.035,1.047,.062,.0285).tube(BLACK,1.044,1.05,.062,.0125);
  for(const s of[-1,1])for(let u=.973;u<1.03;u+=.021)k.box(BLACK,u,.062,.009,.03,.004,s*.0255);for(let u=.973;u<1.03;u+=.021)k.box(BLACK,u,.0875,.009,.004,.024);
  // iron sights: a big ring at the back, guarded post at the front, both on the same line
- k.box(SHADE_,-.012,.098,.04,.014,.032).box(PLATE_,-.012,.106,.016,.01,.02).box(SHADE_,.915,.0965,.034,.043,.018).box(BLACK,.915,.1255,.006,.026,.005).box(GOLD,.9135,.136,.003,.005,.005);ring(SHADE_,-.012,SIGHT[7][0],.029,.005);
+ k.box(SHADE_,-.012,.098,.04,.014,.032).box(PLATE_,-.012,.106,.016,.01,.02).box(SHADE_,.915,.0965,.034,.043,.018).box(BLACK,.915,.1255,.006,.026,.005).box(GOLD,.9135,.136,.003,.005,.005);
+ // the ring: a thin flat band, deep along the barrel, with three fine index marks inside and hard lugs at its shoulders, held by two slim struts
+ {const Y=SIGHT[7][0],mid=.029,h=.0016,c=0x3b424c,s=new THREE.Shape(),hole=new THREE.Path(),N=LITE?14:48,out=a=>{const q=Math.abs(((a*57.2958+360)%90)-45);return mid+h+(q<7?.0017:0)};
+  for(let i=0;i<=N*2;i++){const a=i/(N*2)*Math.PI*2,R=out(a);i?s.lineTo(Math.cos(a)*R,Math.sin(a)*R):s.moveTo(R,0)}for(let i=0;i<=N;i++){const a=-i/N*Math.PI*2,R=mid-h;i?hole.lineTo(Math.cos(a)*R,Math.sin(a)*R):hole.moveTo(R,0)}s.holes.push(hole);
+  const g=new THREE.ExtrudeGeometry(s,{depth:.011,bevelEnabled:false});g.translate(0,Y,.012-.0055);k.add(g,c);
+  if(!LITE){for(const[a,l]of[[0,.0042],[Math.PI/2,.0042],[Math.PI,.0042]]){const g=new THREE.BoxGeometry(l,.0011,.003);g.translate(mid-h-l/2+.0003,0,0);g.rotateZ(a);g.translate(0,Y,.012+.003);k.add(g,c)}}
+  for(const d of[-1,1])k.limb(c,[d*.0135,.103,.012],[d*.0205,Y-.0212,.012],.0032)}
+ k.box(0x3b424c,-.012,.106,.02,.008,.012);
  for(const s of[-1,1])k.box(SHADE_,.915,.1275,.02,.034,.004,s*.0135).pin(BRONZE_,-.012,.106,.0055,.006,s*.013);
  // hammer, loading gate, ejection slot, bolts, side saddle with five rounds
  k.side(SHADE_,[[-.082,.07],[-.066,.084],[-.09,.108],[-.112,.112],[-.108,.1],[-.094,.092]],.013).box(BLACK,.075,.0915,.085,.006,.03).box(RIB_,.05,.0925,.05,.006,.022)
