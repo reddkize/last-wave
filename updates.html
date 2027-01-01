@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Last Wave patch notes</title>
-<meta name="claude:search" content="Patch notes for the browser shooter Last Wave, December 31, 2026 update. A comic-poster page with a play button always in reach, pictures and short clips of the new Team Deathmatch mode, gun sights, sniper glint, movement, SouthWood map, bosses and survivors, and a list of every number that changed. Also called an update page or changelog.">
-<meta name="description" content="What changed in Last Wave on December 31, 2026: Team Deathmatch, new sights, a bigger SouthWood, playable bosses and more.">
+<meta name="claude:search" content="Patch notes for the browser shooter Last Wave, December 31, 2026 update. A comic-poster page with a play button always in reach, pictures and short clips of the new Team Deathmatch mode, gun sights, sniper glint, movement, SouthWood map, bosses, survivors and animated gun skins, and a list of every number that changed. Also called an update page or changelog.">
+<meta name="description" content="What changed in Last Wave on December 31, 2026: Team Deathmatch, new sights, a bigger SouthWood, playable bosses, animated gun skins and more.">
 <meta property="og:title" content="Last Wave: the New Year's Eve update">
 <meta property="og:image" content="https://last-wave.skyler-64b.workers.dev/news-hero.webp">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/black-ops-one@5/400.css">
@@ -46,8 +46,8 @@ figure{margin:0}figcaption{font-size:15px;margin-top:8px}figcaption b{display:bl
 .more{color:#fff6df;font-weight:700;display:inline-block;padding:12px 0}.hint{font-size:15px!important;margin:10px 0 0}@media(hover:none) and (pointer:coarse){.hint{display:none}}
 @media(max-width:760px){.hero::before{background:linear-gradient(0deg,#1c0716 20%,#1c0716d0 52%,#1c071600)}.logo{display:none}.hero{min-height:72vh}.bar{gap:8px}}
 </style>
-<header class="bar"><a class="logo" href="#top">Last Wave</a><nav aria-label="Sections"><a href="#short">In short</a><a href="#modes">Matches</a><a href="#guns">Guns</a><a href="#moves">Movement</a><a href="#southwood">SouthWood</a><a href="#bosses">Bosses</a><a href="#survivors">Survivors</a><a href="#sound">Sound</a><a href="#numbers">Numbers</a><a href="#fixes">Fixes</a></nav><a class="play" data-play href="./">Play</a></header>
-<section class="hero" id="top"><div><h1>The New Year's Eve update</h1><p>Team Deathmatch, a bigger SouthWood, bosses you can play as, new sights on six guns and a sniper glint. December 31, 2026.</p><a class="play" id="go" data-play href="./">Play now</a><a class="more" href="#short">See what changed</a><p class="hint">In a hurry? Press Enter, or A on a controller.</p></div></section>
+<header class="bar"><a class="logo" href="#top">Last Wave</a><nav aria-label="Sections"><a href="#short">In short</a><a href="#modes">Matches</a><a href="#guns">Guns</a><a href="#moves">Movement</a><a href="#southwood">SouthWood</a><a href="#bosses">Bosses</a><a href="#survivors">Survivors</a><a href="#skins">Skins</a><a href="#sound">Sound</a><a href="#numbers">Numbers</a><a href="#fixes">Fixes</a></nav><a class="play" data-play href="./">Play</a></header>
+<section class="hero" id="top"><div><h1>The New Year's Eve update</h1><p>Team Deathmatch, a bigger SouthWood, bosses you can play as, new sights, a sniper glint and five animated gun skins. December 31, 2026.</p><a class="play" id="go" data-play href="./">Play now</a><a class="more" href="#short">See what changed</a><p class="hint">In a hurry? Press Enter, or A on a controller.</p></div></section>
 
 <style>
 .short{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 36px;margin-top:20px}
@@ -55,8 +55,8 @@ figure{margin:0}figcaption{font-size:15px;margin-top:8px}figcaption b{display:bl
 </style>
 <section class="band" id="short"><h2>In short</h2><div class="short">
 <a href="#modes"><h3>Team Deathmatch</h3><p>Up to 4v4, with bots to fill either team.</p></a>
-<a href="#guns"><h3>New sights</h3><p>The red tip stays on your shot, even while you move.</p></a>
-<a href="#guns"><h3>Sniper glint</h3><p>Hard-scoping now gives you away.</p></a>
+<a href="#guns"><h3>New sights and a sniper glint</h3><p>Sights stay on your shot while you move. Hard-scoping gives you away.</p></a>
+<a href="#skins"><h3>Five animated gun skins</h3><p>2,500 coins each, and you can wear them all at once.</p></a>
 <a href="#moves"><h3>Faster on your feet</h3><p>Walk 10% faster, climb quicker, backflip off a wall.</p></a>
 <a href="#southwood"><h3>SouthWood is half again as big</h3><p>Footbridges, wide alleys and outhouses you can climb.</p></a>
 <a href="#bosses"><h3>Play as the bosses</h3><p>Beat one on Hardcore to unlock his look.</p></a>
@@ -136,6 +136,16 @@ figure{margin:0}figcaption{font-size:15px;margin-top:8px}figcaption b{display:bl
 <figure><video src="news-hair.mp4" poster="news-hair.webp" width="640" height="640" muted loop playsinline preload="none"></video><figcaption><b>Hair that moves</b>Every lock on its own weight.</figcaption></figure>
 <figure><button class="zoom"><img src="news-chain2.webp" width="840" height="420" loading="lazy" alt="Close view of the steel wallet chain on light and baggy denim shorts"></button><figcaption><b>Baggier jorts</b>Cargo pocket, worn denim, frayed hem.</figcaption></figure>
 </div></section>
+
+<style>.skins{display:grid;grid-template-columns:repeat(6,1fr);gap:18px;margin-top:28px}.skins figure{grid-column:span 2}.skins figure:nth-child(-n+2){grid-column:span 3}@media(max-width:700px){.skins,.skins figure,.skins figure:nth-child(-n+2){display:block}.skins figure{margin-bottom:22px}}</style>
+<section class="band plum" id="skins"><h2>Five gun skins that move</h2><p>New in the Store at 2,500 coins each, for the five guns that had none. Wear one on every gun at once. They're looks only, and everyone in the match sees them.</p>
+<div class="skins">
+<figure><button class="zoom"><img src="skin-sundown.webp" width="640" height="360" loading="lazy" alt="Sundown, an animated skin for the shotgun"></button><figcaption><b>Sundown</b>Shotgun. A SouthWood sunset rolls down the barrel.</figcaption></figure>
+<figure><button class="zoom"><img src="skin-dropin.webp" width="640" height="360" loading="lazy" alt="Drop In, an animated skin for the revolver"></button><figcaption><b>Drop In</b>Revolver. Sky Shred's flames and checkerboard.</figcaption></figure>
+<figure><button class="zoom"><img src="skin-midnight.webp" width="640" height="360" loading="lazy" alt="Midnight Spell, an animated skin for the sniper"></button><figcaption><b>Midnight Spell</b>Sniper. Stars from Expell A' Milli's robe.</figcaption></figure>
+<figure><button class="zoom"><img src="skin-bloom.webp" width="640" height="360" loading="lazy" alt="Tie-Dye Bloom, an animated skin for the long rifle"></button><figcaption><b>Tie-Dye Bloom</b>Long rifle. The Shroom Shaman's spirals, always turning.</figcaption></figure>
+<figure><button class="zoom"><img src="skin-hightide.webp" width="640" height="360" loading="lazy" alt="High Tide, an animated skin for the p228"></button><figcaption><b>High Tide</b>P228. Canal water, with a mooring pole for a silencer.</figcaption></figure>
+</div><p style="margin-top:24px">Earn coins by playing signed in with Discord. Online matches pay the most, and headshot kills pay double.</p></section>
 
 <section class="band hot" id="sound"><h2>Turn it up</h2><div class="two top"><ul>
 <li><b>Footsteps.</b> Every step is heard from its own direction and sounds duller behind you or through a wall. Crouching is quiet, sprinting is loud.</li>
