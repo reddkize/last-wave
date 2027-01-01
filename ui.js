@@ -69,7 +69,7 @@ ${btn('parkour','PARKOUR<small>Practice your movement · solo or public lobby</s
  else if(name==='pause')h=RANGE.on?(menuSig=lobbySig(RANGE.pauseHTML()),RANGE.pauseHTML()):PARK.on()?PARK.pauseHTML():`<h1>${net.match?'MENU':'PAUSED'}</h1>${net.match?'<p class="note">The match keeps running.</p>':''}<div class="stack">${btn('resume','RESUME')}${btn('gear','LOADOUT',1)}${btn('settings','SETTINGS',1)}${net.match?'':btn('restart','RESTART',1)}${btn('quit','QUIT TO MENU',1)}</div>`;
  if(name==='dead')h=result;if(name==='dname'&&prev!=='dname')setTimeout(()=>{if(screen_==='dname'){welcomeEdited=true;const i=$('gname');if(i&&!usingPad())i.focus()}},0);
  if(name==='settings')h=settingsHTML();
- const f=document.activeElement,key=f&&c.contains(f)?['go','ros','k','letter','sub','lbt','pg','wk','rk','tab','set','toggle','bind','mode','char','gun','map','join','pub','tier','evo','bs','bev','bt','smgskin','item','shield','bot','bbp','bbt'].map(k=>f.dataset[k]!==undefined?`[data-${k}="${f.dataset[k]}"]${f.dataset.v!==undefined?`[data-v="${f.dataset.v}"]`:''}`:'').join(''):'';
+ const f=document.activeElement,key=f&&c.contains(f)?['go','ros','k','letter','sub','lbt','pg','wk','rk','gsk','tab','set','toggle','bind','mode','char','gun','map','join','pub','tier','evo','bs','bev','bt','smgskin','item','shield','bot','bbp','bbt'].map(k=>f.dataset[k]!==undefined?`[data-${k}="${f.dataset[k]}"]${f.dataset.v!==undefined?`[data-v="${f.dataset.v}"]`:''}`:'').join(''):'';
  const was=key?f.getBoundingClientRect():null;if(key)focusAt[prev]=key;c.innerHTML=h;NAV.restore(c,name,prev,key,was);drawCross(true);if(typeof STAGE!=='undefined')STAGE.sync(name)}
 const SHIELD_BG=k=>{if(k==='shaman')return'conic-gradient(#ff4040,#ffd23a,#4ae06a,#3ab0ff,#a060ff,#ff4040)';const c=i=>'#'+((BREAK_COL[SHIELD_KEY[k]]||[0x8fe8ff,0x8fe8ff])[i]).toString(16).padStart(6,'0');return`linear-gradient(90deg,${c(0)} 50%,${c(1)} 50%)`};
 function back(){if(screen_==='gear')return show('pause');if(screen_==='maps'&&mapBack==='browse'){net.error='';return show('browse')}if(screen_==='bosses'&&BOSSUI.up())return;if(screen_==='settings'){saveCfg();show(returnTo)}else if(screen_==='pause')resume();else if(['join','browse','char','maps','bosses','lb','store','battle','events'].includes(screen_)){net.error='';if(screen_==='lb'&&state==='dead')return show('dead');if(screen_==='char'){P.weapon=loadout()[0];showWeapon(me,P.weapon)}show(screen_==='char'&&net.lobby&&!net.match?'lobby':'main')}}
@@ -132,6 +132,7 @@ $('card').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)
  else if(d.gun!==undefined){const i=+d.gun,l=loadout();if(!l.includes(i)){cfg.loadout=[l[1],i];saveCfg()}P.weapon=i;showWeapon(me,i);show('char')}
  else if(d.shield!==undefined){cfg.shieldCol=d.shield;saveCfg();show('char')}
  else if(d.rk!==undefined){ACCT.equip(d.rk)}
+ else if(d.gsk!==undefined){ACCT.equip(d.v,+d.gsk)}
  else if(d.smgskin!==undefined){cfg.smgSkin=d.smgskin;saveCfg();setSmgSkin(me,cfg.smgSkin);show('char')}
  else if(d.char){{const si=Object.entries(ACCT.STORE).find(([id,it])=>it.char===d.char);if(si&&!ACCT.owns(si[0]))return}cfg.character=d.char;if(PJ_FITS[d.char])cfg.pjFit=d.char;CHARSEL.wore(d.char);saveCfg();setCharacter();show('char')}
  else if(d.tab){tab=d.tab;show('settings')}
@@ -180,7 +181,7 @@ $('card').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)
   case'dnsave':ACCT.setDisplay(($('dname')||{}).value||'');break;
   case'buy':ACCT.buy(d.item);break;
   case'equip':ACCT.equip(d.item);break;
-  case'unequip':ACCT.equip('');break;
+  case'unequip':ACCT.equip('',ACCT.STORE[d.item]?.gun);break;
   case'wear':{const it=ACCT.STORE[d.item];if(it&&it.char&&ACCT.owns(d.item)){cfg.character=it.char;saveCfg();setCharacter();show('store')}break}
   case'wearOff':{const it=ACCT.STORE[d.item];cfg.character=(it&&it.base)||'nomad';saveCfg();setCharacter();show('store');break}
   case'lb':LB.open();break;case'lbback':show(state==='dead'?'dead':'main');break;

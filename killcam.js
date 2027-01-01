@@ -14,7 +14,7 @@ const KC=(()=>{const FALL=.9,RATE=.65,LEAD=.8,FOV_KILL=120,FOV_NOW=105,GUN=1.15,
   if(n&&(!n.al||!a.al||Math.hypot(n.p[0]-a.p[0],n.p[2]-a.p[2])>4))k=0;const q=n||a,dy=Math.atan2(Math.sin(q.p[3]-a.p[3]),Math.cos(q.p[3]-a.p[3])),va=a.vw||[0,0],vb=q.vw||va;
   return{p:A.set(a.p[0]+(q.p[0]-a.p[0])*k,a.p[1]+(q.p[1]-a.p[1])*k,a.p[2]+(q.p[2]-a.p[2])*k),yaw:a.p[3]+dy*k,pitch:va[0]+(vb[0]-va[0])*k,ads:va[1],a:a.a,al:a.al,ml:a.ml,tr:a.tr,sp:n&&k!==undefined?Math.hypot(q.p[0]-a.p[0],q.p[2]-a.p[2])/Math.max(.03,q.t-a.t):0}}
  // your own stand-in: you as the others saw you. Made while the match loads, never during play
- function ready(slot){gslot=slot;buf.clear();ghost=mateModel(slot,cfg.character);setSmgSkin(ghost,cfg.smgSkin||'');setRifleSkin(ghost,cfg.rifleSkin||'');ghost.g.visible=false}
+ function ready(slot){gslot=slot;buf.clear();ghost=mateModel(slot,cfg.character);setSmgSkin(ghost,cfg.smgSkin||'');setRifleSkin(ghost,cfg.rifleSkin||'');GUNSKIN.wear(ghost,cfg.gunSkins);ghost.g.visible=false}
  function reset(){stop();buf.clear();arms.clear();if(ghost){scene.remove(ghost.g);if(BODY.free)BODY.free(ghost);ghost=null}}
  const HIT=()=>FFA_RESPAWN-FALL-LEAD,now=()=>t0-(HIT()-rt)*RATE,model=()=>killer===me_()?ghost:net.mates.get(killer)?.o;
  function start(by){const mine=me_();killer=by&&by!=='_'&&net.mates.has(by)&&buf.has(by)?by:mine;if(!ghost)return;

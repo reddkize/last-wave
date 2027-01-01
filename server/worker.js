@@ -77,7 +77,7 @@ const BOARDS={'orig-easy':1,'evo-easy':-1,'coop-easy':1,'survival-easy':1,'orig-
 const BAD=['fuck','shit','cunt','bitch','dick','cock','pussy','nigg','fagg','rape','nazi','hitler','whore','slut','retard','kkk'];
 const LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s'};
 const mode0=m=>String(m.mode||'');
-const STORE={magma:{name:'Magma Vein',price:10000,gun:0},wild:{name:'Wild Side',price:3500,char:'nomadW'}},EARN_MODES=['orig','evo','coop','survival','duel','ffa'],TIER={easy:.75,normal:1,hard:1.25,hardcore:1.5},HOUR_CAP=14000,DAY_CAP=90000;
+const STORE={magma:{name:'Magma Vein',price:10000,gun:0},wild:{name:'Wild Side',price:3500,char:'nomadW'},sundown:{name:'Sundown',price:2500,gun:4},dropin:{name:'Drop In',price:2500,gun:1},midnight:{name:'Midnight Spell',price:2500,gun:5},bloom:{name:'Tie-Dye Bloom',price:2500,gun:7},hightide:{name:'High Tide',price:2500,gun:8}},EARN_MODES=['orig','evo','coop','survival','duel','ffa'],TIER={easy:.75,normal:1,hard:1.25,hardcore:1.5},HOUR_CAP=14000,DAY_CAP=90000;
 const ACCT_API=new Set(['/api/acct','/api/buy','/api/equip','/api/earn','/api/dname']);
 const clean=n=>n.toLowerCase().replace(/[01345 7@$]/g,c=>LEET[c]||'').replace(/[^a-z]/g,'');
 const num=(v,lo,hi)=>typeof v==='number'&&isFinite(v)&&v>=lo&&v<=hi;
@@ -166,9 +166,11 @@ export class Board{
    if(n===u.dn)return J({ok:1,...this.view2(u)});
    this.sql.exec('UPDATE u SET dn=?,dnc=? WHERE did=?',n,now,u.did);this.sql.exec('UPDATE p SET dn=? WHERE did=?',n,u.did);
    return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
-  if(p==='/api/buy'&&req.method==='POST'){const it=STORE[m.item];if(!it)return J({err:'bad'},400);const own=u.owned?u.owned.split(','):[];if(own.includes(m.item))return J({err:'owned'});
+  if(p==='/api/buy'&&req.method==='POST'){const it=Object.hasOwn(STORE,String(m.item))&&STORE[m.item];if(!it)return J({err:'bad'},400);const own=u.owned?u.owned.split(','):[];if(own.includes(m.item))return J({err:'owned'});
    if(u.coins<it.price)return J({err:'poor'});own.push(m.item);this.sql.exec('UPDATE u SET coins=coins-?,owned=? WHERE did=? AND coins>=?',it.price,own.join(','),u.did,it.price);return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
-  if(p==='/api/equip'&&req.method==='POST'){const sk=String(m.skin||'');if(sk&&!(STORE[sk]&&STORE[sk].gun!==undefined&&(u.owned||'').split(',').includes(sk)))return J({err:'bad'},400);this.sql.exec('UPDATE u SET equip=? WHERE did=?',sk,u.did);return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
+  if(p==='/api/equip'&&req.method==='POST'){const sk=String(m.skin||'');if(sk&&!(STORE[sk]&&STORE[sk].gun!==undefined&&(u.owned||'').split(',').includes(sk)))return J({err:'bad'},400);
+   // one skin for each gun: a new one takes the place of the old one on the same gun; no skin and a gun's number takes that gun's off (no number: the rifle, as older pages send it)
+   const g=sk?STORE[sk].gun:Math.round(+m.gun||0),eq=(u.equip||'').split(',').filter(id=>STORE[id]&&STORE[id].gun!==undefined&&STORE[id].gun!==g);if(sk)eq.push(sk);this.sql.exec('UPDATE u SET equip=? WHERE did=?',eq.join(','),u.did);return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
   if(p==='/api/earn'&&req.method==='POST'){
    const mode=String(m.mode||''),tier=String(m.tier||'normal'),mid=String(m.mid||'').slice(0,48),t=+m.t,k=Math.round(+m.k),bo=Math.round(+m.bosses||0),hk=Math.max(0,Math.round(+m.hk||0)),gk=mode0(m)==='ffa'?Math.max(0,Math.round(+m.gk||0)):0,rv=Math.max(0,Math.round(+m.rv||0)),c1=Math.max(0,Math.round(+m.c1||0)),c2=Math.max(0,Math.round(+m.c2||0)),pl=Math.round(+m.players||1),win=!!m.win;
    if(!EARN_MODES.includes(mode)||!mid||!num(t,10,14400)||!num(k,0,5000)||!num(bo,0,60))return J({err:'bad'},400);

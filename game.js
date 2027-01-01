@@ -326,7 +326,7 @@ function setSmgSkin(o,sk){sk=SMG_SKINS[sk]?sk:'';o.sk=sk;const m=o.models&&o.mod
 function setRifleSkin(o,sk){sk=sk==='magma'?sk:'';o.rk=sk;const m=o.models&&o.models[0];if(!m)return;const w=m.children[1],r=o.rig&&o.rig[0],mat=sk?MAGMA.material():CHARS.kit.gunMat;
  if(r){w.geometry=sk?MAGMA.geo(true):WEAPON_GEO[0](true);if(r.mag){r.mag.geometry=sk?MAGMA.magGeo():magGeoFor(0,'');r.mag.material=mat}}else w.geometry=sk?MAGMA.geo(false):CHARS.kit.gunGeo(0);
  w.material=mat;if(sk&&o===me)MAGMA.addEmbers(w);else MAGMA.dropEmbers(w)}
-function setCharacter(){scene.remove(me.g);me=newMe();RIG.setup(me);setSmgSkin(me,cfg.smgSkin);setRifleSkin(me,cfg.rifleSkin||'');me.gun.add(muzzleFlash);showWeapon(me,P.weapon)}
+function setCharacter(){scene.remove(me.g);me=newMe();RIG.setup(me);setSmgSkin(me,cfg.smgSkin);setRifleSkin(me,cfg.rifleSkin||'');GUNSKIN.wear(me,cfg.gunSkins);me.gun.add(muzzleFlash);showWeapon(me,P.weapon)}
 // ---------- what can hit you ----------
 // Standing, crouched and rolling use a plain box. Sliding folds the body into a shape no box fits, so shots are tested against
 // the body exactly as drawn: head, torso, arms and legs. Not the gun in your hands, and not cape cloth.
@@ -363,7 +363,7 @@ function spinRevolver(dt){const w=me.models[1].children[1];if(!w||P.reload>0&&P.
  P.twirl=Math.max(0,(P.twirl||0)-dt);const k=P.twirl?1-P.twirl/.55:0,a=-k*k*(3-2*k)*Math.PI*4;
  w.rotation.x=a;PV.copy(PIVOT).multiplyScalar(w.scale.x);w.position.copy(w.userData.home);if(me.extend>.03&&me.rig)w.position.lerp(RIG.aimHold(1),me.extend);w.position.add(PV);PV.applyAxisAngle(AXIS_X,a);w.position.sub(PV)}
 const AXIS_X=new THREE.Vector3(1,0,0);
-RIG.setup(me);setSmgSkin(me,cfg.smgSkin);setRifleSkin(me,cfg.rifleSkin||'');
+RIG.setup(me);setSmgSkin(me,cfg.smgSkin);setRifleSkin(me,cfg.rifleSkin||'');GUNSKIN.wear(me,cfg.gunSkins);
 // ---------- shooting ----------
 const aim=V();let blocked=false,hitT=0,hurt=0;
 // where hits came from: the HUD draws a red arc round the crosshair toward each source for 1.6 s
