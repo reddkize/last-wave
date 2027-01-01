@@ -1,10 +1,10 @@
 // ---------- weapon swap and the YY ----------
-// Swap: the gun in hand drops away and the next one comes up, and you can shoot when it is in place: TIME seconds (.75 since 2026-12-31, .3076 before).
+// Swap: the gun in hand drops away and the next one comes up, and you can shoot when it is in place: TIME seconds (.62 since 2026-12-31, .3076 before).
 // Drawing the knife and the gun changes of Gun Game stay at FAST.
 // YY: tap the swap button twice and the same gun snaps back up with a flick of the wrist. Habit, style, and the old sniper's tell. Works with every pair of guns, on controller, keys and wheel,
 // and with a single gun too (Snipers Only, One in the Chamber, Gun Game). Everybody in the match sees it: `yyN` counts yours and goes out with your pose.
 let yyN=0,yyTap=-9,yySwap=-9,yyFrom=-1;
-const SWAP=(()=>{const TIME=.75,FAST=.3076,DROP=.3,QUICK=.45,api={QUICK,TIME,FAST};
+const SWAP=(()=>{const TIME=.62,FAST=.3076,DROP=.3,QUICK=.45,api={QUICK,TIME,FAST};
  const time=w=>w===KNIFE||ffaSub()==='gun'?FAST:TIME,drop=w=>time(w)*DROP;
  const back=(k,c)=>{const q=k-1;return 1+(c+1)*q*q*q+c*q*q};
  const rise=(k,o)=>1-k*k*(3-2*k)-(k>.62?o*Math.sin((k-.62)/.38*Math.PI):0); // full length: a steady lift that is in place just before you can shoot, with a small settle
