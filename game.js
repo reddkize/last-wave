@@ -200,11 +200,11 @@ function roll(){if(P.mantle)return mantleFlip();if(P.down||P.held||P.tased||P.ma
  P.roll=P.rollLen=P.flip?.55:.5;beep(200,.2,'triangle',.06);buzz('hzMove')}
 function toggleView(){cfg.fp=cfg.fp?0:1;saveCfg();beep(cfg.fp?1100:700,.05,'square',.04,500)}
 function swapShoulder(){shoulder=-shoulder;beep(900,.04,'square',.04,500)}
-// Revolver, shotgun and sniper load one round at a time: `reload` is the time per round (revolver and Long Rifle: twice the time between shots), so stopping early keeps what is already in.
+// Revolver, shotgun and sniper load one round at a time: `reload` is the time per round (Long Rifle: twice the time between shots; revolver 1.25x quicker than that), so stopping early keeps what is already in.
 // Every number that decides how good a gun is, in one place. dmg = body damage; head and legs multiply it;
 // full damage to `near` metres, sliding to `min` times that at `far`. Shotgun: pellets, and how wide they spread aimed and from the hip
 const WEAPONS=[{name:'RIFLE',size:30,rate:.12,reload:1.5,auto:true,dmg:26,head:2.5,near:30,far:65,min:.65},
- {name:'REVOLVER',size:6,rate:.66,reload:1.32,each:true,dmg:100,head:2,legs:.5,near:15,far:32,min:.5},{name:'KNIFE',size:0,rate:.4,dmg:50},
+ {name:'REVOLVER',size:6,rate:.66,reload:1.056,each:true,dmg:100,head:2,legs:.5,near:15,far:32,min:.5},{name:'KNIFE',size:0,rate:.4,dmg:50},
  {name:'SMG',size:35,rate:.075,reload:1.25,auto:true,dmg:21,head:1.9,near:9,far:21,min:.3},
  {name:'SHOTGUN',size:8,rate:.55,reload:.26125,each:true,dmg:13,head:1.5,near:17.5,far:43.5,min:.5,pellets:10,ads:.03,hip:.044},
  {name:'SNIPER',size:6,rate:1.265,reload:.99,each:true,dmg:1000,head:1,near:300,far:301,min:1,half:true},
@@ -790,7 +790,7 @@ function camera(dt,focus){if(KC.busy){FPB.hide();if(fpOn0)fpMesh(false);fpOn=fal
    if(fpHold){const T_=FPHOLD[fpHeld]||FPHOLD[3],a_=fpAds,ez=1-Math.exp(-18*dt);for(let i=0;i<6;i++)fpHP[i]+=(T_[i]-fpHP[i])*ez;const S=(i,b)=>fpHP[i]*(1-a_)+b*a_,sh=shoulderPos;
     fpQb.setFromEuler(fpHE.set(S(3,0)+(rel?.25:0),S(4,0)*sh,S(5,0)*sh,'YXZ')).premultiply(cam.quaternion);fpGQ.copy(me.b.quaternion).multiply(me.gun.quaternion).invert();fpQb.multiply(fpGQ);me.g.quaternion.slerp(fpQb,fpHold);me.g.updateMatrixWorld(true);
     const d2=S(2,ST[2])*k-(a_>.5?near_:gw===0?.2575:gw===PISTOL?.35:0);tgt.copy(cam.position).addScaledVector(cf,d2).addScaledVector(cr,S(0,0)*sh*tanH*d2).addScaledVector(cu,-(S(1,ST[1]))*tanV*d2).sub(me.gun.localToWorld(me.extend>.002&&me.rig&&me.rig[gw]?at.copy(RIG.aimHold(gw)).sub(me.rig[gw].home).multiplyScalar(me.extend).add(loc):at.copy(loc)));me.g.position.addScaledVector(tgt,fpHold);fpOff.addScaledVector(tgt,fpHold);me.g.updateMatrixWorld(true);fpArmPlace(fpHold)}}}
-  SWAP.view(me,shoulderPos);
+  SWAP.view(me,shoulderPos);OPTIC.show(me,gw);
   ART.tick();return}
  if(fpOn0)fpMesh(false);
  eye+=(((!focus&&P.kn)?1.2:(!focus&&(P.slide||P.down))?1.45:(!focus&&P.crouch)?1.75:2.2)-eye)*(1-Math.exp(-18*dt));

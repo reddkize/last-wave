@@ -91,7 +91,7 @@ figure{margin:0}figcaption{font-size:15px;margin-top:8px}figcaption b{display:bl
 </div>
 <div class="two">
 <figure><button class="zoom"><img src="news-glint.webp" width="1600" height="900" loading="lazy" alt="A bright white-blue flare shining from an enemy sniper's scope down a SouthWood street"></button></figure>
-<div><h3>Scope in and you shine</h3><p>An enemy looking through the sniper's scope now gives off a bright flare. It's strongest when he's aiming at you and looks just as big from far away. Walls hide it, and teammates don't show one.</p><ul><li><b>Revolver reload</b> is slower: 1.32 seconds a round.</li><li><b>Knife</b> comes out 25% faster when you hold to draw.</li><li><b>Weapon swap</b> is 7% slower.</li></ul></div>
+<div><h3>Scope in and you shine</h3><p>An enemy looking through the sniper's scope now gives off a bright flare. It's strongest when he's aiming at you and looks just as big from far away. Walls hide it, and teammates don't show one.</p><ul><li><b>Revolver reload</b> is slower: 1.06 seconds a round.</li><li><b>Knife</b> comes out 25% faster when you hold to draw.</li><li><b>Weapon swap</b> is now animated and takes 0.75 seconds. Double-tap it for a YY: same gun, quick flick. Everyone sees it.</li><li><b>Rifle and long rifle sights</b> have real glass in first person. It makes what's behind it 1.25 times bigger.</li></ul></div>
 </div></section>
 
 <section class="band sky" id="moves"><h2>Lean in and go</h2><p>Running and sprinting now look as fast as they feel, and walking closes some of the gap to a sprint.</p>
@@ -172,7 +172,7 @@ figure{margin:0}figcaption{font-size:15px;margin-top:8px}figcaption b{display:bl
 <dialog id="big" aria-label="Larger picture"><img alt=""><button id="shut">Close</button></dialog>
 <script>
 {
-const N=[['Walk speed','6.56 m/s','7.22 m/s'],['Climbing a 2.8 m ledge','1.30 s','0.94 s'],['Window vault','0.40 s','0.29 s'],['Health and shield in Free For All','300','255'],['Revolver reload, each round','0.48 s','1.32 s'],['Knife draw, holding a key','0.40 s','0.30 s'],['Respawn wait','3 s','3.5 s'],['SouthWood','60 × 44 m','74 × 54 m']];
+const N=[['Walk speed','6.56 m/s','7.22 m/s'],['Climbing a 2.8 m ledge','1.30 s','0.94 s'],['Window vault','0.40 s','0.29 s'],['Health and shield in Free For All','300','255'],['Revolver reload, each round','0.48 s','1.06 s'],['Weapon swap','0.29 s','0.75 s'],['Knife draw, holding a key','0.40 s','0.30 s'],['Respawn wait','3 s','3.5 s'],['SouthWood','60 × 44 m','74 × 54 m']];
 document.getElementById('nums').innerHTML=N.map(r=>`<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
 const go=document.getElementById('go'),big=document.getElementById('big'),im=big.querySelector('img'),play=()=>go.click();
 document.querySelectorAll('.zoom').forEach(b=>{const i=b.querySelector('img');b.setAttribute('aria-label','Enlarge: '+i.alt);b.onclick=()=>{im.src=i.src;im.alt=i.alt;big.showModal()}});

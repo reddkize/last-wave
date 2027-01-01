@@ -91,7 +91,7 @@ const KC=(()=>{const FALL=.9,RATE=.65,LEAD=.8,FOV_KILL=120,FOV_NOW=105,GUN=1.15,
   // the swap and the YY, replayed with their own clock; the live one is put back afterwards
   const live=o.swp;o.swp=q.swp;o.swFP=his;const wv=SWAP.see(o,gun,s.y,dt);q.swp=o.swp;showWeapon(o,wv);animate(o,a[0],a[1],Math.min(12,s.sp),a[2],a[3],dt);if(o.extend>.03&&!o.rig)RIG.setup(o);if(o.rig)RIG.step(o,dt,wv);
   if(his){if(!hid||hid.o!==o){if(hid)bare(false);BODY.setLod(o,0);bare(true)}}else detail(o,o.g.position.distanceTo(cam.position));
-  BODY.pose(o,dt,a[0],{hands:BODY.hands(o,wv),pitch:his?0:s.pitch});o.g.visible=shown;if(his&&shown){hold(o,s);SWAP.view(o,1)}o.swp=live;o.swFP=false;
+  BODY.pose(o,dt,a[0],{hands:BODY.hands(o,wv),pitch:his?0:s.pitch});o.g.visible=shown;if(his&&shown){hold(o,s);SWAP.view(o,1);OPTIC.show(o,wv)}o.swp=live;o.swFP=false;
   if(shots&&(shown||his))for(let i=0;i<shots;i++){gunSound(gun,his?.8:.25);TRC.theirs({o,a,yaw:s.yaw},s,a[4]-shots+1+i)}
   if(kill){done=true;const v=at(me_(),t0-.05);if(v){B.set(v.p.x,v.p.y+(headOf?1.85:1.2),v.p.z);if(gunOf===ROCKET)nukeCloud(B.clone());else{if(gunOf!==KNIFE){gunSound(gunOf,1);const m=TRC.muzzle(o,gunOf).clone();TRC.shot(m,B,gunOf,headOf?2:1,o.char,true)}
      else beep(150,.12,'sawtooth',.12,60);for(let i=0;i<4;i++)burst(V().set(v.p.x+(Math.random()-.5),v.p.y+.6+i*.4,v.p.z+(Math.random()-.5)))}hitT=.18}}}
