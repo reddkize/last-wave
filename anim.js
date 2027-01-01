@@ -150,7 +150,7 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
  if(a.prone)for(let i=0;i<2;i++){const dr=o.crawl?Math.max(0,Math.sin(o.phase+(i?Math.PI:0)))*(moving?1:0):0,k=o.crawl?proneLeg(i,b.quaternion,0,crawlLeg(i,dr)):proneLeg(i,b.quaternion,Math.sin(a.idle*9+i*2.6)*.09);o.legs[i].quaternion.slerp(PQ,a.prone);o.knees[i].rotation.x+=(k-o.knees[i].rotation.x)*a.prone}
  // the weapon and arms turn about the shoulders, not the hips
  o.tac=c.tc;o.oh=c.oh;const gun=o.gun;gun.scale.x=side;gun.rotation.set(c.gx+kick*.07,c.gy,c.gz,'YXZ');
- _P.set(0,.45,0).applyEuler(gun.rotation);gun.position.set(c.ox-_P.x,c.oy+.45-_P.y,c.oz+kick*.06-_P.z);
+ _P.set(0,.45,0).applyEuler(gun.rotation);gun.position.set(c.ox-_P.x,c.oy+.45-_P.y,c.oz+kick*.06-_P.z);if(o.swp)SWAP.pose(o,gun,side);
  // the shoulders ride up and back with the hinged chest
  if(o.bent){const u=HINGE.lift*o.bent,r=.45-HINGE.chest;gun.position.y+=HINGE.chest+r*Math.cos(u)-.45;gun.position.z+=r*Math.sin(u)}}
 // how far round the flip is, in radians: quick off the floor, round by the time the first foot lands

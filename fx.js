@@ -14,6 +14,8 @@ const ratchet=(t,n,gap,f=900,v=.35)=>{for(let k=0;k<n;k++)clank(t+k*gap,f*(1+k*.
 const scrape=(t,d,f0,f1,v=.4)=>burst_(reloadBus,t,d,v,'bandpass',f0,f1,3.5);
 const ting=(t,f,v=.07)=>{tone(reloadBus,f,t,.12,'triangle',v*1.6,f*.97);tone(reloadBus,f*1.51,t,.07,'triangle',v,f*1.47)};
 const reloadLog=[];
+// the YY: cloth, a slap on the grip and the gun settling
+function yySound(){if(!rbus())return;const t=ac.currentTime;scrape(t,.07,2200,800,.35);scrape(t+.1,.08,700,2400,.4);clank(t+.15,760,.6,.07);thunk(t+.19,.5);ting(t+.2,2300,.05);buzz('hzMove')}
 function reloadStart(i){stopReload();const w=WEAPONS[i],d=w.reload;reloadLog.push(i);if(i===1||i===4||i===7){duck(true);return}
  P.shellsToLoad=i===4?Math.max(1,w.size-P.mag[4]):1;
  if(i===4)for(let k=0;k<P.shellsToLoad;k++)later(.08+k*.07,dropShell);

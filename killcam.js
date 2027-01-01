@@ -9,10 +9,10 @@ const KC=(()=>{const FALL=.9,RATE=.65,LEAD=.8,FOV_KILL=120,FOV_NOW=105,GUN=1.15,
  const A=V(),B=V(),D=V(),Q1=new THREE.Quaternion(),Q2=new THREE.Quaternion(),R_=V(),U_=V(),F_=V(),me_=()=>myself()?.peer,sm=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)};
  // ----- the recorder: about 20 looks a second for each player
  function rec(id,s,m){if(!Array.isArray(s.p)||!Array.isArray(s.a))return;let b=buf.get(id);if(!b)buf.set(id,b=[]);const n=b[b.length-1];if(n&&T-n.t<.04)return;
-  b.push({t:T,p:s.p,a:s.a.slice(),al:s.al?1:0,pr:s.pr?1:0,vw:s.vw,ml:s.ml,tr:s.tr});while(b.length&&b[0].t<T-KEEP)b.shift()}
+  b.push({t:T,p:s.p,a:s.a.slice(),al:s.al?1:0,pr:s.pr?1:0,vw:s.vw,ml:s.ml,tr:s.tr,y:+s.yy||0});while(b.length&&b[0].t<T-KEEP)b.shift()}
  function at(id,t){const b=buf.get(id);if(!b||!b.length)return null;let i=b.length-1;while(i>0&&b[i].t>t)i--;const a=b[i],n=b[i+1];let k=n&&n.t>a.t?Math.max(0,Math.min(1,(t-a.t)/(n.t-a.t))):0;
   if(n&&(!n.al||!a.al||Math.hypot(n.p[0]-a.p[0],n.p[2]-a.p[2])>4))k=0;const q=n||a,dy=Math.atan2(Math.sin(q.p[3]-a.p[3]),Math.cos(q.p[3]-a.p[3])),va=a.vw||[0,0],vb=q.vw||va;
-  return{p:A.set(a.p[0]+(q.p[0]-a.p[0])*k,a.p[1]+(q.p[1]-a.p[1])*k,a.p[2]+(q.p[2]-a.p[2])*k),yaw:a.p[3]+dy*k,pitch:va[0]+(vb[0]-va[0])*k,ads:va[1],a:a.a,al:a.al,ml:a.ml,tr:a.tr,sp:n&&k!==undefined?Math.hypot(q.p[0]-a.p[0],q.p[2]-a.p[2])/Math.max(.03,q.t-a.t):0}}
+  return{p:A.set(a.p[0]+(q.p[0]-a.p[0])*k,a.p[1]+(q.p[1]-a.p[1])*k,a.p[2]+(q.p[2]-a.p[2])*k),yaw:a.p[3]+dy*k,pitch:va[0]+(vb[0]-va[0])*k,ads:va[1],a:a.a,al:a.al,ml:a.ml,tr:a.tr,y:a.y,sp:n&&k!==undefined?Math.hypot(q.p[0]-a.p[0],q.p[2]-a.p[2])/Math.max(.03,q.t-a.t):0}}
  // your own stand-in: you as the others saw you. Made while the match loads, never during play
  function ready(slot){gslot=slot;buf.clear();ghost=mateModel(slot,cfg.character);setSmgSkin(ghost,cfg.smgSkin||'');setRifleSkin(ghost,cfg.rifleSkin||'');GUNSKIN.wear(ghost,cfg.gunSkins);ghost.g.visible=false}
  function reset(){stop();buf.clear();arms.clear();if(ghost){scene.remove(ghost.g);if(BODY.free)BODY.free(ghost);ghost=null}}
@@ -51,7 +51,7 @@ const KC=(()=>{const FALL=.9,RATE=.65,LEAD=.8,FOV_KILL=120,FOV_NOW=105,GUN=1.15,
  const C0=V(),C1=V(),W=V();let c0y=0,c0p=0,c0t=1,w0=true,wy=0,wp=0,we=2.2,wd=3,ws=1;
  const eyeOf=st=>st===3||st===9||st===10||st===7?1:st===1||st===2||st===18?1.4:st===4?1.5:1.84,wide=h=>{const t=typeof h==='number'?Math.tan(h*Math.PI/360)*9/16:h.t;cam.fov=2*Math.atan(t)*180/Math.PI;cam.updateProjectionMatrix()};
  // where somebody was, with the network's little steps ironed out: the middle of the samples round that moment
- function soft(id,t){const c=at(id,t);if(!c)return null;const o={x:c.p.x,y:c.p.y,z:c.p.z,yaw:c.yaw,pitch:c.pitch,ads:c.ads,a:c.a,al:c.al,ml:c.ml,tr:c.tr,sp:c.sp};let n=3,x=o.x*3,y=o.y*3,z=o.z*3,w=0,p=o.pitch*3;
+ function soft(id,t){const c=at(id,t);if(!c)return null;const o={x:c.p.x,y:c.p.y,z:c.p.z,yaw:c.yaw,pitch:c.pitch,ads:c.ads,a:c.a,al:c.al,ml:c.ml,tr:c.tr,y:c.y,sp:c.sp};let n=3,x=o.x*3,y=o.y*3,z=o.z*3,w=0,p=o.pitch*3;
   for(const[d,k]of[[-.09,1],[-.045,2],[.045,2],[.09,1]]){const q=at(id,t+d);if(!q||!q.al!==!o.al||Math.hypot(q.p.x-o.x,q.p.z-o.z)>1.6)continue;n+=k;x+=q.p.x*k;y+=q.p.y*k;z+=q.p.z*k;p+=q.pitch*k;w+=Math.atan2(Math.sin(q.yaw-o.yaw),Math.cos(q.yaw-o.yaw))*k}
   o.x=x/n;o.y=y/n;o.z=z/n;o.yaw+=w/n;o.pitch=p/n;return o}
  function fallCam(){const d=ghost.drop;if(!d)return;const u=sm((FFA_RESPAWN-left)/.7),p=c0p+(-.34-c0p)*u;D.set(0,0,-1).applyEuler(cam.rotation.set(-.34,c0y,0));B.set(d.p.x,d.p.y+1,d.p.z);const l=Math.max(.6,Math.min(4.2,rayWorld(B,F_.copy(D).negate(),4.5)-.3));C1.copy(B).addScaledVector(D,-l);
@@ -88,9 +88,10 @@ const KC=(()=>{const FALL=.9,RATE=.65,LEAD=.8,FOV_KILL=120,FOV_NOW=105,GUN=1.15,
   const a=s.a,gun=WEAPONS[a[5]]?a[5]:0,q=last.get(id)||{n:a[4],stab:0};last.set(id,q);
   const kill=his&&!done&&t>=t0;let shots=0;if(a[4]>q.n){if(gun===KNIFE)q.stab=MELEE.time;else if(!his||Math.abs(t-t0)>.12)shots=Math.min(3,a[4]-q.n)}q.n=a[4];q.stab=Math.max(0,q.stab-dt);
   o.knife=gun===KNIFE&&a[0]!==7;o.strike=o.knife&&q.stab>0?Math.max(.01,1-q.stab/MELEE.time):0;o.lip=a[0]===12&&Array.isArray(s.ml)?[+s.ml[0]||0,+s.ml[1]||0]:null;
-  showWeapon(o,gun);animate(o,a[0],a[1],Math.min(12,s.sp),a[2],a[3],dt);if(o.extend>.03&&!o.rig)RIG.setup(o);if(o.rig)RIG.step(o,dt,gun);
+  // the swap and the YY, replayed with their own clock; the live one is put back afterwards
+  const live=o.swp;o.swp=q.swp;o.swFP=his;const wv=SWAP.see(o,gun,s.y,dt);q.swp=o.swp;showWeapon(o,wv);animate(o,a[0],a[1],Math.min(12,s.sp),a[2],a[3],dt);if(o.extend>.03&&!o.rig)RIG.setup(o);if(o.rig)RIG.step(o,dt,wv);
   if(his){if(!hid||hid.o!==o){if(hid)bare(false);BODY.setLod(o,0);bare(true)}}else detail(o,o.g.position.distanceTo(cam.position));
-  BODY.pose(o,dt,a[0],{hands:BODY.hands(o,gun),pitch:his?0:s.pitch});o.g.visible=shown;if(his&&shown)hold(o,s);
+  BODY.pose(o,dt,a[0],{hands:BODY.hands(o,wv),pitch:his?0:s.pitch});o.g.visible=shown;if(his&&shown){hold(o,s);SWAP.view(o,1)}o.swp=live;o.swFP=false;
   if(shots&&(shown||his))for(let i=0;i<shots;i++){gunSound(gun,his?.8:.25);TRC.theirs({o,a,yaw:s.yaw},s,a[4]-shots+1+i)}
   if(kill){done=true;const v=at(me_(),t0-.05);if(v){B.set(v.p.x,v.p.y+(headOf?1.85:1.2),v.p.z);if(gunOf===ROCKET)nukeCloud(B.clone());else{if(gunOf!==KNIFE){gunSound(gunOf,1);const m=TRC.muzzle(o,gunOf).clone();TRC.shot(m,B,gunOf,headOf?2:1,o.char,true)}
      else beep(150,.12,'sawtooth',.12,60);for(let i=0;i<4;i++)burst(V().set(v.p.x+(Math.random()-.5),v.p.y+.6+i*.4,v.p.z+(Math.random()-.5)))}hitT=.18}}}
