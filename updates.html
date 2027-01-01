@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last Wave patch notes</title>
+<meta name="claude:search" content="Patch notes for the browser shooter Last Wave, December 31, 2026 update. A comic-poster page with a play button always in reach, pictures and short clips of the new Team Deathmatch mode, gun sights, sniper glint, movement, SouthWood map, bosses and survivors, and a list of every number that changed. Also called an update page or changelog.">
+<meta name="description" content="What changed in Last Wave on December 31, 2026: Team Deathmatch, new sights, a bigger SouthWood, playable bosses and more.">
+<meta property="og:title" content="Last Wave: the New Year's Eve update">
+<meta property="og:image" content="https://last-wave.skyler-64b.workers.dev/news-hero.webp">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/black-ops-one@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow@5/700.css">
+<style>
+:root{color-scheme:light;--ember:#ff5a1f;--sun:#ffc83d;--plum:#2b0f22;--sand:#f7dba9;--sky:#123f8c;--ink:#250d14}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px;scroll-behavior:smooth}
+body{margin:0;background:var(--sand);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.play,.logo{font-family:'Black Ops One',Impact,sans-serif;font-weight:400;line-height:1.05;text-wrap:balance}
+h2{font-size:clamp(32px,5vw,52px);margin:0 0 12px}h3{font-size:22px;margin:0 0 6px}p{margin:0 0 12px;max-width:66ch}
+img,video{display:block;width:100%;height:auto;border-radius:6px;background:#0002}
+ul{margin:0;padding-left:1.1em}li{margin:0 0 8px;max-width:66ch}li::marker{color:var(--ember)}
+a:focus-visible,button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+.play{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 24px;background:var(--ember);color:#1c0505;font-size:20px;text-decoration:none;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.play:hover{background:var(--sun)}
+.band{padding:clamp(40px,6vw,76px) max(16px,calc((100vw - 1240px)/2),4vw)}
+.plum{background:var(--plum);color:#ffeed2}.sky{background:var(--sky);color:#fff3da}.hot{background:var(--ember);color:#250808}.hot li::marker{color:#250808}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:clamp(20px,3vw,44px);align-items:center;margin-top:28px}
+.top{align-items:start}
+figure{margin:0}figcaption{font-size:15px;margin-top:8px}figcaption b{display:block;font-size:17px}
+.zoom{all:unset;display:block;width:100%;cursor:zoom-in}.zoom:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:18px;align-items:center;background:var(--plum);color:#ffeed2;padding:8px max(16px,calc((100vw - 1240px)/2),4vw)}
+.logo{font-size:20px;color:inherit;text-decoration:none;white-space:nowrap}
+.bar nav{flex:1;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.bar nav a{flex:none;color:inherit;text-decoration:none;font-weight:700;font-size:16px;padding:10px;border-radius:4px}.bar nav a:hover{background:#ffffff1f}
+.bar .play{flex:none;font-size:18px;min-height:44px;padding:8px 22px}
+.hero{position:relative;background:#10307a url(news-hero.webp) 72% 30%/cover no-repeat;min-height:min(78vh,720px);display:flex;align-items:flex-end;color:#fff6df}
+.hero>div{position:relative;width:100%;padding:150px max(16px,calc((100vw - 1240px)/2),4vw) clamp(24px,4vw,48px)}
+.hero::before{content:'';position:absolute;inset:0;background:linear-gradient(0deg,#1c0716 0,#1c071600 34%),linear-gradient(90deg,#1c0716f0 0,#1c0716b0 34%,#1c071600 62%)}
+.hero h1{font-size:clamp(36px,6.4vw,76px);margin:0 0 10px;max-width:14ch}
+.hero p{font-size:19px;max-width:52ch}.hero .play{font-size:clamp(24px,3vw,32px);min-height:64px;padding:12px 44px 12px 32px;margin-right:18px}
+.more{color:#fff6df;font-weight:700;display:inline-block;padding:12px 0}.hint{font-size:15px!important;margin:10px 0 0}@media(hover:none) and (pointer:coarse){.hint{display:none}}
+@media(max-width:760px){.hero::before{background:linear-gradient(0deg,#1c0716 20%,#1c0716d0 52%,#1c071600)}.logo{display:none}.hero{min-height:72vh}.bar{gap:8px}}
+</style>
+<header class="bar"><a class="logo" href="#top">Last Wave</a><nav aria-label="Sections"><a href="#short">In short</a><a href="#modes">Matches</a><a href="#guns">Guns</a><a href="#moves">Movement</a><a href="#southwood">SouthWood</a><a href="#bosses">Bosses</a><a href="#survivors">Survivors</a><a href="#sound">Sound</a><a href="#numbers">Numbers</a><a href="#fixes">Fixes</a></nav><a class="play" data-play href="./">Play</a></header>
+<section class="hero" id="top"><div><h1>The New Year's Eve update</h1><p>Team Deathmatch, a bigger SouthWood, bosses you can play as, new sights on six guns and a sniper glint. December 31, 2026.</p><a class="play" id="go" data-play href="./">Play now</a><a class="more" href="#short">See what changed</a><p class="hint">In a hurry? Press Enter, or A on a controller.</p></div></section>
+
+<style>
+.short{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 36px;margin-top:20px}
+.short a{display:block;color:inherit;text-decoration:none;padding:16px 0;border-top:3px solid var(--ink)}.short a:hover h3{text-decoration:underline;text-decoration-color:var(--ember);text-decoration-thickness:4px}.short p{margin:0;font-size:16px}
+</style>
+<section class="band" id="short"><h2>In short</h2><div class="short">
+<a href="#modes"><h3>Team Deathmatch</h3><p>Up to 4v4, with bots to fill either team.</p></a>
+<a href="#guns"><h3>New sights</h3><p>The red tip stays on your shot, even while you move.</p></a>
+<a href="#guns"><h3>Sniper glint</h3><p>Hard-scoping now gives you away.</p></a>
+<a href="#moves"><h3>Faster on your feet</h3><p>Walk 10% faster, climb quicker, backflip off a wall.</p></a>
+<a href="#southwood"><h3>SouthWood is half again as big</h3><p>Footbridges, wide alleys and outhouses you can climb.</p></a>
+<a href="#bosses"><h3>Play as the bosses</h3><p>Beat one on Hardcore to unlock his look.</p></a>
+</div></section>
+
+<section class="band plum" id="modes"><h2>Two teams, one scoreboard</h2><p>Team Deathmatch runs six minutes with two to eight players. Most eliminations wins, and teammates can't hurt each other.</p>
+<div class="two top">
+<figure><button class="zoom"><img src="news-tdm.webp" width="960" height="540" alt="A Team Deathmatch on Car Park, seen from behind the player, score 0 to 0"></button><figcaption><b>Know who's who</b>White names are teammates, seen through walls. Red names are enemies, shown only when nothing solid is in the way.</figcaption></figure>
+<figure><button class="zoom"><img src="news-killcam.webp" width="960" height="540" loading="lazy" alt="Kill cam view through the killer's eyes, with his name in the corner"></button><figcaption><b>See how you went down</b>You watch your fall, then the kill through the other player's eyes in slow motion, then where he is now. Free For All, Team Deathmatch and Duel.</figcaption></figure>
+</div>
+<div class="two top"><ul>
+<li><b>Pings.</b> Point, press, and your team sees the spot for 5 seconds. Pinged enemies stay solid on the minimap. Pick a button for it in Settings, Controls.</li>
+<li><b>Smarter lobby bots.</b> They turn and run smoothly, stop leaning on walls, and use the right guns in Gun Game and One in the Chamber. Each bot has its own difficulty slider.</li>
+<li><b>Respawn when you're ready.</b> After 3.5 seconds, press jump or use.</li>
+</ul><ul>
+<li><b>One in the Chamber.</b> One health, one shield, one bullet. Only a kill gives the bullet back.</li>
+<li><b>Free For All is quicker.</b> Total health and shield went from 300 to 255. Team Deathmatch uses the same.</li>
+<li><b>Leaderboards and menus.</b> New result screens in every match mode, and menus now move in all four directions on a controller.</li>
+</ul></div></section>
+
+<style>
+.guns{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-top:28px}@media(max-width:1000px){.guns{grid-template-columns:repeat(3,1fr)}}@media(max-width:520px){.guns{grid-template-columns:1fr 1fr}}
+</style>
+<section class="band" id="guns"><h2>Aim down something worth looking at</h2><p>Six guns have new sights, each shaped to fit the gun. In first person the sight now stays on your shot while you walk, strafe and slide. Before, it could drift.</p>
+<div class="guns">
+<figure><button class="zoom"><img src="news-sight-smg.webp" width="520" height="520" loading="lazy" alt="SMG sight: solid block with two ridged posts and a small ring"></button><figcaption><b>SMG</b>Solid block, ridged posts</figcaption></figure>
+<figure><button class="zoom"><img src="news-sight-shotgun.webp" width="520" height="520" loading="lazy" alt="Shotgun sight: thin plates with brass beads around a small ring"></button><figcaption><b>Shotgun</b>Slim ramps, brass beads</figcaption></figure>
+<figure><button class="zoom"><img src="news-sight-revolver.webp" width="520" height="520" loading="lazy" alt="Revolver sight: a tiny ring as wide as its stem"></button><figcaption><b>Revolver</b>Tiny, as wide as its stem</figcaption></figure>
+<figure><button class="zoom"><img src="news-sight-p228.webp" width="520" height="520" loading="lazy" alt="P228 sight: steel fins with white dots around a small ring"></button><figcaption><b>P228</b>Steel fins, white dots</figcaption></figure>
+<figure><button class="zoom"><img src="news-sight-rifle.webp" width="520" height="520" loading="lazy" alt="Rifle sight: a wide clear window, square on top and rounded below"></button><figcaption><b>Rifle</b>Wider, clear window</figcaption></figure>
+<figure><button class="zoom"><img src="news-sight-long.webp" width="520" height="520" loading="lazy" alt="Long rifle sight: a large thin ring with three fine marks"></button><figcaption><b>Long rifle</b>Big, thin ring</figcaption></figure>
+</div>
+<div class="two">
+<figure><button class="zoom"><img src="news-glint.webp" width="1600" height="900" loading="lazy" alt="A bright white-blue flare shining from an enemy sniper's scope down a SouthWood street"></button></figure>
+<div><h3>Scope in and you shine</h3><p>An enemy looking through the sniper's scope now gives off a bright flare. It's strongest when he's aiming at you and looks just as big from far away. Walls hide it, and teammates don't show one.</p><ul><li><b>Revolver reload</b> is slower: 1.32 seconds a round.</li><li><b>Knife</b> comes out 25% faster when you hold to draw.</li><li><b>Weapon swap</b> is 7% slower.</li></ul></div>
+</div></section>
+
+<section class="band sky" id="moves"><h2>Lean in and go</h2><p>Running and sprinting now look as fast as they feel, and walking closes some of the gap to a sprint.</p>
+<div class="two">
+<figure><video src="news-run.mp4" poster="news-run.webp" width="640" height="380" muted loop playsinline preload="none"></video><figcaption><b>New run and sprint</b>Forward lean, long push-off, pumping arm. The head hit box now follows the head you see, so headshots on sprinters count.</figcaption></figure>
+<figure><video src="news-body.mp4" poster="news-body.webp" width="960" height="540" muted loop playsinline preload="none"></video><figcaption><b>Your own body in first person</b>Look down and see your legs, in slides, flips and vaults too. Turn it off in Settings if you'd rather not.</figcaption></figure>
+</div>
+<div class="two">
+<figure><button class="zoom"><img src="news-backflip.webp" width="1800" height="450" loading="lazy" alt="Frame by frame: a backward dodge as a backflip that lands in a slide"></button><figcaption><b>Dodge backward to backflip</b>You keep facing forward, and crouching takes you straight into a back slide.</figcaption></figure>
+<figure><button class="zoom"><img src="news-flipoff.webp" width="1200" height="600" loading="lazy" alt="Frame by frame: letting go of a ledge into a backflip"></button><figcaption><b>Let go of a wall</b>Dodge while climbing or vaulting to flip away from it.</figcaption></figure>
+</div>
+<ul style="margin-top:28px"><li><b>Climbs take about 28% less time.</b> Low vaults are a touch quicker too.</li><li><b>Window vaults keep your speed.</b> No more stop at the wall.</li><li><b>First person on the left shoulder</b> now puts the gun on the left.</li></ul></section>
+
+<style>.three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:20px}@media(max-width:700px){.three{grid-template-columns:1fr}}.maps{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:24px}</style>
+<section class="band" id="southwood"><h2>SouthWood got room to breathe</h2><p>About half again as much ground, from 60 by 44 metres to 74 by 54, with rounded corners you can run without catching.</p>
+<div class="maps"><figure><button class="zoom"><img src="news-map-before.webp" width="840" height="494" loading="lazy" alt="SouthWood from above before the update"></button><figcaption><b>Before</b></figcaption></figure><figure><button class="zoom"><img src="news-map-now.webp" width="840" height="494" loading="lazy" alt="SouthWood from above now, larger with rounded corners"></button><figcaption><b>Now, same scale</b></figcaption></figure></div>
+<div class="three">
+<figure><button class="zoom"><img src="news-bridge.webp" width="860" height="484" loading="lazy" alt="A wooden footbridge without railings across the wash"></button><figcaption><b>Two footbridges</b>No railings. Climb up from below or drop off. They have since moved to the map's edge.</figcaption></figure>
+<figure><button class="zoom"><img src="news-outhouse.webp" width="860" height="484" loading="lazy" alt="A wooden outhouse standing in the desert yard"></button><figcaption><b>Outhouse roofs</b>Climb them, walk them, slide off them.</figcaption></figure>
+<figure><button class="zoom"><img src="news-saloon.webp" width="860" height="484" loading="lazy" alt="Inside the saloon, with open floor at the foot of the stairs"></button><figcaption><b>Roomier saloon</b>Open floor by the stairs, and a new west door. Back alleys are about 5 metres wide.</figcaption></figure>
+</div></section>
+
+<section class="band plum" id="bosses"><h2>Beat them, then be them</h2>
+<div class="two">
+<div><p>Win a single-player Boss Battle on Hardcore and that boss joins your character select. His look works in every mode. It's looks only: no special attacks.</p><ul><li><b>Eight new outfits</b> with leather, metal, fringe and tie-dye up close.</li><li><b>Hair, beards and robes swing.</b> So do Niner's chain, Johnny's bandana and the Shaman's mushrooms.</li><li><b>New character select.</b> Your survivor in the middle, everyone else in a grid. Locked ones tell you how to earn them.</li></ul></div>
+<figure><button class="zoom"><img src="news-bosses.webp" width="1600" height="1067" loading="lazy" alt="All eight bosses in their new outfits"></button></figure>
+</div>
+<div class="two top">
+<figure><button class="zoom"><img src="news-select.webp" width="1600" height="900" loading="lazy" alt="The new character select screen with Expell A' Milli chosen"></button><figcaption><b>Choose your survivor</b></figcaption></figure>
+<figure><video src="news-cloth.mp4" poster="news-cloth.webp" width="1280" height="560" muted loop playsinline preload="none"></video><figcaption><b>Weight on the move</b>Johnny, Niner, Expell and the Shaman.</figcaption></figure>
+</div></section>
+
+<style>.fits{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:28px}.fits img,.fits video{aspect-ratio:1;object-fit:cover}@media(max-width:900px){.fits{grid-template-columns:1fr 1fr}}</style>
+<section class="band" id="survivors"><h2>Fresh fits</h2><p>PJ, Pot and Sky Shred were rebuilt head to toe.</p>
+<div class="fits">
+<figure><button class="zoom"><img src="news-pj.webp" width="900" height="810" loading="lazy" alt="PJ front and side in his yellow jersey, wide shorts and white low-tops"></button><figcaption><b>PJ</b>White low-tops, wider shorts, thick sweatbands.</figcaption></figure>
+<figure><button class="zoom"><img src="news-sleeve.webp" width="900" height="779" loading="lazy" alt="Close view of PJ's full tattoo sleeve"></button><figcaption><b>PJ's sleeve</b>An astronaut, a howling wolf and pines at the wrist.</figcaption></figure>
+<figure><button class="zoom"><img src="news-pants.webp" width="1200" height="800" loading="lazy" alt="Very baggy brown corduroys and washed denim with cargo pockets"></button><figcaption><b>Baggy pants</b>Brown cords for Pot, washed denim for PJ in black.</figcaption></figure>
+<figure><button class="zoom"><img src="news-beanie.webp" width="1400" height="350" loading="lazy" alt="Pot's black knit beanie with white line art from four sides" style="object-position:0"></button><figcaption><b>Pot</b>Black knit beanie with his own line art.</figcaption></figure>
+<figure><button class="zoom"><img src="news-hockey.webp" width="800" height="1071" loading="lazy" alt="Back of Sky Shred's green hockey jersey with the number 67"></button><figcaption><b>Sky Shred, Hockey</b>A new third outfit, number 67.</figcaption></figure>
+<figure><video src="news-chain.mp4" poster="news-chain.webp" width="640" height="640" muted loop playsinline preload="none"></video><figcaption><b>Wallet chain</b>It swings, trails and slaps the leg.</figcaption></figure>
+<figure><video src="news-hair.mp4" poster="news-hair.webp" width="640" height="640" muted loop playsinline preload="none"></video><figcaption><b>Hair that moves</b>Every lock on its own weight.</figcaption></figure>
+<figure><button class="zoom"><img src="news-chain2.webp" width="840" height="420" loading="lazy" alt="Close view of the steel wallet chain on light and baggy denim shorts"></button><figcaption><b>Baggier jorts</b>Cargo pocket, worn denim, frayed hem.</figcaption></figure>
+</div></section>
+
+<section class="band hot" id="sound"><h2>Turn it up</h2><div class="two top"><ul>
+<li><b>Footsteps.</b> Every step is heard from its own direction and sounds duller behind you or through a wall. Crouching is quiet, sprinting is loud.</li>
+<li><b>Five footstep sliders.</b> Enemies, teammates, bosses, raiders and you.</li></ul><ul>
+<li><b>An announcer.</b> A knife kill is called out for everyone. Double Kill and up play across Free For All and Team Deathmatch.</li>
+<li><b>Mix it your way.</b> Announcer volume, bass and echo, plus a slider for boss voices. They start 10% quieter.</li></ul></div></section>
+
+<style>table{width:100%;border-collapse:collapse;margin-top:20px;font-size:18px}th,td{text-align:left;padding:12px 10px 12px 0;border-bottom:2px solid #250d1430}thead th{font-size:16px}tbody th{font-weight:700}td{white-space:nowrap}td:last-child{font-weight:700;color:#a82a04}@media(max-width:600px){table{font-size:16px}}</style>
+<section class="band" id="numbers"><h2>Every number that moved</h2>
+<table><thead><tr><th>What</th><th>Before</th><th>Now</th></tr></thead><tbody id="nums"></tbody></table></section>
+
+<section class="band plum" id="fixes"><h2>Fixed</h2><div class="two top" style="margin-top:12px"><ul>
+<li>Shots at a sprinter's head now count as headshots. In our aim test they used to count only 37% of the time.</li>
+<li>Bots no longer fire before they face you.</li>
+<li>Snipers Only bots carry and fire the sniper.</li>
+<li>Every screen now agrees on which weapon got the kill.</li></ul><ul>
+<li>Minimap dots blink while an enemy fires and stop with the last round.</li>
+<li>Survivors in the menu hold each gun properly.</li>
+<li>Aiming lines up while you slide, and your head goes under the frame in window vaults.</li>
+<li>Loose hems no longer let shorts poke through.</li></ul></div></section>
+
+<style>.end{text-align:center;background:var(--sun)}.end .play{font-size:30px;min-height:68px;padding:12px 48px 12px 36px}.end .play:hover{background:#250d14;color:var(--sun)}dialog{border:0;padding:0;background:none;max-width:96vw;max-height:94vh}dialog::backdrop{background:#1c0716ee}dialog img{width:auto;max-width:96vw;max-height:84vh;margin:auto}dialog button{display:block;margin:12px auto 0;min-height:44px;padding:8px 28px;font:700 17px Barlow,sans-serif;background:#ffeed2;color:#250d14;border:0;border-radius:4px;cursor:pointer}</style>
+<section class="band end"><h2>That's everything. Go play.</h2><a class="play" data-play href="./">Play now</a></section>
+<dialog id="big" aria-label="Larger picture"><img alt=""><button id="shut">Close</button></dialog>
+<script>
+{
+const N=[['Walk speed','6.56 m/s','7.22 m/s'],['Climbing a 2.8 m ledge','1.30 s','0.94 s'],['Window vault','0.40 s','0.29 s'],['Health and shield in Free For All','300','255'],['Revolver reload, each round','0.48 s','1.32 s'],['Knife draw, holding a key','0.40 s','0.30 s'],['Respawn wait','3 s','3.5 s'],['SouthWood','60 × 44 m','74 × 54 m']];
+document.getElementById('nums').innerHTML=N.map(r=>`<tr><th scope="row">${r[0]}</th><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+const go=document.getElementById('go'),big=document.getElementById('big'),im=big.querySelector('img'),play=()=>go.click();
+document.querySelectorAll('.zoom').forEach(b=>{const i=b.querySelector('img');b.setAttribute('aria-label','Enlarge: '+i.alt);b.onclick=()=>{im.src=i.src;im.alt=i.alt;big.showModal()}});
+document.getElementById('shut').onclick=()=>big.close();big.onclick=e=>{if(e.target===big)big.close()};
+// Enter starts the game unless something on the page has the focus
+addEventListener('keydown',e=>{if(e.key==='Enter'&&!big.open&&(document.activeElement===document.body||!document.activeElement))play()});
+// A on a controller does too, once it has been let go (it may still be held from the menu)
+let free=false;const pad=()=>{const g=[...(navigator.getGamepads?.()||[])].find(Boolean),d=!!g?.buttons[0]?.pressed;if(g&&!d)free=true;if(d&&free&&!big.open){free=false;play()}};
+if(navigator.getGamepads)setInterval(()=>{try{pad()}catch(e){}},80);
+// clips play only while you can see them
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,vids=document.querySelectorAll('video');
+if(calm||!('IntersectionObserver'in self))vids.forEach(v=>v.controls=true);
+else{const see=new IntersectionObserver(l=>l.forEach(e=>{if(e.isIntersecting)e.target.play().catch(()=>e.target.controls=true);else e.target.pause()}),{threshold:.35});vids.forEach(v=>see.observe(v))}
+}
+</script>
+</body>
+</html>
