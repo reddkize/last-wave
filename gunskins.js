@@ -46,7 +46,27 @@ const GUNSKIN=(()=>{
    if(steel>.5){float a=atan(y-.036,x),z=fract(u*13.+.5*sin(a*3.+t*1.2)+t*.5);float s=smoothstep(.5,.54,z)*smoothstep(1.,.9,z);col=mix(vec3(.1,.08,.1),vec3(1.,.6,.1),s);col=mix(col,vec3(.9,.15,.05),smoothstep(.6,.64,z)*smoothstep(.94,.86,z));em=col*s*.5;}
    // the grip: his checkerboard, rolling by
    if(grip>.5){vec2 k=vec2(u*1.05+(y*.34),y)*62.+vec2(0.,t*.55);float ch=mod(floor(k.x)+floor(k.y),2.);col=mix(vec3(.035),vec3(.95,.93,.88),ch);em=col*.06;}
-   else col*=.75+.5*l;`}};
+   else col*=.75+.5*l;`},
+  // ----- found only in fossils -----
+  amber:{gun:3,calm:.113,glsl:`
+   // honey lit from inside, with bubbles drifting up it and small bugs that have been there a while
+   float d=fb(vec2(u*9.+t*.05,y*11.+x*6.)),f2=fb(vec2(u*21.-t*.07,y*24.)+d*2.);col=mix(vec3(.34,.09,.01),vec3(1.,.56,.08),smoothstep(.25,.8,d*.75+f2*.35));em=vec3(1.,.42,.04)*(.10+.34*smoothstep(.45,.85,d))*(.8+.2*sin(t*1.3+u*9.));
+   {vec2 q=vec2(u+x*.3,y)*34.-vec2(0.,t*.22),id=floor(q),g=fract(q)-.5+(vec2(h2(id),h2(id+4.))-.5)*.5;float R=.05+.13*h2(id+8.),r=length(g);if(h2(id+2.)>.55){float ring=smoothstep(.05,.0,abs(r-R));col=mix(col,vec3(1.,.88,.5),ring*.75);em+=vec3(1.,.7,.25)*(ring*.25+smoothstep(.04,.0,length(g-vec2(-.35,.35)*R))*.8);}}
+   {vec2 q=vec2(u*1.+.02,y*1.1+x*.2)*13.5,id=floor(q),g=fract(q)-.5;float a=h2(id+1.)*6.28;g=mat2(cos(a),-sin(a),sin(a),cos(a))*g;if(h2(id+6.)>.62){float b=length(g*vec2(1.,2.3)-vec2(-.05,0.))-.11;b=min(b,length(g-vec2(.1,0.))-.05);float lg=abs(abs(g.y)-abs(g.x*1.2-.03*sin(g.x*60.))-.03);b=min(b,max(lg-.008,max(abs(g.x)-.1,abs(g.y)-.19)));float k=smoothstep(.014,.0,b);col=mix(col,vec3(.07,.025,.01),k);em*=1.-k;}}
+   if(l<.12){col=mix(col,vec3(.1,.035,.01),.45);em*=.55;}else if(l>.4){col=vec3(1.,.74,.3)*(.55+l*.6);em=col*.1;}col*=.72+.7*l;`},
+  bonebed:{gun:1,calm:.0885,glsl:`
+   // layers of desert rock with bones in them; a slow lamp passes along and the bones answer it
+   float w=y*64.+2.2*fb(vec2(u*8.,y*5.))+x*9.,s=fract(w),k=h1(floor(w));col=mix(vec3(.50,.24,.12),vec3(.80,.55,.30),k);col=mix(col,vec3(.34,.15,.09),smoothstep(.16,.0,s)*.8);col*=.8+.35*fb(vec2(u*90.,y*90.));
+   float lamp=exp(-pow((u-(-.16+.56*(.5+.5*sin(t*.8))))*9.,2.)),bn=0.;
+   {float z=u*30.,i=floor(z),c_=(fract(z)-.5),arc=.018+.018*sin(i*.55+1.);bn=max(bn,smoothstep(.17,.09,abs(c_+(y-.03)*7.*sin(i)))*step(abs(y-.028-arc*.3),.034+.006*sin(i*2.)));bn=max(bn,smoothstep(.008,.005,abs(y-.045-.006*sin(u*26.)))*(.75+.25*cos(u*190.)));}
+   if(u<.0){vec2 q=vec2(u*1.1+y*.34,y)*30.,id=floor(q),g=fract(q)-.5;float a=h2(id)*3.14;g=mat2(cos(a),-sin(a),sin(a),cos(a))*g;float b=max(abs(g.x)-.26,abs(g.y)-.05);b=min(b,length(vec2(abs(g.x)-.26,abs(g.y)-.055))-.075);bn=smoothstep(.02,.0,b)*step(.3,h2(id+3.));}
+   col=mix(col,vec3(.96,.89,.70)*(.8+.3*fb(vec2(u*70.,y*70.))),bn);em=vec3(1.,.62,.22)*lamp*(.08+.62*bn);if(l>.42&&bn<.3)col=mix(col,vec3(.86,.66,.38),.45);col*=.66+.65*l;`},
+  ammolite:{gun:7,calm:.0985,glsl:`
+   // opal shell: cracked plates whose colour runs round the rainbow as the gun turns and the light moves
+   vec2 q=vec2(u*15.,y*19.+x*12.),ip=floor(q),fp=fract(q);float a=8.,b=8.;vec2 best=vec2(0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g=vec2(float(i),float(j)),o=vec2(h2(ip+g),h2(ip+g+17.));float d=length(g+.15+.7*o-fp);if(d<a){b=a;a=d;best=ip+g;}else if(d<b)b=d;}
+   float e=smoothstep(.02,.09,b-a),v=abs(dot(normalize(vNormal),normalize(vViewPosition))),hu=h2(best)*.45+v*.75+u*.55+t*.07+.25*fb(q*.7);vec3 rb=.5+.5*cos(6.2832*(hu+vec3(0.,.33,.67)));rb=pow(rb,vec3(1.35));
+   col=mix(vec3(.10,.05,.035),rb*(.62+.5*fb(q*4.)),e);em=rb*e*(.16+.3*pow(v,3.)*(.6+.4*sin(t*1.6+h2(best)*6.28)));
+   float wood=step(c.b*1.35,c.r)*step(l,.66);if(wood>.5&&c.r<.5){col=mix(vec3(.16,.09,.06),col,.35);em*=.35;}else if(c.r>.6&&c.b<.4&&c.g>.5){col=vec3(.95,.74,.34)*(.6+.5*l);em=vec3(0.);}col*=.7+.5*l;`}};
  const mats={},LIB=`varying vec3 vG;uniform float uT;
 float h1(float n){return fract(sin(n*91.17+3.1)*4375.85);}float h2(vec2 p){p=mod(p,289.);return fract(sin(dot(p,vec2(12.9898,78.233)))*4375.545);}
 float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y);}

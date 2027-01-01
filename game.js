@@ -45,7 +45,7 @@ function warmAll(){RAIDERS.warm(-1,bandana);for(let i=0;i<8;i++)BM.warm(i);for(l
 let lives_=0;const freshP=()=>({born:++lives_,swapT:0,relWait:false,twirlAt:0,weapon:loadout()[0],mag:WEAPONS.map((w,i)=>msize(i)),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,back:false,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],rocket:0,streak:0,drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,kn:false,rv:0,wallFlip:null,anim:0,tased:null,down:0,caught:null,held:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
 function resetMatch(spawnAt){setTimeout(()=>ANN.warm(),0);whirl(null,false);sirenStop();foes.splice(0).forEach(f=>{scene.remove(f.g);BODY.free(f)});shots.splice(0).forEach(s=>scene.remove(s.m));
  P.p.copy(spawnAt||startAt());P.vel.set(0,0);Object.assign(P,freshP());P.mantle=null;
- showWeapon(me,P.weapon);clearCorpses();heard=0;hkills=hheard=0;bossDone=true;bossWait=2;bossLeft=0;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;chiefSeen=false;clearAbilities();henReset();lastYaw=0;wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
+ showWeapon(me,P.weapon);clearCorpses();heard=0;hkills=hheard=0;bossDone=true;bossWait=2;bossLeft=0;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;chiefSeen=false;clearAbilities();henReset();lastYaw=0;FOSSIL.reset();wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
 
 // ---------- movement ----------
 // PACE scales everything a player does on foot. HOP is on top of that, for bunny hop strafing only. Bosses and raiders have their own speeds
@@ -347,12 +347,12 @@ function poseMe(dt){me.moved=true;const off_=P.roll>0&&P.wallFlip!==null,turned=
  me.swing=(me.swing===undefined?0:me.swing)*Math.exp(-18*dt);if(P.mantle)me.swing=0;if(turned!==me.turned){const ry=me.ry===undefined?me.g.rotation.y:me.ry;me.swing=Math.atan2(Math.sin(ry-face),Math.cos(ry-face));me.turned=turned}
  me.ry=face+me.swing;me.g.rotation.set(0,me.ry,0);
  if(me.born!==P.born){me.born=P.born;me.swp=null} // a new life starts with the gun already up
- const wv=me.wv=SWAP.see(me,P.weapon,yyN,dt);me.swFP=!!(cfg.fp&&!CINE.on&&state==='play'&&P.alive&&!P.kn);
+ const wv=me.wv=SWAP.see(me,P.weapon,yyN,dt);me.swFP=!!(cfg.fp&&!CINE.on&&!FOSSIL.cine&&state==='play'&&P.alive&&!P.kn);
  const armed=P.weapon!==KNIFE&&!P.down,kick=armed?Math.max(0,Math.min(1,(flashSpread-.45)/.55)):0;
  me.knife=wv===KNIFE&&!P.down;me.strike=me.knife&&P.strike?Math.max(.01,Math.min(1,P.strike.t/MELEE.time)):0;
  me.pumpK=shotPump();const pm=me.models[SHOTGUN]&&me.models[SHOTGUN].pump;if(pm)pm.position.z=me.pumpK*PUMP_TRAVEL;const lv=me.models[LONG]&&me.models[LONG].lever;if(lv)lv.rotation.x=shotLever()*LEVER.swing;
  showWeapon(me,wv);animate(me,P.anim,P.kn?.5:P.mantle?mantleProg(P.mantle):P.down?1-P.down/TACKLE.down:P.roll?1-P.roll/P.rollLen:P.slide?1-P.slide/.75:0,P.vel.length(),poseSide(),shoulder,dt,{ads:armed&&playing()&&held('aim'),firing:armed&&playing()&&held('fire'),reload:P.reload>0,pitch,kick});
- if(cfg.fp&&!CINE.on)FPB.legs(me,P.anim,dt); // first person: both hands stay on the gun in a flip, and the legs are staged for the view from inside
+ if(cfg.fp&&!CINE.on&&!FOSSIL.cine)FPB.legs(me,P.anim,dt); // first person: both hands stay on the gun in a flip, and the legs are staged for the view from inside
  RIG.step(me,dt,wv);
  spinRevolver(dt);
  me.lip=P.mantle?[P.mantle.y,(P.mantle.hx+P.mantle.ix*P.mantle.off-P.p.x)*P.mantle.ix+(P.mantle.hz+P.mantle.iz*P.mantle.off-P.p.z)*P.mantle.iz]:null;
@@ -455,9 +455,9 @@ function fire(){if(P.weapon===ROCKET){if(P.rocket&&ffaOn())fireRocket();return}c
 function soak(f,n){const s=Math.min(f.shield||0,n);if(s)f.shield-=s;f.hp-=n-s}
 function hitFeedback(foe,head){if(!foe.boss){buzz('hzHit');head?tokenSound():hitSound();$('hit').style.color=head?'#ff5040':'#fff';return}
  if(foe.shield>0){shieldSound();buzz('hzShield');$('hit').style.color='#46d6ff'}else{fleshSound();if(head)tokenSound();buzz('hzFlesh');$('hit').style.color=head?'#ff5040':'#ffb060'}}
-function hurtFoe(f,n,head,w){f.myHitT=performance.now();if(f.duel)return net.hitMate(f,n,head,w);if(net.role==='client')return net.report(f.id,n,head);
+function hurtFoe(f,n,head,w){if(FOSSIL.on)return;f.myHitT=performance.now();if(f.duel)return net.hitMate(f,n,head,w);if(net.role==='client')return net.report(f.id,n,head);
  soak(f,n);if(f.hp<=0){removeFoe(f);kills++;if(head)hkills++;feedKill('You',f,w===undefined?P.weapon:w,head,true,net.role==='host'?myself()?.peer:null)}} // hkills: kills whose last hit was a headshot (pays double coins)
-function removeFoe(f){const i=foes.indexOf(f);if(i<0)return;foes.splice(i,1);die(f);if(f.boss){bossDown();if(BB.on)BB.downs++;else if(f.kind===8)chiefBeaten();else if(!evoMode)RAIDERS.warm(f.kind,bandana,true);
+function removeFoe(f){const i=foes.indexOf(f);if(i<0)return;foes.splice(i,1);die(f);if(f.boss){bossDown();FOSSIL.down(f);if(BB.on)BB.downs++;else if(f.kind===8)chiefBeaten();else if(!evoMode)RAIDERS.warm(f.kind,bandana,true);
  // the eighth Evolved boss ends the run: stop the clock here and make the player safe while he falls
  if(evoMode&&wave>=8&&net.role!=='client'&&(P.alive||net.match)){evoDone=matchTime;waveWait=2.5;P.caught=null;for(const s of shots.splice(0))scene.remove(s.m);clearAbilities()}}}
 // dead raiders are out of the game at once (no hit box, no shooting); what is left only plays out on screen
@@ -646,7 +646,7 @@ function stepShots(dt){stepGlitch(dt);for(let i=shots.length-1;i>=0;i--){const s
  const w=rayWorld(s.m.position,d,len),b=P.alive&&!s.done?hitMe(s.m.position,d,len):Infinity;
  if(b<=len&&b<w&&P.roll<=.08){if(s.own){voiceHurt(s.own);leech(s.own,Math.min(s.dmg,P.hp))}damage(s.dmg,{x:P.p.x-d.x*10,z:P.p.z-d.z*10});s.done=true;s.m.visible=false}else if(w<len){s.done=true;s.m.visible=false;if(net.role!=='client')s.t=0}
  s.m.position.addScaledVector(d,len);if(s.t<=0){scene.remove(s.m);shots.splice(i,1)}}}
-function damage(n,src){if(PARK.on())return;if(duelOn())return duelDamage(n);if(BB.on)return BB.hurtMe(n,src);if(CINE.on)return;if(!P.alive||evoDone||T<(P.grace||0))return;if(n>0)markHit(src&&src.x,src&&src.z);P.hp-=n;P.hurtAt=0;hurt=.8;buzz('hzHurt');beep(90,.2,'sawtooth',.1);if(P.hp<=0){P.hp=0;P.alive=false;voiceKill();if(net.match&&net.mode==='coop')knockMe();else died()}}
+function damage(n,src){if(PARK.on()||FOSSIL.on)return;if(duelOn())return duelDamage(n);if(BB.on)return BB.hurtMe(n,src);if(CINE.on)return;if(!P.alive||evoDone||T<(P.grace||0))return;if(n>0)markHit(src&&src.x,src&&src.z);P.hp-=n;P.hurtAt=0;hurt=.8;buzz('hzHurt');beep(90,.2,'sawtooth',.1);if(P.hp<=0){P.hp=0;P.alive=false;voiceKill();if(net.match&&net.mode==='coop')knockMe();else died()}}
 // co-op: at 0 health you are knocked, not out. You crawl, enemies ignore you, and a teammate can bring you back (see REV).
 const REV={speed:2.4,time:3,range:2.2,hp:50,prot:2}; // crawl speed m/s, seconds to revive, reach in metres, health on getting up, seconds of protection
 function knockMe(){P.mantle=null;knockSound();buzz('hzHurt');P.kn=true;P.rv=0;P.caught=null;P.tased=null;P.slide=P.roll=0;P.crouch=false;P.tapped=false;P.strike=null;stopReload();P.reload=0;scoped=false;clearInput();P.vel.set(0,0);hurt=1}
@@ -742,13 +742,13 @@ let eye=2.2,zoom=0,eyeF=1.84,fpOn=false,fpAds=0,fpBob=0,fpOff=V();const fpG=V(),
 function camera(dt,focus){if(KC.busy){FPB.hide();if(fpOn0)fpMesh(false);fpOn=false;scoped=false;me.g.visible=false;return KC.cam(dt)}const p=focus||P.p,ads=!focus&&state==='play'&&!overlay&&held('aim'),fast=P.vel.length()>9;
  zoom+=((ads?.65:fast?1.08:1)-(zoom||1))*(1-Math.exp(-14*dt));if(!zoom)zoom=1;
  // sniper scope: the only first-person view. A dodge roll drops you back out of it
- scoped=!focus&&!CINE.on&&state==='play'&&!overlay&&P.alive&&P.weapon===SNIPER&&held('aim')&&!P.roll&&!P.down&&!SWAP.busy(me,.7);
+ scoped=!focus&&!CINE.on&&!FOSSIL.cine&&state==='play'&&!overlay&&P.alive&&P.weapon===SNIPER&&held('aim')&&!P.roll&&!P.down&&!SWAP.busy(me,.7);
  if(!focus&&screen_==='char'){FPB.hide();return showroom()}
  const t=scoped?Math.tan(14*Math.PI/180):Math.tan(cfg.fov*Math.PI/360)*zoom; // FOV setting is horizontal, measured at 16:9
  cam.fov=2*Math.atan(t*9/16)*180/Math.PI;cam.updateProjectionMatrix();cam.rotation.set(pitch,yaw,0);
   if(scoped){cam.position.set(p.x,p.y+(P.slide?.95:P.crouch?1.35:1.9),p.z);me.g.visible=false;FPB.hide();cam.updateMatrixWorld();ART.tick();return}
  // first person: the camera sits at the eyes (a little ahead of the face so the head never fills the view); your body, arms and gun stay drawn below the view
- const fp=!focus&&!CINE.on&&cfg.fp&&state==='play'&&P.alive&&!P.kn;fpOn=fp;if(!fp){if(fpOn0)fpMesh(false);FPB.hide()}
+ const fp=!focus&&!CINE.on&&!FOSSIL.cine&&cfg.fp&&state==='play'&&P.alive&&!P.kn;fpOn=fp;if(!fp){if(fpOn0)fpMesh(false);FPB.hide()}
  if(fp){shoulderPos+=(shoulder-shoulderPos)*(1-Math.exp(-22.43*dt));const duck=P.mantle&&P.mantle.win;eyeF+=((P.slide||P.down||duck?1.0:P.roll?1.4:P.crouch?1.5:1.84)-eyeF)*(1-Math.exp(-(duck?34:18)*dt)); // through a window your head goes under the frame, not through it
  
   const fx=-Math.sin(yaw)*.17,fz=-Math.cos(yaw)*.17,ey=V().set(p.x,p.y+eyeF,p.z),fd=V().set(fx,0,fz),fl=fd.length();fd.normalize();

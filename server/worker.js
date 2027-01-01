@@ -77,8 +77,25 @@ const BOARDS={'orig-easy':1,'evo-easy':-1,'coop-easy':1,'survival-easy':1,'orig-
 const BAD=['fuck','shit','cunt','bitch','dick','cock','pussy','nigg','fagg','rape','nazi','hitler','whore','slut','retard','kkk'];
 const LEET={'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s'};
 const mode0=m=>String(m.mode||'');
-const STORE={magma:{name:'Magma Vein',price:10000,gun:0},wild:{name:'Wild Side',price:3500,char:'nomadW'},sundown:{name:'Sundown',price:2500,gun:4},dropin:{name:'Drop In',price:2500,gun:1},midnight:{name:'Midnight Spell',price:2500,gun:5},bloom:{name:'Tie-Dye Bloom',price:2500,gun:7},hightide:{name:'High Tide',price:2500,gun:8}},EARN_MODES=['orig','evo','coop','survival','duel','ffa'],TIER={easy:.75,normal:1,hard:1.25,hardcore:1.5},HOUR_CAP=14000,DAY_CAP=90000;
-const ACCT_API=new Set(['/api/acct','/api/buy','/api/equip','/api/earn','/api/dname']);
+const STORE={magma:{name:'Magma Vein',price:10000,gun:0},wild:{name:'Wild Side',price:3500,char:'nomadW'},sundown:{name:'Sundown',price:2500,gun:4},dropin:{name:'Drop In',price:2500,gun:1},midnight:{name:'Midnight Spell',price:2500,gun:5},bloom:{name:'Tie-Dye Bloom',price:2500,gun:7},hightide:{name:'High Tide',price:2500,gun:8},
+ // never for sale: only inside Rare and Mystical fossils
+ amber:{name:'Amber',relic:1,gun:3},bonebed:{name:'Bone Bed',relic:1,gun:1},ammolite:{name:'Ammolite',relic:1,gun:7}},EARN_MODES=['orig','evo','coop','survival','duel','ffa'],TIER={easy:.75,normal:1,hard:1.25,hardcore:1.5},HOUR_CAP=14000,DAY_CAP=90000;
+// ---------- fossils: every third boss drops one, opened in the store. All dice are rolled here, never in the browser ----------
+// odds: how often each kind drops. coins: what is inside. skin: chance of a skin you do not own instead (none left: always coins).
+// PITY: among any 10 drops in a row at least one is Rare or better. The next NEXT drops are rolled ahead, so the match can show the right colour at once; what is inside is only rolled when it is opened
+const FOS_ODDS=[['c',60],['u',27],['r',10],['m',3]],FOS_IN={c:{lo:20,hi:40,skin:.01},u:{lo:50,hi:100,skin:.03},r:{lo:150,hi:300,skin:.12},m:{lo:750,hi:1250,skin:.5}},FOS_EVERY=3,FOS_PITY=10,FOS_NEXT=20,FOS_HOUR=30,FOS_DAY=100;
+// twelve fossils, one letter each, three to a rarity (the browser knows their names and shapes: fossil.js)
+const FOS_ALL='abcdefghijkl',FOS_KIND=x=>'curm'[FOS_ALL.indexOf(x)/3|0];
+const dice=()=>crypto.getRandomValues(new Uint32Array(1))[0]/4294967296;
+// q: drops waiting, run: how many in a row (the queue included) were not Rare or better
+function fosFill(q,run){while(q.length<FOS_NEXT){let k;if(run>=FOS_PITY-1)k=dice()*13<10?'r':'m';else{let x=dice()*100;for(const[i,w]of FOS_ODDS){k=i;if((x-=w)<0)break}}run=k==='r'||k==='m'?0:run+1;q+=FOS_ALL['curm'.indexOf(k)*3+Math.floor(dice()*3)]}return[q,run]}
+function fosOpen(kind,owned){const I=FOS_IN[kind],free=Object.keys(STORE).filter(id=>!owned.includes(id)),shop=free.filter(id=>!STORE[id].relic),rel=free.filter(id=>STORE[id].relic);
+ // Common and Uncommon hold store skins; Rare is half and half; Mystical gives the fossil-only ones first
+ const pool=kind==='m'?(rel.length?rel:shop):kind==='r'?(rel.length&&(dice()<.5||!shop.length)?rel:shop):shop;
+ if(pool.length&&dice()<I.skin)return{skin:pool[Math.floor(dice()*pool.length)]};
+ return{coins:I.lo+Math.floor(dice()*(I.hi-I.lo+1))}}
+const fosBag=s=>{const o={};for(const k of String(s||''))o[k]=(o[k]||0)+1;return o};
+const ACCT_API=new Set(['/api/open','/api/acct','/api/buy','/api/equip','/api/earn','/api/dname']);
 const clean=n=>n.toLowerCase().replace(/[01345 7@$]/g,c=>LEET[c]||'').replace(/[^a-z]/g,'');
 const num=(v,lo,hi)=>typeof v==='number'&&isFinite(v)&&v>=lo&&v<=hi;
 const J=(o,status=200)=>new Response(JSON.stringify(o),{status,headers:{'content-type':'application/json'}});
@@ -96,7 +113,9 @@ export class Board{
   this.sql.exec('CREATE TABLE IF NOT EXISTS ea(did TEXT,mid TEXT,at INTEGER,n INTEGER,PRIMARY KEY(did,mid))');
   this.sql.exec('CREATE INDEX IF NOT EXISTS eat ON ea(did,at)');
   // display name: shown on leaderboards for signed-in players, changeable any time
-  for(const q of ['ALTER TABLE u ADD COLUMN dn TEXT','ALTER TABLE u ADD COLUMN dnc INTEGER','ALTER TABLE p ADD COLUMN did TEXT','ALTER TABLE p ADD COLUMN dn TEXT']){try{this.sql.exec(q)}catch(e){}}}
+  for(const q of ['ALTER TABLE u ADD COLUMN dn TEXT','ALTER TABLE u ADD COLUMN dnc INTEGER','ALTER TABLE p ADD COLUMN did TEXT','ALTER TABLE p ADD COLUMN dn TEXT',
+   // fossils: ab = the ones you hold (one letter each), fd = the ones you have ever opened, aq = the next drops, ar = run without a Rare, bc = bosses towards the next one; ea.a = fossils paid with that match
+   "ALTER TABLE u ADD COLUMN ab TEXT NOT NULL DEFAULT ''","ALTER TABLE u ADD COLUMN fd TEXT NOT NULL DEFAULT ''","ALTER TABLE u ADD COLUMN aq TEXT NOT NULL DEFAULT ''",'ALTER TABLE u ADD COLUMN ar INTEGER NOT NULL DEFAULT 0','ALTER TABLE u ADD COLUMN bc INTEGER NOT NULL DEFAULT 0','ALTER TABLE ea ADD COLUMN a INTEGER NOT NULL DEFAULT 0']){try{this.sql.exec(q)}catch(e){}}}
  one(q,...a){const r=[...this.sql.exec(q,...a)];return r[0]||null}
  async fetch(req){
   const url=new URL(req.url),ip=req.headers.get('CF-Connecting-IP')||'x';let m={};
@@ -132,7 +151,7 @@ export class Board{
  rand(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return[...a].map(b=>b.toString(16).padStart(2,'0')).join('')}
  async who(tok){if(typeof tok!=='string'||!/^[a-f0-9]{48}$/.test(tok))return null;const h=await pid('S'+tok+'x'.repeat(0)),r=this.one('SELECT did,at FROM ss WHERE h=?',h);if(!r)return null;
   if(Date.now()-r.at>90*864e5){this.sql.exec('DELETE FROM ss WHERE h=?',h);return null}return this.one('SELECT * FROM u WHERE did=?',r.did)}
- view2(u){const w=0;return{name:u.name,dn:u.dn||'',dnWait:w,coins:u.coins,owned:u.owned?u.owned.split(','):[],equip:u.equip}}
+ view2(u){const w=0;if((u.aq||'').length<FOS_NEXT){[u.aq,u.ar]=fosFill(u.aq||'',u.ar||0);this.sql.exec('UPDATE u SET aq=?,ar=? WHERE did=?',u.aq,u.ar,u.did)}return{fos:fosBag(u.ab),fd:u.fd||'',bc:u.bc||0,nx:u.aq,name:u.name,dn:u.dn||'',dnWait:w,coins:u.coins,owned:u.owned?u.owned.split(','):[],equip:u.equip}}
  async acct(req,url,m,tok){
   const p=url.pathname,E=this.env,api=E.DISCORD_API||'https://discord.com/api',back=url.origin+'/api/auth/callback';
   if(p==='/api/auth/cfg')return J({on:!!(E.DISCORD_CLIENT_ID&&E.DISCORD_CLIENT_SECRET)});
@@ -166,8 +185,11 @@ export class Board{
    if(n===u.dn)return J({ok:1,...this.view2(u)});
    this.sql.exec('UPDATE u SET dn=?,dnc=? WHERE did=?',n,now,u.did);this.sql.exec('UPDATE p SET dn=? WHERE did=?',n,u.did);
    return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
-  if(p==='/api/buy'&&req.method==='POST'){const it=Object.hasOwn(STORE,String(m.item))&&STORE[m.item];if(!it)return J({err:'bad'},400);const own=u.owned?u.owned.split(','):[];if(own.includes(m.item))return J({err:'owned'});
+  if(p==='/api/buy'&&req.method==='POST'){const it=Object.hasOwn(STORE,String(m.item))&&STORE[m.item];if(!it||!it.price)return J({err:'bad'},400);const own=u.owned?u.owned.split(','):[];if(own.includes(m.item))return J({err:'owned'});
    if(u.coins<it.price)return J({err:'poor'});own.push(m.item);this.sql.exec('UPDATE u SET coins=coins-?,owned=? WHERE did=? AND coins>=?',it.price,own.join(','),u.did,it.price);return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
+  if(p==='/api/open'&&req.method==='POST'){const k=String(m.kind||''),ab=u.ab||'',i=k.length===1&&FOS_ALL.includes(k)?ab.indexOf(k):-1;if(i<0)return J({err:'none'});
+   const own=u.owned?u.owned.split(','):[],got=fosOpen(FOS_KIND(k),own),isNew=!(u.fd||'').includes(k);if(got.skin)own.push(got.skin);
+   this.sql.exec('UPDATE u SET ab=?,fd=?,coins=coins+?,owned=? WHERE did=?',ab.slice(0,i)+ab.slice(i+1),(u.fd||'')+(isNew?k:''),got.coins||0,own.join(','),u.did);return J({ok:1,kind:k,fresh:isNew,got,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
   if(p==='/api/equip'&&req.method==='POST'){const sk=String(m.skin||'');if(sk&&!(STORE[sk]&&STORE[sk].gun!==undefined&&(u.owned||'').split(',').includes(sk)))return J({err:'bad'},400);
    // one skin for each gun: a new one takes the place of the old one on the same gun; no skin and a gun's number takes that gun's off (no number: the rifle, as older pages send it)
    const g=sk?STORE[sk].gun:Math.round(+m.gun||0),eq=(u.equip||'').split(',').filter(id=>STORE[id]&&STORE[id].gun!==undefined&&STORE[id].gun!==g);if(sk)eq.push(sk);this.sql.exec('UPDATE u SET equip=? WHERE did=?',eq.join(','),u.did);return J({ok:1,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
@@ -185,9 +207,16 @@ export class Board{
    let extra=0,mul=1;if(!solo&&mode!=='duel'&&mode!=='ffa'){mul=1+.1*Math.min(rv,5);extra=150*c1+400*c2;if(mode==='coop'||mode==='survival')mul*=TIER[tier]||1} // Co-op Evolved sends its tier (plain co-op always sends normal) // revives add 10% each (up to 50%); a clutch pays a flat bonus
    c=c*mul+extra;const cap=((t/60*480+400)*(solo?.25*1.5:mul))+extra+100*gk;c=Math.floor(Math.min(c,cap));
    const now=Date.now(),hr=this.one('SELECT COALESCE(SUM(n),0) s FROM ea WHERE did=? AND at>?',u.did,now-36e5).s,dy=this.one('SELECT COALESCE(SUM(n),0) s FROM ea WHERE did=? AND at>?',u.did,now-864e5).s;
-   c=Math.max(0,Math.min(c,HOUR_CAP-hr,DAY_CAP-dy));
-   this.sql.exec('INSERT INTO ea(did,mid,at,n) VALUES(?,?,?,?)',u.did,mid,now,c);this.sql.exec('UPDATE u SET coins=coins+? WHERE did=?',c,u.did);this.sql.exec('DELETE FROM ea WHERE at<?',now-2*864e5);
-   return J({ok:1,earned:c,capped:c===0,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
+   c=m.only?0:Math.max(0,Math.min(c,HOUR_CAP-hr,DAY_CAP-dy));
+   // only: a fossil just picked up in a match, kept at once (no coins); the bosses it used are not sent again at the end
+   // fossils: bosses add up from match to match, every third one pays. No more bosses than the time played allows (one per 5 s), counted from your last payout, so a made-up match earns nothing extra
+   let bn=Math.round(+(m.bn===undefined?bo:m.bn));if(!num(bn,0,60)||mode==='duel'||mode==='ffa')bn=0;
+   const prev=this.one('SELECT MAX(at) a FROM ea WHERE did=?',u.did).a,real=prev?Math.min(t,(now-prev)/1000+45):t;bn=Math.min(bn,Math.floor(real/5)+1);
+   const ah=this.one('SELECT COALESCE(SUM(a),0) s FROM ea WHERE did=? AND at>?',u.did,now-36e5).s,ad=this.one('SELECT COALESCE(SUM(a),0) s FROM ea WHERE did=? AND at>?',u.did,now-864e5).s;
+   this.view2(u);const sum=(u.bc||0)+bn,an=Math.max(0,Math.min(Math.floor(sum/FOS_EVERY),FOS_HOUR-ah,FOS_DAY-ad)),art=u.aq.slice(0,an);
+   if(bn){const[q,run]=fosFill(u.aq.slice(an),u.ar);this.sql.exec('UPDATE u SET ab=?,aq=?,ar=?,bc=? WHERE did=?',(u.ab||'')+art,q,run,sum%FOS_EVERY,u.did)}
+   this.sql.exec('INSERT INTO ea(did,mid,at,n,a) VALUES(?,?,?,?,?)',u.did,mid,now,c,an);this.sql.exec('UPDATE u SET coins=coins+? WHERE did=?',c,u.did);this.sql.exec('DELETE FROM ea WHERE at<?',now-2*864e5);
+   return J({ok:1,earned:c,capped:c===0,drops:art,...this.view2(this.one('SELECT * FROM u WHERE did=?',u.did))})}
   return null}
  view(b,id,top){const dir=BOARDS[b],cmp=dir>0?'>':'<',ord=dir>0?'DESC':'ASC';
   const total=this.one('SELECT COUNT(*) c FROM s WHERE b=?',b).c,mine=id&&this.one('SELECT v,k,t,acc,at FROM s WHERE b=? AND id=?',b,id);

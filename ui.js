@@ -62,7 +62,7 @@ ${btn('parkour','PARKOUR<small>Practice your movement · solo or public lobby</s
  if(name==='join')h=`<h1>JOIN LOBBY</h1>${usingPad()?[0,1,2,3].map(i=>`<label><span>Letter ${i+1}</span><input type="range" data-letter="${i}" min="0" max="${ABC.length-1}" value="${Math.max(0,ABC.indexOf(codeDraft[i]))}"><output>${codeDraft[i]}</output></label>`).join(''):`<input type="text" id="code" maxlength="4" placeholder="CODE" autocomplete="off" aria-label="Join code">`}<p>${btn('dojoin','JOIN')}${btn('main','Back',1)}</p><p class="note">${busy||net.error}</p>`;
  if(name==='browse')h=browseHTML();
  if(name==='lb')h=LB.html();
- if(name==='store')h=ACCT.html();
+ if(name==='store')h=ACCT.html();if(name==='fossil')h=FOSOPEN.html();
  else if(name==='events')h=`<div style="text-align:left"><h1 style="text-align:center">SPECIAL EVENTS</h1>${EVENTS.map(e=>{const d=hasChief(e.id);return`<div class="evt" style="border:2px solid ${d?'#5fe08a':'#ff6a20'};background:#000c;padding:.8em 1em;margin:.6em 0;font-size:.85em"><div style="margin:0 auto .6em;width:64px;height:80px;display:flex;align-items:center;justify-content:center;background:#1a1410;border:2px solid #7a5a30;font-size:54px;font-weight:900;line-height:1;color:#ffb347">${d?'\u2605':'?'}</div><div><b style="font-size:1.25em">${d?'Amethyst \u00b7 Chief':e.name}</b> <span style="float:right;color:${d?'#5fe08a':'#ffb347'}">${d?'COMPLETED':'ACTIVE'}</span><p style="margin:.4em 0">${e.how[0]}</p><ul style="margin:.3em 0 .3em 1.2em;padding:0">${e.tiers.map(t=>`<li><b>${t[0]}:</b> ${t[1]}</li>`).join('')}</ul><p style="margin:.4em 0">${e.how[1]}</p><p style="margin:.4em 0"><b>Reward:</b> ${e.reward}</p></div></div>`}).join('')}<p style="text-align:center">${btn('main','BACK',1)}</p></div>`;
  if(name==='lobby')menuSig=lobbySig(h=lobbyHTML());
  if(name==='gear'){const l=loadout();h=`<h1>LOADOUT</h1><p class="note">Pick two guns. They take effect straight away.${net.match?' The match keeps running.':''}</p><div class="stack">${PICKABLE.map(i=>`<button data-pg="${i}" class="${l.includes(i)?'':'alt'}">${l.includes(i)?'&#9654; ':''}${WEAPONS[i].name}<small>${l.includes(i)?'In your loadout':'Tap to swap in'}</small></button>`).join('')}${btn('pause','BACK',1)}</div>`}
@@ -70,9 +70,9 @@ ${btn('parkour','PARKOUR<small>Practice your movement · solo or public lobby</s
  if(name==='dead')h=result;if(name==='dname'&&prev!=='dname')setTimeout(()=>{if(screen_==='dname'){welcomeEdited=true;const i=$('gname');if(i&&!usingPad())i.focus()}},0);
  if(name==='settings')h=settingsHTML();
  const f=document.activeElement,key=f&&c.contains(f)?['go','ros','k','letter','sub','lbt','pg','wk','rk','gsk','tab','set','toggle','bind','mode','char','gun','map','join','pub','tier','evo','bs','bev','bt','smgskin','item','shield','bot','bbp','bbt'].map(k=>f.dataset[k]!==undefined?`[data-${k}="${f.dataset[k]}"]${f.dataset.v!==undefined?`[data-v="${f.dataset.v}"]`:''}`:'').join(''):'';
- const was=key?f.getBoundingClientRect():null;if(key)focusAt[prev]=key;c.innerHTML=h;NAV.restore(c,name,prev,key,was);drawCross(true);if(typeof STAGE!=='undefined')STAGE.sync(name)}
+ const was=key?f.getBoundingClientRect():null;if(key)focusAt[prev]=key;c.innerHTML=h;NAV.restore(c,name,prev,key,was);drawCross(true);if(typeof STAGE!=='undefined')STAGE.sync(name);if(typeof FOSOPEN!=='undefined')FOSOPEN.sync(name)}
 const SHIELD_BG=k=>{if(k==='shaman')return'conic-gradient(#ff4040,#ffd23a,#4ae06a,#3ab0ff,#a060ff,#ff4040)';const c=i=>'#'+((BREAK_COL[SHIELD_KEY[k]]||[0x8fe8ff,0x8fe8ff])[i]).toString(16).padStart(6,'0');return`linear-gradient(90deg,${c(0)} 50%,${c(1)} 50%)`};
-function back(){if(screen_==='gear')return show('pause');if(screen_==='maps'&&mapBack==='browse'){net.error='';return show('browse')}if(screen_==='bosses'&&BOSSUI.up())return;if(screen_==='settings'){saveCfg();show(returnTo)}else if(screen_==='pause')resume();else if(['join','browse','char','maps','bosses','lb','store','battle','events'].includes(screen_)){net.error='';if(screen_==='lb'&&state==='dead')return show('dead');if(screen_==='char'){P.weapon=loadout()[0];showWeapon(me,P.weapon)}show(screen_==='char'&&net.lobby&&!net.match?'lobby':'main')}}
+function back(){if(screen_==='gear')return show('pause');if(screen_==='fossil')return FOSOPEN.close();if(screen_==='maps'&&mapBack==='browse'){net.error='';return show('browse')}if(screen_==='bosses'&&BOSSUI.up())return;if(screen_==='settings'){saveCfg();show(returnTo)}else if(screen_==='pause')resume();else if(['join','browse','char','maps','bosses','lb','store','battle','events'].includes(screen_)){net.error='';if(screen_==='lb'&&state==='dead')return show('dead');if(screen_==='char'){P.weapon=loadout()[0];showWeapon(me,P.weapon)}show(screen_==='char'&&net.lobby&&!net.match?'lobby':'main')}}
 function hideMenu(){if(typeof STAGE!=='undefined')STAGE.hide();$('menu').style.display='none';screen_='';if(document.activeElement)document.activeElement.blur();setMusic(false)}
 function play(){state='play';overlay=false;clearInput();hideMenu();startAudio();lock()}
 // fetches and sets up a map, with a note on screen while it loads. False if it could not be done
@@ -121,7 +121,7 @@ function welcomeNeeded(){try{return!welcomed&&!ACCT.user&&!window.LW_NOWELCOME}c
 // on the welcome screen the stock name is replaced by the first key you press (a Backspace clears it all)
 addEventListener('keydown',e=>{if(screen_!=='welcome'||e.target.id!=='gname'||welcomeEdited)return;if(e.key==='Backspace'||e.key.length===1&&!e.ctrlKey&&!e.metaKey){welcomeEdited=true;e.target.value=''; if(e.key==='Backspace')e.preventDefault()}},true);
 addEventListener('input',e=>{if(e.target.id==='gname'){const pl=document.querySelector('[data-go=wplay] small');if(pl)pl.textContent='as '+(cleanDn(e.target.value)||welcomeStock())}});
-function quit(){BB.off();if(net.mode==='parkour')net.mode='coop';CINE.stop();evoMode=false;stopTheme();state='menu';overlay=false;leaveLobby();party=1;resetMatch();net.error='';show('main');if(mapId!==cfg.map)pickMap(cfg.map)}
+function quit(){FOSSIL.quit();BB.off();if(net.mode==='parkour')net.mode='coop';CINE.stop();evoMode=false;stopTheme();state='menu';overlay=false;leaveLobby();party=1;resetMatch();net.error='';show('main');if(mapId!==cfg.map)pickMap(cfg.map)}
 async function lobbyTask(fn){if(busy)return;busy='Connecting…';net.error='';show(screen_);try{await fn();busy='';show('lobby')}catch(e){busy='';net.error=e&&e.code?'Could not connect to the lobby ('+e.code+').':e.message;show(screen_)}}
 $('bank').addEventListener('click',()=>{startAudio();show('store')});
 $('card').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;startAudio();const d=t.dataset;if(CHARSEL.click(d)||BOSSUI.click(d)||BB.click(d))return;
@@ -150,7 +150,7 @@ $('card').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)
   case'evoMenu':evoOpen=!evoOpen;orgOpen=false;$('menu').classList.remove('fresh');show('main');break;
   case'solo':case'org-easy':case'org-normal':case'org-hard':case'org-hardcore':evoMode=false;evoTier=d.go.startsWith('org-')?d.go.slice(4):'normal';soloOpen=evoOpen=orgOpen=false;leaveLobby();solo();break;
   case'evo-easy':case'evo-normal':case'evo-hard':case'evo-hardcore':evoMode=true;evoTier=d.go.slice(4);soloOpen=evoOpen=orgOpen=false;leaveLobby();solo();break;
-  case'restart':if(BB.on){BB.solo1();break}leaveLobby();solo();break;
+  case'restart':FOSSIL.quit();if(BB.on){BB.solo1();break}leaveLobby();solo();break;
   case'battle':net.error='';state='menu';show('battle');break;case'bbstart':BB.solo1();break;
   case'news':location.href='updates.html';break;
   case'create':lobbyTask(createLobby);break;
@@ -175,7 +175,7 @@ $('card').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)
   case'maps':net.error='';mapBack=screen_==='browse'?'browse':'main';show(d.go);break;
   case'bosses':net.error='';BOSSUI.reset();show('bosses');break;
   case'store':net.error='';ACCT.load();show('store');break;
-  case'signin':ACCT.signIn();break;
+  case'signin':ACCT.signIn();break;case'crack':FOSOPEN.open(d.item);break;case'fosdone':FOSOPEN.close();break;
   case'wplay':{const v=cleanDn((($('gname')||{}).value)||'')||welcomeStock();cfg.guestName=v;saveCfg();welcomed=true;show('main')}break;
   case'signout':ACCT.signOut();break;case'dnpick':pickName();break;case'dnlater':newSign.clear();dnErr='';show('main');break;
   case'dnsave':ACCT.setDisplay(($('dname')||{}).value||'');break;
@@ -223,16 +223,16 @@ function loop(now){requestAnimationFrame(loop);
  TRC.step();
  hud(dt);MAGMA.step(dt);BODY.UT.value=performance.now()/1000%600;OPTIC.step();R.render(scene,cam);KC.after();BODY.work(state==='play'?1.2:9)}
 function tick(dt){T+=dt;
- stepRevive(dt);if(P.alive){if(CINE.on)CINE.hold();else{matchTime+=dt;padLook(dt);stepPlayer(dt)}poseMe(dt)}else if(P.kn){matchTime+=dt;padLook(dt);crawl(dt);poseMe(dt)}else me.g.visible=false;
- if(net.role!=='client'&&net.mode!=='duel'&&net.mode!=='ffa'&&net.mode!=='parkour'&&!RANGE.on){const targets=[];if(P.alive)targets.push(Object.assign(P.p.clone(),{low:!!(P.slide||P.crouch),vx:P.vel.x,vz:P.vel.y}));for(const m of net.mates.values())if(m.alive)targets.push(Object.assign(m.p.clone(),{low:m.a[0]===3||m.a[0]===4||m.a[0]===9||m.a[0]===10}));stepRaiders(dt,targets)}
- stepShots(dt);drawRaiders(dt);
+ stepRevive(dt);if(P.alive){if(CINE.on)CINE.hold();else if(FOSSIL.cine)FOSSIL.hold();else{if(!FOSSIL.on)matchTime+=dt;padLook(dt);stepPlayer(dt)}poseMe(dt)}else if(P.kn){if(!FOSSIL.on)matchTime+=dt;padLook(dt);crawl(dt);poseMe(dt)}else me.g.visible=false;
+ if(net.role!=='client'&&net.mode!=='duel'&&net.mode!=='ffa'&&net.mode!=='parkour'&&!RANGE.on&&!FOSSIL.on){const targets=[];if(P.alive)targets.push(Object.assign(P.p.clone(),{low:!!(P.slide||P.crouch),vx:P.vel.x,vz:P.vel.y}));for(const m of net.mates.values())if(m.alive)targets.push(Object.assign(m.p.clone(),{low:m.a[0]===3||m.a[0]===4||m.a[0]===9||m.a[0]===10}));stepRaiders(dt,targets)}
+ if(FOSSIL.on)stepCorpses(dt);else{stepShots(dt);drawRaiders(dt)} // while a fossil waits, enemies stand frozen where they are
  const watch=(P.alive||P.kn)?null:(L=>L.find(m=>m.id===net.killer)||L.find(m=>!m.foe)||L[0])([...net.mates.values()].filter(m=>m.alive));camera(dt,watch?watch.p:null);
  // only the side flip lets you attack mid-roll
- if(P.alive&&!CINE.on){drawMelee(dt);useWeapon()}
+ if(P.alive&&!CINE.on&&!FOSSIL.on){drawMelee(dt);useWeapon()}
  stepBursts(dt);SLIDEFX.step(dt);FOOT.step();stepRockets(dt);
  if(kills>heard){killSound();if(hkills>hheard)headKill();else buzz('hzKill')}heard=kills;hheard=hkills;
  stepFx(dt);stepIntro(dt);
- if(RANGE.on)RANGE.step(dt);PARK.step(dt);syncNet(dt);CINE.step(dt)}
+ if(RANGE.on)RANGE.step(dt);PARK.step(dt);syncNet(dt);CINE.step(dt);FOSSIL.step(dt)}
 // rewriting text that has not changed still makes the browser lay the page out again
 const ps_=()=>!!pad&&/playstation|dualsense|dualshock|054c/i.test(pad.id);
 function say(id,text){const e=$(id);if(e.textContent!==text)e.textContent=text}
@@ -257,7 +257,7 @@ PARK.hud();BOARD.step();PING.step(dt);GLINT.step(dt);feedHud();hitT-=dt;hurt=Mat
  say('info',net.mode==='ffa'&&state!=='play'?'':RANGE.on?'':PARK.on()?net.match?'PARKOUR · '+(1+net.mates.size)+' HERE':'PARKOUR':ffaSub()==='gun'?'LEVEL '+(ggLv()+1)+' / '+LADDER.length+(ggLv()>=LADDER.length-1?'\nKNIFE KILL WINS':''):'');
  $('msg').classList.toggle('use',!!USE.target&&state==='play');
  say('msg',state!=='play'?'':RANGE.on?(USE.target&&!overlay?USE.hint(USE.target)+' TO '+USE.target.label:''):PARK.on()?PARK.msg():chiefNote?chiefNote:!ffaOn()&&!duelOn()&&net.match&&net.mode==='coop'&&revMsg()?revMsg():ffaOn()?(!P.alive?(KC.busy&&(P.respawn>0||KC.on)?'':P.respawn>0?'BACK IN '+P.respawn.toFixed(1):'PRESS '+(usingPad()?(ps_()?'SQUARE':'X'):keyName(cfg.kb.jump).toUpperCase())+' TO RESPAWN'):P.prot>0?'PROTECTED '+P.prot.toFixed(1):ffaLeft()<30?'LAST 30 SECONDS':''):dl?(net.rd?.ph==='break'?(net.rd.res===net.slot?'ROUND WON':net.rd.res<0?'DRAW · THE ROUND REPLAYS':'ROUND LOST'):!P.alive?(KC.busy?'':'DOWN'):P.prot>0?'ROUND '+net.rn+' · PROTECTED '+P.prot.toFixed(1):''):!P.alive?(BB.on&&(!net.match||BB.ph!=='fight')?'':P.kn?'YOU ARE DOWN · CRAWL TO COVER · A TEAMMATE CAN REVIVE YOU':net.match&&net.mode==='coop'?'YOU ARE DOWN · BACK NEXT WAVE':'YOU ARE DOWN · SPECTATING'):evoDone?'ALL 8 BOSSES DOWN':'');
- waveTitle(state==='play'&&P.alive&&!evoDone&&!foes.length&&(!wave||bossDone)&&!duelOn()&&!RANGE.on&&!PARK.on()&&!BB.on&&!CINE.on?nth(wave+1)+' Wave':'')}
+ waveTitle(state==='play'&&P.alive&&!evoDone&&!foes.length&&(!wave||bossDone)&&!duelOn()&&!RANGE.on&&!PARK.on()&&!BB.on&&!CINE.on&&!FOSSIL.on?nth(wave+1)+' Wave':'')}
 applyHud();resetMatch();camera(1);show('main');ACCT.load().then(()=>{if(screen_==='main')show('main')});
 // the raiders' and bosses' surface is compiled during loading, not when the first one walks in
 {const f=RAIDERS.make(-1,bandana),h=HENCH.make(0),s=new THREE.Sprite(new THREE.SpriteMaterial({color:0xffffff,depthWrite:false}));const sg=new THREE.Mesh(CHARS.kit.gunGeo(PISTOL),steelMat());scene.add(sg);scene.add(s);R.compile(scene,cam);scene.remove(sg);scene.remove(f.g);scene.remove(h.g);scene.remove(s)}warmAll();requestAnimationFrame(loop);
