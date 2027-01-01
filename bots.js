@@ -61,7 +61,9 @@ function botWay(b,D,dt){const n=b.via>0?null:nodeAt(b.p);if(!(b.via>0)&&!(n&&n.i
  b.at=null;b.tries=Math.max(0,(b.tries||0)-dt*.4);return nextStep({p:b.p},D)}
 function botsStep(dt){if(net.role!=='host'||net.mode!=='ffa'||!net.match||!net.bots.length)return;
  const humans=[];if(P.alive)humans.push(P.p);for(const[id,m]of net.mates)if(!String(id).startsWith('bot:')&&m.alive&&!m.gone)humans.push(m.p);
- net.botFlow=(net.botFlow||0)-dt;if(net.botFlow<=0){net.botFlow=.35;if(net.teams)for(const t of[0,1]){const L=everyoneOf(1-t);if(L.length)flow(L,'d'+t)}else if(humans.length)flow(humans.map(p=>({x:p.x,y:p.y,z:p.z})))}
+ net.botFlow=(net.botFlow||0)-dt;if(net.botFlow<=0){net.botFlow=.35;if(net.teams)for(const t of[0,1]){const L=everyoneOf(1-t);if(L.length)flow(L,'d'+t)}else if(humans.length)flow(humans.map(p=>({x:p.x,y:p.y,z:p.z})));else{
+   // every human is down: head for a place picked at random, a new one every 5 s. (They used to walk straight on and run on the spot against the first wall, in full view of whoever was waiting to respawn)
+   if(!net.botGoal||(net.botGoalT=(net.botGoalT||0)-.35)<=0){net.botGoalT=5;net.botGoal=spawnNodes[Math.random()*spawnNodes.length|0]}flow([net.botGoal])}}
  // damage the humans report against each bot
  const real=peers().filter(p=>!p.bot&&p.presence&&p.presence.mm===net.match);
  for(const b of net.bots){const take=(who,tot)=>{const k=who+'>'+b.id,add=(+tot||0)-(b.applied[k]||0);if(add>0){b.applied[k]=+tot;if(!net.teams||net.teams[who]!==net.teams[b.id])botHurt(b,add,who)}};
@@ -83,7 +85,7 @@ function botsStep(dt){if(net.role!=='host'||net.mode!=='ffa'||!net.match||!net.b
     // aggressive: close in to about its own range, strafing the whole time
     const push=Math.max(-.6,Math.min(.9,(td-want)*.3));mx=nx*push-nz*b.side*.99;mz=nz*push+nx*b.side*.99;const m=Math.hypot(mx,mz)||1;mx/=m;mz/=m;sp*=1+.5*Math.max(0,Math.min(1,(td-22)/6));
     // up against something: walk the way round for a moment, still facing him
-    if((b.round=(b.round||0)-dt)>0){const n=net.teams||humans.length?botWay(b,net.teams?'d'+net.teams[b.id]:'d',dt):null;if(n){const ax=n.x-b.p.x,az=n.z-b.p.z,l=Math.hypot(ax,az)||1;mx=ax/l;mz=az/l}}
+    if((b.round=(b.round||0)-dt)>0){const n=botWay(b,net.teams?'d'+net.teams[b.id]:'d',dt);if(n){const ax=n.x-b.p.x,az=n.z-b.p.z,l=Math.hypot(ax,az)||1;mx=ax/l;mz=az/l}}
    
     face=Math.atan2(-nx,-nz);pr.vw=[Math.round(Math.atan2(tgt.p.y-.5-b.p.y,td)*100)/100,G===SNIPER||td>18?1:0];
     if(G===KNIFE&&td>2)sp*=1.3;
@@ -94,7 +96,7 @@ function botsStep(dt){if(net.role!=='host'||net.mode!=='ffa'||!net.match||!net.b
      b.shots++;pr.a[4]=b.shots;
      const lands=Math.random()<(G===KNIFE?Math.min(.95,b.sk.acc*2):b.sk.acc),hd=Math.random()<b.sk.head;if(G!==KNIFE)pr.tr=botTrace(b,tgt,lands,hd);if(lands){const head=hd,dmg=G===KNIFE?KNIFE_PVP*(head?2:1):power(W,td,head,false)*(W.pellets?W.pellets*(.5+Math.random()*.4):1);pr.LH[tgt.id]=[G,head?1:0];
       if(tgt.human)pr.X[tgt.id]=(pr.X[tgt.id]||0)+dmg;else botHurt(tgt.bot,dmg,b.id,head,G)}}}
-   else{b.saw=null;const D=net.teams?'d'+net.teams[b.id]:'d',n=net.teams||humans.length?botWay(b,D,dt):null;if(n){const ax=n.x-b.p.x,az=n.z-b.p.z,l=Math.hypot(ax,az)||1;mx=ax/l;mz=az/l;sp*=1.45;
+   else{b.saw=null;const D=net.teams?'d'+net.teams[b.id]:'d',n=botWay(b,D,dt);if(n){const ax=n.x-b.p.x,az=n.z-b.p.z,l=Math.hypot(ax,az)||1;mx=ax/l;mz=az/l;sp*=1.45;
      // it looks where the way leads a few tiles on, not at every tile in turn
      let q=b.via>0?null:n;for(let i=0;q&&i<3;i++){const e=nextStep({p:q},D);if(!e)break;q=e}const fx=q?q.x-b.p.x:0,fz=q?q.z-b.p.z:0;if(fx*fx+fz*fz>.6)face=Math.atan2(-fx,-fz)}
     else{face=b.roam===undefined?b.roam=b.yaw:b.roam;mx=-Math.sin(face);mz=-Math.cos(face)}}
@@ -104,6 +106,6 @@ function botsStep(dt){if(net.role!=='host'||net.mode!=='ffa'||!net.match||!net.b
    b.stuck=(mx||mz)&&Math.hypot(b.p.x-ox,b.p.z-oz)<sp*dt*.3?b.stuck+dt:0;if(tsee&&b.stuck>.1){b.stuck=0;if(b.round>0){b.via=.45;b.at=null;b.tries=(b.tries||0)+1}b.vx*=.3;b.vz*=.3;b.side*=-1;b.turnT=.7+Math.random();if((b.bumps=(b.bumps||0)+1)>1){b.bumps=0;b.round=1.1}}else if(tsee&&!b.stuck&&b.bumps)b.bumps=Math.max(0,b.bumps-dt*.7);if(!tsee&&b.stuck>.2){b.stuck=0;b.via=.45;b.tries=(b.tries||0)+1;b.at=null}if(b.stuck>.5){b.stuck=0;b.side*=-1;b.turnT=0;if(!tsee)b.roam=b.yaw+Math.PI*(Math.random()-.5)}
    const fl=floorAt(b.p,.4);b.vy=b.p.y>fl+.02?Math.min(16,(b.vy||0)+24*dt):0;b.p.y=Math.max(fl,b.p.y-Math.max(b.vy,b.p.y-fl<.45?7:0)*dt);if(unstick(b))b.dy=b.p.y;
    // steps and slopes: the body follows the ground softly. In the air only for a real drop. Run and sprint each last a moment
-   b.dy=b.dy===undefined||Math.abs(b.dy-b.p.y)>1.2?b.p.y:b.dy+(b.p.y-b.dy)*(1-Math.exp(-16*dt));b.air=b.p.y-fl>.5?(b.air||0)+dt:0;
+   const hl=hillAt(b.p.x,b.p.z);b.dy=b.dy===undefined||Math.abs(b.dy-b.p.y)>1.2?b.p.y:b.dy+(b.p.y-b.dy)*(1-Math.exp(-(hl!==null&&Math.abs(hl-b.p.y)<.1?70:16)*dt)); /* a slope is smooth already: trailing behind it sank them into the bank */b.air=b.p.y-fl>.5?(b.air||0)+dt:0;
    const run=Math.hypot(b.vx,b.vz),w=b.air>.06?5:run>(b.anim===6?7.2:8.4)?6:0;b.hold=(b.hold||0)-dt;if(w!==b.anim&&(b.hold<=0||w===5||b.anim===5)){b.anim=w;b.hold=.35}}
   pr.p=[r2(b.p.x),r2(b.alive&&b.dy!==undefined?b.dy:b.p.y),r2(b.p.z),Math.round(b.yaw*100)/100];pr.a[0]=b.alive?(b.anim||0):0;pr.a[1]=0;pr.a[2]=0;pr.tm=r1(b.tm);pr.mm=net.match;pr.hp=Math.ceil(b.hp);pr.sh=Math.ceil(b.sh);pr.H=Math.ceil(b.hp);pr.pr=b.prot>0?1:0}}

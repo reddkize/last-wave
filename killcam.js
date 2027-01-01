@@ -2,7 +2,7 @@
 // Every machine keeps the last few seconds of everybody's published moves. When you go down, three pictures follow, each fading into the next:
 //   1. FALL s: your body falls, seen from behind, the camera drawing back a little
 //   2. the kill through the eyes of whoever got you, at RATE speed. The view points where the shot went and never turns; FOV_KILL wide, gun drawn at GUN size
-//   3. what he is doing now, over his shoulder at FOV_NOW, until you press to respawn. Your mouse and sticks move none of them
+//   3. what he is doing now: his own third-person view at FOV_NOW, steady and clear of walls, until you press to respawn. Your mouse and sticks move none of them
 // The respawn timer (FFA_RESPAWN) covers 1 and 2; the shot lands LEAD seconds before it ends. Nothing extra is sent but where people look (`vw`).
 const KC=(()=>{const FALL=.9,RATE=.65,LEAD=.8,FOV_KILL=120,FOV_NOW=105,GUN=1.15,FADE=.45,KEEP=4.6,buf=new Map(),api={on:false,busy:false,scope:false,LEAD,RATE,FALL}; // on: the replay is running, everybody is drawn as they were. busy: any of the three
  let ghost=null,gslot=0,left=0,t0=0,from=0,killer=null,gunOf=0,headOf=0,done=false,eye=1.84,phase=0,rt=0,replay=false,aim=0,ly=0,lp=0,want=0,go=false,hid=null,sight=new Map(),mark=0;const last=new Map();
@@ -48,7 +48,7 @@ const KC=(()=>{const FALL=.9,RATE=.65,LEAD=.8,FOV_KILL=120,FOV_NOW=105,GUN=1.15,
  function watch(){if(hid)bare(false);if(ghost){ghost.g.visible=false;ghost.drop=null}phase=3;api.on=false;w0=true;if(el)el.classList.add('w')}
  function stop(){if(hid)bare(false);if(ghost){ghost.g.visible=false;ghost.drop=null}if(!api.busy)return;api.on=api.busy=false;phase=0;want=0;go=false;lift(.12);$('hud').classList.remove('kcam');card(false)}
  // ----- the three cameras
- const C0=V(),C1=V(),W=V();let c0y=0,c0p=0,c0t=1,w0=true,wy=0,wp=0,we=2.2,wd=3,ws=1;
+ const C0=V(),C1=V(),W=V();let c0y=0,c0p=0,c0t=1,w0=true,wy=0,wp=0,wr=0,we=2.2,wd=3,ws=1;const C2=V();
  const eyeOf=st=>st===3||st===9||st===10||st===7?1:st===1||st===2||st===18?1.4:st===4?1.5:1.84,wide=h=>{const t=typeof h==='number'?Math.tan(h*Math.PI/360)*9/16:h.t;cam.fov=2*Math.atan(t)*180/Math.PI;cam.updateProjectionMatrix()};
  // where somebody was, with the network's little steps ironed out: the middle of the samples round that moment
  function soft(id,t){const c=at(id,t);if(!c)return null;const o={x:c.p.x,y:c.p.y,z:c.p.z,yaw:c.yaw,pitch:c.pitch,ads:c.ads,a:c.a,al:c.al,ml:c.ml,tr:c.tr,y:c.y,sp:c.sp};let n=3,x=o.x*3,y=o.y*3,z=o.z*3,w=0,p=o.pitch*3;
@@ -58,13 +58,27 @@ const KC=(()=>{const FALL=.9,RATE=.65,LEAD=.8,FOV_KILL=120,FOV_NOW=105,GUN=1.15,
   cam.position.lerpVectors(C0,C1,u);cam.rotation.set(p,c0y,0);wide({t:c0t+(Math.tan(FOV_NOW*Math.PI/360)*9/16-c0t)*u});ghost.g.visible=cam.position.distanceTo(B)>1.75;cam.updateMatrixWorld();ART.tick()}
  function killCam(dt){const s=soft(killer,Math.max(from,now()));if(!s)return;eye+=(eyeOf(s.a[0])-eye)*(1-Math.exp(-12*dt*RATE));aim+=((s.ads?1:0)-aim)*(1-Math.exp(-14*dt*RATE));
   wide(FOV_KILL);cam.rotation.set(lp,ly,0);const px=s.x,py=s.y+eye,pz=s.z,fw=Math.min(.17,Math.max(0,rayWorld(B.set(px,py,pz),D.set(-Math.sin(ly),0,-Math.cos(ly)),.45)-.25));cam.position.set(px-Math.sin(ly)*fw,py,pz-Math.cos(ly)*fw);cam.updateMatrixWorld();ART.tick()}
+ // his own third-person view: close behind his back, over his shoulder, and nothing else. It turns with him, but at most TURN a second, so a bot that spins round does not spin the picture.
+ // Round the camera there is always BUBBLE of free space: five rays go back, one through the middle and one for each corner of the picture. It comes in at once when something is in the way and goes back out slowly
+ const TURN=3.4,BUBBLE=.34,BACK=3.1,CORNER=[[0,0],[1,1],[1,-1],[-1,1],[-1,-1]],E_=V(),G_=V();
+ function clearWay(from,to,r,posts){E_.copy(to).sub(from);const len=E_.length();if(len<.02)return 0;E_.divideScalar(len);U_.set(0,1,0).addScaledVector(E_,-E_.y);if(U_.lengthSq()<.01)U_.set(1,0,0);U_.normalize();R_.crossVectors(E_,U_);let best=len,thin=len,nthin=0;
+  for(const[a,b]of CORNER){G_.copy(from);const d=Math.hypot(a,b)*r;if(d){F_.copy(R_).multiplyScalar(a).addScaledVector(U_,b).normalize();const room=Math.max(0,Math.min(d,rayWorld(from,F_,d+.06)-.06));G_.addScaledVector(F_,room)}const t=rayWorld(G_,E_,len+r);
+   // a post or a rail that only crosses part of the picture is let through, as long as the camera itself stands clear of it
+   if(posts&&t<len){G_.addScaledVector(E_,len);const back=rayWorld(G_,F_.copy(E_).negate(),len);if(back>r+.15&&len-t-back<.45){nthin++;thin=Math.min(thin,t-r);continue}}
+   best=Math.min(best,t-r)}return Math.max(0,nthin>2?Math.min(best,thin):best)}
  function nowCam(dt){const m=killer===me_()?null:net.mates.get(killer),s=m&&!m.gone&&m.alive?at(killer,T):null;wide(FOV_NOW);
   if(!s){if(w0){cam.rotation.set(-.34,c0y,0);cam.position.copy(C1)}cam.updateMatrixWorld();ART.tick();return} // nobody to follow: back over where you fell, or stay where he went down
-  const st=s.a[0],e=1-Math.exp(-14*dt),ee=st===3||st===9||st===10||st===7?1.45:st===4?1.75:2.2,dd=s.ads?2.2:3,sh=s.a[3]<0?-1:1;
-  if(w0||W.distanceTo(m.p)>4){w0=false;W.copy(m.p);wy=s.yaw;wp=s.pitch;we=ee;wd=dd;ws=sh}
-  W.lerp(m.p,1-Math.exp(-20*dt));wy+=Math.atan2(Math.sin(m.yaw-wy),Math.cos(m.yaw-wy))*e;wp+=(s.pitch-wp)*e;we+=(ee-we)*e;wd+=(dd-wd)*e;ws+=(sh-ws)*e;
-  cam.rotation.set(wp,wy,0);B.set(W.x,W.y+we,W.z);D.set(0,0,-1).applyEuler(cam.rotation);const side=Math.min(1.05,.235*wd*Math.tan(FOV_NOW*Math.PI/360))*ws;F_.set(Math.cos(wy),0,-Math.sin(wy)).multiplyScalar(side).addScaledVector(D,-wd);const len=F_.length();F_.normalize();
-  cam.position.copy(B).addScaledVector(F_,Math.min(len,Math.max(.3,rayWorld(B,F_,len+.3)-.3)));cam.updateMatrixWorld();ART.tick()}
+  const st=s.a[0],ee=st===3||st===9||st===10||st===7?1.45:st===4?1.75:2.2,sh=s.a[3]<0?-1:1,pt=Math.max(-.5,Math.min(.35,s.pitch));let snap=false;
+  if(w0||W.distanceTo(m.p)>4){w0=false;snap=true;W.copy(m.p);wy=m.yaw;wp=pt;we=ee;ws=sh;wr=0}
+  W.x+=(m.p.x-W.x)*(1-Math.exp(-20*dt));W.z+=(m.p.z-W.z)*(1-Math.exp(-20*dt));W.y+=(m.p.y-W.y)*(1-Math.exp(-12*dt));
+  // the turn starts and stops softly: first its speed changes, then the view
+  const off=Math.atan2(Math.sin(m.yaw-wy),Math.cos(m.yaw-wy));wr+=(Math.max(-TURN,Math.min(TURN,off*6))-wr)*(1-Math.exp(-14*dt));wy+=wr*dt;wp+=(pt-wp)*(1-Math.exp(-4*dt));we+=(ee-we)*(1-Math.exp(-9*dt));ws+=(sh-ws)*(1-Math.exp(-6*dt));
+  cam.rotation.set(wp,wy,0);D.set(0,0,-1).applyEuler(cam.rotation);
+  // up from his chest to over his head, out to the shoulder, then straight back: each leg only as far as there is room
+  A.set(W.x,W.y+1.2,W.z);B.set(W.x,W.y+we,W.z);let l=clearWay(A,B,.2);B.copy(A).y+=Math.min(we-1.2,l);
+  const side=Math.min(1.05,.235*BACK*Math.tan(FOV_NOW*Math.PI/360))*ws;C2.set(B.x+Math.cos(wy)*side,B.y,B.z-Math.sin(wy)*side);l=clearWay(B,C2,.2);const sl=C2.distanceTo(B);if(sl>.02)B.lerp(C2,Math.min(1,l/sl));
+  C2.copy(B).addScaledVector(D,-BACK);l=Math.min(BACK,clearWay(B,C2,BUBBLE,true));wd=snap||l<wd?l:wd+(l-wd)*(1-Math.exp(-3*dt));
+  cam.position.copy(B).addScaledVector(D,-wd);if(m.o&&wd<1)m.o.g.visible=false;cam.updateMatrixWorld();ART.tick()}
  const cam_=dt=>phase===1?fallCam():phase===2?killCam(dt):nowCam(dt);
  const lowS=a=>a===3||a===9||a===10||a===4||a===1||a===2||a===18;
  // his arms and gun: the first-person view you play with (game.js fpMesh, fpArms), lent to his model for a few seconds. Sleeves already made for him are kept for next time
