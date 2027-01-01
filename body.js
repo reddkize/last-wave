@@ -59,7 +59,8 @@ function* skinPiece(bag,q,res){const s=q.s*res,f=res>3?(x,y,z)=>q.f(x,y,z)-.006:
  if(q.split){const k=[],p=g.pos,I=g.idx;for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,A=p[a]>0;if(Math.min(p[a+1],p[b+1],p[c+1])<q.split&&(A!==p[b]>0||A!==p[c]>0))continue;k.push(I[i],I[i+1],I[i+2])}g.idx=k}
  const wt=q.w?(x,y,z)=>{for(const d of q.nets||[]){const w=swayW(d,x,y,z);if(w)return w}return q.w(x,y,z)}:q.bones.length>1?(x,y,z)=>hold(q,x,y,z):()=>[[ID[q.bones[0]],1]];
  for(let i=0;i<g.pos.length;i+=3){if(i%192===0)yield;const x=g.pos[i],y=g.pos[i+1],z=g.pos[i+2];bag.vert(x,y+h,z,g.nor[i],g.nor[i+1],g.nor[i+2],col,g.ao[i/3],q.glow||0,q.pid||0,wt(x,y,z))}
- bag.tris(g.idx,base,q.line!==false)}
+ if(q.plain&&q.line!==false){const p=g.pos,I=g.idx,a=[],b=[];for(let i=0;i<I.length;i+=3){const k=I[i]*3;(q.plain(p[k],p[k+1],p[k+2])?a:b).push(I[i],I[i+1],I[i+2])}bag.tris(a,base,false);bag.tris(b,base,true)} // plain: where a piece gets no ink, such as the rim of an opening
+ else bag.tris(g.idx,base,q.line!==false)}
 // rounded box: face normals carried across the bevel, so it shades like a soft edge
 function softBox(w,h,d){const m=Math.min(w,h,d),r=Math.min(.03,m*.36),H=[w/2,h/2,d/2],pos=[],nor=[],idx=[],at={};
  for(let a=0;a<3;a++)for(const s of[-1,1])for(const u of[-1,1])for(const v of[-1,1]){const b=(a+1)%3,c=(a+2)%3,p=[0,0,0],n=[0,0,0];p[a]=s*H[a];p[b]=u*(H[b]-r);p[c]=v*(H[c]-r);n[a]=s;const k=[0,0,0];k[a]=s;k[b]=u;k[c]=v;at[a+':'+k]=pos.length/3;pos.push(...p);nor.push(...n)}
@@ -120,6 +121,7 @@ const paint=(c,pts,w)=>({...strap(c,pts,w,{up:.0025}),face:true,size:.07});
 const capeW=(x,y)=>{if(y>1.5){const k=smooth((Math.abs(x)-.14)/.14)*.6;return[[ID.chest,1-k],[ID[x>0?'clavR':'clavL'],k]]}const t=smooth((1.5-y)/.35),h=smooth((1.0-y)/.6)*.35;return[[ID.chest,1-t],[ID.spine,t*.6*(1-h)],[ID.hips,t*(.4+.6*h)]]};
 const skirtW=(x,y)=>{const t=smooth((1.04-y)/.36)*.86,r=clamp(.5+x/.2,0,1);return[[ID.hips,1-t],[ID.thighR,t*r],[ID.thighL,t*(1-r)]]};
 // ---------- moving cloth: a small net of points per cape, robe, skirt or hanging strip. Each point is one more bone, so drawing it costs nothing extra ----------
+// slack: how far it may bunch up (.9 of its length as usual), give: how far it may stretch (1), stir: how much it flutters by itself, air: how much the wind of running drags it (1 = as usual), own: 0 or 1, a trouser leg that feels only its own leg (right, left)
 // {a0,a1,cols,ys,rows,skirt} going round the body, {strip:[x,z],ys,wide}, or {uv,at,cols,ys} for a cut-out shape
 function panelsOf(S){if(S.panels!==undefined)return S.panels;const out=[],lk_={};let start=N;
  const add=d=>{const cols=d.cols||1,R=d.ys.length,n=cols*R,rest=new Float32Array(n*3),base=[];d.start=start;d.n=n;d.cols=cols;d.R=R;start+=n;
@@ -131,7 +133,7 @@ function panelsOf(S){if(S.panels!==undefined)return S.panels;const out=[],lk_={}
  for(const p of S.body||[])if(p.panel)p.sway=add(p.panel);else if(p.net)p.sway=once(p.net);else if(p.flap){const h=p.geo(5).parameters.height*.5,y=p.at[1]+1.14;p.sway=add({strip:[p.at[0],p.at[2]],ys:[y+h*.9,y,y-h],wide:p.geo(5).parameters.width})}
   else if(p.lg){const k=p.lg.id;if(lk_[k]===undefined)lk_[k]=add({strip:p.lg.at,ys:p.lg.ys,wide:.05,lock:p.lg});p.sway=lk_[k]}
  for(const q of S.skin||[])for(const d of q.nets||[])once(d);
- if(S.cape)add(S.cape);S.bones=start;if(start>144)throw Error('too many cloth points');return S.panels=out.length?out:null}
+ if(S.cape)add(S.cape);S.bones=start;if(start>255)throw Error('too many cloth points');return S.panels=out.length?out:null}
 // how far along a string of points a place is: 0 at the first, 1 at the second, and so on. Works for strings that hang, stand up or fold over
 function along(P,x,y,z){let best=9,at=0;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],u=b[0]-a[0],v=b[1]-a[1],w=b[2]-a[2],raw=((x-a[0])*u+(y-a[1])*v+(z-a[2])*w)/(u*u+v*v+w*w),t=clamp(raw,0,1),D=len(x-a[0]-u*t,y-a[1]-v*t,z-a[2]-w*t);if(D<best-1e-6){best=D;at=i+(i?t:Math.max(0,t))}}return at}
 // the four nearest points of the net, or null above its fixed edge
@@ -302,7 +304,7 @@ class Rig{constructor(size=16){this.boneMatrices=new Float32Array(size*size*4);t
  dispose(){this.boneTexture.dispose()}}
 // every body part of a character: groups the game already moves (g, b, legs, knees, gun, models) plus the smooth body
 let made=0;
-function build(o,key,spec,tag){const S=spec(),rig=new Rig((panelsOf(S),S.bones>64?24:16)).stretch(S.tall||0),L=[0,1,2].map(i=>null),top=geometry(key,spec,S.crowd?1:0,tag),m=new THREE.SkinnedMesh(top.g,material(S.paint,S.tuck)),l=new THREE.SkinnedMesh(top.line||top.g,inkOf(S.tuck));
+function build(o,key,spec,tag){const S=spec(),rig=new Rig((panelsOf(S),S.bones>144?32:S.bones>64?24:16)).stretch(S.tall||0),L=[0,1,2].map(i=>null),top=geometry(key,spec,S.crowd?1:0,tag),m=new THREE.SkinnedMesh(top.g,material(S.paint,S.tuck)),l=new THREE.SkinnedMesh(top.line||top.g,inkOf(S.tuck));
  for(const q of[m,l]){q.bindMode='detached';q.bind(rig,new THREE.Matrix4());q.frustumCulled=true;o.g.add(q)}m.castShadow=true;l.visible=!!top.line;
  o.body={cloth:hangCloth(S),rig,mesh:m,line:l,key,spec,tag,lod:S.crowd?1:0,crowd:!!S.crowd,tris:top.tris,phase:Math.random(),run:0,gait:1,vx:0,vz:0,ax:0,az:0,px:null,pz:0,py:0,dir:[0,-1],hand:[V3(),V3()],fresh:true,flinch:0,seed:(made++*2.399)%6.283,style:S.gait||{}};
  // cloth and other loose things hang from the chest
@@ -451,13 +453,13 @@ function drapeStep(o,dt,st){const p=o.body,r=p.rig,m=r.boneMatrices,C=p.cloth,g=
   else{ // the world into this frame of the body
    const ax=(cs*c.av[0]-sn*c.av[2])/sx,ay=c.av[1]/sy,az=(sn*c.av[0]+cs*c.av[2])/sx,sp=Math.hypot(ax,az);c.sp+=(Math.min(14,sp)-c.sp)*(1-Math.exp(-6*dt));
    for(let i=0;i<n;i++){const j=i*3,wx=c.g[j]-P.x,wy=c.g[j+1]-P.y,wz=c.g[j+2]-P.z,a=V[j],b=V[j+2];X[j]=(cs*wx-sn*wz)/sx+ax*dt;X[j+1]=wy/sy+ay*dt;X[j+2]=(sn*wx+cs*wz)/sx+az*dt;V[j]=cs*a-sn*b;V[j+2]=sn*a+cs*b}
-   const skirt=d.skirt,strip=!!d.strip,cape=!skirt&&!strip,lk=d.lock,G=strip?(lk?lk.g:12):11,drag=(cape?.85:skirt?.9:.8)*(st===10?.35:1),q0_=r.q[0],hx=r.pos[0].x,hy=r.pos[0].y,hz=r.pos[0].z;
+   const skirt=d.skirt,strip=!!d.strip,cape=!skirt&&!strip,lk=d.lock,G=strip?(lk?lk.g:12):11,drag=(cape?.85:skirt?.9:.8)*(st===10?.35:1)*(d.air===undefined?1:d.air),q0_=r.q[0],hx=r.pos[0].x,hy=r.pos[0].y,hz=r.pos[0].z;
    // the pelvis' own backward direction, so a cape never swings through to the front
-   const bx_=2*(q0_.x*q0_.z+q0_.w*q0_.y),by_=2*(q0_.y*q0_.z-q0_.w*q0_.x),bz_=1-2*(q0_.x*q0_.x+q0_.y*q0_.y),maxZ=o.slung&&o.slung.visible?.42:9;
+   const bx_=2*(q0_.x*q0_.z+q0_.w*q0_.y),by_=2*(q0_.y*q0_.z-q0_.w*q0_.x),bz_=1-2*(q0_.x*q0_.x+q0_.y*q0_.y),maxZ=o.slung&&o.slung.visible?.42:9,lo_=d.slack||.9,hi_=d.give||1;
    for(let e=0;e<steps;e++){const tt=t-dt+h*(e+1),gust=(.5+.5*Math.sin(tt*.9+p.seed))*.9;
     for(let i=K;i<n;i++){const j=i*3,row=(i/K|0),col=i%K,f=row/(R-1),x=X[j],y=X[j+1],z=X[j+2],k=cape?7-3*f:d.soft?d.soft[0]+(d.soft[1]-d.soft[0])*f:d.k?d.k:skirt?190-120*f:lk?lk.k:60,damp=cape?1.9:skirt?d.damp||6:lk?lk.damp:5;c.o[j]=x;c.o[j+1]=y;c.o[j+2]=z;
      // air, a travelling ripple that grows with speed, gravity, and a little memory of its shape
-     const wave=lk?(.22+.3*(.5+.5*Math.sin(tt*lk.gf+lk.ph*2+p.seed*.37))+c.sp*lk.a*.35)*f*Math.sin(tt*(lk.fr+c.sp*.3)-row*1.9+lk.ph):(.7+gust+c.sp*(cape?1.25:skirt?.8:.9))*f*Math.sin(tt*(6+c.sp*.55)-row*1.15+col*.7+p.seed),lift=(cape?.22:.12)*c.sp*f*Math.sin(tt*(3.6+c.sp*.35)+p.seed-row*.7);
+     const wave=lk?(.22+.3*(.5+.5*Math.sin(tt*lk.gf+lk.ph*2+p.seed*.37))+c.sp*lk.a*.35)*f*Math.sin(tt*(lk.fr+c.sp*.3)-row*1.9+lk.ph):(.7+gust+c.sp*(cape?1.25:skirt?.8:.9))*f*Math.sin(tt*(6+c.sp*.55)-row*1.15+col*.7+p.seed)*(d.stir===undefined?1:d.stir),lift=(d.stir===undefined?1:d.stir)*(cape?.22:.12)*c.sp*f*Math.sin(tt*(3.6+c.sp*.35)+p.seed-row*.7);
      let ux=V[j],uy=V[j+1],uz=V[j+2];const nx=T[j],nz=T[j+2],l=Math.hypot(nx,nz)||1;
      ux+=h*(-drag*ux+k*(T[j]-x)-damp*(ux-ax)+wave*nx/l+lift);uy+=h*(-drag*(skirt?clamp(uy,-2.5,2.5):clamp(uy,-6,6))-(skirt?G*(d.fall||.3):G)+k*(T[j+1]-y)*(cape?.3:1)-damp*(uy-ay));uz+=h*(-drag*uz+k*(T[j+2]-z)-damp*(uz-az)+wave*nz/l+(cape?gust*.8:0));
      const s2=ux*ux+uy*uy+uz*uz;if(s2>900){const q=30/Math.sqrt(s2);ux*=q;uy*=q;uz*=q}
@@ -470,9 +472,11 @@ function drapeStep(o,dt,st){const p=o.body,r=p.rig,m=r.boneMatrices,C=p.cloth,g=
      if(!cape)for(let i=K;i<n;i++){const j=i*3,f=(i/K|0)/(R-1),u=X[j]-T[j],v=X[j+1]-T[j+1],w=X[j+2]-T[j+2],D=Math.sqrt(u*u+v*v+w*w),M_=c.reach*(.25+.75*f);if(D>M_){const q=M_/D;X[j]=T[j]+u*q;X[j+1]=T[j+1]+v*q;X[j+2]=T[j+2]+w*q}}
      // solid things under it
      for(let i=K;i<n;i++){const j=i*3,f=(i/K|0)/(R-1);let x=X[j],y=X[j+1],z=X[j+2];
-      if(!d.free)for(let k=0;k<CAPS.length;k++){if(!k&&skirt)continue;const Q=CAPS[k],a=r.pos[Q[0]],b=r.pos[Q[1]],ex=b.x-a.x,ey=b.y-a.y,ez=b.z-a.z;let s=((x-a.x)*ex+(y-a.y)*ey+(z-a.z)*ez)/(ex*ex+ey*ey+ez*ez);s=s<0?0:s>1?1:s;const rx=x-a.x-ex*s,ry=y-a.y-ey*s,rz=z-a.z-ez*s,D=Math.sqrt(rx*rx+ry*ry+rz*rz)||1e-5,rad=(Q[2]+(Q[3]-Q[2])*s)*c.fat+(d.pad||(strip?.022:skirt?.05:.035));if(D<rad){const q=rad/D-1;x+=rx*q;y+=ry*q;z+=rz*q}}
+      if(!d.free)for(let k=0;k<CAPS.length;k++){if(!k&&skirt||d.own!==undefined&&(k-1)%2!==d.own)continue;const Q=CAPS[k],a=r.pos[Q[0]],b=r.pos[Q[1]],ex=b.x-a.x,ey=b.y-a.y,ez=b.z-a.z;let s=((x-a.x)*ex+(y-a.y)*ey+(z-a.z)*ez)/(ex*ex+ey*ey+ez*ez);s=s<0?0:s>1?1:s;const rx=x-a.x-ex*s,ry=y-a.y-ey*s,rz=z-a.z-ez*s,D=Math.sqrt(rx*rx+ry*ry+rz*rz)||1e-5,rad=(Q[2]+(Q[3]-Q[2])*s)*c.fat+(d.pad||(strip?.022:skirt?.05:.035));if(D<rad){const q=rad/D-1;x+=rx*q;y+=ry*q;z+=rz*q}}
       if(cape){const D=(x-hx)*bx_+(y-hy)*by_+(z-hz)*bz_,min=Math.min(.13-.1*f,rest[j+2]*.85);if(D<min){const q=min-D;x+=bx_*q;y+=by_*q;z+=bz_*q}else if(D>maxZ){const q=maxZ-D;x+=bx_*q;y+=by_*q;z+=bz_*q}const top=X[(i%K)*3+1]-.1*(i/K|0);if(y>top&&!air)y=top;else if(y>top+.25)y=top+.25}
       else if(strip){const D=((x-hx)*bx_+(y-hy)*by_+(z-hz)*bz_)*d.back;if(D<.09){const q=(.09-D)*d.back;x+=bx_*q;y+=by_*q;z+=bz_*q}}
+      // a ring of cloth that lies on something solid may lift off it, never sink into it
+      if(d.shell){const q=i-i%K,n_=K*3;let a=0,b=0,e=0;for(let w_=q*3;w_<q*3+n_;w_+=3){a+=T[w_];b+=T[w_+1];e+=T[w_+2]}a=T[j]-a/K;b=T[j+1]-b/K;e=T[j+2]-e/K;const l_=Math.sqrt(a*a+b*b+e*e)||1,D=((x-T[j])*a+(y-T[j+1])*b+(z-T[j+2])*e)/l_;if(D<0){x-=a/l_*D;y-=b/l_*D;z-=e/l_*D}}
       // a lock of hair rests against the head and never goes into it: an egg round the skull, in the head's own frame
       if(lk&&lk.skull){const q=ID.head*16,E=lk.skull,u=x-m[q+12],v=y-m[q+13],w=z-m[q+14],a=m[q]*u+m[q+1]*v+m[q+2]*w-E[0],b=m[q+4]*u+m[q+5]*v+m[q+6]*w-E[1],e=m[q+8]*u+m[q+9]*v+m[q+10]*w-E[2],D=Math.sqrt(a*a/(E[3]*E[3])+b*b/(E[4]*E[4])+e*e/(E[5]*E[5]))||1e-5;
        if(D<1){const n_=1/D-1,A_=a*n_,B_=b*n_,C_=e*n_;x+=m[q]*A_+m[q+4]*B_+m[q+8]*C_;y+=m[q+1]*A_+m[q+5]*B_+m[q+9]*C_;z+=m[q+2]*A_+m[q+6]*B_+m[q+10]*C_}}
@@ -481,10 +485,10 @@ function drapeStep(o,dt,st){const p=o.body,r=p.rig,m=r.boneMatrices,C=p.cloth,g=
       if(!air&&y<.025){y=.025;const q=1-Math.min(1,6*h);const gx=c.o[j]-ax*h,gz=c.o[j+2]-az*h;x=gx+(x-gx)*q;z=gz+(z-gz)*q}
       X[j]=x;X[j+1]=y;X[j+2]=z}
      // it does not stretch: each point hangs from the one above
-     for(let i=K;i<n;i++){const j=i*3,a=j-K*3,L=c.ly[i],u=X[j]-X[a],v=X[j+1]-X[a+1],w=X[j+2]-X[a+2],D=Math.sqrt(u*u+v*v+w*w)||1e-5;if(D>L||D<L*.9){const q=((D>L?L:L*.9)-D)/D,s=i<2*K?1:.6,e_=1-s;X[j]+=u*q*s;X[j+1]+=v*q*s;X[j+2]+=w*q*s;if(e_){X[a]-=u*q*e_;X[a+1]-=v*q*e_;X[a+2]-=w*q*e_}}}}
+     for(let i=K;i<n;i++){const j=i*3,a=j-K*3,L=c.ly[i],u=X[j]-X[a],v=X[j+1]-X[a+1],w=X[j+2]-X[a+2],D=Math.sqrt(u*u+v*v+w*w)||1e-5;if(D>L*hi_||D<L*lo_){const q=(L*(D>L?hi_:lo_)-D)/D,s=i<2*K?1:.6,e_=1-s;X[j]+=u*q*s;X[j+1]+=v*q*s;X[j+2]+=w*q*s;if(e_){X[a]-=u*q*e_;X[a+1]-=v*q*e_;X[a+2]-=w*q*e_}}}}
     for(let i=K;i<n;i++){const j=i*3;V[j]=(X[j]-c.o[j])/h+ax;V[j+1]=(X[j+1]-c.o[j+1])/h+ay;V[j+2]=(X[j+2]-c.o[j+2])/h+az}
     // take up the last of the slack without turning it into speed, or the hem would whip about on its own
-    for(let i=K;i<n;i++){const j=i*3,a=j-K*3,L=c.ly[i],u=X[j]-X[a],v=X[j+1]-X[a+1],w=X[j+2]-X[a+2],D=Math.sqrt(u*u+v*v+w*w)||1e-5;if(D>L){const q=L/D;X[j]=X[a]+u*q;X[j+1]=X[a+1]+v*q;X[j+2]=X[a+2]+w*q}}
+    for(let i=K;i<n;i++){const j=i*3,a=j-K*3,L=c.ly[i],u=X[j]-X[a],v=X[j+1]-X[a+1],w=X[j+2]-X[a+2],D=Math.sqrt(u*u+v*v+w*w)||1e-5;if(D>L*hi_){const q=L*hi_/D;X[j]=X[a]+u*q;X[j+1]=X[a+1]+v*q;X[j+2]=X[a+2]+w*q}}
     // a sleeve: along the arm it may slide a little, but across the arm it stays round it, whatever the swing
     if(d.round_)for(let i=K;i<n;i++){const j=i*3;let u=X[j]-T[j],v=X[j+1]-T[j+1],w=X[j+2]-T[j+2];const D=Math.sqrt(u*u+v*v+w*w),M=d.round_;if(D>M){const q=M/D;X[j]=T[j]+u*q;X[j+1]=T[j+1]+v*q;X[j+2]=T[j+2]+w*q}}}
    }
