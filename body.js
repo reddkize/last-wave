@@ -121,7 +121,7 @@ const paint=(c,pts,w)=>({...strap(c,pts,w,{up:.0025}),face:true,size:.07});
 const capeW=(x,y)=>{if(y>1.5){const k=smooth((Math.abs(x)-.14)/.14)*.6;return[[ID.chest,1-k],[ID[x>0?'clavR':'clavL'],k]]}const t=smooth((1.5-y)/.35),h=smooth((1.0-y)/.6)*.35;return[[ID.chest,1-t],[ID.spine,t*.6*(1-h)],[ID.hips,t*(.4+.6*h)]]};
 const skirtW=(x,y)=>{const t=smooth((1.04-y)/.36)*.86,r=clamp(.5+x/.2,0,1);return[[ID.hips,1-t],[ID.thighR,t*r],[ID.thighL,t*(1-r)]]};
 // ---------- moving cloth: a small net of points per cape, robe, skirt or hanging strip. Each point is one more bone, so drawing it costs nothing extra ----------
-// slack: how far it may bunch up (.9 of its length as usual), give: how far it may stretch (1), stir: how much it flutters by itself, air: how much the wind of running drags it (1 = as usual), own: 0 or 1, a trouser leg that feels only its own leg (right, left)
+// nl, nr: each column's neighbours when a ring is slit into flaps (a column at a slit names itself), slack: how far it may bunch up (.9 of its length as usual), give: how far it may stretch (1), stir: how much it flutters by itself, air: how much the wind of running drags it (1 = as usual), own: 0 or 1, a trouser leg that feels only its own leg (right, left)
 // {a0,a1,cols,ys,rows,skirt} going round the body, {strip:[x,z],ys,wide}, or {uv,at,cols,ys} for a cut-out shape
 function panelsOf(S){if(S.panels!==undefined)return S.panels;const out=[],lk_={};let start=N;
  const add=d=>{const cols=d.cols||1,R=d.ys.length,n=cols*R,rest=new Float32Array(n*3),base=[];d.start=start;d.n=n;d.cols=cols;d.R=R;start+=n;
@@ -255,8 +255,9 @@ function face(d){const o=(c,rx,ry,rz,x,y,z,rot,far,glow)=>({c,at:[x,y,z],rot,siz
 const UT={value:0};
 // `tuck`: how many metres a point is worn under what hangs over it (GLSL, from `position` and `pid`). It is drawn in the same place but counts as that much further away, so a loose hem always lies over it
 const under=(v,tuck)=>tuck?v.replace('#include <project_vertex>','#include <project_vertex>\n {float pid=floor(aux.z*32.0+.5),tk='+tuck+';if(tk>0.0){vec4 q=projectionMatrix*vec4(mvPosition.xyz*(1.0+tk/max(.3,length(mvPosition.xyz))),1.0);gl_Position.z=q.z/q.w*gl_Position.w;}}'):v;
-function finish(m,paint,tuck){m.onBeforeCompile=s=>{s.uniforms.uT=UT;s.vertexShader='attribute vec3 aux;varying vec3 vAux;varying vec3 vBind;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBind=position;vAux=aux;');s.vertexShader=under(s.vertexShader,tuck);
-  s.fragmentShader='uniform float uT;varying vec3 vAux;varying vec3 vBind;\n'+(paint&&paint.indexOf('//FX')>=0?s.fragmentShader.replace('void main() {',FXGLSL+'void main() {'):s.fragmentShader).replace('#include <color_fragment>','#include <color_fragment>\n'+(paint?'float pid=floor(vAux.z*32.0+.5);\n'+paint:'')+'\ndiffuseColor.rgb*=mix(.5,1.06,vAux.x);')
+function finish(m,paint,tuck){let top='';if(paint)paint=paint.replace(/\/\*TOP\*\/([\s\S]*?)\/\*END\*\//,(_,t)=>{top=t;return''}); /* a paint may bring its own functions, between TOP and END */
+ m.onBeforeCompile=s=>{s.uniforms.uT=UT;s.vertexShader='attribute vec3 aux;varying vec3 vAux;varying vec3 vBind;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBind=position;vAux=aux;');s.vertexShader=under(s.vertexShader,tuck);
+  s.fragmentShader='uniform float uT;varying vec3 vAux;varying vec3 vBind;\n'+(paint&&paint.indexOf('//FX')>=0?s.fragmentShader.replace('void main() {',FXGLSL+top+'void main() {'):s.fragmentShader).replace('#include <color_fragment>','#include <color_fragment>\n'+(paint?'float pid=floor(vAux.z*32.0+.5);\n'+paint:'')+'\ndiffuseColor.rgb*=mix(.5,1.06,vAux.x);')
    .replace('#include <specularmap_fragment>','#include <specularmap_fragment>\n'+(paint&&paint.indexOf('//GLOSS')>=0?'specularStrength*=((pid>.5&&pid<2.5)||(pid>3.5&&pid<4.5)||(pid>5.5&&pid<6.5))?'+(paint.indexOf('//METAL')>=0?'.3':'1.0')+':.03;':''))
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*(.13+vAux.y*1.6);'+(paint&&paint.indexOf('//GLOSS')>=0?'\n if((pid>.5&&pid<2.5)||(pid>3.5&&pid<4.5)||(pid>5.5&&pid<6.5)){vec3 rf=reflect(-normalize(vViewPosition),normal);float sk=smoothstep(.18,.5,rf.y)*(1.0-smoothstep(.62,.9,rf.y)),sd=smoothstep(.55,.72,abs(rf.x))*(1.0-smoothstep(.82,.95,abs(rf.x)))*smoothstep(-.6,.2,rf.y);totalEmissiveRadiance+=vec3(.30,.27,.36)*(sk*.36+sd*.3)'+(paint.indexOf('//METAL')>=0?'*.55':'')+';}':''))
    .replace('#include <fog_fragment>','float rim=pow(1.0-clamp(abs(dot(normalize(vViewPosition),normal)),0.0,1.0),3.0);gl_FragColor.rgb+=vec3(1.0,.64,.42)*rim*.3*(.35+gl_FragColor.rgb);\n#include <fog_fragment>')};
@@ -304,7 +305,7 @@ class Rig{constructor(size=16){this.boneMatrices=new Float32Array(size*size*4);t
  dispose(){this.boneTexture.dispose()}}
 // every body part of a character: groups the game already moves (g, b, legs, knees, gun, models) plus the smooth body
 let made=0;
-function build(o,key,spec,tag){const S=spec(),rig=new Rig((panelsOf(S),S.bones>144?32:S.bones>64?24:16)).stretch(S.tall||0),L=[0,1,2].map(i=>null),top=geometry(key,spec,S.crowd?1:0,tag),m=new THREE.SkinnedMesh(top.g,material(S.paint,S.tuck)),l=new THREE.SkinnedMesh(top.line||top.g,inkOf(S.tuck));
+function build(o,key,spec,tag){const S=spec(),rig=new Rig((panelsOf(S),S.bones>144?32:S.bones>64?24:16)).stretch(S.tall||0),L=[0,1,2].map(i=>null),top=geometry(key,spec,S.crowd?1:0,tag),m=new THREE.SkinnedMesh(top.g,material(S.paint,S.tuck)),l=new THREE.SkinnedMesh(top.line||top.g,inkOf(S.inkTuck||S.tuck));
  for(const q of[m,l]){q.bindMode='detached';q.bind(rig,new THREE.Matrix4());q.frustumCulled=true;o.g.add(q)}m.castShadow=true;l.visible=!!top.line;
  o.body={cloth:hangCloth(S),rig,mesh:m,line:l,key,spec,tag,lod:S.crowd?1:0,crowd:!!S.crowd,tris:top.tris,phase:Math.random(),run:0,gait:1,vx:0,vz:0,ax:0,az:0,px:null,pz:0,py:0,dir:[0,-1],hand:[V3(),V3()],fresh:true,flinch:0,seed:(made++*2.399)%6.283,style:S.gait||{}};
  // cloth and other loose things hang from the chest
@@ -467,7 +468,7 @@ function drapeStep(o,dt,st){const p=o.body,r=p.rig,m=r.boneMatrices,C=p.cloth,g=
     for(let i=0;i<K*3;i++)X[i]=T[i];
     for(let it=0;it<2;it++){
      if(cape)for(let row=1;row<R;row++)for(let gap=2;gap<K;gap+=2)for(let col=0;col+gap<K;col++){const i=(row*K+col)*3,j=i+gap*3;let L=0;for(let q=0;q<gap;q++)L+=c.lx[row*K+col+q];L*=.86;const u=X[j]-X[i],v=X[j+1]-X[i+1],w=X[j+2]-X[i+2],D=Math.sqrt(u*u+v*v+w*w)||1e-5;if(D<L){const q=.5*(D-L)/D;X[i]+=u*q;X[i+1]+=v*q;X[i+2]+=w*q;X[j]-=u*q;X[j+1]-=v*q;X[j+2]-=w*q}}
-     if(K>1)for(let row=1;row<R;row++)for(let col=0;col<(skirt?K:K-1);col++){const i=(row*K+col)*3,j=(row*K+(col+1)%K)*3,L=c.lx[row*K+col],u=X[j]-X[i],v=X[j+1]-X[i+1],w=X[j+2]-X[i+2],D=Math.sqrt(u*u+v*v+w*w)||1e-5,lo=skirt?.86:.9,want=D>L*1.05?L*1.05:D<L*lo?L*lo:0;if(want){const q=.5*(D-want)/D;X[i]+=u*q;X[i+1]+=v*q;X[i+2]+=w*q;X[j]-=u*q;X[j+1]-=v*q;X[j+2]-=w*q}}
+     if(K>1)for(let row=1;row<R;row++)for(let col=0;col<(skirt?K:K-1);col++){if(d.nr&&d.nr[col]===col)continue;const i=(row*K+col)*3,j=(row*K+(col+1)%K)*3,L=c.lx[row*K+col],u=X[j]-X[i],v=X[j+1]-X[i+1],w=X[j+2]-X[i+2],D=Math.sqrt(u*u+v*v+w*w)||1e-5,lo=skirt?.86:.9,want=D>L*1.05?L*1.05:D<L*lo?L*lo:0;if(want){const q=.5*(D-want)/D;X[i]+=u*q;X[i+1]+=v*q;X[i+2]+=w*q;X[j]-=u*q;X[j+1]-=v*q;X[j+2]-=w*q}}
      // a robe keeps its bell shape: the hem may swing only so far
      if(!cape)for(let i=K;i<n;i++){const j=i*3,f=(i/K|0)/(R-1),u=X[j]-T[j],v=X[j+1]-T[j+1],w=X[j+2]-T[j+2],D=Math.sqrt(u*u+v*v+w*w),M_=c.reach*(.25+.75*f);if(D>M_){const q=M_/D;X[j]=T[j]+u*q;X[j+1]=T[j+1]+v*q;X[j+2]=T[j+2]+w*q}}
      // solid things under it
@@ -476,7 +477,7 @@ function drapeStep(o,dt,st){const p=o.body,r=p.rig,m=r.boneMatrices,C=p.cloth,g=
       if(cape){const D=(x-hx)*bx_+(y-hy)*by_+(z-hz)*bz_,min=Math.min(.13-.1*f,rest[j+2]*.85);if(D<min){const q=min-D;x+=bx_*q;y+=by_*q;z+=bz_*q}else if(D>maxZ){const q=maxZ-D;x+=bx_*q;y+=by_*q;z+=bz_*q}const top=X[(i%K)*3+1]-.1*(i/K|0);if(y>top&&!air)y=top;else if(y>top+.25)y=top+.25}
       else if(strip){const D=((x-hx)*bx_+(y-hy)*by_+(z-hz)*bz_)*d.back;if(D<.09){const q=(.09-D)*d.back;x+=bx_*q;y+=by_*q;z+=bz_*q}}
       // a ring of cloth that lies on something solid may lift off it, never sink into it
-      if(d.shell){const q=i-i%K,n_=K*3;let a=0,b=0,e=0;for(let w_=q*3;w_<q*3+n_;w_+=3){a+=T[w_];b+=T[w_+1];e+=T[w_+2]}a=T[j]-a/K;b=T[j+1]-b/K;e=T[j+2]-e/K;const l_=Math.sqrt(a*a+b*b+e*e)||1,D=((x-T[j])*a+(y-T[j+1])*b+(z-T[j+2])*e)/l_;if(D<0){x-=a/l_*D;y-=b/l_*D;z-=e/l_*D}}
+      if(d.shell){const q=i-i%K,n_=K*3;let a=0,b=0,e=0;for(let w_=q*3;w_<q*3+n_;w_+=3){a+=T[w_];b+=T[w_+1];e+=T[w_+2]}a=T[j]-a/K;b=T[j+1]-b/K;e=T[j+2]-e/K;const l_=Math.sqrt(a*a+b*b+e*e)||1,D=((x-T[j])*a+(y-T[j+1])*b+(z-T[j+2])*e)/l_+(d.shell===true?0:d.shell);if(D<0){x-=a/l_*D;y-=b/l_*D;z-=e/l_*D}} /* shell may also be a number: how many metres it may sink */
       // a lock of hair rests against the head and never goes into it: an egg round the skull, in the head's own frame
       if(lk&&lk.skull){const q=ID.head*16,E=lk.skull,u=x-m[q+12],v=y-m[q+13],w=z-m[q+14],a=m[q]*u+m[q+1]*v+m[q+2]*w-E[0],b=m[q+4]*u+m[q+5]*v+m[q+6]*w-E[1],e=m[q+8]*u+m[q+9]*v+m[q+10]*w-E[2],D=Math.sqrt(a*a/(E[3]*E[3])+b*b/(E[4]*E[4])+e*e/(E[5]*E[5]))||1e-5;
        if(D<1){const n_=1/D-1,A_=a*n_,B_=b*n_,C_=e*n_;x+=m[q]*A_+m[q+4]*B_+m[q+8]*C_;y+=m[q+1]*A_+m[q+5]*B_+m[q+9]*C_;z+=m[q+2]*A_+m[q+6]*B_+m[q+10]*C_}}
@@ -498,14 +499,14 @@ function drapeStep(o,dt,st){const p=o.body,r=p.rig,m=r.boneMatrices,C=p.cloth,g=
   for(let i=0;i<n;i++){const j=i*3,O=(d.start+i)*16,row=i/K|0,col=i%K;
    if(!row||jump){for(let q=0;q<16;q++)m[O+q]=0;for(const[b,k]of d.base[i])for(let q=0;q<16;q++)m[O+q]+=k*m[b*16+q];continue}
    const up=(i-K)*3,dn=row<R-1?(i+K)*3:j;let dx=X[dn]-X[up],dy=X[dn+1]-X[up+1],dz=X[dn+2]-X[up+2],l=1/(Math.sqrt(dx*dx+dy*dy+dz*dz)||1);dx*=l;dy*=l;dz*=l;let u,v,w;
-   if(K>1){const A_=(row*K+(d.skirt?(col+K-1)%K:Math.max(0,col-1)))*3,B_=(row*K+(d.skirt?(col+1)%K:Math.min(K-1,col+1)))*3;u=X[B_]-X[A_];v=X[B_+1]-X[A_+1];w=X[B_+2]-X[A_+2]}else{const q=d.base[i][0][0]*16;u=m[q];v=m[q+1];w=m[q+2]}
+   if(K>1){const A_=(row*K+(d.nl?d.nl[col]:d.skirt?(col+K-1)%K:Math.max(0,col-1)))*3,B_=(row*K+(d.nr?d.nr[col]:d.skirt?(col+1)%K:Math.min(K-1,col+1)))*3;u=X[B_]-X[A_];v=X[B_+1]-X[A_+1];w=X[B_+2]-X[A_+2]}else{const q=d.base[i][0][0]*16;u=m[q];v=m[q+1];w=m[q+2]}
    const k=u*dx+v*dy+w*dz;u-=dx*k;v-=dy*k;w-=dz*k;l=1/(Math.sqrt(u*u+v*v+w*w)||1);u*=l;v*=l;w*=l;const nx=v*dz-w*dy,ny=w*dx-u*dz,nz=u*dy-v*dx,F=c.f,f=i*9;
    // now-frame times rest-frame, turned over
    for(let q=0;q<3;q++){const a=F[f+q],b=F[f+3+q],e=F[f+6+q];m[O+q*4]=u*a+dx*b+nx*e;m[O+q*4+1]=v*a+dy*b+ny*e;m[O+q*4+2]=w*a+dz*b+nz*e;m[O+q*4+3]=0}
    const X0=rest[j],Y0=rest[j+1],Z0=rest[j+2];m[O+12]=X[j]-m[O]*X0-m[O+4]*Y0-m[O+8]*Z0;m[O+13]=X[j+1]-m[O+1]*X0-m[O+5]*Y0-m[O+9]*Z0;m[O+14]=X[j+2]-m[O+2]*X0-m[O+6]*Y0-m[O+10]*Z0;m[O+15]=1}}}
 // a character's own copy of its cloth
 function hangCloth(S){const D=panelsOf(S);if(!D)return null;return D.map(d=>{const n=d.n,K=d.cols,R=d.R,q=d.rest,F=new Float32Array(n*9),lx=new Float32Array(n),ly=new Float32Array(n),dist=(a,b)=>Math.hypot(q[a*3]-q[b*3],q[a*3+1]-q[b*3+1],q[a*3+2]-q[b*3+2]);
- for(let i=0;i<n;i++){const row=i/K|0,col=i%K,up=row?i-K:i,dn=row<R-1?i+K:i,a=d.skirt?row*K+(col+K-1)%K:row*K+Math.max(0,col-1),b=d.skirt?row*K+(col+1)%K:row*K+Math.min(K-1,col+1),D_=V3(q[dn*3]-q[up*3],q[dn*3+1]-q[up*3+1],q[dn*3+2]-q[up*3+2]).normalize(),A_=K>1?V3(q[b*3]-q[a*3],q[b*3+1]-q[a*3+1],q[b*3+2]-q[a*3+2]):V3(1,0,0);
+ for(let i=0;i<n;i++){const row=i/K|0,col=i%K,up=row?i-K:i,dn=row<R-1?i+K:i,a=d.nl?row*K+d.nl[col]:d.skirt?row*K+(col+K-1)%K:row*K+Math.max(0,col-1),b=d.nr?row*K+d.nr[col]:d.skirt?row*K+(col+1)%K:row*K+Math.min(K-1,col+1),D_=V3(q[dn*3]-q[up*3],q[dn*3+1]-q[up*3+1],q[dn*3+2]-q[up*3+2]).normalize(),A_=K>1?V3(q[b*3]-q[a*3],q[b*3+1]-q[a*3+1],q[b*3+2]-q[a*3+2]):V3(1,0,0);
   A_.addScaledVector(D_,-A_.dot(D_)).normalize();const N_=A_.clone().cross(D_);F.set([A_.x,A_.y,A_.z,D_.x,D_.y,D_.z,N_.x,N_.y,N_.z],i*9);lx[i]=dist(i,row*K+(d.skirt?(col+1)%K:Math.min(K-1,col+1)));ly[i]=row?dist(i,i-K):0}
  const z=()=>new Float32Array(n*3);return{d,x:z(),v:z(),t:z(),o:z(),g:z(),f:F,lx,ly,w:[0,0,0],av:[0,0,0],on:false,sp:0,fat:S.fat||1,reach:d.reach?d.reach:d.skirt?.1+.2*(d.ys[0]-d.ys[R-1]):d.lock?.09:.15}})}
 // ---------- the drawn body as triangles, for shots that pass close while you slide ----------
