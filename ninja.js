@@ -1,4 +1,4 @@
-// ---------- Young Ninja: the reward for finding all twelve fossils ----------
+// ---------- Young Ninja: the reward for collecting 25 fossils ----------
 // Same build, face and baggy cut as Sky Shred, PJ and Pot. Everything black, in five different blacks: a crossed jacket with wide sleeves, a sash, wide trousers over wrapped shins, split-toe boots, hood and mask.
 // What moves by itself, each on its own points with weight (body.js nets): the jacket's skirts, both sleeve ends, both trouser hems, the two sash ends, the two cords on the scabbards, and the long tails of the red bandana.
 const NINJA=(()=>{let S=null;
@@ -38,12 +38,12 @@ const NINJA=(()=>{let S=null;
   putOn(.025,(x,y,z)=>mx(Math.abs((x-.0)*.79+(y-1.41)*-.61)-.0155,1.13-y,y-1.74,Math.abs(x)-.24),0x0d0d10,16,[-.27,1.1,-.25],[.27,1.76,0]);
   putOn(.018,(x,y,z)=>mx(mn(Math.abs(x*.79+(y-1.41)*-.61),Math.abs(x*-.79+(y-1.41)*-.61))-.0155,1.13-y,y-1.72,Math.abs(x)-.24,-z),0x0d0d10,16,[-.27,1.1,0],[.27,1.76,.25]);
 
-  // ----- trousers: as wide as Sky's shorts, cut off at mid shin and open, so the hems swing over the wrapped legs -----
-  const LH=.285,CX=y=>.172-.062*clamp((y-.55)/.45,0,1)-.016*smooth((.5-y)/.25),hips=tube([[.84,.206,.14],[.95,.194,.128],[1.03,.174,.108],[1.2,.15,.08]],2.5),PR=[[.24,.143,.152],[.42,.15,.156],[.6,.148,.154],[.78,.13,.142],[.93,.108,.124],[1.02,.09,.1]],leg=s=>tube(PR,2.3,y=>s*CX(y)),pl=leg(1),pr=leg(-1);
-  const crease=(x,y,z)=>{const L=x<0,a=Math.atan2(Math.abs(x)-CX(y),z),kn=Math.exp(-Math.pow((y-(L?.57:.53))/.1,2)),lo=smooth((.5-y)/.14);return .0088*(kn*Math.sin(y*(L?78:86)+Math.sin(a+x*2)*(L?-1.9:1.5)+(L?2.3:0))*(.75+.25*Math.sin(a*2+(L?2:.5)))+lo*Math.sin(a*(L?7:6)+(L?1.3:0))*.95+.3*Math.sin(a*4+y*11)*smooth((y-.62)/.1))*smooth((Math.abs(x)-.02)/.055)};
+  // ----- trousers: as wide as Sky's shorts, cut at mid shin, then drawn in hard to the ankle; the cloth stacks in folds just above the taper -----
+  const LH=.285,CX=y=>.172-.062*clamp((y-.55)/.45,0,1)-.032*smooth((.46-y)/.15),hips=tube([[.84,.206,.14],[.95,.194,.128],[1.03,.174,.108],[1.2,.15,.08]],2.5),PR=[[.24,.081,.086],[.318,.081,.086],[.34,.095,.101],[.375,.136,.142],[.43,.158,.163],[.5,.156,.16],[.6,.148,.154],[.78,.13,.142],[.93,.108,.124],[1.02,.09,.1]],leg=s=>tube(PR,2.3,y=>s*CX(y)),pl=leg(1),pr=leg(-1);
+  const crease=(x,y,z)=>{const L=x<0,a=Math.atan2(Math.abs(x)-CX(y),z),st=smooth((y-.315)/.04)*smooth((.56-y)/.09),lo=smooth((.36-y)/.05);return(.0165*st*Math.sin(y*(L?90:96)+Math.sin(a+(L?.6:2.1))*1.5+.5*Math.sin(a*3+(L?1:0))+(L?2.3:0))*(.72+.28*Math.sin(a*2+(L?2:.5)))+.0022*lo*smooth((y-.31)/.02)*Math.sin(a*7+(L?1.3:0))+.0026*Math.sin(a*4+y*11)*smooth((y-.62)/.1))*smooth((Math.abs(x)-.02)/.055)};
   const pants=(x,y,z)=>{const h=mx(hips(x,y,z),.85-y,y-1.1),l=mx(mn(pl(x,y,z),pr(x,y,z)),y-.98,(y<.8?.02:.02-(y-.8)*.4)-Math.abs(x)),k=mx(.035-Math.abs(h-l),0)/.035,d=mn(h,l)-k*k*.035*.25;return Math.abs(d)>.05?d:d-crease(x,y,z)};
   const pantsW=(x,y,z)=>{const h=smooth((y-.84)/.18),s=x>0?'R':'L',o=x>0?'L':'R',c=mx(clamp(.5+Math.abs(x)/.05,0,1),smooth((.87-y)/.07)),k=smooth((.72-y)/.3);return[[ID.hips,h],[ID['thigh'+s],(1-h)*c*(1-k)],[ID['shin'+s],(1-h)*c*k],[ID['thigh'+o],(1-h)*(1-c)]].filter(v=>v[1]>.004)};
-  const LY=[.62,.45,LH],legNet=s=>({skirt:true,cols:6,ys:LY,w:pantsW,pad:.03,soft:[95,34],damp:3.2,fall:.6,reach:.14,round_:.1,ring:(u,r)=>{const a=u*all,[w,d]=lerp(PR,LY[r]);return[s*CX(LY[r])+Math.sin(a)*w,LY[r],Math.cos(a)*d]},round:(x,y,z)=>turn(x-s*CX(y),z),down:(x,y)=>x*s<=0||y>=LY[0]?0:y>LY[1]?(LY[0]-y)/(LY[0]-LY[1]):1+(LY[1]-y)/(LY[1]-LY[2])});
+  const LY=[.62,.45,LH],legNet=s=>({skirt:true,cols:6,ys:LY,w:pantsW,pad:.006,soft:[95,80],damp:3.6,fall:.5,reach:.07,round_:.05,ring:(u,r)=>{const a=u*all,[w,d]=lerp(PR,LY[r]);return[s*CX(LY[r])+Math.sin(a)*w,LY[r],Math.cos(a)*d]},round:(x,y,z)=>turn(x-s*CX(y),z),down:(x,y)=>x*s<=0||y>=LY[0]?0:y>LY[1]?(LY[0]-y)/(LY[0]-LY[1]):1+(LY[1]-y)/(LY[1]-LY[2])});
   skin.push({f:pants,lo:[-.36,LH-.05,-.2],hi:[.36,1.12,.2],s:.0185,bones:['hips'],w:pantsW,nets:[legNet(1),legNet(-1)],c:PT,pid:6,split:.8,trim:[(x,y)=>y<LH?[0,y-LH,0]:null]});
   // shins wrapped in strips of cloth, tucked into the boots
   for(const[s,k]of[['R',1],['L',-1]])skin.push({f:C([k*.14,.14,.003],[k*.1365,.47,-.003],.064,.077),lo:[k*.14-.1,.09,-.1],hi:[k*.14+.1,.5,.1],s:.0165,bones:['shin'+s,'foot'+s],soft:.03,c:WR,pid:13});
@@ -93,6 +93,8 @@ const NINJA=(()=>{let S=null;
   else if(pid==9.0){b*=.8+.4*step(.5,fract(vBind.z*52.));}
   else if(pid==5.0){b=fSkin(b,0.);b=fFace(b,.35,0.,vec3(.2),0.);b*=.8+.2*smoothstep(1.89,1.9,Y)*smoothstep(1.948,1.935,Y);}if(pid!=12.0&&pid!=5.0&&pid!=14.0&&pid!=17.0&&pid!=18.0)b*=vec3(.68,.76,.80);`+FOOT;
   return{tag:-1,skin,wear:skin,slim:true,body:[...body_().flat(9),...BODY.face({skin:SKIN,iris:0x3a2415,brow:HAIR,lid:0xb07f5b,scowl:.2,mouth:null})],paint,tuck:'pid==6.0?.03*smoothstep(.8,.9,position.y):(pid==13.0||pid==3.0)?.04:0.0'}}
- // yours once all twelve fossils have been opened. The account on the server knows (fd); cfg.ninja only remembers it between visits
- const has=()=>!!cfg.ninja,sync=u=>{const y=!!(u&&(u.fd||'').length>=12);if(y!==has()){cfg.ninja=y?1:0;saveCfg()}if(!y&&cfg.character==='ninja'){cfg.character='potsticker';saveCfg();if(typeof setCharacter==='function'&&typeof me!=='undefined')setCharacter()}};
- return{spec:()=>S||(S=make()),has,sync,HOW:'Find all 12 fossils. Every third boss drops one; crack them open in the Store.'}})();
+ // yours once you have collected NEED fossils, whatever they are: about an hour and a quarter of play (a boss every 42 s in a real run, every third one drops). The account on the server counts them (ft); cfg.ninja only remembers it between visits
+ const NEED=25,has=()=>!!cfg.ninja,sync=u=>{const y=!!(u&&(u.ft||0)>=NEED);if(y!==has()){cfg.ninja=y?1:0;saveCfg()}if(!y&&cfg.character==='ninja'){cfg.character='potsticker';saveCfg();if(typeof setCharacter==='function'&&typeof me!=='undefined')setCharacter()}};
+ return{spec:()=>S||(S=make()),has,sync,NEED,HOW:`Collect ${NEED} fossils. Every third boss drops one.`,
+  // the line that announces him, for the end screen
+  won:`<div class="fosprize got"><img src="face-ninja.webp" alt=""><div><b>YOUNG NINJA UNLOCKED</b><span>${NEED} fossils collected. He is a new survivor, yours to keep.</span></div><button data-ros="ninja">WEAR HIM</button></div>`}})();
