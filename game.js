@@ -49,7 +49,7 @@ function resetMatch(spawnAt){setTimeout(()=>ANN.warm(),0);whirl(null,false);sire
 
 // ---------- movement ----------
 // PACE scales everything a player does on foot. HOP is on top of that, for bunny hop strafing only. Bosses and raiders have their own speeds
-const MOVE=.97,JUMPV=.985,PACE=.9507*.98*MOVE,HOP=PACE*.983,SPEED={walk:7.26*PACE,sprint:12.7*PACE,aim:3.85*PACE,crouch:3.3*PACE,roll:14.3*PACE,sprintRoll:21.2*PACE,slide:9.7*1.01*PACE,slideKick:10.9*1.01*PACE,wallKick:6.5*PACE,hopMin:8.5*HOP,hopGain:1.2*HOP,hopTurn:.9*HOP,hopMax:17.5*HOP};
+const MOVE=.97,JUMPV=.985,PACE=.9507*.98*MOVE,HOP=PACE*.983,SPEED={walk:7.26*1.1*PACE,sprint:12.7*PACE,aim:3.85*PACE,crouch:3.3*PACE,roll:14.3*PACE,sprintRoll:21.2*PACE,slide:9.7*1.01*PACE,slideKick:10.9*1.01*PACE,wallKick:6.5*PACE,hopMin:8.5*HOP,hopGain:1.2*HOP,hopTurn:.9*HOP,hopMax:17.5*HOP};
 const AIR=2*7.6*JUMPV/22,EARLY=.16*.9,LATE=.14*.9,DEAD_EARLY=.40,DEAD_LATE=.35;
 let T=0,lastYaw=0;
 function inputDir(){const{f,s}=axes(),v=new THREE.Vector2(-Math.sin(yaw)*f+Math.cos(yaw)*s,-Math.cos(yaw)*f-Math.sin(yaw)*s);return v.length()>1?v.normalize():v}
