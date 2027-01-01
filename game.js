@@ -725,7 +725,7 @@ function fpArmPlace(mix){if(!fpA||!me.body)return;const r=me.body.rig; // mix: 0
   for(const m of[fpA.tubes[s][0],fpA.tubes[s][1],fpA.cuffs[s][0],fpA.cuffs[s][1]]){m.quaternion.copy(fpQa);m.position.copy(fpT)}
   if(s&&fpA.art){fpCf.copy(cam.position).applyMatrix4(fpInv).sub(fpW);fpCf.addScaledVector(fpD1,-fpCf.dot(fpD1)).normalize();fpCr.crossVectors(fpD1,fpCf);fpAM.makeBasis(fpCr,fpD1,fpCf);fpA.art.quaternion.setFromRotationMatrix(fpAM);fpA.art.position.copy(fpW)}}}
 const UPV=new THREE.Vector3(0,1,0),fpAM=new THREE.Matrix4();
-function fpMesh(on,lvl=0){fpOn0=on;const ID=BODY.ID;fpArms(on);if(me.body)for(const k of['decal','print','patch','chain'])if(me.body[k])me.body[k].visible=!on; // drawn on the hidden parts of you
+function fpMesh(on,lvl=0){fpOn0=on;const ID=BODY.ID;fpArms(on);if(me.body)for(const k of['decal','print','patch','chain','neck'])if(me.body[k])me.body[k].visible=!on; // drawn on the hidden parts of you
  for(const c of me.g.children){if(!c.isSkinnedMesh&&!c.isMesh)continue;const u=c.userData;
  if(!on){if(u.fpOrig){for(const g of u.fpGeo||[])g&&g.dispose();u.fpGeo=null;c.geometry=u.fpOrig;u.fpOrig=null;u.fpLvl=-1}continue}
  const o=u.fpOrig||c.geometry;if(!o.attributes.skinIndex||!o.index)continue;

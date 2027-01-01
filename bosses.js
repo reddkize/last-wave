@@ -46,11 +46,8 @@ const BM=(()=>{const{ball,box,cone,lathe,ring,limb,HOLD}=CHARS.kit,{sheet,strap,
    if(i===8){const ph=new THREE.Group(),lid=new THREE.Group(),C1=0x1b1a22,C2=0x8a3fd0,PK=0xff4fd8;ph.add(mk([box(C1,.026,.135,.08,0,-.068,0),box(C2,.03,.012,.084,0,-.128,0),box(0x34323e,.004,.1,.062,-.014,-.066,0),box(0x08070a,.004,.006,.02,-.0155,-.121,0),...[0,1,2].flatMap(r=>[-1,0,1].map(c=>box(0xd8d4e6,.005,.015,.014,-.0165,-.045-r*.026,c*.019))),cyl(C2,.019,.019,.084,-.012,0,0,1,[Math.PI/2,0,0])]));
     const lm=mk([box(C1,.022,.135,.08,0,.07,0),box(C2,.026,.012,.084,0,.132,0),box(PK,.004,.05,.045,.012,.08,0),box(PK,.004,.066,.058,-.0115,.062,0),box(0x08070a,.004,.007,.026,-.0125,.112,0),limb(C1,[.004,.12,.034],[.004,.185,.034],.007,.007)]);lm.position.x=.018;lid.position.x=-.018;lid.add(lm);ph.add(lid);ph.lid=lid;act.add(ph);act.phone=ph}
    o.actModel=act;o.b.add(act)}
-  // DeBandit's chain glows gold while he is Jacked Ya: soft additive beads on the same arc as the links, one draw call
-  if(i===7){const gm=new THREE.MeshBasicMaterial({color:0xffb800,transparent:true,opacity:0,depthWrite:false}),cm=new THREE.MeshBasicMaterial({color:0xfff3b0}),
-   links=r=>[...Array(11)].map((_,k)=>{const a=-1+k*.2;return ball(GOLD,r,r,r*.8,Math.sin(a)*.14,.6-Math.cos(a)*.17,-.2)}).concat([ball(GOLD,r*1.9,r*2.1,r,0,.39,-.22)]),
-   halo=new THREE.Mesh(CHARS.kit.build(BODY.soften(links(.048)),0),gm),core=new THREE.Mesh(CHARS.kit.build(BODY.soften(links(.03)),0),cm),grp=new THREE.Group();
-   halo.frustumCulled=core.frustumCulled=false;grp.add(halo,core);grp.visible=false;grp.halo=halo;(o.body&&o.body.hook||o.b).add(grp);o.chainGlow=grp}
+  // DeBandit's chain and medallion glow gold while he is Jacked Ya (neck.js)
+  if(i===7)o.chainGlow=NECK.glow(o);
   o.g.scale.set(D.ws,D.hy,D.ws);o.ws=D.ws;o.hy=D.hy;BODY.pose(o,.016,0,{hands:o.grip,dual:o.dual});return o}
  const warm=(i,now)=>BODY.prepare('boss'+i,()=>spec(i),0,now);
  // their surfaces are compiled one at a time while a menu is open, once the shapes are ready, so nobody's entrance costs a frame

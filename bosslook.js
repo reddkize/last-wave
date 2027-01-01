@@ -421,6 +421,7 @@ const BLOOK=(()=>{const{ball,box,cone,lathe,ring,limb}=CHARS.kit,{drape,glasses,
 
  // ===== DeBandit: ribbed tank, worn-out jorts over checked boxers, big combed-out Afro with a pick, mirrored shades, gold everywhere, inked shoulders, high-tops =====
  LK[7]={skin:0x7a4a30,sleeve:0x7a4a30,base:{top:0xe8e5dc,sleeve:0,pants:0x3f62a0,pants_len:.7,baggy:.034,shoe:0xe4e0d6,sole:0xb02c24,boot:.24,arm:1.14,wide:1.04,brow:0x120e0c,scowl:.24},
+  more:{neck:true},
   cut:S=>{S.find(q=>q.pid===6).split=.62;
    // Pot and PJ's low-tops: white leather above, red sole
    for(let i=S.length-1;i>=0;i--)if(S[i].pid===8||S[i].pid===9)S.splice(i,1);for(const q of S)if(q.pid===7){const f=q.f;q.f=(x,y,z)=>mx(f(x,y,z),.24-y)}for(const[s,k]of[['R',1],['L',-1]])SKINS.KICK.add(S,s,k,SKINS.KICKFIT);beltOf(S,1.12,.03,.014,0xe9e4d8,10);beltOf(S,1.068,.022,.024,BLK,15);
@@ -428,8 +429,7 @@ const BLOOK=(()=>{const{ball,box,cone,lathe,ring,limb}=CHARS.kit,{drape,glasses,
    for(const s of['R','L']){const X=s==='R'?.14:-.14;S.push({f:(x,y,z)=>mx(hyp(x-X,z-.002)-.069+.012*mx(0,(.2-y)/.12),.08-y,y-.375),lo:[X-.1,.06,-.1],hi:[X+.1,.4,.1],s:.0145,bones:['shin'+s],c:0xeceae2,pid:16})}
    // gold watch
    {const e=J.farmL,h=J.handL,l=hyp(h[0]-e[0],h[1]-e[1]),d=[(h[0]-e[0])/l,(h[1]-e[1])/l];S.push({f:(x,y,z)=>{const px=x-e[0],py=y-e[1],t=px*d[0]+py*d[1],r=hyp(px-d[0]*t,py-d[1]*t,z);return mn(mx(Math.abs(r-.047)-.009,band(t-l*.9,.016)),hyp(mx(hyp(t-l*.9,z+.0)-.026,0),mx(Math.abs(r-.055)-.01,0),(px*d[1]-py*d[0])>0?9:0)-.003)},lo:[mn(e[0],h[0])-.09,h[1]-.06,-.09],hi:[mx(e[0],h[0])+.09,h[1]+.12,.09],s:.0105,bones:['farmL'],c:GOLD,pid:14})}},
-  body:()=>[T(14,...Array.from({length:19},(_,i)=>{const a=-1.1+i*.1222;return ch(tor(GOLD,.0165,.0072,Math.sin(a)*.145,.6-Math.cos(a)*.17,-.205-.022*Math.cos(a),[i%2?1.1:.2,i%2?.3:1.2,a],8))}),box(GOLD,.07,.05,.016,0,-.072,-.19)),
-   T(18,ch({...lathe(GOLD,[[.001,-.009],[.052,-.009],[.056,0],[.052,.009],[.001,.009]],0,.385,-.226,1,[-Math.PI/2,0,0]),scale:[1,1,1.1]})),
+  body:()=>[T(14,box(GOLD,.07,.05,.016,0,-.072,-.19)),
    // the Afro: one great ball with a rough edge, and the pick still in it
    T(13,hd({c:0x17110e,at:[0,.985,.035],size:1,geo:n=>{const g=new THREE.SphereGeometry(1,n>7?34:16,n>7?24:12),a=g.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),k=1+.032*Math.sin(x*17+z*9)*Math.sin(y*15+x*7)+.02*Math.sin(z*27+y*11);const face=z<-.35&&y<.0?1-.0*y:1;a.setXYZ(i,x*.256*k,y*.215*k,z*.24*k*face)}g.computeVertexNormals();return g}}),...[-1,1].map(s=>hd(ball(0x17110e,.1,.125,.135,s*.15,.86,.055)))),
    T(19,...[-3,-2,-1,0,1,2,3].map(i=>hd({...limb(0x2a2a30,[.16+i*.011,1.06-i*.007,.0],[.225+i*.011,1.165-i*.007,.0],.0032,.0032),size:.12,line:false})),hd({...box(RED,.1,.03,.016,.232,1.178,.0,[0,0,-.56]),size:.14}),hd({...ball(RED,.026,.034,.012,.256,1.216,.0),size:.12})),
@@ -453,7 +453,6 @@ const BLOOK=(()=>{const{ball,box,cone,lathe,ring,limb}=CHARS.kit,{drape,glasses,
   ${SKINS.KICK.paint(SKINS.KICKFIT).replace('vec3 b=diffuseColor.rgb;','').replace('else if(pid==9.0){','else if(pid==9.0){b=vec3(.7,.075,.06);').replace('diffuseColor.rgb=b;}','}')}
   else if(pid==13.0){float n=fNear(120.);vec3 p=vBind*95.;float c=fn3(p)*.6+fn3(p*2.1)*.4;float v=1.-abs(dot(normalize(vViewPosition),normalize(vNormal)));b*=.62+1.5*mix(.5,smoothstep(.25,.75,c),n);b+=vec3(.12,.075,.05)*pow(v,2.)*(.5+c);b*=.85+.3*fn3(vBind*17.);}
   else if(pid==14.0){b=fMetal(b,1.1);}
-  else if(pid==18.0){vec2 q=vec2(vBind.x,Y-1.525);b=fMetal(b,1.);float s=abs(q.x+.013*sin(q.y*131.));if(length(q)>.045)b*=.7;else if((s<.0062&&abs(q.y)<.024)||(abs(q.x)<.003&&abs(q.y)>.02&&abs(q.y)<.034))b=vec3(.3,.18,.05);}
   else if(pid==19.0){b=fMetal(b,.4);}
   else if(pid==20.0){vec3 r=reflect(-normalize(vViewPosition),normalize(vNormal));float h=r.y*.5+.5+.06*sin(vBind.x*40.);vec3 k=mix(vec3(.12,.06,.1),vec3(.95,.45,.16),smoothstep(.35,.62,h));k=mix(k,vec3(1.,.85,.5),smoothstep(.6,.66,h)*smoothstep(.75,.68,h));b=vBind.z<-.1&&abs(Y-1.927)<.0205?k*.9+pow(max(r.y,0.),20.):vec3(.86,.64,.2);}
   else if(pid==21.0){b=fHair(b*1.4,vBind.x*9.,Y,18.);}
