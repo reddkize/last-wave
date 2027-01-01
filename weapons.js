@@ -31,7 +31,7 @@ function Kit(){let _wn=0;const pos=[],nor=[],col=[],c=new THREE.Color(),w=new TH
 // ratio of the two distances. That ratio depends on how far away the gun is held, so `fitIrons` refits the square when your FOV, gun size or window shape changes
 const AIM_D=1.05,fitted=[],squeeze=(D,o)=>(D-o.near-o.span)/(D-o.near);let fitAt=0;
 function fitIrons(D){if(Math.abs(D-fitAt)<1e-4)return;fitAt=D;for(const o of fitted){const p=o.g.attributes.position,q=squeeze(D,o)/o.q;if(!(q>.3&&q<2))continue;for(let i=0;i<o.b-o.a;i++)p.setXY(o.a+i,o.x[i*3]*q,o.y+(o.x[i*3+1]-o.y)*q);p.needsUpdate=true}}
-function irons(k,style,y,[bu,bt],[fu,r,ft]){const S=IRON[style],hex=S.hex,t=S.t,fit={near:SIGHT[S.gun][2],span:(fu-bu-.012)*S.size,y,a:k.at()},q0=fit.q=squeeze(1.282,fit),gap=(r+.0039)*q0,F=y-gap-.0016,top=y+gap*S.up;
+function irons(k,style,y,[bu,bt],[fu,r,ft]){const S=IRON[style],hex=S.hex,t=S.t,wide=WIDE[S.gun],fit={near:SIGHT[S.gun][2],span:(fu-bu-.012)*S.size,y,a:k.at()},q0=fit.q=squeeze(1.282,fit);if(wide)r=(wide/2-t)/q0-.0039;const gap=(r+.0039)*q0,F=y-gap-.0016,top=y+gap*S.up;
  // each plate is cut from its side view
  for(const d of[-1,1]){const s=new THREE.Shape();S.plate(F,top).forEach(([u,v],i)=>i?s.lineTo(u,v):s.moveTo(u,v));const g=new THREE.ExtrudeGeometry(s,LITE?{depth:t,bevelEnabled:false}:{depth:t-.0016,bevelEnabled:true,bevelThickness:.0008,bevelSize:.0008,bevelOffset:-.0008,bevelSegments:1});g.translate(0,0,-t/2);g.rotateY(Math.PI/2);
   const a=g.attributes.position;for(let i=0;i<a.count;i++)a.setX(i,a.getX(i)+d*(gap+t/2));g.translate(0,0,-bu);k.add(g,hex)}
@@ -39,6 +39,8 @@ function irons(k,style,y,[bu,bt],[fu,r,ft]){const S=IRON[style],hex=S.hex,t=S.t,
  const o=new THREE.TorusGeometry(r+.0018,.0021,LITE?4:7,LITE?10:26);o.scale(1,1,2.6);o.translate(0,y,-fu);k.add(o,GUNMETAL);
  const b=y-r-.002;k.side(GUNMETAL,[[fu-.02,ft-.006],[fu+.014,ft-.006],[fu+.006,b],[fu-.007,b]],Math.min(.014,r*.75),0,.0015);
  k.box(BLACK,fu,y-r/2-.001,.0045,r-.002,.0026);const tip=new THREE.SphereGeometry(.0029,LITE?5:10,LITE?4:8);tip.translate(0,y,-fu+.0012);k.add(tip,0xff2f14)}
+// how wide the whole square is on these guns: as wide as the metal it stands on (the circle follows)
+const WIDE={1:.03,4:.03,8:.03};
 const IRON={
  // SMG: bent sheet metal, rounded tabs on a little clamp over the rail
  smg:{gun:3,size:.95,hex:GUNMETAL,t:.0042,up:.5,plate:(F,T)=>[[-.01,F-.002],[.017,F-.002],[.0155,T-.011],[.0115,T-.003],[.0055,T],[-.0005,T-.003],[-.0045,T-.011]],
@@ -51,9 +53,9 @@ const IRON={
   foot(k,u,F,b,w){k.side(GUNMETAL,[[u-.016,b-.004],[u+.06,b-.004],[u+.022,F],[u-.002,F]],.01,0,.002).pin(GOLD,u+.009,(F+b)/2,.0028,.0115,0,8)}},
  // P228: thin steel fins with a hard angled cut, white dots, on a dovetail across the slide
  p228:{gun:8,size:.95,hex:0x8a93a0,t:.004,up:.4,plate:(F,T)=>[[-.009,F-.002],[.018,F-.002],[.018,F+.007],[.006,T],[-.009,T]],
-  foot(k,u,F,b,w,gap,y){k.side(MATTE,[[u-.016,b-.003],[u+.024,b-.003],[u+.016,F],[u-.008,F]],.012,0,.0015).box(SHADE_,u+.004,b+.002,.022,.005,.036)},bead:(u,y,x)=>[0xf0efe8,u-.0098,y-.003,.0022,.0036,.003,x]}};
+  foot(k,u,F,b,w,gap,y){k.side(MATTE,[[u-.016,b-.003],[u+.024,b-.003],[u+.016,F],[u-.008,F]],.012,0,.0015).box(SHADE_,u+.004,b+.002,.022,.005,.03)},bead:(u,y,x)=>[0xf0efe8,u-.0098,y-.003,.0022,.0036,.003,x]}};
 // where the eye line goes through each gun: [height, forward, how much closer than usual the gun is held when aimed]. Guns with irons use the tip of the front post
-const SIGHT={0:[.205,.046,.2575],1:[.134,.3,.08],3:[.144,.235,.14],4:[.137,.6,-.02],7:[.1395,-.012,.62],8:[.128,.14,.26]};
+const SIGHT={0:[.205,.046,.2575],1:[.126,.3,.08],3:[.144,.235,.14],4:[.123,.6,-.02],7:[.1395,-.012,.62],8:[.121,.14,.26]};
 function rifleMag(k){k
   .side(GUNMETAL,[[.092,-.05],[.178,-.05],[.186,-.12],[.204,-.19],[.235,-.268],[.152,-.292],[.122,-.21],[.104,-.13]],.046)
   .side(EDGE,[[.118,-.06],[.128,-.06],[.142,-.16],[.18,-.27],[.17,-.273],[.132,-.165]],.052,0,0).side(EDGE,[[.152,-.06],[.162,-.06],[.176,-.155],[.214,-.262],[.204,-.265],[.166,-.16]],.052,0,0)
