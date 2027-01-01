@@ -777,6 +777,7 @@ function camera(dt,focus){if(KC.busy){FPB.hide();if(fpOn0)fpMesh(false);fpOn=fal
    const ST=fpAds>.5?[0,0,1.05,0,1,.07]:tac?[.64,.0,.95,1,1,.14]:rel?[.42,.3,.95,1,.55,.28]:[.26,.1,.98,0,1,.12];
    const near_=(SIGHT[P.weapon]||[0,0,0])[2],tanV=Math.tan(cam.fov*Math.PI/360),tanH=tanV*cam.aspect,tanRef=Math.tan(52.5*Math.PI/180),k=(1/(cfg.fpw||1))*tanRef/tanH; // the gun keeps its on-screen size whatever the FOV is set to
    const d=ST[2]*k-(ST[3]?0:fpAds>.5?near_:P.weapon===0?.2575:P.weapon===PISTOL?.35:0),cr=V().set(1,0,0).applyQuaternion(cam.quaternion),cu=V().set(0,1,0).applyQuaternion(cam.quaternion),cf=V().set(0,0,-1).applyQuaternion(cam.quaternion);
+   fitIrons(AIM_D/(cfg.fpw||1)*tanRef/(.65*Math.tan(cfg.fov*Math.PI/360)*9/16*cam.aspect));
    const loc=ST[3]?sp_.c:fpAds>.5?sp_.e:sp_.s,at=me.gun.localToWorld(loc.clone());
    const tgt=cam.position.clone().addScaledVector(cf,d).addScaledVector(cr,ST[0]*shoulderPos*tanH*d).addScaledVector(cu,-ST[1]*tanV*d);
    tgt.sub(at).multiplyScalar(free?0:ST[4]);if(!isFinite(tgt.x+tgt.y+tgt.z))tgt.set(0,0,0);if(!isFinite(fpOff.x+fpOff.y+fpOff.z))fpOff.set(0,0,0);
