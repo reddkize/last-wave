@@ -189,7 +189,7 @@ $('card').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)
   case'resume':resume();break;case'gear':show('gear');break;case'pause':show('pause');break;
   case'settings':returnTo=screen_;show('settings');break;
   case'back':back();break;
-  case'reset':cfg={...DEF(),character:cfg.character,map:cfg.map,smgSkin:cfg.smgSkin,chiefs:cfg.chiefs||{},events:cfg.events,bossSkins:cfg.bossSkins||{},vars:cfg.vars};saveCfg();applyGraphics();applyHud();setVolumes();show('settings')}});
+  case'reset':cfg={...DEF(),character:cfg.character,map:cfg.map,smgSkin:cfg.smgSkin,chiefs:cfg.chiefs||{},events:cfg.events,bossSkins:cfg.bossSkins||{},ninja:cfg.ninja,vars:cfg.vars};saveCfg();applyGraphics();applyHud();setVolumes();show('settings')}});
 $('card').addEventListener('input',e=>{const{k,letter}=e.target.dataset;if(k==='ann'||k==='annBass'||k==='annEcho')setTimeout(()=>ANN.test(k==='ann'?'humil':'ann6'),0);
  if(letter!==undefined){codeDraft=codeDraft.slice(0,+letter)+ABC[+e.target.value]+codeDraft.slice(+letter+1);e.target.nextElementSibling.textContent=ABC[+e.target.value]}
  if(!k)return;cfg[k]=+e.target.value;e.target.nextElementSibling.textContent=FMT[k]?FMT[k](cfg[k]):Math.round(cfg[k]*100)+'%';saveCfg();applyGraphics();applyHud();setVolumes();drawCross(true);if(HAPTICS[k])buzz(k,true)});

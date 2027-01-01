@@ -3,7 +3,7 @@
 // ROSTER: one tile each; v: [skin id, name] of every outfit. The pictures (face-<skin>.webp) have clear backgrounds, so a locked one is simply drawn black.
 const CHARSEL=(()=>{
  const ROSTER=[{id:'potsticker',n:'Chumlee',c:'#5f8a34',v:[['potsticker','Classic'],['potstickerG','Gilded']]},{id:'robo',n:'No Robo',c:'#3f6fb0',v:[['robo','Standard']]},{id:'nomad',n:'Dune Nomad',c:'#b98a4a',v:[['nomad','Classic'],['nomadW','Wild Side']]},{id:'redskies',n:'Red Skies',c:'#a3242c',v:[['redskies','Standard']]},
-  {id:'pj',n:'PJ',c:'#8a4fc0',v:Object.entries(PJ_FITS)},{id:'skyshred',n:'Sky Shred',c:'#d8642a',v:Object.entries(SKY_FITS)},{id:'tallboy',n:'Pot',c:'#6b4a34',v:[['tallboy','Standard']]},{id:'amethyst',n:'Amethyst',c:'#7a3fc0',v:[['amethyst','Standard']],lock:()=>!hasChief('amethyst'),how:()=>UNLOCK.how('amethyst'),hide:true},
+  {id:'pj',n:'PJ',c:'#8a4fc0',v:Object.entries(PJ_FITS)},{id:'skyshred',n:'Sky Shred',c:'#d8642a',v:Object.entries(SKY_FITS)},{id:'tallboy',n:'Pot',c:'#6b4a34',v:[['tallboy','Standard']]},{id:'ninja',n:'Young Ninja',c:'#a01822',v:[['ninja','Standard']],lock:()=>!NINJA.has(),how:()=>NINJA.HOW,hide:true},{id:'amethyst',n:'Amethyst',c:'#7a3fc0',v:[['amethyst','Standard']],lock:()=>!hasChief('amethyst'),how:()=>UNLOCK.how('amethyst'),hide:true},
   ...BOSS_SKINS.map((id,k)=>({id,n:SKINS.names[id],c:['#b06a34','#2f4a9a','#a04fa8','#a8332a','#3f8a5a','#4a35a0','#e08a2a','#c8962e'][k],v:[[id,'Boss']],lock:()=>!hasBossSkin(id),how:()=>`Beat ${SKINS.names[id]} in single player Boss Battle on Hardcore to unlock this skin. It works in every mode. Looks only.`}))];
  const at=()=>ROSTER.find(r=>r.v.some(q=>q[0]===cfg.character))||ROSTER[0],locked=r=>!!r.lock&&r.lock();
  // a paid outfit you do not own

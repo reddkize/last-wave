@@ -462,4 +462,4 @@ const BLOOK=(()=>{const{ball,box,cone,lathe,ring,limb}=CHARS.kit,{drape,glasses,
   else if(pid==21.0){b=fHair(b*1.4,vBind.x*9.,Y,18.);}
   else if(pid==5.0){b=fSkin(b,.2);b=fFace(b,.2,.3,vec3(.13,.08,.06),.2);}
   ${HAND}`}};
- return{LK,HEADER,FOOT,SHOE,HAND,T,cyl,tor,hd,ch,hp,tube,band,rnd2,layer,vestOf,beltOf,pocket,cargo,press,pic,C:{BLK,WHITE,GOLD,GREY,RED},all,armhole}})();
+ return{strand,rope,hang,LK,HEADER,FOOT,SHOE,HAND,T,cyl,tor,hd,ch,hp,tube,band,rnd2,layer,vestOf,beltOf,pocket,cargo,press,pic,C:{BLK,WHITE,GOLD,GREY,RED},all,armhole}})();
