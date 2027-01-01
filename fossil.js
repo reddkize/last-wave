@@ -5,8 +5,9 @@
 // Every player puts the next fossil of his own row into the drop and takes one out; the server sees to it that no stone goes to two people and nobody goes without.
 // Solo, the boss count carries over from your last match. In a lobby it is the squad's third, sixth, ninth boss; whatever is left over is added up by the server at the end.
 const FOSSIL=(()=>{
- const F={on:false,cine:false,t:0,target:null},BUILD=2.5,LATE=4.6,AFTER=2,BACK=.55,FIRST=8,AUTO=20,REACH=2,HOLD=.5,EVERY=3;
- let n=0,downs=0,paid=0,left=EVERY,D=null,id='',killer=null,list=null,mine=null,got=false,busy=false,held_=0,denied=0,rt=0,seenN=0,items=[],hp=100,sh=0,sawOut=false,bar=null,box=null,tip=null,rocks=[],warmed=false;
+ // LAG: the beat between the killing shot and the camera leaving you. You keep control, nothing can hurt you and no wave, round or boss starts (F.lag in ui.js and game.js)
+ const F={on:false,cine:false,t:0,target:null,lag:0},LAG=.4,BUILD=2.5,LATE=4.6,AFTER=2,BACK=.55,FIRST=8,AUTO=20,REACH=2,HOLD=.5,EVERY=3;
+ let next=null,n=0,downs=0,paid=0,left=EVERY,D=null,id='',killer=null,list=null,mine=null,got=false,busy=false,held_=0,denied=0,rt=0,seenN=0,items=[],hp=100,sh=0,sawOut=false,bar=null,box=null,tip=null,rocks=[],warmed=false;
  const V3=(x,y,z)=>new THREE.Vector3(x,y,z),ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)},me_=()=>myself()?.peer||'me';
  const fits=()=>typeof ACCT!=='undefined'&&ACCT.enabled()&&!RANGE.on&&!PARK.on()&&!['duel','ffa','parkour'].includes(net.mode);
  const pres=p=>peers().find(q=>q.peer===p)?.presence,tagged=(p,k)=>{const c=pres(p)?.[k];return c&&c[0]===net.match&&c[1]===n?c:null};
@@ -46,8 +47,8 @@ const FOSSIL=(()=>{
   for(const gap of[2.6,1.9,1.2,.6])for(const q of ok){if(out.length>=count)break;if(out.every(o=>Math.hypot(o[0]-q.x,o[2]-q.z)>gap))out.push([r2(q.x),r2(q.y),r2(q.z)])}
   while(out.length<count)out.push([r2(at.x+out.length*.7),r2(at.y),r2(at.z)]);return out}
  // ----- a boss went down (f.kb: who fired the last bullet) -----
- function down(f){if(net.role==='client'||!fits())return;downs++;left--;if(left>0||F.on)return;left=EVERY;if(!net.match&&!ACCT.signed){if(sawOut)return;sawOut=true}
-  begin(n+1,[r2(f.p.x),r2(floorAt(f.p,.3)),r2(f.p.z)],(net.match||Date.now().toString(36))+'.'+(n+1)+'.'+Math.random().toString(36).slice(2,10),net.match?f.kb||me_():me_())}
+ function down(f){if(net.role==='client'||!fits())return;downs++;left--;if(left>0||F.on||F.lag)return;left=EVERY;if(!net.match&&!ACCT.signed){if(sawOut)return;sawOut=true}
+  F.lag=LAG;next=[n+1,[r2(f.p.x),r2(floorAt(f.p,.3)),r2(f.p.z)],(net.match||Date.now().toString(36))+'.'+(n+1)+'.'+Math.random().toString(36).slice(2,10),net.match?f.kb||me_():me_()]}
  function begin(k,at,drop,kb){el();smoke();dirt();n=seenN=k;D=V3(...at);id=drop;killer=kb;list=null;mine=null;got=busy=false;held_=denied=rt=0;pickSide();hp=P.hp;sh=P.shield;Object.assign(F,{on:true,cine:true,t:0,rel:0,target:null});
   for(const s of shots.splice(0))scene.remove(s.m);clearAbilities();whirl(null,false);sirenStop();P.caught=P.tased=P.held=null;P.tapped=false;P.strike=null;scoped=false;items=[];
   bar.className='lbx on';bar.lastChild.textContent='';$('hud').classList.add('cine');tip.textContent='';tip.dataset.h='';glow.material.color.setHex(0xffb050);FOSSND.build(BUILD);buzz('hzMove');
@@ -89,6 +90,7 @@ const FOSSIL=(()=>{
  function end(){F.on=F.cine=false;F.target=null;for(const a of items){scene.remove(a.g);if(pool.length<4)pool.push(a)}items=[];if(puffs){for(const p of puffs)p.m.visible=false;glow.visible=wave_.visible=false}if(bar)bar.className='lbx off';if(tip)tip.className='';$('hud').classList.toggle('cine',CINE.on);P.tapped=false;for(const r of rocks)r.m.visible=false}
  const say_=(b,s,k)=>{const h=`<b>${b}</b><span>${s}</span>${k===undefined?'':`<u><i style="transform:scaleX(${k.toFixed(2)})"></i></u>`}`;if(tip.dataset.h!==h){tip.dataset.h=h;tip.innerHTML=h}};
  function step(dt){for(const r of rocks)if(r.t>0){r.t-=dt;r.v.y-=16*dt;r.m.position.addScaledVector(r.v,dt);r.m.rotation.x+=dt*7;r.m.rotation.z+=dt*5;if(D&&r.m.position.y<D.y+.06){r.m.position.y=D.y+.06;r.v.multiplyScalar(.4);r.v.y=Math.abs(r.v.y)}if(r.t<=0)r.m.visible=false}
+  if(F.lag&&(F.lag-=dt)<=0){F.lag=0;begin(...next)}
   if(!F.on)return;F.t+=dt;gather();if(!F.on)return;stepSmoke(dt);gone();const x=rt?F.t-rt:-1;
   for(const a of items){const u=ease((x-.05-a.i*.09)/.6),p=Math.min(1,Math.max(0,x/.16));a.g.position.lerpVectors(D,a.to,u);a.s.position.y=.82+Math.sin(u*Math.PI)*1.5+(u>=1?.07*Math.sin(F.t*2.4+a.i):0);a.s.rotation.y+=dt*(u<1?10:1.3);a.s.rotation.x=u<1?u*12.566:.12;a.s.seam.material.opacity=.65+.35*Math.sin(F.t*5+a.i);
    // the beam shoots up at once, fat and bright, and settles
@@ -108,8 +110,8 @@ const FOSSIL=(()=>{
  const pub=()=>{const o={FO:null,FS:n&&mine?[net.match,n,mine.sid,mine.k||'']:null,FC:n&&got?[net.match,n,got]:null};if(net.role==='host'&&n)o.FO=[net.match,n,F.on?1:0,D?[r2(D.x),r2(D.y),r2(D.z)]:0,list||0,downs,killer,id];return o};
  function follow(s){const o=s.FO;if(!Array.isArray(o)||o[0]!==net.match)return;downs=Math.max(downs,+o[5]||0);if(o[2]&&o[1]>seenN&&Array.isArray(o[3])&&fits())begin(+o[1],o[3].map(Number),String(o[7]||''),o[6]);
   if(F.on&&o[1]===n){if(!list&&Array.isArray(o[4])&&o[4].length)reveal(o[4].slice(0,8).filter(e=>FOSM.LIST[e[1]]).map(e=>[+e[0],e[1],+e[2],+e[3],+e[4]]));else if(!o[2])finish()}}
- function reset(){if(F.on)end();n=seenN=downs=paid=0;mine=list=null;got=false;D=null;const u=typeof ACCT!=='undefined'&&ACCT.user;left=EVERY-(!net.match&&u?(u.bc||0)%EVERY:0);warm()}
+ function reset(){F.lag=0;if(F.on)end();n=seenN=downs=paid=0;mine=list=null;got=false;D=null;const u=typeof ACCT!=='undefined'&&ACCT.user;left=EVERY-(!net.match&&u?(u.bc||0)%EVERY:0);warm()}
  // bosses not yet counted by the server: sent with the result of the match, or when you quit
  const rest=()=>{const r=Math.max(0,downs-paid);paid=downs;return r};
- function quit(){if(typeof ACCT==='undefined'||!ACCT.signed)return;if(F.on&&!got)take(null);const r=Math.max(0,downs-paid);if(r&&state!=='dead'){paid=downs;ACCT.fossil(r,matchTime,1+net.mates.size)}}
+ function quit(){F.lag=0;if(typeof ACCT==='undefined'||!ACCT.signed)return;if(F.on&&!got)take(null);const r=Math.max(0,downs-paid);if(r&&state!=='dead'){paid=downs;ACCT.fossil(r,matchTime,1+net.mates.size)}}
  return Object.assign(F,{down,step,hold,pub,follow,reset,rest,quit,begin,info:()=>({n,downs,paid,left,mine,got,killer,list,first:F.on&&first(),items:items.length,spots:items.map(a=>[a.to.x,a.to.y,a.to.z])})})})();
