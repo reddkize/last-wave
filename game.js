@@ -655,17 +655,18 @@ function crawl(dt){const want=inputDir();P.vel.lerp(want.multiplyScalar(REV.spee
  P.anim=11}
 
 // ---------- aim assist (controller only) ----------
-const ASSIST=.375;
-function assist(dt){if(!usingPad())return 1;let best=null,bd=1e9,bf=null;const fwd=V();cam.getWorldDirection(fwd);
+// strength by where you are: on your own, in a match started from a lobby (bots count), and in The Midway
+const ASSIST={solo:.4,online:.45,midway:.3},assistK=()=>RANGE.on?ASSIST.midway:net.lobby&&net.match?ASSIST.online:ASSIST.solo;
+function assist(dt){if(!usingPad())return 1;const A_=assistK();let best=null,bd=1e9,bf=null;const fwd=V();cam.getWorldDirection(fwd);
  for(const f of duelT.length?[...foes,...duelT]:foes){const to=V().set(f.p.x,f.p.y+(isLow(f)?.7:1.3),f.p.z).sub(cam.position),len=to.length();to.divideScalar(len);const off=fwd.angleTo(to);
   if(len<55&&off<Math.atan(1/len)+.035&&off<bd&&rayWorld(cam.position,to,len)>=len-.01){best=to;bd=off;bf=f}}
  if(!best)return 1;
  // already on the target (the crosshair's line passes through one of its hit volumes): stop dragging it back to the chest. On the head, almost no pull and no slow-down; on the body, follow sideways only
  let onHead=false,onBody=false;if(bf){const p=bf.p,ws=bf.ws||1,hy=bf.hy||1,hw=.25*ws,bw=.45*ws,H=headBox(bf);for(const v of bf.vol||[{head:1,x0:H.x-hw,x1:H.x+hw,y0:H.y0,y1:H.y1,z0:H.z-hw,z1:H.z+hw},reachBox(p,H,bw,H.y0)]){if(rayBox(cam.position,fwd,v,70)<70){if(v.head)onHead=true;else onBody=true}}}
  const pullK=onHead?.12:onBody?.4:1,pitchK=onHead||onBody?0:1;
- if(Math.hypot(stick.lx,stick.ly,stick.mx,stick.my)>0||held('fire')){const step=ASSIST*(held('aim')?1.1:.75)*dt*pullK,a=Math.atan2(-best.x,-best.z)-yaw,dy=Math.atan2(Math.sin(a),Math.cos(a)),dp=Math.asin(best.y)-pitch;
+ if(Math.hypot(stick.lx,stick.ly,stick.mx,stick.my)>0||held('fire')){const step=A_*(held('aim')?1.1:.75)*dt*pullK,a=Math.atan2(-best.x,-best.z)-yaw,dy=Math.atan2(Math.sin(a),Math.cos(a)),dp=Math.asin(best.y)-pitch;
   yaw+=Math.max(-step,Math.min(step,dy));pitch+=pitchK*Math.max(-step/2,Math.min(step/2,dp))}
- return 1-.55*ASSIST*(onHead?.15:onBody?.5:1)}
+ return 1-.55*A_*(onHead?.15:onBody?.5:1)}
 function padLook(dt){if(!usingPad())return;const k=assist(dt)*(held('aim')?cfg.padAim:cfg.padLook)*(scoped?.4:1),curve=v=>v*Math.abs(v)**.6;
  yaw-=curve(stick.lx)*3.4*k*dt;pitch=Math.max(-1.1,Math.min(1.1,pitch-curve(stick.ly)*2.3*k*dt))}
 
