@@ -44,7 +44,7 @@ const WIDE={1:.03,4:.03,8:.03};
 const IRON={
  // SMG: bent sheet metal, rounded tabs on a little clamp over the rail
  smg:{gun:3,size:.95,hex:GUNMETAL,t:.0042,up:.5,plate:(F,T)=>[[-.01,F-.002],[.017,F-.002],[.0155,T-.011],[.0115,T-.003],[.0055,T],[-.0005,T-.003],[-.0045,T-.011]],
-  foot(k,u,F,b,w){k.box(BLACK,u+.004,(F+b)/2,.018,F-b+.004,.011).box(EDGE,u+.004,b+.003,.03,.006,.037).pin(BLACK,u+.004,b+.003,.0032,.041,0,8)}},
+  foot(k,u,F,b,w){k.box(BLACK,u+.004,(F+b)/2,.018,F-b+.004,.011).box(EDGE,u+.004,b+.003,.03,.006,.032).pin(BLACK,u+.004,b+.003,.0032,.034,0,8)}},
  // shotgun: long ramps that run down into the receiver, brass bead on each
  shotgun:{gun:4,size:.85,hex:GUNMETAL,t:.0048,up:.46,plate:(F,T)=>[[-.014,F-.002],[.082,F-.002],[.05,F+.007],[.016,T-.006],[.008,T],[-.004,T],[-.009,T-.006]],
   foot(k,u,F,b,w,gap,y){k.side(GUNMETAL,[[u-.022,b-.004],[u+.1,b-.004],[u+.07,F],[u-.008,F]],.016,0,.002)},bead:(u,y,x)=>[GOLD,u-.0125,y-.004,.003,.0042,.0036,x]},
