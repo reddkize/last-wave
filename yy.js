@@ -16,7 +16,8 @@ const SWAP=(()=>{const TIME=.75,FAST=.3076,DROP=.3,QUICK=.45,api={QUICK,TIME,FAS
   else{if(!s.rising){s.rising=true;s.cut=true;s.show=s.to}s.k=Math.min(1,(s.t-s.td)/Math.max(.1,s.len-s.td-.01));s.d=s.len>.5?rise(s.k,s.yy?.06:.03):1-back(s.k,s.yy?1.25:.7);if(s.k>=1){s.d=0;s.on=s.rising=false;s.yy=false}}
   return s.show}
  // how the gun is turned at this moment: pitch (muzzle up), yaw, roll; `side` is the shoulder
- const out=[0,0,0];function turn(s,side){const d=s.d,k=s.k;if(!s.rising){out[0]=-.5*d;out[1]=.12*d*side;out[2]=-.3*d*side}
+ const out=[0,0,0];function turn(s,side){const d=s.d,k=s.k;side=-side; // drawn from the shoulder the gun is on
+  if(!s.rising){out[0]=-.5*d;out[1]=.12*d*side;out[2]=-.3*d*side}
   else if(s.yy){const w=Math.sin(k*Math.PI*2)*(1-k);out[0]=.95*Math.max(0,d)+.07*Math.max(0,w);out[1]=-.35*d*side+.07*w*side;out[2]=(1.15*d-.3*w)*side}
   else{out[0]=.6*Math.max(0,d);out[1]=-.2*d*side;out[2]=.2*d*side}return out}
  // third person: the whole gun and both hands go with it (called from animate)
