@@ -422,11 +422,15 @@ const BLOOK=(()=>{const{ball,box,cone,lathe,ring,limb}=CHARS.kit,{drape,glasses,
  // ===== DeBandit: ribbed tank, worn-out jorts over checked boxers, big combed-out Afro with a pick, mirrored shades, gold everywhere, inked shoulders, high-tops =====
  LK[7]={skin:0x7a4a30,sleeve:0x7a4a30,base:{top:0xe8e5dc,sleeve:0,pants:0x3f62a0,pants_len:.7,baggy:.034,shoe:0xe4e0d6,sole:0xb02c24,boot:.24,arm:1.14,wide:1.04,brow:0x120e0c,scowl:.24},
   more:{neck:true},
-  cut:S=>{S.find(q=>q.pid===6).split=.62;
+  cut:S=>{const{smooth,clamp,ID}=BODY,jort=S.find(q=>q.pid===6);
+   // two real trouser legs: open between them below the crotch, each one on its own thigh and shin (the same way as Sky Shred's shorts), open at the hem
+   {const f=jort.f;Object.assign(jort,{f:(x,y,z)=>mx(f(x,y,z),(y<.8?.017:.017-(y-.8)*.42)-Math.abs(x)),s:.0185,split:.8,trim:[(x,y)=>y<.413?[0,y-.413,0]:null]})}
+   const legs=(x,y,z)=>{const h=smooth((y-.84)/.18),s=x>0?'R':'L',t=x>0?'L':'R',c=mx(clamp(.5+Math.abs(x)/.05,0,1),smooth((.87-y)/.07)),k=.5*smooth((.64-y)/.2);return[[ID.hips,h],[ID['thigh'+s],(1-h)*c*(1-k)],[ID['shin'+s],(1-h)*c*k],[ID['thigh'+t],(1-h)*(1-c)]].filter(v=>v[1]>.004)};
    // Pot and PJ's low-tops: white leather above, red sole
    for(let i=S.length-1;i>=0;i--)if(S[i].pid===8||S[i].pid===9)S.splice(i,1);for(const q of S)if(q.pid===7){const f=q.f;q.f=(x,y,z)=>mx(f(x,y,z),.24-y)}for(const[s,k]of[['R',1],['L',-1]])SKINS.KICK.add(S,s,k,SKINS.KICKFIT);beltOf(S,1.12,.03,.014,0xe9e4d8,10);beltOf(S,1.068,.022,.024,BLK,15);
    for(const s of[-1,1]){cargo(S,s,.7,.075,.085,.02,0x3a5b96,6);layer(S,6,.013,(x,y)=>band(y-.418,.02),0x86a3cc,12,[-.34,.37,-.24],[.34,.47,.24],{s:.0145});}
-   for(const s of['R','L']){const X=s==='R'?.14:-.14;S.push({f:(x,y,z)=>mx(hyp(x-X,z-.002)-.069+.012*mx(0,(.2-y)/.12),.08-y,y-.375),lo:[X-.1,.06,-.1],hi:[X+.1,.4,.1],s:.0145,bones:['shin'+s],c:0xeceae2,pid:16})}
+   for(const q of S)if(q.pid===6||q.pid===12){q.w=legs;if(q.pid===12){const f=q.f;q.f=(x,y,z)=>mx(f(x,y,z),-jort.f(x,mx(y,.43),z)-.008,.0105-Math.abs(x));q.split=.8;q.trim=[(x,y)=>y<.406?[0,y-.406,0]:null]}} // the frayed hem: a ring round each leg, never across the two
+   for(const s of['R','L']){const X=s==='R'?.14:-.14;const sh=S.filter(q=>q.pid===7&&q.bones.includes('shin'+s)).map(q=>q.f);S.push({f:(x,y,z)=>mx(mn(hyp(x-X,z-.002)-.069+.012*mx(0,(.2-y)/.12),...sh.map(f=>f(x,y,z)-.007)),.08-y,y-.375),lo:[X-.1,.06,-.1],hi:[X+.1,.4,.1],s:.0145,bones:['shin'+s],c:0xeceae2,pid:16})}
    // gold watch
    {const e=J.farmL,h=J.handL,l=hyp(h[0]-e[0],h[1]-e[1]),d=[(h[0]-e[0])/l,(h[1]-e[1])/l];S.push({f:(x,y,z)=>{const px=x-e[0],py=y-e[1],t=px*d[0]+py*d[1],r=hyp(px-d[0]*t,py-d[1]*t,z);return mn(mx(Math.abs(r-.047)-.009,band(t-l*.9,.016)),hyp(mx(hyp(t-l*.9,z+.0)-.026,0),mx(Math.abs(r-.055)-.01,0),(px*d[1]-py*d[0])>0?9:0)-.003)},lo:[mn(e[0],h[0])-.09,h[1]-.06,-.09],hi:[mx(e[0],h[0])+.09,h[1]+.12,.09],s:.0105,bones:['farmL'],c:GOLD,pid:14})}},
   body:()=>[T(14,box(GOLD,.07,.05,.016,0,-.072,-.19)),
