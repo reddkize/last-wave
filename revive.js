@@ -4,7 +4,7 @@
 const rvNew=()=>({z:{},b:{},u:{},p:{},c1:{},c2:{}});
 // my side: who am I close enough to revive, and am I doing it? P.rev is the peer I am reviving (sent to the host as RV)
 function stepRevive(dt){const was=P.autoCr;stepRevive0(dt);P.autoCr=!!P.rev;if(P.rev)P.crouch=true;else if(was&&!(cfg.crouchMode==='hold'&&held('crouch')))stand()}
-function stepRevive0(dt){reviveFx();P.rev=null;net.rvNear=null;
+function stepRevive0(dt){reviveFx();P.rev=null;net.rvNear=null;if(FOSSIL.on){USE.step(dt,FOSSIL.target);return}
  if(!(net.match&&net.mode==='coop')||!P.alive||P.tased||P.caught||P.down){USE.step(dt,RANGE.on?RANGE.usable():PARK.on()?PARK.use:null);return}
  let best=null,bd=REV.range;for(const[id,m]of net.mates){if(!m.kn||m.gone)continue;const d=Math.hypot(m.p.x-P.p.x,m.p.z-P.p.z);if(d<bd&&Math.abs(m.p.y-P.p.y)<1.4){bd=d;best=id}}
  net.rvNear=best;USE.step(dt,best?{hold:true}:null);if(best&&USE.on&&P.hurtAt>.35&&!P.slide&&!P.roll)P.rev=best}

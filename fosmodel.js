@@ -5,7 +5,7 @@ const FOSM=(()=>{
  const T=THREE,LIST={
   a:['Ammonite','c'],b:['Trilobite','c'],c:['Fern Frond','c'],d:['Giant Shark Tooth','u'],e:['Raptor Claw','u'],f:['Sea Star','u'],
   g:['Dinosaur Egg','r'],h:['Bug in Amber','r'],i:['Mammoth Tusk','r'],j:['Rex Skull','m'],k:['Opal Ammonite','m'],l:['Six-Fingered Hand','m']},
-  KIND={c:['Common','#d9c7a3',0xd9c7a3],u:['Uncommon','#6fdc7c',0x4fd464],r:['Rare','#58aaff',0x3d96ff],m:['Mystical','#ff6fe0',0xff4fd8]},ORDER='abcdefghijkl';
+  KIND={c:['Common','#d9c7a3',0xd0a860],u:['Uncommon','#6fdc7c',0x4fd464],r:['Rare','#58aaff',0x3d96ff],m:['Mystical','#ff6fe0',0xff4fd8]},ORDER='abcdefghijkl';
  const h=(x,y=0,z=0)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)},
   ns=(x,y,z)=>{const a=Math.floor(x),b=Math.floor(y),c=Math.floor(z),s=t=>t*t*(3-2*t),u=s(x-a),v=s(y-b),w=s(z-c),l=(p,q,t)=>p+(q-p)*t,g=(i,j,k)=>h(a+i,b+j,c+k);return l(l(l(g(0,0,0),g(1,0,0),u),l(g(0,1,0),g(1,1,0),u),v),l(l(g(0,0,1),g(1,0,1),u),l(g(0,1,1),g(1,1,1),u),v),w)},
   C=x=>new T.Color(x),mixC=(a,b,t)=>a.clone().lerp(b,Math.max(0,Math.min(1,t))),sm=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
@@ -68,3 +68,20 @@ const FOSM=(()=>{
   const m=new T.MeshBasicMaterial({color:0xffd27a,transparent:true,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}),c=new T.Mesh(new T.TorusGeometry(.485,.014,5,60),m);c.scale.set(1.02,.9,2.2);g.add(c);return Object.assign(g,{front:A,back:B,seam:c})}
  const name=k=>LIST[k]?LIST[k][0]:'Fossil',kind=k=>LIST[k]?LIST[k][1]:'c';
  return{LIST,KIND,ORDER,fossil,stone,name,kind,word:k=>KIND[kind(k)][0],css:k=>KIND[kind(k)][1],hex:k=>KIND[kind(k)][2]}})();
+
+// ---------- the sound of a fossil ----------
+// One tune for the smoke in a match and for the shaking stone in the store: a low rumble, and a run of bone-and-wood notes that climbs faster and faster without ever landing.
+// The landing is `reveal`, and it is longer and richer the rarer the fossil. So the ear knows in the match what is coming in the store.
+const FOSSND=(()=>{
+ const RUN=[147,175,196,220,262,294,349,392,440,523,587,698],LAND=[[294,440],[294,370,440,587],[294,370,440,587,740,880],[294,370,440,587,740,880,1175,1480,1760]];
+ const bone=(t,f,v)=>{tone(prioIn,f,t,.32,'triangle',.3*v,f*.995);tone(prioIn,f*2.76,t,.09,'sine',.13*v,f*2.7);burst_(prioIn,t,.03,.22*v,'bandpass',2400,1500,4)};
+ // grows until the moment of the beam, then cuts
+ const swell=(t,len,v,src)=>{const g=ac.createGain();g.gain.setValueAtTime(.012,t);g.gain.exponentialRampToValueAtTime(v,t+len-.05);g.gain.linearRampToValueAtTime(0,t+len);g.connect(prioIn);const q=src(g);q.start(t);q.stop(t+len)};
+ function build(len){if(!kit())return;const t=ac.currentTime+.02;spotlight(len+.6);
+swell(t,len,.5,o=>{const q=ac.createOscillator();q.frequency.setValueAtTime(38,t);q.frequency.exponentialRampToValueAtTime(64,t+len);q.connect(o);return q});swell(t,len,.34,o=>{const q=ac.createBufferSource(),f=ac.createBiquadFilter();q.buffer=noiseBuf;q.loop=true;f.type='lowpass';f.Q.value=.8;f.frequency.setValueAtTime(130,t);f.frequency.exponentialRampToValueAtTime(1900,t+len);q.connect(f);f.connect(o);return q});
+  let x=.08,i=0;while(x<len-.04){const k=x/len;bone(t+x,RUN[Math.min(RUN.length-1,Math.floor(k*k*9)+(i%3))],.45+.55*k);x+=(.33-.265*k)*Math.min(1,len/2.2+.15);i++}}
+ function reveal(r){if(!kit())return;const t=ac.currentTime+.01,L=LAND[r];spotlight(1.6);
+  tone(prioIn,110,t,1.1,'sine',1,27);burst_(prioIn,t,.5,.75,'lowpass',3200,160);burst_(prioIn,t+.02,1.3,.28,'bandpass',900,240,.6);tone(prioIn,147,t,1.1+.4*r,'sawtooth',.07,146);tone(prioIn,73.5,t,1.1+.4*r,'triangle',.4,73);
+  L.forEach((f,i)=>{const d=.05+i*.075;bone(t+d,f,1);tone(prioIn,f,t+d,.9+.3*r,'triangle',.15,f)});if(r>1)for(let i=0;i<8*r;i++)tone(prioIn,2100+((i*733)%1900),t+.45+i*.055,.12,'sine',.06,2000)}
+ const take=r=>{if(!kit())return;const t=ac.currentTime+.01;burst_(prioIn,t,.1,.35,'bandpass',900,300);LAND[r].slice(0,3).forEach((f,i)=>bone(t+.04+i*.07,f*2,.8))};
+ return{build,reveal,take}})();

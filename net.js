@@ -82,7 +82,7 @@ function syncNet(dt){if(!net.lobby||!net.match||state!=='play')return;if(net.mod
   if(m.shots0!==m.a[4]){if(m.shots0!==undefined&&m.a[5]===KNIFE)m.stab=MELEE.time;m.shots0=m.a[4]}m.stab=Math.max(0,(m.stab||0)-dt);detail(m.o,m.p.distanceTo(cam.position));BODY.pose(m.o,dt,m.a[0],{hands:BODY.hands(m.o,wv)});
   if(m.a[4])for(let t=m.a[4];m.seen!==undefined&&m.seen<t;m.seen++)if(m.a[5]!==KNIFE)gunSound(m.a[5]||0,.25),TRC.theirs(m,s,m.seen+1);m.seen=m.a[4];
   if(net.role==='host'&&s.J)for(const k in s.J){const key=id+':j'+k,add=(+s.J[k]||0)-(net.applied[key]||0);if(add>0){net.applied[key]=+s.J[k];leech(+k,add)}}
-  if(net.role==='host'&&s.D)for(const k in s.D){const key=id+':'+k,add=(+s.D[k]||0)-(net.applied[key]||0);if(add>0){net.applied[key]=+s.D[k];const f=foes.find(f=>f.id==k);if(f){soak(f,add);f.flash=.06;if(f.hp<=0){const w=s.Hw?+s.Hw[k]:-1,hd=s.Hh&&s.Hh[k]?1:0;removeFoe(f);net.credit[id]=(net.credit[id]||0)+1;if(hd)net.hcredit[id]=(net.hcredit[id]||0)+1;feedKill(pname(id),f,w,hd,false,id)}}}}}
+  if(net.role==='host'&&s.D)for(const k in s.D){const key=id+':'+k,add=(+s.D[k]||0)-(net.applied[key]||0);if(add>0){net.applied[key]=+s.D[k];const f=foes.find(f=>f.id==k);if(f){soak(f,add);f.flash=.06;if(f.hp<=0){const w=s.Hw?+s.Hw[k]:-1,hd=s.Hh&&s.Hh[k]?1:0;f.kb=id;removeFoe(f);net.credit[id]=(net.credit[id]||0)+1;if(hd)net.hcredit[id]=(net.hcredit[id]||0)+1;feedKill(pname(id),f,w,hd,false,id)}}}}}
  if(net.role==='client'){const h=hostPeer();
   if(!h){if(net.mode==='ffa')return endMatch(ffaFinal());net.error='The host left the match.';return endMatch(null)}
   const s=h.presence;if(s.m===net.match&&net.mode!=='parkour')applyHost(s)}

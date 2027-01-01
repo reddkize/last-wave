@@ -36,7 +36,9 @@ const ACCT=(()=>{
  // one opened fossil; the server says what was inside
  async function crack(k){try{const r=await api('/api/open',{kind:k});if(r.ok)apply(r);return r}catch(e){return null}}
  // bosses beaten in a match, sent as soon as a fossil is picked up (or when you quit), so nothing is lost if the page closes
- async function fossil(bn,t,players){if(!tok||!user||!(bn>0))return false;const was=user.bc||0;user.bc=(was+bn)%3;try{const r=await api('/api/earn',{only:1,mode:net.match?'coop':'orig',tier:'normal',k:0,bosses:0,bn,t:Math.max(10,t),players,mid:mid_()});if(r.ok){apply(r);return true}}catch(e){}if(user)user.bc=was;return false}
+ async function fossil(bn,t,players,drop){if(!tok||!user||!(bn>0))return null;const was=user.bc||0;user.bc=(was+bn)%3;try{const r=await api('/api/earn',{only:1,drop,mode:net.match?'coop':'orig',tier:'normal',k:0,bosses:0,bn,t:Math.max(10,t),players,mid:mid_()});if(r.ok){apply(r);return r}}catch(e){}if(user)user.bc=was;return null}
+ // takes one stone of a drop: {ok,k}, {err:'taken'} when somebody was quicker, null when the server cannot be reached (it is then added on the next visit)
+ async function takeStone(drop,sid){try{const r=await api('/api/take',{drop,sid});if(r.ok)apply(r);return r}catch(e){return null}}
  const mid_=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
  const waitTxt=ms=>{const h=Math.ceil(ms/36e5);return h>1?h+' hours':'under an hour'};
  const fmtc=n=>Number(n).toLocaleString('en-US');
@@ -67,4 +69,4 @@ const ACCT=(()=>{
   try{const r=await api('/api/earn',{bn,mode:m,tier:evoTier||'normal',k:s.k,hk:s.hk||0,gk:s.gk||0,rv:s.rv||0,c1:s.c1||0,c2:s.c2||0,t:s.t,bosses:s.bosses,players:s.players,win:!!s.win,mid:mid_()});
    if(r.ok){apply(r);if(box())box().innerHTML=`<div class="coins">+${fmtc(r.earned)} coins${r.earned?'':' (limit reached for now)'} <span class="note">· total ${fmtc(r.coins)}${s.gk?` · ${s.gk} Giggle Stick kill${s.gk>1?'s':''} +${s.gk*100}`:''}${s.hk?` · ${s.hk} headshot kill${s.hk>1?'s':''} paid double`:''}${s.rv?` · +${Math.min(s.rv,5)*10}% for ${s.rv} revive${s.rv>1?'s':''}`:''}${s.c1+s.c2?` · ${s.c1+s.c2} clutch${s.c1+s.c2>1?'es':''}`:''}</span></div>`;const f=box(),n=Object.values(r.fos||{}).reduce((a,b)=>a+b,0);if(f&&(r.drops||n))f.innerHTML+=`<div class="fosend">${(r.drops||'').split('').map(k=>`<span style="--c:${FOSM.css(k)}"><img src="fossil-${k}.webp" alt="">+1 ${FOSM.name(k)}</span>`).join('')}${n&&!net.lobby?`<button data-go="store" class="alt">${n} FOSSIL${n>1?'S':''} TO OPEN</button>`:n?`<span>${n} to open in the Store</span>`:''}</div>`}
    else if(box())box().innerHTML=`<div class="note">${r.err==='dup'?'':'No coins for this run ('+(r.err==='solo-online'?'needs 2 or more players':'not counted')+').'}</div>`}catch(e){}}
- return{crack,fossil,STORE,worn,bank,on,load,html,signIn,signOut,buy,equip,afterRun,setDisplay,get tok(){return tok},get ready(){return loaded},get user(){return user},get signed(){return !!user},owns:id=>!!(user&&user.owned.includes(id)),enabled:()=>on()&&cfgOn!==false}})();
+ return{crack,fossil,takeStone,STORE,worn,bank,on,load,html,signIn,signOut,buy,equip,afterRun,setDisplay,get tok(){return tok},get ready(){return loaded},get user(){return user},get signed(){return !!user},owns:id=>!!(user&&user.owned.includes(id)),enabled:()=>on()&&cfgOn!==false}})();
