@@ -169,7 +169,7 @@ vec2 nLace(float a,float t,float n){float u=a/6.28319*3.,p=min(abs(fract(u+t*n)-
    float c=min(abs(X-(Y-.075)*.75-.004),abs(X+(Y-.075)*.75+.004));c=min(c,vBind.z>-.05?abs(Y-.112-.02*vBind.z):9.);if(Y>.05&&vBind.z>-.13)b=mix(b,vec3(.075,.077,.09)*(.75+.5*step(.5,fract((vBind.x+Y+vBind.z)*150.))),1.-smoothstep(.0042,.0056,c));b+=sheen;}
   else if(pid==9.0){b*=.8+.4*step(.5,fract(vBind.z*52.));}
   else if(pid==5.0){b=fSkin(b,0.);b=fFace(b,.35,0.,vec3(.2),0.);b*=.8+.2*smoothstep(1.89,1.9,Y)*smoothstep(1.948,1.935,Y);}if(pid!=12.0&&pid!=5.0&&pid!=14.0&&pid!=17.0&&pid!=18.0)b*=vec3(.68,.76,.80);`+FOOT;
-  return{tag:-1,skin,wear:skin,slim:true,body:[...body_().flat(9),...BODY.face({skin:SKIN,iris:0x3a2415,brow:HAIR,lid:0xb07f5b,scowl:.2,mouth:null})],paint,tuck:TUCK,inkTuck:'pid==1.0?(position.z>.02&&abs(position.x)<.26?.1:.035):'+TUCK}}
+  return{tag:-1,skin,wear:skin,slim:true,body:[...body_().flat(9),...BODY.face({skin:SKIN,iris:0x3a2415,brow:HAIR,lid:0xb07f5b,scowl:.2,mouth:null})],paint,longSleeve:{c:WR,pid:21,r:.042,off:0},tuck:TUCK,inkTuck:'pid==1.0?(position.z>.02&&abs(position.x)<.26?.1:.035):'+TUCK}}
  // yours once you have collected NEED fossils, whatever they are: about an hour and a quarter of play (a boss every 42 s in a real run, every third one drops). The account on the server counts them (ft); cfg.ninja only remembers it between visits
  const NEED=25,has=()=>!!cfg.ninja,sync=u=>{const y=!!(u&&(u.ft||0)>=NEED);if(y!==has()){cfg.ninja=y?1:0;saveCfg()}if(!y&&cfg.character==='ninja'){cfg.character='potsticker';saveCfg();if(typeof setCharacter==='function'&&typeof me!=='undefined')setCharacter()}};
  return{spec:()=>S||(S=make()),has,sync,NEED,HOW:`Collect ${NEED} fossils. Every third boss drops one.`,
