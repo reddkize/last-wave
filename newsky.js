@@ -196,7 +196,7 @@ const NEWSKY=(()=>{const q=new URLSearchParams(location.search);try{if(q.has('ne
   const fp=typeof me!=='undefined'&&o===me&&cfg.fp&&!CINE.on&&!(typeof FOSSIL!=='undefined'&&FOSSIL.cine),want=!fp,L=Math.min(2,o.body.lod||0);
   // first person: the same pose, but only his hands and sleeves are drawn here, and his legs and jersey by fpbody.js
   if(fp&&!p.arms){const g=K.ag||(K.ag=HERO.armGeo(K.g[0],K.J));p.arms=HERO.arms(K.J,g,K.mat,K.line);o.g.add(p.arms.g)}
-  if(want!==p.shown||p.n!==o.g.children.length){p.shown=want;p.n=o.g.children.length;p.g.visible=want;hide(o,p,true);if(!want)o.gun.matrixAutoUpdate=true}if(p.arms)p.arms.g.visible=fp;
+  if(want!==p.shown||p.n!==o.g.children.length){p.shown=want;p.n=o.g.children.length;p.g.visible=want;hide(o,p,true);if(!want)o.gun.matrixAutoUpdate=true}if(p.arms)p.arms.g.visible=!!fp;
   if(p.lod!==L&&want){p.lod=L;p.m.geometry=p.ol.geometry=K.g[L];p.m.material=L<2?K.mat:K.far}p.ol.visible=o.body.line.visible;
   const s=o.body.mesh.scale.x;const rg=o.rig&&o.rig[o.wi||0];p.g.scale.setScalar(s);HERO.pose(p,o,st,Math.hypot(o.body.vx,o.body.vz),Math.min(.1,Math.max(1e-3,dt)),K.C,{fp,nb:59,hands:x.hands||BODY.GRIP[0],rel:rg&&rg.live.visible?rg:null,wi:o.wi||0,tac:o.tac||0,pitch:x.pitch||0,look:x.look||0,dead:x.dead||0,act:x.act,still:L>1,relax:!!x.menu})};
  // for the first-person camera (game.js): where his wrist is, and the sleeve behind it
