@@ -36,6 +36,8 @@ const HERO=(()=>{const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer
   const pel=ix.pelvis;l[0].identity();fk(0);
   // hips face where he aims more than the recording does, and lean into the run
   const lean=-.05*p.run-.16*p.spr;qd.setFromAxisAngle(va.set(1,0,0),lean);l[pel].premultiply(qd);if(Math.abs(p.hy)>.002)l[pel].premultiply(qd.setFromAxisAngle(va.set(0,1,0),-p.hy));
+  // the people recorded stood and ran with their hips tipped further forward than he should: set him upright from the hips, legs left where they are
+  {va.set(0,1,0).applyQuaternion(l[pel]);const c=(Math.atan2(-va.z,va.y)-LEAN.idle)*.85*(1-p.run)+p.run*(LEAN.run*(1-p.spr)+LEAN.sprint*p.spr);qa.copy(l[pel]);l[pel].premultiply(qb.setFromAxisAngle(va.set(1,0,0),c*(1-p.air)));qc.copy(l[pel]).invert().multiply(qa);l[ix.thigh_l].premultiply(qc);l[ix.thigh_r].premultiply(qc)}
   const fo=p.fol;if(fo>.001)l[pel].slerp(r.q[0],fo);
   fk(pel);pos[pel].copy(p.hip);pos[pel].y+=gf[2];if(fo>.001)pos[pel].lerp(va.copy(r.pos[0]).add(vb.set(0,.03,0)).setY((r.pos[0].y+.03)*(1-p.sl)+.235*p.sl),fo);
   // ---- legs first, to know how high the hips ride
@@ -124,6 +126,7 @@ const HERO=(()=>{const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer
  const inkLine=()=>{const m=new THREE.MeshBasicMaterial({color:0x1b100e,side:THREE.BackSide,skinning:true});m.onBeforeCompile=s=>{s.vertexShader='attribute float ink;\n'+under(s.vertexShader).replace('#include <begin_vertex>','#include <begin_vertex>\n transformed+=normalize(normal)*.0085*ink;')};return m};
  function look(map,normalMap){const n=64,d=new Uint8Array(n*3),st=(a,b,x)=>sm((x-a)/(b-a));for(let i=0;i<n;i++){const x=i/(n-1),v=.26+.38*st(.50,.58,x)+.20*st(.80,.90,x);d[i*3]=d[i*3+1]=d[i*3+2]=v*255}const gr=new THREE.DataTexture(d,n,1,THREE.RGBFormat);gr.minFilter=gr.magFilter=THREE.LinearFilter;gr.needsUpdate=true;
   const m=new THREE.MeshToonMaterial({map,normalMap,normalScale:new THREE.Vector2(.45,.45),gradientMap:gr,vertexColors:true,skinning:true});m.onBeforeCompile=s=>{s.vertexShader=under(s.vertexShader);s.fragmentShader=s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*.10;').replace('#include <fog_fragment>','float lit=max(gl_FragColor.r,max(gl_FragColor.g,gl_FragColor.b))/max(.02,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)));gl_FragColor.rgb*=min(1.0,(1.06+.12*max(0.0,1.0-1.06/max(lit,.01)))/max(lit,.01));float rim=pow(1.0-clamp(abs(dot(normalize(vViewPosition),normal)),0.0,1.0),3.0);gl_FragColor.rgb+=vec3(1.0,.64,.42)*rim*.3*(.35+gl_FragColor.rgb);\n#include <fog_fragment>')};return m}
+ const LEAN={idle:.04,run:.12,sprint:.06};
  const DRIVEN=/^(pelvis|spine|neck|head|clavicle|upperarm_[lr]|lowerarm_[lr]|hand|thigh_[lr]|calf|foot|ball)/;
  const ready=p=>{p.fk=p.J.bones.map(b=>DRIVEN.test(b.n)&&!/_tw_/.test(b.n));p.sw=springs(p);return p};
  return{look,inkLine,make,person:(...a)=>ready(person(...a)),b64,clips,pose}})();
