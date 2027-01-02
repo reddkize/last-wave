@@ -732,9 +732,14 @@ function fpArms(on){
 const fpE=V(),fpW=V(),fpD=V(),fpDn=V(),fpGQ=new THREE.Quaternion(),fpD1=V(),fpP=V(),fpCf=V(),fpCr=V(),fpInv=new THREE.Matrix4(),fpQa=new THREE.Quaternion(),fpQb=new THREE.Quaternion(),fpT=V();
 // Slides, rolls and flips: the gun is held steady in front of you instead of travelling with the turning body, so it never crosses the crosshair. [how far right, how far down, metres away, tilt up, turn, cant] and fpHold: how much of it is on
 const FPHOLD={3:[.33,.2,.98,.02,.05,.2],9:[.3,.2,.98,.02,.04,.3],10:[.27,.16,.98,0,.02,.06],1:[.4,.5,.9,.5,.2,.55],2:[.38,.4,.94,.2,.12,.5],18:[.38,.4,.94,.3,.12,-.35],12:[.46,.36,.94,.2,.05,.35]},fpHP=[.33,.2,.98,.02,.05,.2],fpHE=new THREE.Euler();let fpHold=0,fpHeld=3,fpTilt=1;const fpTA=new THREE.Vector3();
+const FPS_=[V(),V(),V(),V(),V(),V()];
 function fpArmPlace(mix){if(!fpA||!me.body)return;const r=me.body.rig; // mix: 0 to 1, how much of the new direction to take (the gun held steady in a move)
  const ns=typeof NEWSKY!=='undefined'&&NEWSKY.wrist?NEWSKY:null;
- for(let s=0;s<2;s++){const nw=ns&&ns.wrist(me,s);fpW.copy(nw||r.pos[fpA.H[s]]);
+ for(let s=0;s<2;s++){const nw=ns&&ns.wrist(me,s);
+  // flat out: the free hand pumps like a sprinter's, up into the corner of the view and back out of it
+  if(nw&&ns.free(me,s)>.002){const f=.5+.5*ns.swingOf(me),sx=s?-1:1,c=FPS_;c[0].set(0,0,-1).applyQuaternion(cam.quaternion);c[1].set(0,1,0).applyQuaternion(cam.quaternion);c[2].set(1,0,0).applyQuaternion(cam.quaternion);
+   c[3].copy(cam.position).addScaledVector(c[2],sx*(.40-.13*f)).addScaledVector(c[0],.08+.46*f).addScaledVector(c[1],-.66+.37*f);fpInv.copy(me.g.matrixWorld).invert();c[3].applyMatrix4(fpInv);
+   c[4].copy(c[0]).multiplyScalar(.95-.35*f).addScaledVector(c[1],-.25+1.05*f).transformDirection(fpInv);c[5].copy(c[2]).multiplyScalar(-sx).addScaledVector(c[0],.15).transformDirection(fpInv);ns.blade(me,s,c[3],c[4],c[5])}fpW.copy(nw||r.pos[fpA.H[s]]);
   // one straight sleeve from the wrist toward the player's own shoulder (just below and beside the camera), so the wrist never kinks
   fpP.copy(cam.position).addScaledVector(fpCf.set(0,0,-1).applyQuaternion(cam.quaternion),-.1).addScaledVector(fpDn.set(0,-1,0).applyQuaternion(cam.quaternion),.95).addScaledVector(fpCr.set(1,0,0).applyQuaternion(cam.quaternion),(s?-1:1)*(s?.25:.35)+(shoulder<0?-.1:0));if(s&&P.zip)fpP.copy(cam.position).addScaledVector(fpCf,.7).addScaledVector(fpDn,.5).addScaledVector(fpCr,-.9); /* on the zip line the arm goes up in the corner, clear of your view */ // the firing arm comes from further out, whichever arm it is
   fpP.applyMatrix4(fpInv.copy(me.g.matrixWorld).invert());fpD1.copy(fpP).sub(fpW).normalize();

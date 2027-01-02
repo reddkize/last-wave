@@ -3,9 +3,9 @@ import bpy,bmesh,numpy as np,json
 from scipy.spatial import cKDTree
 bpy.ops.wm.read_factory_settings(use_empty=True)
 d=np.load('out/sky.npz');J=json.load(open('out/sky.json'));V,N,UV,C,I,W,T=[d[k] for k in('V','N','UV','C','I','W','T')];INK,TK=d['ink'],d['tuck'];nb=len(J['bones'])
-R=[dict(jersey=.5,skin=.5,shorts=.6,hair=.85,jin=.35,sin=.4,beanie=.7,sock_l=.7,sock_r=.7,chain=.75,eye_l=.6,eye_r=.6),
- dict(jersey=.17,skin=.13,shorts=.2,hair=.34,jin=.15,sin=.18,beanie=.28,sock_l=.35,sock_r=.35,chain=.3,eye_l=.2,eye_r=.2,lash=.5,collar=.5,shoe_l=.45,shoe_r=.45,sole_l=.35,sole_r=.35,cargo=.5,brow=.6),
- dict(jersey=.06,skin=.045,shorts=.07,hair=.13,jin=.06,sin=.08,beanie=.12,sock_l=.16,sock_r=.16,chain=0,eye_l=.1,eye_r=.1,lash=0,collar=.25,shoe_l=.2,shoe_r=.2,sole_l=.15,sole_r=.15,cargo=.3,flap=.5,rim=.4,brow=.35)]
+R=[dict(beard=.6,jersey=.5,skin=.5,shorts=.6,hair=.85,jin=.35,sin=.4,beanie=.7,sock_l=.7,sock_r=.7,chain=.75,eye_l=.6,eye_r=.6),
+ dict(beard=.25,sedge=0,jersey=.17,skin=.13,shorts=.2,hair=.34,jin=.15,sin=.18,beanie=.28,sock_l=.35,sock_r=.35,chain=.3,eye_l=.2,eye_r=.2,lash=.5,collar=.5,shoe_l=.45,shoe_r=.45,sole_l=.35,sole_r=.35,tread_l=.3,tread_r=.3,cargo=.5,brow=.6),
+ dict(beard=.09,sedge=0,jersey=.06,skin=.045,shorts=.07,hair=.13,jin=.06,sin=.08,beanie=.12,sock_l=.16,sock_r=.16,chain=0,eye_l=.1,eye_r=.1,lash=0,collar=.25,shoe_l=.2,shoe_r=.2,sole_l=.15,sole_r=.15,tread_l=.12,tread_r=.12,cargo=.3,flap=.5,rim=.4,brow=.35)]
 def one(nm,r):
     a,n=J['parts'][nm];t=T[a//3:(a+n)//3];u=np.unique(t);ix=np.zeros(len(V),int);ix[u]=range(len(u));t=ix[t]
     if r==0:return None
@@ -21,13 +21,13 @@ def one(nm,r):
         for b in range(4):np.add.at(full,(np.arange(len(pv)),I[s[:,a_],b]),W[s[:,a_],b]*w[:,a_])
     ii=np.argsort(-full,1)[:,:4];ww=np.take_along_axis(full,ii,1);ww/=ww.sum(1,keepdims=True);bpy.data.objects.remove(o);return pv,nn,uu,cc,ii,ww,(INK[s]*w).sum(1),(TK[s]*w).sum(1),tt
 for L in range(3):
-    acc=[[] for _ in range(9)];o=0
+    acc=[[] for _ in range(9)];o=0;PR_={}
     for nm in J['parts']:
         x=one(nm,R[L].get(nm,1))
         if x is None:continue
         for k in range(8):acc[k].append(x[k])
-        acc[8].append(x[8]+o);o+=len(x[0])
+        acc[8].append(x[8]+o);PR_[nm]=[o,len(x[0]),sum(len(q) for q in acc[8][:-1]),len(x[8])];o+=len(x[0])
     v,n,u,c,i,w,ik,tk=[np.concatenate(a) for a in acc[:8]];t=np.vstack(acc[8]);wq=np.round(w*255).astype(int);wq[:,0]+=255-wq.sum(1);assert len(v)<65536
     b=b''.join([v.astype('<f4').tobytes(),np.round(u*65535).clip(0,65535).astype('<u2').tobytes(),np.c_[np.round(n*127),np.zeros(len(n))].astype('i1').tobytes(),np.c_[np.round(c.clip(0,1)*255),np.round(ik.clip(0,1)*255)].astype('u1').tobytes(),wq.astype('u1').tobytes(),i.astype('u1').tobytes(),np.c_[np.round(tk*1000).clip(0,255),np.zeros((len(v),3))].astype('u1').tobytes(),t.astype('<u2').tobytes()])
-    open(f'out/sky{L}.bin','wb').write(b);J.setdefault('lod',[]).append([len(v),len(t)]);print('lod',L,len(v),'v',len(t),'t',len(b)//1024,'KB')
+    json.dump(PR_,open(f'out/parts{L}.json','w'));open(f'out/sky{L}.bin','wb').write(b);J.setdefault('lod',[]).append([len(v),len(t)]);print('lod',L,len(v),'v',len(t),'t',len(b)//1024,'KB')
 json.dump(J,open('out/skyl.json','w'))

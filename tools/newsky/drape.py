@@ -11,10 +11,10 @@ def mirror(P,lab):
     return full,out
 sm=lambda a,b,n:[tuple(np.array(a)+(np.array(b)-np.array(a))*t) for t in np.linspace(0,1,n,endpoint=False)]
 if what=='shorts':
-    HEM=float(__import__('os').environ.get('HEM','.624'));half=[(0,1.2),(.180,1.2),(.214,1.07),(.246,.90),(.246+(.90-HEM)*.31,HEM),(.042,HEM),(.022,.925),(0,.972)]
+    HEM=float(__import__('os').environ.get('HEM','.5986'));half=[(0,1.2),(.180,1.2),(.214,1.07),(.246,.90),(.246+(.90-HEM)*.22,HEM),(.042,HEM),(.022,.925),(0,.972)]
     lab=[None,'out1','out2','out3',None,'in1','in2']
     Pf,Lf=mirror(half,lab);Pb=[(x,y+(.03 if y>1.17 else 0)) for x,y in Pf];Lb=Lf;zf=lambda A:np.full(len(A),-.185);zb=lambda A:np.full(len(A),.14)
-    cfg=dict(q=10,mass=.35,ten=40,shear=20,bend=.3,grow=.09,grav=.8,sew=6,dist=.005,self=.004)
+    cfg=dict(q=14,mass=.85,ten=90,shear=70,bend=7,grow=.07,grav=.9,sew=10,dist=.007,self=.006) # heavy denim: it hangs straight and folds in few, broad places
 else:
     D=np.array([.70,-.714]);N=np.array([.714,.70]);sh=np.array([.226,1.655]);a=lambda t,n:tuple(sh+D*t+N*n)
     half=lambda nk:nk+[(.115,1.789),(.19,1.757),a(.045,.090),a(.20,.092),a(.40,.088),a(.56,.078),a(.60,.060),a(.60,-.060),a(.56,-.078),a(.40,-.106),a(.225,-.145),(.246,1.29),(.270,1.13),(.290,.965),(0,.965)]

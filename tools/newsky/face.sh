@@ -1,0 +1,1 @@
+cd /home/claude/hg; . bv/bin/activate; python assemble.py 2>&1 | grep -E "rror|line |TOTAL|beard|pit"; node paint.js 2>&1 | grep -E "FAIL|rror"; python lod.py 2>&1 | grep -E "^lod|rror"; bash ship.sh >/dev/null; cd ..; node hgsim.js ${1:-face} /tmp/${1:-face}.jpg 2>&1 | grep -E "ERR|FAIL"

@@ -14,7 +14,9 @@ const NEWSKY=(()=>{const q=new URLSearchParams(location.search);try{if(q.has('ne
   if(p.lod!==L&&want){p.lod=L;p.m.geometry=p.ol.geometry=K.g[L];p.m.material=L<2?K.mat:K.far}p.ol.visible=o.body.line.visible;
   const s=o.body.mesh.scale.x;const rg=o.rig&&o.rig[o.wi||0];p.g.scale.setScalar(s);HERO.pose(p,o,st,Math.hypot(o.body.vx,o.body.vz),Math.min(.1,Math.max(1e-3,dt)),K.C,{fp,nb:59,hands:x.hands||BODY.GRIP[0],rel:rg&&rg.live.visible?rg:null,wi:o.wi||0,tac:o.tac||0,pitch:x.pitch||0,look:x.look||0,dead:x.dead||0,act:x.act,still:L>1,relax:!!x.menu})};
  // for the first-person camera (game.js): where his wrist is, and the sleeve behind it
- api.wrist=(o,k)=>{const h=o.hero;return h&&h.arms&&h.fw&&!h.shown?h.fw[k].w:null};api.sleeve=(o,k,back)=>HERO.arm(o.hero.arms,o.hero,k,back);
+ api.wrist=(o,k)=>{const h=o.hero;return h&&h.arms&&h.fw&&!h.shown?h.fw[k].w:null};// how far each hand is off the gun (0 to 1) and where its arm is in the swing (-1 back, 1 forward), and putting it there
+ api.free=(o,k)=>{const h=o.hero;return h&&h.fw&&h.fw[k]&&h.fw[k].w0?h.fw[k].free||0:0};api.swingOf=o=>o.hero.swg*o.hero.run;api.blade=(o,k,at,hf,hp)=>HERO.blade(o.hero,k,at,hf,hp);
+ api.sleeve=(o,k,back)=>HERO.arm(o.hero.arms,o.hero,k,back);
  // and for fpbody.js: his legs and jersey, moved by the same skeleton but drawn wherever that file hangs them
  api.legs=o=>o.hero&&K?K.bg||(K.bg=HERO.bodyGeo(K.g[0],K.J)):null;
  api.legsMesh=(o,wrap)=>{const h=o.hero,q=new THREE.SkinnedMesh(K.bg,wrap(K.mat));q.bindMode='detached';q.bind(h.sk,new THREE.Matrix4());q.frustumCulled=false;q.updateMatrixWorld=function(f){THREE.Mesh.prototype.updateMatrixWorld.call(this,f);h.g.updateWorldMatrix(true,false);this.bindMatrixInverse.copy(h.g.matrixWorld).invert()};return q};
