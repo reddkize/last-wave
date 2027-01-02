@@ -4,10 +4,15 @@
 // Whoever fired the last bullet chooses first, then the others; you hold Use at the one you want, and you can only take one.
 // Every player puts the next fossil of his own row into the drop and takes one out; the server sees to it that no stone goes to two people and nobody goes without.
 // Solo, the boss count carries over from your last match. In a lobby it is the squad's third, sixth, ninth boss; whatever is left over is added up by the server at the end.
+// how hard the bosses are, as far as fossils go: 0 Easy and Normal, 1 Hard, 2 Hardcore, 3 Hardcore one step up. Co-op, Survival and Evolved bosses are a level tougher, so they count one step higher; Boss Battle goes by its own difficulty.
+// The dice and the real numbers are on the server (FOS_UP in server/worker.js); R is what the store and the lobby show
+const FOSODDS={R:[[57,26,13,4],[50,28,16,6],[42,29,20,9],[34,29,25,12]],N:['Normal','Hard','Hardcore','Hardcore +'],
+ lv:(tier,up)=>Math.max(0,({easy:-1,hard:1,hardcore:2}[tier]||0)+(up?1:0)),now:()=>FOSODDS.lv(evoTier,!BB.on&&(!!net.match||evoMode)),
+ line(l){const r=this.R[l];return`Fossil odds: ${r[2]}% Rare, ${r[3]}% Mystical${l?` <b class="fosup">${'▲'.repeat(l)}</b>`:''}`}};
 const FOSSIL=(()=>{
  // LAG: the beat between the killing shot and the camera leaving you. You keep control, nothing can hurt you and no wave, round or boss starts (F.lag in ui.js and game.js)
  const F={on:false,cine:false,t:0,target:null,lag:0},LAG=.4,BUILD=2.5,LATE=4.6,AFTER=2,BACK=.55,FIRST=8,AUTO=20,REACH=2,HOLD=.5,EVERY=3;
- let next=null,n=0,downs=0,paid=0,left=EVERY,D=null,id='',killer=null,list=null,mine=null,got=false,busy=false,held_=0,denied=0,rt=0,seenN=0,items=[],hp=100,sh=0,sawOut=false,bar=null,box=null,tip=null,rocks=[],warmed=false;
+ let lv=0,next=null,n=0,downs=0,paid=0,left=EVERY,D=null,id='',killer=null,list=null,mine=null,got=false,busy=false,held_=0,denied=0,rt=0,seenN=0,items=[],hp=100,sh=0,sawOut=false,bar=null,box=null,tip=null,rocks=[],warmed=false;
  const V3=(x,y,z)=>new THREE.Vector3(x,y,z),ease=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)},me_=()=>myself()?.peer||'me';
  const fits=()=>typeof ACCT!=='undefined'&&ACCT.enabled()&&!RANGE.on&&!PARK.on()&&!['duel','ffa','parkour'].includes(net.mode);
  const pres=p=>peers().find(q=>q.peer===p)?.presence,tagged=(p,k)=>{const c=pres(p)?.[k];return c&&c[0]===net.match&&c[1]===n?c:null};
@@ -47,13 +52,13 @@ const FOSSIL=(()=>{
   for(const gap of[2.6,1.9,1.2,.6])for(const q of ok){if(out.length>=count)break;if(out.every(o=>Math.hypot(o[0]-q.x,o[2]-q.z)>gap))out.push([r2(q.x),r2(q.y),r2(q.z)])}
   while(out.length<count)out.push([r2(at.x+out.length*.7),r2(at.y),r2(at.z)]);return out}
  // ----- a boss went down (f.kb: who fired the last bullet) -----
- function down(f){if(net.role==='client'||!fits())return;downs++;left--;if(left>0||F.on||F.lag)return;left=EVERY;if(!net.match&&!ACCT.signed){if(sawOut)return;sawOut=true}
+ function down(f){if(net.role==='client'||!fits())return;downs++;lv=FOSODDS.now();left--;if(left>0||F.on||F.lag)return;left=EVERY;if(!net.match&&!ACCT.signed){if(sawOut)return;sawOut=true}
   F.lag=LAG;next=[n+1,[r2(f.p.x),r2(floorAt(f.p,.3)),r2(f.p.z)],(net.match||Date.now().toString(36))+'.'+(n+1)+'.'+Math.random().toString(36).slice(2,10),net.match?f.kb||me_():me_()]}
  function begin(k,at,drop,kb){el();smoke();dirt();n=seenN=k;D=V3(...at);id=drop;killer=kb;list=null;mine=null;got=busy=false;held_=denied=rt=0;pickSide();hp=P.hp;sh=P.shield;Object.assign(F,{on:true,cine:true,t:0,rel:0,target:null});
   for(const s of shots.splice(0))scene.remove(s.m);clearAbilities();whirl(null,false);sirenStop();P.caught=P.tased=P.held=null;P.tapped=false;P.strike=null;scoped=false;items=[];
   bar.className='lbx on';bar.lastChild.textContent='';$('hud').classList.add('cine');tip.textContent='';tip.dataset.h='';glow.material.color.setHex(0xffb050);FOSSND.build(BUILD);buzz('hzMove');
   // my share of the drop. Signed out: nothing to put in, nothing to take (alone you still get to see one)
-  if(ACCT.signed){const bn=downs-paid||EVERY,was=paid;paid=Math.max(downs,paid);ACCT.fossil(bn,matchTime,1+net.mates.size,id).then(r=>{if(!r)paid=was;mine=r&&r.stone||{sid:0}})}
+  if(ACCT.signed){const bn=downs-paid||EVERY,was=paid;paid=Math.max(downs,paid);lv=FOSODDS.now();ACCT.fossil(bn,matchTime,1+net.mates.size,id,lv).then(r=>{if(!r)paid=was;mine=r&&r.stone||{sid:0}})}
   else mine=net.match?{sid:0}:{sid:-1,k:FOSM.ORDER[Math.random()*3|0]}}
  // ----- the host (or you, alone): once everybody's fossil is known, or it has taken too long, out they come -----
  function gather(){if(net.role==='client'||list||F.t<BUILD)return;const L=[];let miss=!mine;if(mine&&mine.sid)L.push([mine.sid,mine.k]);
@@ -96,7 +101,7 @@ const FOSSIL=(()=>{
    // the beam shoots up at once, fat and bright, and settles
    const w=1+4.5*Math.exp(-Math.max(0,x)*5);a.b.scale.set(w,p,w);a.c.scale.set(w,p,w);a.b.position.y=a.c.position.y=6*p;a.b.material.opacity=Math.min(1,.55+.5*Math.exp(-x*3));a.c.material.opacity=.7;a.b.visible=a.c.visible=a.r.visible=!a.gone;
    if(a.gone){a.q=Math.min(1,a.q+dt/.32);a.g.position.lerp(V3().copy(a.gone),a.q);a.s.position.y+=.35*a.q;a.g.scale.setScalar(Math.max(.01,1-a.q));if(a.q>=1)a.g.visible=false}}
-  if(F.cine){shot();if(x>.5&&!bar.lastChild.textContent)bar.lastChild.textContent=items.length>1?items.length+' FOSSILS · ONE EACH':FOSM.word(items[0].k).toUpperCase()+' FOSSIL';if(x>=AFTER){F.cine=false;bar.className='lbx off';$('hud').classList.remove('cine');P.tapped=false}return}
+  if(F.cine){shot();if(x>.5&&!bar.lastChild.textContent){const l=!net.match&&mine&&mine.lv!==undefined?mine.lv:lv;bar.lastChild.textContent=(items.length>1?items.length+' FOSSILS · ONE EACH':FOSM.word(items[0].k).toUpperCase()+' FOSSIL')+(l&&ACCT.signed?' · '+FOSODDS.N[l].toUpperCase()+' ODDS':'')}if(x>=AFTER){F.cine=false;bar.className='lbx off';$('hud').classList.remove('cine');P.tapped=false}return}
   if(!rt)return;if(P.alive){P.hp=Math.min(P.hp,hp);if(BB.on)P.shield=Math.min(P.shield,sh)}
   F.target=null;const need=USE.shared()?.3:HOLD,can=P.alive&&!got&&(inDrop()||mine&&mine.sid===-1),w=waiting(),wait=first(),left_=Math.max(0,Math.ceil(AUTO-since()));tip.className='on';
   if(can){let b=null,bd=REACH;for(const a of items)if(!a.gone&&!a.lost){const d=Math.hypot(a.to.x-P.p.x,a.to.z-P.p.z);if(d<bd&&Math.abs(a.to.y-P.p.y)<2){bd=d;b=a}}
@@ -108,10 +113,10 @@ const FOSSIL=(()=>{
   if(net.role!=='client'){if(!w&&!(can&&!got)||since()>AUTO+3)F.rel+=dt;if(F.rel>1)finish()}}
  // ----- lobbies: the host publishes the drop, everyone what he put in (FS) and what he took (FC) -----
  const pub=()=>{const o={FO:null,FS:n&&mine?[net.match,n,mine.sid,mine.k||'']:null,FC:n&&got?[net.match,n,got]:null};if(net.role==='host'&&n)o.FO=[net.match,n,F.on?1:0,D?[r2(D.x),r2(D.y),r2(D.z)]:0,list||0,downs,killer,id];return o};
- function follow(s){const o=s.FO;if(!Array.isArray(o)||o[0]!==net.match)return;downs=Math.max(downs,+o[5]||0);if(o[2]&&o[1]>seenN&&Array.isArray(o[3])&&fits())begin(+o[1],o[3].map(Number),String(o[7]||''),o[6]);
+ function follow(s){const o=s.FO;if(!Array.isArray(o)||o[0]!==net.match)return;downs=Math.max(downs,+o[5]||0);lv=FOSODDS.now();if(o[2]&&o[1]>seenN&&Array.isArray(o[3])&&fits())begin(+o[1],o[3].map(Number),String(o[7]||''),o[6]);
   if(F.on&&o[1]===n){if(!list&&Array.isArray(o[4])&&o[4].length)reveal(o[4].slice(0,8).filter(e=>FOSM.LIST[e[1]]).map(e=>[+e[0],e[1],+e[2],+e[3],+e[4]]));else if(!o[2])finish()}}
  function reset(){F.lag=0;if(F.on)end();n=seenN=downs=paid=0;mine=list=null;got=false;D=null;const u=typeof ACCT!=='undefined'&&ACCT.user;left=EVERY-(!net.match&&u?(u.bc||0)%EVERY:0);warm()}
  // bosses not yet counted by the server: sent with the result of the match, or when you quit
  const rest=()=>{const r=Math.max(0,downs-paid);paid=downs;return r};
- function quit(){F.lag=0;if(typeof ACCT==='undefined'||!ACCT.signed)return;if(F.on&&!got)take(null);const r=Math.max(0,downs-paid);if(r&&state!=='dead'){paid=downs;ACCT.fossil(r,matchTime,1+net.mates.size)}}
- return Object.assign(F,{down,step,hold,pub,follow,reset,rest,quit,begin,info:()=>({n,downs,paid,left,mine,got,killer,list,first:F.on&&first(),items:items.length,spots:items.map(a=>[a.to.x,a.to.y,a.to.z])})})})();
+ function quit(){F.lag=0;if(typeof ACCT==='undefined'||!ACCT.signed)return;if(F.on&&!got)take(null);const r=Math.max(0,downs-paid);if(r&&state!=='dead'){paid=downs;ACCT.fossil(r,matchTime,1+net.mates.size,'',lv)}}
+ return Object.assign(F,{level:()=>lv,down,step,hold,pub,follow,reset,rest,quit,begin,info:()=>({n,downs,paid,left,mine,got,killer,list,first:F.on&&first(),items:items.length,spots:items.map(a=>[a.to.x,a.to.y,a.to.z])})})})();
