@@ -1,1 +1,1 @@
-{"name":"last-wave","private":true,"scripts":{"dist":"rm -rf dist && mkdir dist && cp *.js *.html *.css *.jpg *.mp3 *.mp4 *.png *.webp *.webmanifest *.bin newsky.json dist/ && node stamp.js","deploy":"npm run dist && wrangler deploy"},"devDependencies":{"wrangler":"^4"}}
+{"name":"last-wave","private":true,"scripts":{"dist":"rm -rf dist && mkdir dist && cp *.js *.html *.css *.jpg *.mp3 *.mp4 *.png *.webp *.webmanifest *.bin new*.json dist/ && node stamp.js","deploy":"npm run dist && wrangler deploy"},"devDependencies":{"wrangler":"^4"}}

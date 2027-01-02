@@ -1,4 +1,5 @@
 // run by `npm run dist`: gives every script and stylesheet the build's own address, so a browser can never mix or reuse old files
 const fs=require('fs'),cp=require('child_process');let v=(process.env.GITHUB_SHA||'').slice(0,7);if(!v)try{v=cp.execSync('git rev-parse --short=7 HEAD').toString().trim()}catch(e){v='0000000'}
 let h=fs.readFileSync('dist/index.html','utf8');h=h.replace(/(src|href)="([\w-]+\.(?:js|css))"/g,(m,a,f)=>a+'="'+f+'?v='+v+'"').replace('<script src="settings.js','<script>window.LW_BUILD="'+v+'"</script><script src="settings.js');
-fs.writeFileSync('dist/index.html',h);fs.writeFileSync('dist/version.txt',v);fs.writeFileSync('dist/_headers','/\n  Cache-Control: no-store\n/index.html\n  Cache-Control: no-store\n/version.txt\n  Cache-Control: no-store\n');fs.rmSync('dist/stamp.js',{force:true});console.log('build',v)
+fs.writeFileSync('dist/index.html',h);fs.writeFileSync('dist/version.txt',v);fs.writeFileSync('dist/_headers','/\n  Cache-Control: no-store\n/index.html\n  Cache-Control: no-store\n/version.txt\n  Cache-Control: no-store\n');for(const f of fs.readdirSync('dist'))if(/^new\w+0\.bin$/.test(f))for(const e of['.json','1.bin','2.bin','-color.webp','-bump.webp','-face.webp'])if(!fs.existsSync('dist/'+f.slice(0,-5)+e))throw Error('missing from the build: '+f.slice(0,-5)+e);
+fs.rmSync('dist/stamp.js',{force:true});console.log('build',v)
