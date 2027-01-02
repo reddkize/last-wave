@@ -331,25 +331,25 @@ function setRifleSkin(o,sk){sk=sk==='magma'?sk:'';o.rk=sk;const m=o.models&&o.mo
  w.material=mat;if(sk&&o===me)MAGMA.addEmbers(w);else MAGMA.dropEmbers(w)}
 function setCharacter(){scene.remove(me.g);me=newMe();RIG.setup(me);setSmgSkin(me,cfg.smgSkin);setRifleSkin(me,cfg.rifleSkin||'');GUNSKIN.wear(me,cfg.gunSkins);me.gun.add(muzzleFlash);showWeapon(me,P.weapon)}
 // ---------- what can hit you ----------
-// Standing, crouched and rolling use a plain box. Sliding folds the body into a shape no box fits, so a slide is tested against round shapes on the
+// Standing and crouched use a plain box. Slides, rolls and flips fold the body into shapes no box fits, so they are tested against round shapes on the
 // skeleton: head, torso, arms and legs. Every character has the same skeleton and the sizes are fixed, so who you play never changes what can be hit
-const SLIDE_REACH=1.7,SLIDE_SHAPE=[['hips','chest',.185,0],['chest','neck',.17,0],['thighR','shinR',.125,1],['thighL','shinL',.125,1],['shinR','footR',.1,1],['shinL','footL',.1,1],['uarmR','farmR',.085,0],['uarmL','farmL',.085,0],['farmR','handR',.07,0],['farmL','handL',.07,0]].map(([a,b,r,l])=>[BODY.ID[a],BODY.ID[b],r,l]),SLH={t:Infinity,head:false,legs:false},SLA=V(),SLB=V(),SLO=V(),SLD=V();
+const SLIDE_REACH=1.9,SLIDE_SHAPE=[['hips','chest',.185,0],['chest','neck',.17,0],['thighR','shinR',.125,1],['thighL','shinL',.125,1],['shinR','footR',.1,1],['shinL','footL',.1,1],['uarmR','farmR',.085,0],['uarmL','farmL',.085,0],['farmR','handR',.07,0],['farmL','handL',.07,0]].map(([a,b,r,l])=>[BODY.ID[a],BODY.ID[b],r,l]),SLH={t:Infinity,head:false,legs:false},SLA=V(),SLB=V(),SLO=V(),SLD=V();
 const LEGS_=['R','L'].map(q=>[BODY.ID['thigh'+q],BODY.ID['thigh'+q],BODY.ID['shin'+q],BODY.ID['foot'+q]]),SLK=[V(),V(),V(),V()];
 // along the ray to a rod with round ends, both seen from the same place
 function rayRod(o,d,a,b,r){const bx=b.x-a.x,by=b.y-a.y,bz=b.z-a.z,ox=o.x-a.x,oy=o.y-a.y,oz=o.z-a.z,bb=bx*bx+by*by+bz*bz,bd=bx*d.x+by*d.y+bz*d.z,bo=bx*ox+by*oy+bz*oz,od=ox*d.x+oy*d.y+oz*d.z,oo=ox*ox+oy*oy+oz*oz,A=bb-bd*bd;
  if(A>1e-7){const B=bb*od-bo*bd,C=bb*oo-bo*bo-r*r*bb,h=B*B-A*C;if(h<0)return Infinity;const t=(-B-Math.sqrt(h))/A,y=bo+t*bd;if(y>0&&y<bb)return t>=0?t:Infinity;
   const e=y<=0?0:1,px=ox-bx*e,py=oy-by*e,pz=oz-bz*e,m=px*d.x+py*d.y+pz*d.z,q=m*m-(px*px+py*py+pz*pz-r*r);if(q<0)return Infinity;const u=-m-Math.sqrt(q);return u>=0?u:Infinity}
  const q=od*od-(oo-r*r);if(q<0)return Infinity;const u=-od-Math.sqrt(q);return u>=0?u:Infinity}
-// what a ray meets on a sliding body: how far, and whether it is the head or the legs
-function slideHit(o,from,dir,len){SLH.t=Infinity;SLH.head=SLH.legs=false;const g=o.g.position,x=from.x-g.x,y=from.y-g.y,z=from.z-g.z,al=Math.max(0,Math.min(len,-(x*dir.x+(y-.7)*dir.y+z*dir.z))),ex=x+dir.x*al,ey=y-.7+dir.y*al,ez=z+dir.z*al;if(ex*ex+ey*ey+ez*ez>SLIDE_REACH*SLIDE_REACH)return SLH;
+// what a ray meets on a sliding, rolling or flipping body: how far, and whether it is the head or the legs
+function slideHit(o,from,dir,len){SLH.t=Infinity;SLH.head=SLH.legs=false;const g=o.g.position,x=from.x-g.x,y=from.y-g.y,z=from.z-g.z,al=Math.max(0,Math.min(len,-(x*dir.x+(y-1)*dir.y+z*dir.z))),ex=x+dir.x*al,ey=y-1+dir.y*al,ez=z+dir.z*al;if(ex*ex+ey*ey+ez*ez>SLIDE_REACH*SLIDE_REACH)return SLH;
  const c=Math.cos(o.g.rotation.y),s=Math.sin(o.g.rotation.y),r=o.body.rig,h=BODY.ID.head;SLO.set(c*x-s*z,y,s*x+c*z);SLD.set(c*dir.x-s*dir.z,dir.y,s*dir.x+c*dir.z);
  SLA.set(0,.07,0).applyQuaternion(r.q[h]).add(r.pos[h]);SLB.set(0,.17,0).applyQuaternion(r.q[h]).add(r.pos[h]);let t=rayRod(SLO,SLD,SLA,SLB,.165);if(t<len){SLH.t=t;SLH.head=true}
  const k=r.long?1/r.long[LEGS_[0][0]]:1;if(k!==1)for(const[i,[,th,sh,ft]]of LEGS_.entries()){const A=SLK[i*2],B=SLK[i*2+1];A.copy(r.pos[sh]).sub(r.pos[th]).multiplyScalar(k).add(r.pos[th]);B.copy(r.pos[ft]).sub(r.pos[sh]).multiplyScalar(k).add(A)} // longer legs count as legs of the usual length
  const at=i=>{if(k!==1)for(let n=0;n<2;n++){if(i===LEGS_[n][2])return SLK[n*2];if(i===LEGS_[n][3])return SLK[n*2+1]}return r.pos[i]};
  for(const[a,b,w,l]of SLIDE_SHAPE){t=rayRod(SLO,SLD,at(a),at(b),w);if(t<len&&t<SLH.t){SLH.t=t;SLH.head=false;SLH.legs=!!l}}return SLH}
-// another player in a slide, drawn by this game
-const sliding=f=>!!(f.duel&&f.o&&f.o.body&&f.a&&(f.a[0]===3||f.a[0]===9||f.a[0]===10));
-const seated=()=>!P.down&&!P.roll&&(P.slide>0||(me.a&&(me.a.seat>.05||me.a.prone>.05))); // includes the moment of getting back up
+// another player in a slide, roll or flip, drawn by this game
+const FOLDED=[,1,1,1,,,,,,1,1];FOLDED[18]=1;const sliding=f=>!!(f.duel&&f.o&&f.o.body&&f.a&&FOLDED[f.a[0]]);
+const seated=()=>!P.down&&(P.roll>0||P.slide>0||(me.a&&(me.a.seat>.05||me.a.prone>.05))); // includes the moment of getting back up
 // distance along the ray to you, or Infinity
 function hitMe(o,d,len){
  if(!seated()){const h=P.slide||P.roll||P.down?1.1:P.crouch?1.55:2.15,t=rayBox(o,d,{x0:P.p.x-.45,x1:P.p.x+.45,y0:P.p.y,y1:P.p.y+h,z0:P.p.z-.45,z1:P.p.z+.45},len);return t<len?t:Infinity}
@@ -733,11 +733,12 @@ const fpE=V(),fpW=V(),fpD=V(),fpDn=V(),fpGQ=new THREE.Quaternion(),fpD1=V(),fpP=
 // Slides, rolls and flips: the gun is held steady in front of you instead of travelling with the turning body, so it never crosses the crosshair. [how far right, how far down, metres away, tilt up, turn, cant] and fpHold: how much of it is on
 const FPHOLD={3:[.33,.2,.98,.02,.05,.2],9:[.3,.2,.98,.02,.04,.3],10:[.27,.16,.98,0,.02,.06],1:[.4,.5,.9,.5,.2,.55],2:[.38,.4,.94,.2,.12,.5],18:[.38,.4,.94,.3,.12,-.35],12:[.46,.36,.94,.2,.05,.35]},fpHP=[.33,.2,.98,.02,.05,.2],fpHE=new THREE.Euler();let fpHold=0,fpHeld=3,fpTilt=1;const fpTA=new THREE.Vector3();
 function fpArmPlace(mix){if(!fpA||!me.body)return;const r=me.body.rig; // mix: 0 to 1, how much of the new direction to take (the gun held steady in a move)
- for(let s=0;s<2;s++){fpW.copy(r.pos[fpA.H[s]]);
+ const ns=typeof NEWSKY!=='undefined'&&NEWSKY.wrist?NEWSKY:null;
+ for(let s=0;s<2;s++){const nw=ns&&ns.wrist(me,s);fpW.copy(nw||r.pos[fpA.H[s]]);
   // one straight sleeve from the wrist toward the player's own shoulder (just below and beside the camera), so the wrist never kinks
   fpP.copy(cam.position).addScaledVector(fpCf.set(0,0,-1).applyQuaternion(cam.quaternion),-.1).addScaledVector(fpDn.set(0,-1,0).applyQuaternion(cam.quaternion),.95).addScaledVector(fpCr.set(1,0,0).applyQuaternion(cam.quaternion),(s?-1:1)*(s?.25:.35)+(shoulder<0?-.1:0));if(s&&P.zip)fpP.copy(cam.position).addScaledVector(fpCf,.7).addScaledVector(fpDn,.5).addScaledVector(fpCr,-.9); /* on the zip line the arm goes up in the corner, clear of your view */ // the firing arm comes from further out, whichever arm it is
   fpP.applyMatrix4(fpInv.copy(me.g.matrixWorld).invert());fpD1.copy(fpP).sub(fpW).normalize();
-  const R=fpA.rest[s];fpQa.setFromUnitVectors(R.dr,fpD1);if(mix!==undefined){fpQb.copy(fpA.tubes[s][0].quaternion);fpQa.copy(fpQb.slerp(fpQa,mix));fpD1.copy(R.dr).applyQuaternion(fpQa)}fpT.copy(R.Wr).applyQuaternion(fpQa);fpT.negate().add(fpW);
+  const R=fpA.rest[s];fpQa.setFromUnitVectors(R.dr,fpD1);if(mix!==undefined){fpQb.copy(fpA.tubes[s][0].quaternion);fpQa.copy(fpQb.slerp(fpQa,mix));fpD1.copy(R.dr).applyQuaternion(fpQa)}fpT.copy(R.Wr).applyQuaternion(fpQa);fpT.negate().add(fpW);if(nw)ns.sleeve(me,s,fpD1);
   for(const m of[fpA.tubes[s][0],fpA.tubes[s][1],fpA.cuffs[s][0],fpA.cuffs[s][1]]){m.quaternion.copy(fpQa);m.position.copy(fpT)}
   if(s&&fpA.art){fpCf.copy(cam.position).applyMatrix4(fpInv).sub(fpW);fpCf.addScaledVector(fpD1,-fpCf.dot(fpD1)).normalize();fpCr.crossVectors(fpD1,fpCf);fpAM.makeBasis(fpCr,fpD1,fpCf);fpA.art.quaternion.setFromRotationMatrix(fpAM);fpA.art.position.copy(fpW)}}}
 const UPV=new THREE.Vector3(0,1,0),fpAM=new THREE.Matrix4();

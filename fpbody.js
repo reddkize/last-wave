@@ -13,8 +13,9 @@ const FPB=(()=>{const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),D2R=Math.PI/180
   for(let v=0;v<n;v++){let b=0,bw=-1;for(let k=0;k<4;k++)if(sw[v*4+k]>bw){bw=sw[v*4+k];b=si[v*4+k]}const x=Math.abs(p.getX(v)),y=p.getY(v);ok[v]=gone.has(b)||y>1.5||y>1&&x>.3||y>1.36&&x>.235?0:1}
   const ng=new THREE.BufferGeometry();for(const k in g.attributes)ng.setAttribute(k,g.attributes[k]);const out=[],ix=g.index?g.index.array:null,L=ix?ix.length:n;for(let i=0;i<L;i+=3){const a=ix?ix[i]:i,b=ix?ix[i+1]:i+1,c=ix?ix[i+2]:i+2;if(ok[a]&&ok[b]&&ok[c])out.push(a,b,c)}
   if(!out.length)return null;ng.setIndex(new THREE.BufferAttribute(new(n>65535?Uint32Array:Uint16Array)(out),1));return ng}
- function drop(){for(const m of parts){G.remove(m);if(m.isSkinnedMesh)m.geometry.dispose();m.material.dispose()}parts=[];own=src=null}
- function make(o){drop();own=o;const b=o.body;src=b.mesh.userData.fpOrig||b.mesh.geometry;if(!G.parent)scene.add(G);
+ function drop(){for(const m of parts){G.remove(m);if(m.isSkinnedMesh&&!(typeof NEWSKY!=='undefined'&&NEWSKY.legs&&own&&m.geometry===NEWSKY.legs(own)))m.geometry.dispose();m.material.dispose()}parts=[];own=src=null}
+ const now=o=>typeof NEWSKY!=='undefined'&&NEWSKY.legs&&NEWSKY.legs(o)||o.body.mesh.userData.fpOrig||o.body.mesh.geometry;
+ function make(o){drop();own=o;const b=o.body;src=now(o);if(!G.parent)scene.add(G);const nl=typeof NEWSKY!=='undefined'&&NEWSKY.legs&&NEWSKY.legs(o);if(nl){const q=NEWSKY.legsMesh(o,dots);G.add(q);parts.push(q);return}
   for(const k of['mesh','line','decal','print','patch']){const m=b[k];if(!m||k==='line'&&!m.visible)continue;const g=trim(m.userData.fpOrig||m.geometry);if(!g)continue;const q=new THREE.SkinnedMesh(g,dots(m.material));q.bindMode='detached';q.bind(b.rig,new THREE.Matrix4());q.frustumCulled=false;q.renderOrder=m.renderOrder;G.add(q);parts.push(q)}
   if(b.chain)for(const m of b.chain.children){const q=new THREE.InstancedMesh(m.geometry,dots(m.material),m.count);q.instanceMatrix=m.instanceMatrix;q.frustumCulled=false;G.add(q);parts.push(q)}}
  function hide(){if(G.visible)G.visible=false;if(own&&own.body.chain)own.body.chain.live=false}
@@ -39,7 +40,7 @@ const FPB=(()=>{const V3=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),D2R=Math.PI/180
   if(st===2)return e.set(.12*s,dir*.62*c*s,dir*.3*c*s,'YXZ');
   return e.set(.12*s,0,0,'YXZ')}
  // after the pose and the camera are set, before anything about the drawn arms moves `me.g`
- function place(o,dt,st){if(cfg.fpBody===0)return hide();const b=o.body,rig=b.rig;if(own!==o||src!==(b.mesh.userData.fpOrig||b.mesh.geometry))make(o);
+ function place(o,dt,st){if(cfg.fpBody===0)return hide();const b=o.body,rig=b.rig;if(own!==o||src!==now(o))make(o);
   const fresh=!G.visible;G.visible=true;if(b.chain)b.chain.live=true;const T_=HANG[st]||HANG[0],ease=k=>fresh?1:1-Math.exp(-k*dt);for(let i=0;i<5;i++)H[i]+=(T_[i]-H[i])*ease(16);
   // the body's own frame. In a flip the real turn is taken out about the middle of the body and the small one put in
   const I=BODY.ID,sc=o.b.scale.x;const sd=st===9?P.slideSide:st===3?shoulder:0;if(sd)own.sd=sd;yq.setFromAxisAngle(UP,o.g.rotation.y+H[4]*(own.sd||0)); // slide: the front shoe clears the arm on the gun
