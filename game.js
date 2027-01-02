@@ -191,7 +191,7 @@ function land(){P.landed=T;P.landSpeed=P.vel.length();P.airRolled=false;
 function mantleFlip(){const m=P.mantle;if(!m||m.miss||mantleProg(m)>=.75||P.st<27*STAM*SLR)return;spend(27*STAM*SLR);P.mantle=null;if(P.offM)offWall();
  P.wall=P.wallPress=P.wallUsed=null;P.wallLock=0;P.chain=0;P.crouch=P.low=false;P.slide=0;P.queued=0;P.noMantle=T+.7;P.airRolled=true;P.flip=0;P.back=true;P.sprintRoll=false;
  P.wallFlip=Math.atan2(-m.ix,-m.iz);P.dir.set(-m.ix,-m.iz);P.vel.copy(P.dir).multiplyScalar(SPEED.wallKick*1.2);P.roll=P.rollLen=.62;leap(7.4);beep(260,.2,'triangle',.08,760);buzz('hzMove')}
-function roll(){if(P.zip)ZIP.off(3);if(P.mantle)return mantleFlip();if(P.down||P.held||P.tased||P.mantle||P.roll||P.st<27*STAM*SLR||(!P.ground&&P.airRolled))return;
+function roll(){if(P.zip){ZIP.off(3);if(P.zip)return}if(P.mantle)return mantleFlip();if(P.down||P.held||P.tased||P.mantle||P.roll||P.st<27*STAM*SLR||(!P.ground&&P.airRolled))return;
  const{f,s}=intentAxes(),sprinting=wantsSprint()&&!P.tired;spend(27*STAM*SLR);P.wallFlip=null;P.crouch=false;P.slide=0;P.queued=0;if(!P.ground){P.airRolled=true;P.vy=Math.max(P.vy,2)}
  P.flip=Math.abs(s)>Math.abs(f)+.05?Math.sign(s):0;P.sprintRoll=sprinting&&!P.flip;
  if(P.flip)P.dir.set(Math.cos(yaw)*P.flip,-Math.sin(yaw)*P.flip);
@@ -274,7 +274,8 @@ function stepPlayer(dt){if(P.offM&&!P.mantle)offWall();
  if(P.caught&&dragged(dt))return;
  if(P.tased&&tasing(dt))return;
  if(P.held&&heldStep(dt))return;
- if(P.caught||P.tased||P.down)P.mantle=P.zip=null;
+ if(P.caught||P.tased||P.down){P.mantle=null;if(!ZIP.wet())P.zip=null} // over water you are carried on to dry land first
+
  if(P.down){knocked(dt);return}
  if(P.mantle){stepMantle(dt);return}
  if(P.zip){ZIP.step(dt);return}
@@ -650,7 +651,7 @@ function stepShots(dt){stepGlitch(dt);for(let i=shots.length-1;i>=0;i--){const s
 function damage(n,src){if(PARK.on()||FOSSIL.on||FOSSIL.lag)return;if(duelOn())return duelDamage(n);if(BB.on)return BB.hurtMe(n,src);if(CINE.on)return;if(!P.alive||evoDone||T<(P.grace||0))return;if(n>0)markHit(src&&src.x,src&&src.z);P.hp-=n;P.hurtAt=0;hurt=.8;buzz('hzHurt');beep(90,.2,'sawtooth',.1);if(P.hp<=0){P.hp=0;P.alive=false;voiceKill();if(net.match&&net.mode==='coop')knockMe();else died()}}
 // co-op: at 0 health you are knocked, not out. You crawl, enemies ignore you, and a teammate can bring you back (see REV).
 const REV={speed:2.4,time:3,range:2.2,hp:50,prot:2}; // crawl speed m/s, seconds to revive, reach in metres, health on getting up, seconds of protection
-function knockMe(){P.mantle=P.zip=null;knockSound();buzz('hzHurt');P.kn=true;P.rv=0;P.caught=null;P.tased=null;P.slide=P.roll=0;P.crouch=false;P.tapped=false;P.strike=null;stopReload();P.reload=0;scoped=false;clearInput();P.vel.set(0,0);hurt=1}
+function knockMe(){ZIP.ashore();P.mantle=P.zip=null;knockSound();buzz('hzHurt');P.kn=true;P.rv=0;P.caught=null;P.tased=null;P.slide=P.roll=0;P.crouch=false;P.tapped=false;P.strike=null;stopReload();P.reload=0;scoped=false;clearInput();P.vel.set(0,0);hurt=1}
 function crawl(dt){const want=inputDir();P.vel.lerp(want.multiplyScalar(REV.speed),1-Math.exp(-14*dt));move(P,P.vel.x*dt,P.vel.y*dt,.4,.7);
  P.vy-=22*dt;const oy=P.p.y;P.p.y+=P.vy*dt;const floor=floorAt({x:P.p.x,z:P.p.z,y:Math.max(oy,P.p.y)},.4);if(P.p.y<=floor||(P.vy<=0&&P.p.y-floor<.45)){P.p.y=floor;P.vy=0;P.ground=true}else P.ground=false;
  P.anim=11}
