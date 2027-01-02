@@ -15,8 +15,9 @@ const USE={HOLD:.25,target:null,pend:null,on:false,
  // t: {hold:true} for a revive (runs as long as it is held) or {run} for something that happens once
  step(dt,t){this.target=t;const down=playing()&&held('revive'),first=cfg.useMode==='use';this.on=false;
   if(!this.shared()){this.pend=null;if(!down)this.was=false;else if(t&&t.hold)this.on=true;else if(t&&!this.was)t.run();if(down)this.was=true;return}
+  if(down&&t&&!this.pend&&(!first||t.hold))this.pend={t:0,done:false,late:true}; // already holding it when you got within reach: the hold counts from here, and letting go does not reload a second time
   const p=this.pend;if(!p)return;
-  if(!down){this.pend=null;if(!p.done&&p.t<this.HOLD){if(first&&t&&t.run)t.run();else reloadPress()}return}
+  if(!down){this.pend=null;if(!p.done&&!p.late&&p.t<this.HOLD){if(first&&t&&t.run)t.run();else reloadPress()}return}
   p.t+=dt;if(t&&t.hold){if(first||p.t>=this.HOLD){this.on=true;if(p.t>=this.HOLD)p.done=true}return}
   if(p.done||p.t<this.HOLD)return;p.done=true;if(first)reloadPress();else if(t&&t.run)t.run()},
  // "HOLD X", "TAP X" or "PRESS E", with the button's name on the controller in your hands
