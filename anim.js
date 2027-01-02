@@ -31,8 +31,8 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
  const rx=clamp((g.position.x-a.x)/dt,25),ry=clamp((g.position.y-a.y)/dt,16),rz=clamp((g.position.z-a.z)/dt,25);a.x=g.position.x;a.y=g.position.y;a.z=g.position.z;
  a.vx+=(rx-a.vx)*ease(16);a.vz+=(rz-a.vz)*ease(16);a.vy+=(ry-a.vy)*ease(30);
  const yw=g.rotation.y,vf=-(Math.sin(yw)*a.vx+Math.cos(yw)*a.vz),vr=Math.cos(yw)*a.vx-Math.sin(yw)*a.vz;
- const air=st===5;if(air)a.fall=Math.min(a.fall,a.vy);
- if(a.air&&!air){a.land=st===1||st===3||st===9||st===10?0:Math.min(1,.25-a.fall/11);a.fall=0}a.air=air;a.land*=Math.exp(-9*dt);
+ const air=st===5;if(air){a.fall=Math.min(a.fall,a.vy);a.fv=a.fall}
+ if(a.air&&!air){a.land=st===1||st===3||st===9||st===10?0:Math.min(1,.25-a.fall/11);if(a.land>0){a.hit=Math.max(.2,Math.min(1,-a.fv/9));a.ht=0}a.fall=0}a.air=air;a.land*=Math.exp(-9*dt);if(a.hit){a.ht+=dt;const q=a.ht/.1;a.dip=a.hit*q*Math.exp(1-q);if(q>7)a.hit=a.dip=0}
  const ads=!!(ex&&ex.ads)&&st!==1&&st!==2&&st!==9&&st!==18,aimUp=ads||!!(ex&&ex.firing),pitch=ex?ex.pitch:0,kick=ex?ex.kick:0;
  const moving=speed>.5,sprint=st===6,amp=moving?Math.min(1,speed/7.3):0;
  // tactical sprint (visual only): gun up in the strong hand, the other arm pumping. Any aim, fire, reload, knife or other move drops it

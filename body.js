@@ -358,6 +358,7 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
  if(x.crowd){ // raiders have no animation of their own: a hunched, loping scavenger
   const h=G.hunch===undefined?.1:G.hunch;b.rotation.set(-(h+.05*run)+(x.tilt||0),0,Math.sin(ph)*.035*run);b.position.set(0,1.12-.02*run,0);o.gun.rotation.set(h+.05*run-.06*run*Math.sin(ph*2),.05*Math.sin(ph)*run,0);o.gun.position.set(0,.012*Math.sin(ph*2+.6)*run,0)}
  if(onFoot&&!low){const want=(x.crowd?1.125-.025*run:1.11-.05*run)-.03*sprint+.015*SP+Math.sin(ph*2+1)*(.034+.012*SP)*run+(1-run)*Math.sin(p.t*1.9)*.005;b.position.y+=(want-b.position.y)*w}
+ if(onFoot&&o.a&&o.a.dip&&!x.crowd&&!x.snap)b.position.y-=(.43-.19*run)*o.a.dip*w; // landing: the knees give, then straighten
  b.position.z-=.05*RN+.15*SP; // hips well ahead of the feet: at the end of each stride the back leg and the back make one straight line
  if(b.scale.x>1.01&&p.was<=1.01)p.flinch=1;p.was=b.scale.x;p.flinch*=Math.exp(-9*dt);const fl=p.flinch,fs=Math.sin(p.seed*7);
  const bq=b.quaternion,bp=b.position;
