@@ -11,7 +11,9 @@ const held=a=>overlay?false:usingPad()?!!padHeld[cfg.pad[a]]:!!keys[cfg.kb[a]];
 const USE={HOLD:.25,target:null,pend:null,on:false,
  dev:()=>usingPad()?cfg.pad:cfg.kb,shared(){const d=this.dev();return d.revive===d.reload},
  // the reload press: true means "wait and see", because Use wants the same button
- claim(){if(!this.shared()||!this.target)return false;this.pend={t:0,done:false};return true},
+ claim(){if(!this.shared()||!this.target)return false;this.pend={t:0,done:false};
+  if(cfg.useMode==='use'&&this.target.run&&!canReload()){this.pend.done=true;this.target.run()} // nothing to reload, so nothing to wait for: it happens on the press
+  return true},
  // t: {hold:true} for a revive (runs as long as it is held) or {run} for something that happens once
  step(dt,t){this.target=t;const down=playing()&&held('revive'),first=cfg.useMode==='use';this.on=false;
   if(!this.shared()){this.pend=null;if(!down)this.was=false;else if(t&&t.hold)this.on=true;else if(t&&!this.was)t.run();if(down)this.was=true;return}
@@ -22,6 +24,7 @@ const USE={HOLD:.25,target:null,pend:null,on:false,
   if(p.done||p.t<this.HOLD)return;p.done=true;if(first)reloadPress();else if(t&&t.run)t.run()},
  // "HOLD X", "TAP X" or "PRESS E", with the button's name on the controller in your hands
  hint(t){const d=this.dev(),v=d.revive,ps=pad&&/playstation|dualsense|dualshock|054c/i.test(pad.id),n=usingPad()?padName(v).split(' / ')[ps?1:0]||padName(v):keyName(v);return(t.hold?'HOLD ':!this.shared()?'PRESS ':cfg.useMode==='use'?'TAP ':'HOLD ')+n.toUpperCase()}};
+const canReload=()=>{const w=WEAPONS[P.weapon];return PARK.on()||!!w.size&&ffaSub()!=='chamber'&&!P.reload&&!P.relWait&&P.mag[P.weapon]<msize(P.weapon)};
 const reloadPress=()=>PARK.on()?PARK.back():reload(); // Parkour has no use for a reload: the button takes you back to your checkpoint
 function axes(){if(overlay)return{f:0,s:0};if(usingPad())return{f:-stick.my,s:stick.mx};return{f:(held('forward')?1:0)-(held('back')?1:0),s:(held('right')?1:0)-(held('left')?1:0)}}
 // sprinting works in every direction
