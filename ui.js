@@ -9,7 +9,7 @@ function settingsHTML(){const p=usingPad();let h=`<h1>SETTINGS</h1><p>${['contro
  if(tab==='controls'){h+=choice('input','Input device',[['auto','Auto'],['kb','Mouse + keys'],['pad','Controller']]);
   h+='<div class="note" id="padnote"></div>';
   h+=choice('crouchMode','Crouch mode',[['toggle','Toggle'],['hold','Hold']])+'<div class="note">Controller: tap the crouch button twice for a dodge roll.</div>';
-  h+=choice('useMode','Use / reload button',[['use','Prioritize use'],['reload','Prioritize reload']])+'<div class="note">For when Use and Reload share a button, as they do on a controller. A tap does everything until both are possible at once. Then Prioritize use: tap uses, hold reloads. Prioritize reload: tap reloads, hold uses. Reviving and taking fossils are always a hold.</div>';
+  h+=choice('useMode','Prioritize',[['use','Use'],['reload','Reload']])+'<div class="note">When Use and Reload share a button, as they do on a controller. A tap does either one. When both are possible at once, the one you prioritize is the tap and the other is a hold. Reviving and taking fossils are always a hold.</div>';
   h+=choice('adsMove','Aiming down sights',[['affected','Affected ADS'],['unaffected','Unaffected ADS']])+'<div class="note">Affected: you move slower while aiming. Unaffected: full speed, sprint included.</div>';
   h+='<div class="note">Weapons: '+(p?'tap the switch button for your two guns, hold it for about 0.4 seconds to draw your knife.':'mouse wheel, or 1 and 2, for your two guns. Hold '+keyName(cfg.kb.melee)+' to draw your knife.')+' You move 2.5% faster with the knife out. Pick the guns under Select Character.</div>';
   h+='<h2>Mouse + keyboard sensitivity</h2>'+range('mouseLook','Look',.3,2.5,.05)+range('mouseAim','Aim down',.2,2,.05);
