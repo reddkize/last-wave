@@ -44,14 +44,15 @@ const RIG=(()=>{const{HOLD}=CHARS.kit;
   // sliding: the free hand leaves the gun and skims the ground, when it is on the low side
   const brace=!on&&o.brace>.05&&(!o.braceSide||o.braceSide===o.shoulder)?o.brace:0;
   const ext=!on&&o.extend>.03?o.extend:0;
-  r.live.visible=on||brace>0||ext>0;r.arm.visible=!r.live.visible;r.shell.visible=false;
+  r.live.visible=on||brace>0||ext>0;r.hold=null;r.arm.visible=!r.live.visible;r.shell.visible=false;
   if(!on){r.w.position.copy(r.home);r.w.rotation.set(0,0,0);if(r.mag){r.mag.visible=true;r.mag.position.set(0,0,0)}
    if(ext){reach(r,i,ext);return}
    if(brace>0)plant(o,r,brace);return}
   const p=clamp(1-P.reload/w.reload),env=ease(clamp(Math.min(p/.11,(1-p)/.11)));
   // gun out past your shoulder, muzzle up and away, turned so you see its side
   const pistol=i===1||i===8;E.set((pistol?.45:.5)*env,(pistol?-.5:-.95)*env,(i===0||i===3?-.35:-.15)*env);
-  r.w.rotation.copy(E);r.w.position.copy(r.home);r.w.position.x+=(pistol?.24:.3)*env;r.w.position.y+=.1*env;r.w.position.z-=.04*env;
+  r.w.rotation.copy(E);r.w.position.copy(r.home);const hu=o.hero&&o.hero.shown;r.w.position.x+=(hu?pistol?.06:.05:pistol?.24:.3)*env;r.w.position.y+=(hu?.06:.1)*env;r.w.position.z+=(hu?pistol?.04:.13:-.04)*env; // human arms: the gun stays within their reach
+ 
   const slap=i===3&&p>.8?clamp(1-(p-.8)/.09):0;r.w.rotation.x-=.35*slap;r.w.position.y-=.08*slap;
   const seat=i===0?.75:i===3?.65:i===8?.67:2;if(p>seat&&p<seat+.07)r.w.position.y+=.05*(1-(p-seat)/.07);
   Q.copy(r.w.quaternion);const onGun=(v,out)=>out.copy(v).sub(r.home).applyQuaternion(Q).add(r.w.position);
@@ -61,6 +62,7 @@ const RIG=(()=>{const{HOLD}=CHARS.kit;
   onGun(r.grip,HR);
   EL.copy(r.shR).add(HR).multiplyScalar(.5);EL.x+=.1;EL.y-=.12;span(r.upperR,r.shR,EL);span(r.foreR,EL,HR);r.handR.position.copy(HR);
   EL.copy(r.shL).add(HL).multiplyScalar(.5);EL.x-=.1;EL.y-=.2;EL.z-=.06;span(r.upperL,r.shL,EL);span(r.foreL,EL,HL);r.handL.position.copy(HL);
+  r.hold=holds; // the new bodies close their fingers round it
   if(holds==='shell'){r.shell.visible=true;r.shell.position.set(HL.x+.01,HL.y+.052,HL.z-.03);r.shell.rotation.set(Math.PI/2,0,0)}
   if(r.mag){const out=i===0?.14:.11;r.mag.visible=p<out||p>=seat||holds==='mag';
    if(holds==='mag'&&p<seat){const home=i===0?[.17,-.19]:i===8?[-.09,-.17]:[.13,-.17];D.copy(HL).sub(r.w.position).applyQuaternion(Q.invert()).divideScalar(r.size);r.mag.position.set(D.x,D.y-home[1],D.z+home[0])}

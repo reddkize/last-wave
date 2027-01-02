@@ -414,7 +414,7 @@ for p in PARTS:
     k=np.ones(len(p['V']))
     if p['name'][:4] in('eye_','lash','brow'):k[:]=0
     if p['name']=='skin':
-        q=p['V'];f=(q[:,1]>1.81)&(q[:,2]<-.12)&(np.abs(q[:,0])<.085);k[f]=.0
+        q=p['V'];f=(q[:,1]>1.81)&(q[:,2]<-.12)&(np.abs(q[:,0])<.085);k[f]=.008
     if p['name'] in('jin','sin','rim'):k[:]=0
     if p['name']=='chain':k[:]=.5
     if p['name']=='hair':k[:]=.6

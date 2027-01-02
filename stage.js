@@ -16,7 +16,7 @@ const STAGE=(()=>{
   const m=document.getElementById('menu');m.insertBefore(pad,m.firstChild);m.insertBefore(cv,pad.nextSibling);m.insertBefore(labels,cv.nextSibling);
   addEventListener('resize',()=>{if(raf){fit();layout()}});return true}
  function fit(){const w=Math.max(2,innerWidth),h=Math.max(2,innerHeight);if(w===W&&h===H)return;W=w;H=h;for(const it of items)it.lw=it.lh=0;R.setPixelRatio(Math.min(devicePixelRatio||1,1.5));R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
- const mkRig=(who,glow,weapon)=>{const o=soldier(0x5f8799,0xffb340,glow,undefined,who);try{RIG.setup(o)}catch(e){}try{showWeapon(o,weapon);for(let i=0;i<8;i++){animate(o,0,0,0,0,1,.06);RIG.step(o,.06,weapon);BODY.pose(o,.06,0,{hands:BODY.hands(o,weapon)})}}catch(e){}o.sw=weapon;return o} // settle into the grip of the gun in hand: a pistol is not held like a rifle;
+ const mkRig=(who,glow,weapon)=>{const o=soldier(0x5f8799,0xffb340,glow,undefined,who);try{RIG.setup(o)}catch(e){}try{showWeapon(o,weapon);for(let i=0;i<8;i++){animate(o,0,0,0,0,1,.06);RIG.step(o,.06,weapon);BODY.pose(o,.06,0,{menu:true,hands:BODY.hands(o,weapon)})}}catch(e){}o.sw=weapon;return o} // settle into the grip of the gun in hand: a pistol is not held like a rifle;
  function build(list){const prev={};for(const it of items)prev[it.d.label]={x:it.cx,z:it.cz,s:it.cs};for(const it of items){sc.remove(it.o.g);sc.remove(it.ring)}items=[];labels.innerHTML='';
   list.forEach((d,i)=>{const o=mkRig(d.who,d.glow,d.weapon===undefined?0:d.weapon);if(d.skin!==undefined&&o.sw===3){try{setSmgSkin(o,d.skin)}catch(e){}}if(d.gs!==undefined){try{GUNSKIN.wear(o,d.gs);setRifleSkin(o,cfg.rifleSkin||'')}catch(e){}}if(d.locked)o.g.traverse(m=>{if(m.isMesh||m.isSkinnedMesh)m.material=new THREE.MeshBasicMaterial({color:0x070606,skinning:!!m.isSkinnedMesh})});const r=ring(d.glow||0xffc23a);o.g.visible=true;sc.add(o.g);sc.add(r);
    const el=document.createElement(d.pick?'button':'div');el.className='sl'+(d.sel?' on':'');el.innerHTML='<b>'+d.label+'</b>'+(d.sub?'<small>'+d.sub+'</small>':'');if(d.pick)el.dataset.char=d.pick;labels.appendChild(el);
@@ -43,7 +43,7 @@ const STAGE=(()=>{
   const tt=(now-t0)/1000;
   items.forEach((it,i)=>{const o=it.o,sel=it.d.sel||items.length===1;
    const kk=1-Math.exp(-dt*9);it.cx+=(it.tx-it.cx)*kk;it.cz+=(it.tz-it.cz)*kk;it.cs+=(it.ts-it.cs)*kk;o.g.position.set(it.cx,0,it.cz);it.ring.position.set(it.cx,.02,it.cz);o.g.rotation.y=tt*(sel?.7:.45)+it.ph;o.g.scale.setScalar(it.cs);
-   try{animate(o,0,0,0,0,1,dt);RIG.step(o,dt,o.sw||0)}catch(e){}
+   try{animate(o,0,0,0,0,1,dt);RIG.step(o,dt,o.sw||0);if(typeof NEWSKY!=='undefined'&&NEWSKY.ready&&(o.hero||o.char==='skyshredH')){const at=o.g.position.clone(),ry=o.g.rotation.y;o.g.position.set(0,0,0);o.g.rotation.y=0;BODY.pose(o,dt,0,{menu:true,hands:BODY.hands(o,o.sw||0)});o.g.position.copy(at);o.g.rotation.y=ry}}catch(e){}
    it.ring.material.opacity=it.mark==='ready'?.75:sel&&items.length>1?.55+.2*Math.sin(tt*3):items.length===1?.35:0;it.ring.scale.setScalar(sel?1.25*it.cs:it.cs);
    const v=new THREE.Vector3(it.cx,0,it.cz).project(cam);it.el.style.left=((v.x*.5+.5)*W)+'px';it.el.style.top=((-v.y*.5+.5)*H+8)+'px'});
   spread_();R.render(sc,cam)}
