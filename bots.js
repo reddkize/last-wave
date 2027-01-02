@@ -49,13 +49,13 @@ function botHurt(b,n,by,head,w){if(!b.alive||b.prot>0||!(n>0))return;const s=Mat
 const everyoneOf=t=>{const L=[];if(P.alive&&myTeam()===t)L.push(P.p);for(const[id,m]of net.mates)if(!String(id).startsWith('bot:')&&m.alive&&!m.gone&&net.teams[id]===t)L.push(m.p);for(const b of net.bots)if(b.alive&&net.teams[b.id]===t)L.push(b.p);return L.map(p=>({x:p.x,y:p.y,z:p.z}))};
 // the tile it stands on. In a corner too tight to have a tile of its own, nodeAt can answer with one behind the wall, and the bot leaned on that wall for seconds:
 // take the nearest one it can walk to in a straight line
-function botNode(p){const own=nodeAt(p);if(own&&own.i===Math.floor(p.x+AX)&&own.j===Math.floor(p.z+NAVZ))return own;
- const i=Math.floor(p.x+AX),j=Math.floor(p.z+NAVZ),L=[];for(let a=-2;a<=2;a++)for(let c=-2;c<=2;c++)for(const n of cellAt(i+a,j+c))if(n.y<=p.y+(n.hill?1:.5)&&n.y>p.y-1.2&&p.y<n.top)L.push([Math.hypot(n.x-p.x,n.z-p.z),n]);
+function botNode(p){const own=nodeAt(p);if(own&&own.i===Math.floor(p.x+NAVX)&&own.j===Math.floor(p.z+NAVZ))return own;
+ const i=Math.floor(p.x+NAVX),j=Math.floor(p.z+NAVZ),L=[];for(let a=-2;a<=2;a++)for(let c=-2;c<=2;c++)for(const n of cellAt(i+a,j+c))if(n.y<=p.y+(n.hill?1:.5)&&n.y>p.y-1.2&&p.y<n.top)L.push([Math.hypot(n.x-p.x,n.z-p.z),n]);
  L.sort((a,b)=>a[0]-b[0]);for(const[,n]of L.slice(0,5))if(canWalk(p,n))return n;return own}
 // tries the walk with the same rules bodies move by: straight there, up steps and slopes, not through anything
 const cwP={p:V()};function canWalk(p,n){const f=cwP;f.p.copy(p);for(let k=0;k<16;k++){const x=n.x-f.p.x,z=n.z-f.p.z,l=Math.hypot(x,z);if(l<.16)return Math.abs(f.p.y-n.y)<.6;const s=Math.min(.2,l);if(move(f,x/l*s,z/l*s,.4,2.1)&&k>8)return false;f.p.y=Math.max(floorAt(f.p,.4),f.p.y-.2)}return false}
 // the next tile on the way. Off the tiles, or caught on something: first to the middle of the tile it belongs to (always clear), and if that keeps failing, to any neighbour of it
-function botWay(b,D,dt){const n=b.via>0?null:nodeAt(b.p);if(!(b.via>0)&&!(n&&n.i===Math.floor(b.p.x+AX)&&n.j===Math.floor(b.p.z+NAVZ))){b.via=.6;b.at=null}
+function botWay(b,D,dt){const n=b.via>0?null:nodeAt(b.p);if(!(b.via>0)&&!(n&&n.i===Math.floor(b.p.x+NAVX)&&n.j===Math.floor(b.p.z+NAVZ))){b.via=.6;b.at=null}
  if(b.via>0){b.via-=dt;if(!b.at){const n=botNode(b.p);b.at=n;if(n&&b.tries>1){const L=[];for(const[x,z]of[[1,0],[-1,0],[0,1],[0,-1]])for(const m of cellAt(n.i+x,n.j+z))if(walkable(n,m)&&canWalk(b.p,m))L.push(m);if(L.length)b.at=L[Math.random()*L.length|0];if(b.tries>3)b.tries=0}}
   if(b.at&&Math.hypot(b.at.x-b.p.x,b.at.z-b.p.z)>.15)return b.at;b.via=0}
  b.at=null;b.tries=Math.max(0,(b.tries||0)-dt*.4);return nextStep({p:b.p},D)}
