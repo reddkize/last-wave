@@ -42,7 +42,7 @@ const shotMats=[0x4fd84a,0xffd23b,0xff3b2a,0x5cc8ff].map(c=>new THREE.MeshBasicM
 // everybody gets built in the background from the moment the page opens: the first raiders first
 function warmAll(){RAIDERS.warm(-1,bandana);for(let i=0;i<8;i++)BM.warm(i);for(let i=0;i<8;i++)RAIDERS.warm(i,bandana)}
 // every per-life field of the player in one place: a new match and a duel respawn both start from it
-let lives_=0;const freshP=()=>({born:++lives_,swapT:0,relWait:false,twirlAt:0,weapon:loadout()[0],mag:WEAPONS.map((w,i)=>msize(i)),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,back:false,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],rocket:0,streak:0,drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,kn:false,rv:0,wallFlip:null,anim:0,tased:null,down:0,caught:null,held:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,shield:0,lives:0,prot:0,respawn:0});
+let lives_=0;const freshP=()=>({born:++lives_,swapT:0,relWait:false,twirlAt:0,weapon:loadout()[0],mag:WEAPONS.map((w,i)=>msize(i)),ready:[],tapped:false,queued:0,vy:0,hp:100,st:100,rest:9,hurtAt:9,reload:0,cool:0,slide:0,roll:0,rollLen:.5,flip:0,back:false,sprintRoll:false,airRolled:false,strike:null,lastGun:loadout()[0],rocket:0,streak:0,drawT:0,drawn:false,ground:true,tired:false,crouch:false,press:null,landed:-9,landSpeed:0,hopSpeed:0,chain:0,alive:true,kn:false,rv:0,wallFlip:null,anim:0,tased:null,down:0,caught:null,held:null,twirl:0,wall:null,wallUsed:null,wallPress:null,wallLock:0,zip:null,shield:0,lives:0,prot:0,respawn:0});
 function resetMatch(spawnAt){setTimeout(()=>ANN.warm(),0);whirl(null,false);sirenStop();foes.splice(0).forEach(f=>{scene.remove(f.g);BODY.free(f)});shots.splice(0).forEach(s=>scene.remove(s.m));
  P.p.copy(spawnAt||startAt());P.vel.set(0,0);Object.assign(P,freshP());P.mantle=null;
  showWeapon(me,P.weapon);clearCorpses();heard=0;hkills=hheard=0;bossDone=true;bossWait=2;bossLeft=0;yaw=pitch=0;stopReload();stopTheme();clearProps();lastKind=-1;raiderStyle=-1;bag=[];bagFor=0;chiefSeen=false;clearAbilities();henReset();lastYaw=0;FOSSIL.reset();wave=0;waveWait=2;matchTime=0;kills=0;evoDone=0;tally.shots=tally.hits=0;shoulder=shoulderPos=1;flowT=0}
@@ -62,7 +62,7 @@ function lowRoof(){if(P.low){if(canStand()){P.low=false;P.crouch=false}}else if(
 const STAM=.98*.98*.75; // every move that costs stamina: 2% less, then another 25% less (sprint, slide, roll)
 const SLR=.65; // dodge rolls and slides cost another 35% less (sprinting unchanged)
 function spend(n){P.st=Math.max(0,P.st-n);P.rest=0;if(!P.st)P.tired=true}
-function crouchPress(){if(P.down||P.held||P.tased||P.mantle)return;if(P.slide)return;
+function crouchPress(){if(P.zip)return ZIP.off(-1);if(P.down||P.held||P.tased||P.mantle)return;if(P.slide)return;
  // pressed in the air or mid-roll: remember it and slide the moment you can
  if(!P.ground||P.roll){if(wantsSprint()||P.vel.length()>8)P.queued=T;return}
  if(wantsSprint()){if(!P.tired)slide()}else if(cfg.crouchMode==='toggle'&&P.crouch)stand();else P.crouch=true}
@@ -71,7 +71,7 @@ function slide(){if(P.tased||P.held)return;if(P.st>=18*STAM*SLR){spend(18*STAM*S
  const ahead=-Math.sin(yaw)*P.dir.x-Math.cos(yaw)*P.dir.y,across=Math.cos(yaw)*P.dir.x-Math.sin(yaw)*P.dir.y;
  P.slideSide=Math.abs(across)>Math.abs(ahead)+.05?Math.sign(across):0;P.slideBack=!P.slideSide&&ahead<0;beep(120,.3,'sawtooth',.03);buzz('hzMove')}}
 function leap(v){P.vy=v*JUMPV;P.ground=false;P.slide=0;P.press=null;P.landed=-9}
-function jump(){if(P.mantle){if(P.mantle.pace)return;mantleTap();return}P.jumpAt=T;if(P.down||P.held||P.tased)return;if(P.crouch&&P.ground&&!stand())return;
+function jump(){if(P.zip)return ZIP.off(6.2);if(P.mantle){if(P.mantle.pace)return;mantleTap();return}P.jumpAt=T;if(P.down||P.held||P.tased)return;if(P.crouch&&P.ground&&!stand())return;
  if(!P.ground){if(startMantle())return;if(P.wall&&T-P.wall.at<=LATE*AIR)return wallJump();P.wallPress=T;if(P.vy<0&&(P.press===null||T-P.press>DEAD_EARLY*AIR))P.press=T;return}
  if(P.roll)return;if(autoWin())return;const since=T-P.landed;
  if(since<=LATE*AIR)hop();else if(since<=DEAD_LATE*AIR)deadJump();else{P.chain=0;leap(7.6);beep(160,.08,'sine',.06)}}
@@ -191,7 +191,7 @@ function land(){P.landed=T;P.landSpeed=P.vel.length();P.airRolled=false;
 function mantleFlip(){const m=P.mantle;if(!m||m.miss||mantleProg(m)>=.75||P.st<27*STAM*SLR)return;spend(27*STAM*SLR);P.mantle=null;if(P.offM)offWall();
  P.wall=P.wallPress=P.wallUsed=null;P.wallLock=0;P.chain=0;P.crouch=P.low=false;P.slide=0;P.queued=0;P.noMantle=T+.7;P.airRolled=true;P.flip=0;P.back=true;P.sprintRoll=false;
  P.wallFlip=Math.atan2(-m.ix,-m.iz);P.dir.set(-m.ix,-m.iz);P.vel.copy(P.dir).multiplyScalar(SPEED.wallKick*1.2);P.roll=P.rollLen=.62;leap(7.4);beep(260,.2,'triangle',.08,760);buzz('hzMove')}
-function roll(){if(P.mantle)return mantleFlip();if(P.down||P.held||P.tased||P.mantle||P.roll||P.st<27*STAM*SLR||(!P.ground&&P.airRolled))return;
+function roll(){if(P.zip)ZIP.off(3);if(P.mantle)return mantleFlip();if(P.down||P.held||P.tased||P.mantle||P.roll||P.st<27*STAM*SLR||(!P.ground&&P.airRolled))return;
  const{f,s}=intentAxes(),sprinting=wantsSprint()&&!P.tired;spend(27*STAM*SLR);P.wallFlip=null;P.crouch=false;P.slide=0;P.queued=0;if(!P.ground){P.airRolled=true;P.vy=Math.max(P.vy,2)}
  P.flip=Math.abs(s)>Math.abs(f)+.05?Math.sign(s):0;P.sprintRoll=sprinting&&!P.flip;
  if(P.flip)P.dir.set(Math.cos(yaw)*P.flip,-Math.sin(yaw)*P.flip);
@@ -274,9 +274,10 @@ function stepPlayer(dt){if(P.offM&&!P.mantle)offWall();
  if(P.caught&&dragged(dt))return;
  if(P.tased&&tasing(dt))return;
  if(P.held&&heldStep(dt))return;
- if(P.caught||P.tased||P.down)P.mantle=null;
+ if(P.caught||P.tased||P.down)P.mantle=P.zip=null;
  if(P.down){knocked(dt);return}
  if(P.mantle){stepMantle(dt);return}
+ if(P.zip){ZIP.step(dt);return}
  const want=inputDir(),{f,s}=axes(),dYaw=Math.atan2(Math.sin(yaw-lastYaw),Math.cos(yaw-lastYaw));lastYaw=yaw;
  if(wantsSprint()&&!P.tired&&P.crouch)stand();
  const slowAim=held('aim')&&cfg.adsMove!=='unaffected';
@@ -341,7 +342,7 @@ function hitMe(o,d,len){
  if(me.moved){me.body.cpuDirty=true;me.moved=false}
  return BODY.ray(me,o,d,len)}
 // which way the pose leans: a side slide, a side flip, or the side your legs swing over a low ledge (away from the hand on it)
-const poseSide=()=>P.anim===9?P.slideSide:P.mantle?P.mantle.small||P.mantle.vault?shoulder*(P.mantle.win?2:1):0:P.roll&&P.wallFlip!==null?2:P.flip; // 2 in a backflip: stretched out, off a wall
+const poseSide=()=>P.zip?shoulder:P.anim===9?P.slideSide:P.mantle?P.mantle.small||P.mantle.vault?shoulder*(P.mantle.win?2:1):0:P.roll&&P.wallFlip!==null?2:P.flip; // 2 in a backflip: stretched out, off a wall
 function poseMe(dt){me.moved=true;const off_=P.roll>0&&P.wallFlip!==null,turned=off_?2:(P.roll&&!P.flip&&!P.back)||(P.slide&&!P.slideSide&&!P.slideBack),face=off_?P.wallFlip:P.mantle?Math.atan2(-P.mantle.ix,-P.mantle.iz):turned?Math.atan2(-P.dir.x,-P.dir.y):yaw;me.g.position.copy(P.p);
  // the body swings into a slide or roll over a few frames; looking around stays instant
  me.swing=(me.swing===undefined?0:me.swing)*Math.exp(-18*dt);if(P.mantle)me.swing=0;if(turned!==me.turned){const ry=me.ry===undefined?me.g.rotation.y:me.ry;me.swing=Math.atan2(Math.sin(ry-face),Math.cos(ry-face));me.turned=turned}
@@ -355,7 +356,7 @@ function poseMe(dt){me.moved=true;const off_=P.roll>0&&P.wallFlip!==null,turned=
  if(cfg.fp&&!CINE.on&&!FOSSIL.cine)FPB.legs(me,P.anim,dt); // first person: both hands stay on the gun in a flip, and the legs are staged for the view from inside
  RIG.step(me,dt,wv);
  spinRevolver(dt);
- me.lip=P.mantle?[P.mantle.y,(P.mantle.hx+P.mantle.ix*P.mantle.off-P.p.x)*P.mantle.ix+(P.mantle.hz+P.mantle.iz*P.mantle.off-P.p.z)*P.mantle.iz]:null;
+ me.lip=P.zip?[P.p.y+2.2,0]:P.mantle?[P.mantle.y,(P.mantle.hx+P.mantle.ix*P.mantle.off-P.p.x)*P.mantle.ix+(P.mantle.hz+P.mantle.iz*P.mantle.off-P.p.z)*P.mantle.iz]:null;
  BODY.pose(me,dt,P.anim,{pitch,snap:!!cfg.fp,hands:BODY.hands(me,wv),square:armed&&(held('aim')||held('fire'))?.48:.4});
  bladeTrail(me,dt);
  muzzleFlash.visible=kick>.35&&P.weapon!==PISTOL;if(muzzleFlash.visible){muzzleFlash.position.set(...TIPS[P.weapon]);
@@ -649,7 +650,7 @@ function stepShots(dt){stepGlitch(dt);for(let i=shots.length-1;i>=0;i--){const s
 function damage(n,src){if(PARK.on()||FOSSIL.on||FOSSIL.lag)return;if(duelOn())return duelDamage(n);if(BB.on)return BB.hurtMe(n,src);if(CINE.on)return;if(!P.alive||evoDone||T<(P.grace||0))return;if(n>0)markHit(src&&src.x,src&&src.z);P.hp-=n;P.hurtAt=0;hurt=.8;buzz('hzHurt');beep(90,.2,'sawtooth',.1);if(P.hp<=0){P.hp=0;P.alive=false;voiceKill();if(net.match&&net.mode==='coop')knockMe();else died()}}
 // co-op: at 0 health you are knocked, not out. You crawl, enemies ignore you, and a teammate can bring you back (see REV).
 const REV={speed:2.4,time:3,range:2.2,hp:50,prot:2}; // crawl speed m/s, seconds to revive, reach in metres, health on getting up, seconds of protection
-function knockMe(){P.mantle=null;knockSound();buzz('hzHurt');P.kn=true;P.rv=0;P.caught=null;P.tased=null;P.slide=P.roll=0;P.crouch=false;P.tapped=false;P.strike=null;stopReload();P.reload=0;scoped=false;clearInput();P.vel.set(0,0);hurt=1}
+function knockMe(){P.mantle=P.zip=null;knockSound();buzz('hzHurt');P.kn=true;P.rv=0;P.caught=null;P.tased=null;P.slide=P.roll=0;P.crouch=false;P.tapped=false;P.strike=null;stopReload();P.reload=0;scoped=false;clearInput();P.vel.set(0,0);hurt=1}
 function crawl(dt){const want=inputDir();P.vel.lerp(want.multiplyScalar(REV.speed),1-Math.exp(-14*dt));move(P,P.vel.x*dt,P.vel.y*dt,.4,.7);
  P.vy-=22*dt;const oy=P.p.y;P.p.y+=P.vy*dt;const floor=floorAt({x:P.p.x,z:P.p.z,y:Math.max(oy,P.p.y)},.4);if(P.p.y<=floor||(P.vy<=0&&P.p.y-floor<.45)){P.p.y=floor;P.vy=0;P.ground=true}else P.ground=false;
  P.anim=11}
@@ -720,7 +721,7 @@ const FPHOLD={3:[.33,.2,.98,.02,.05,.2],9:[.3,.2,.98,.02,.04,.3],10:[.27,.16,.98
 function fpArmPlace(mix){if(!fpA||!me.body)return;const r=me.body.rig; // mix: 0 to 1, how much of the new direction to take (the gun held steady in a move)
  for(let s=0;s<2;s++){fpW.copy(r.pos[fpA.H[s]]);
   // one straight sleeve from the wrist toward the player's own shoulder (just below and beside the camera), so the wrist never kinks
-  fpP.copy(cam.position).addScaledVector(fpCf.set(0,0,-1).applyQuaternion(cam.quaternion),-.1).addScaledVector(fpDn.set(0,-1,0).applyQuaternion(cam.quaternion),.95).addScaledVector(fpCr.set(1,0,0).applyQuaternion(cam.quaternion),(s?-1:1)*(s?.25:.35)+(shoulder<0?-.1:0)); // the firing arm comes from further out, whichever arm it is
+  fpP.copy(cam.position).addScaledVector(fpCf.set(0,0,-1).applyQuaternion(cam.quaternion),-.1).addScaledVector(fpDn.set(0,-1,0).applyQuaternion(cam.quaternion),.95).addScaledVector(fpCr.set(1,0,0).applyQuaternion(cam.quaternion),(s?-1:1)*(s?.25:.35)+(shoulder<0?-.1:0));if(s&&P.zip)fpP.copy(cam.position).addScaledVector(fpCf,.7).addScaledVector(fpDn,.5).addScaledVector(fpCr,-.9); /* on the zip line the arm goes up in the corner, clear of your view */ // the firing arm comes from further out, whichever arm it is
   fpP.applyMatrix4(fpInv.copy(me.g.matrixWorld).invert());fpD1.copy(fpP).sub(fpW).normalize();
   const R=fpA.rest[s];fpQa.setFromUnitVectors(R.dr,fpD1);if(mix!==undefined){fpQb.copy(fpA.tubes[s][0].quaternion);fpQa.copy(fpQb.slerp(fpQa,mix));fpD1.copy(R.dr).applyQuaternion(fpQa)}fpT.copy(R.Wr).applyQuaternion(fpQa);fpT.negate().add(fpW);
   for(const m of[fpA.tubes[s][0],fpA.tubes[s][1],fpA.cuffs[s][0],fpA.cuffs[s][1]]){m.quaternion.copy(fpQa);m.position.copy(fpT)}
@@ -1075,7 +1076,7 @@ function duelDamage(n,from){if(!P.alive||P.prot>0||!(n>0))return;{const o=net.ma
  const after=shieldBarsOf(P.shield,duelSH());
  if(after<before){const last=after===0;shieldBreak(last);breakFx({p:P.p,sc:cfg.shieldCol},last);myBreak(last?'YOUR SHIELD BROKE':'OUTER SHIELD BROKE')}
  else if(s>0){shieldSound();buzz('hzShield')}else{buzz('hzHurt');beep(90,.2,'sawtooth',.1)}
- if(P.hp<=0){P.hp=0;P.alive=false;P.mantle=null;P.lives=Math.max(0,P.lives-1);P.respawn=FFA_RESPAWN;P.shield=0;KC.start(from);if(ffaOn())ffaDied(from);else if(net.lhSeen?.[from]?.[myself()?.peer]?.[0]===KNIFE)ANN.knife();stopReload();P.reload=0;P.tapped=false;P.strike=null;scoped=false;clearInput();buzz('hzHurt');beep(70,.5,'sawtooth',.14)}}
+ if(P.hp<=0){P.hp=0;P.alive=false;P.mantle=P.zip=null;P.lives=Math.max(0,P.lives-1);P.respawn=FFA_RESPAWN;P.shield=0;KC.start(from);if(ffaOn())ffaDied(from);else if(net.lhSeen?.[from]?.[myself()?.peer]?.[0]===KNIFE)ANN.knife();stopReload();P.reload=0;P.tapped=false;P.strike=null;scoped=false;clearInput();buzz('hzHurt');beep(70,.5,'sawtooth',.14)}}
 function myBreak(text){const e=$('mybroke');if(!e)return;e.textContent=text;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
 // a new round: both players start from fresh, a different pair of tiles each round (the same on both machines)
 function duelRound(a,b){P.p.set(a.x,a.y,a.z);P.vel.set(0,0);Object.assign(P,freshP(),{hp:duelHP(),shield:duelSH(),lives:DUEL_LIVES,prot:3,respawn:0});
@@ -1087,7 +1088,7 @@ const canRespawn=()=>state==='play'&&!overlay&&ffaOn()&&!P.alive&&P.respawn<=0;
 function ffaDied(by){net.killer=by||null;if(by){if(by==='_')net.killer='_';net.kbOut[by]=(net.kbOut[by]||0)+1;const w=net.lhSeen?.[by]?.[myself()?.peer];if(w)net.kwOut[by]=w;ffaFeed(by,myself()?.peer)}}
 function ffaRespawn(){KC.stop();const others=[...net.mates.values()].filter(m=>m.alive&&m.foe!==false),list=[];
  for(const q of spawnNodes){let d=1e9;for(const m of others)d=Math.min(d,Math.hypot(q.x-m.p.x,q.z-m.p.z));list.push([d,q])}
- list.sort((a,b)=>b[0]-a[0]);const q=list[Math.random()*Math.min(6,list.length)|0][1];
+ list.sort((a,b)=>b[0]-a[0]);const q=nicheFrom(others.map(m=>m.p))||list[Math.random()*Math.min(6,list.length)|0][1];
  P.p.set(q.x,q.y,q.z);P.vel.set(0,0);Object.assign(P,freshP(),{hp:duelHP(),shield:duelSH(),lives:1,prot:2.5,respawn:0});
  let o=null,od=1e9;for(const m of others){const d=Math.hypot(m.p.x-q.x,m.p.z-q.z);if(d<od){od=d;o=m}}
  yaw=o?Math.atan2(-(o.p.x-q.x),-(o.p.z-q.z)):Math.random()*6.28;pitch=0;lastYaw=yaw;showWeapon(me,P.weapon);shoulder=shoulderPos=1;clearInput();scoped=false;hurt=0;net.killer=null}

@@ -99,18 +99,18 @@ const litMesh=GEO.buildWorld(looks);
 // (the neon list above is no longer drawn)
 
 // ---------- the two maps. Car Park is built here; the Cellar is fetched the first time someone picks it ----------
-const MAPS={carpark:{name:'Car Park',note:'Dead city, open streets, towers and a crashed airliner',start:[0,0,14],top:2.2,drop:4.3},ciao:{name:'Cellar',note:'Italian alleys by night: Ballroom, Wine Cellar, Nightlife',start:[0,3.5,14.6],top:3.6,low:-.7,drop:4.15},canal:{name:'Canal',note:'Two houses, one street and a canal all round, dressed for the Day of the Dead',start:[0,0,2],top:2.2},southwood:{name:'SouthWood',note:'A western town split by a dry riverbed: saloon, stables, sheriff and red rock all round',start:[0,0,-9.2],top:2.2,low:-2.4,drop:4.3}};
-// the two maps built in code share one way in
-const codeMap=()=>mapId==='canal'?CANAL:mapId==='southwood'?SOUTHWOOD:null;
+const MAPS={carpark:{name:'Car Park',note:'Dead city, open streets, towers and a crashed airliner',start:[0,0,14],top:2.2,drop:4.3},ciao:{name:'Cellar',note:'Italian alleys by night: Ballroom, Wine Cellar, Nightlife',start:[0,3.5,14.6],top:3.6,low:-.7,drop:4.15},canal:{name:'Canal',note:'Two houses, one street and a canal all round, dressed for the Day of the Dead',start:[0,0,2],top:2.2},southwood:{name:'SouthWood',note:'A western town split by a dry riverbed: saloon, stables, sheriff and red rock all round',start:[0,0,-9.2],top:2.2,low:-2.4,drop:4.3},starlite:{name:'Starlite Plaza',note:'A strip mall at dusk: arcade, cinema, toys, sweets, a food court, and a zip line from roof to roof',start:[0,0,5.4],ref:[0,5],top:2.2,drop:4.5}};
+// the maps built in code share one way in
+const codeMap=()=>mapId==='canal'?CANAL:mapId==='southwood'?SOUTHWOOD:mapId==='starlite'?MALL:null;
 let mapId='carpark',mapJob=null;const carSolids=solids.slice(),carPark=new THREE.Group();
 const startAt=(x=0)=>{const s=MAPS[mapId].start;return V().set(s[0]+x,s[1],s[2])};
 const script=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Cellar could not be loaded. Check your connection and try again.'));document.head.appendChild(s)});
 function fetchCiao(){return mapJob||(mapJob=(async()=>{for(const f of['ciao_tex.js','ciao_map.js','ciao.js'])await script(f);await CIAO.build()})().catch(e=>{mapJob=null;throw e}))}
 // puts a map in place: its blocks, its walking tiles, its looks. Asking for the one already there does nothing
 let mapWant=0;
-async function setMap(id){if(!MAPS[id])id='carpark';const mine=++mapWant;if(id==='ciao')await fetchCiao();if(id==='southwood'&&!SOUTHWOOD.made)await SOUTHWOOD.font();if(mine!==mapWant||id===mapId)return;mapId=id;const ciao=id==='ciao',rng=id==='range',cnl=codeMap();if(rng)RANGE.build();if(cnl)cnl.build();
+async function setMap(id){if(!MAPS[id])id='carpark';const mine=++mapWant;if(id==='ciao')await fetchCiao();if(id==='southwood'&&!SOUTHWOOD.made)await SOUTHWOOD.font();if(id==='starlite'&&!MALL.made)await MALL.font();if(mine!==mapWant||id===mapId)return;mapId=id;const ciao=id==='ciao',rng=id==='range',cnl=codeMap();if(rng)RANGE.build();if(cnl)cnl.build();
  solids.length=0;for(const b of ciao?CIAO.data.solids:rng?RANGE.solids:cnl?cnl.solids:carSolids)solids.push(Array.isArray(b)?{x0:b[0],y0:b[1],z0:b[2],x1:b[3],y1:b[4],z1:b[5]}:b);gridN=-1;FENCE=cnl?cnl.edges:null;WINS=cnl?cnl.windows:null;HILL=cnl&&cnl.hill||null;ROUND=cnl&&cnl.round||null;RAMPS=cnl?cnl.ramps:ciao?CIAO.data.ramps.map(r=>({x0:r[0],z0:r[1],x1:r[2],z1:r[3],a:r[4]})):null;LOW=MAPS[id].low||0;buildNav();
- carPark.visible=!ciao&&!rng&&!cnl;for(const m of[typeof CANAL!=='undefined'&&CANAL,typeof SOUTHWOOD!=='undefined'&&SOUTHWOOD])if(m&&m!==cnl)m.leave();if(!rng&&typeof RANGE!=='undefined')RANGE.leaveMap();if(ciao&&!CIAO.group.parent)scene.add(CIAO.group);if(typeof CIAO!=='undefined'&&CIAO.group)CIAO.group.visible=ciao;
+ carPark.visible=!ciao&&!rng&&!cnl;for(const m of[typeof CANAL!=='undefined'&&CANAL,typeof SOUTHWOOD!=='undefined'&&SOUTHWOOD,typeof MALL!=='undefined'&&MALL])if(m&&m!==cnl)m.leave();if(!rng&&typeof RANGE!=='undefined')RANGE.leaveMap();if(ciao&&!CIAO.group.parent)scene.add(CIAO.group);if(typeof CIAO!=='undefined'&&CIAO.group)CIAO.group.visible=ciao;
  if(ciao)CIAO.enter();else if(rng)RANGE.enterMap();else if(cnl)cnl.enter();else{cam.near=.1;ART.light()}applyGraphics();P.p.copy(startAt());camera(1);
  // the first time, draw every section once behind the menu, so nothing has to be sent to the graphics card mid-match
  if(ciao&&!CIAO.ready){CIAO.ready=true;CIAO.gather(-1);R.render(scene,cam);CIAO.graphics();camera(1)}}
@@ -154,8 +154,10 @@ function hits(x,y,z,r,h){if(gridN!==solids.length)buildGrid();const found=[];sta
  const i1=gx(x+r),j1=gz(z+r);for(let j=gz(z-r);j<=j1;j++)for(let i=gx(x-r);i<=i1;i++){const c=grid[j*GW+i];for(let k=0;k<c.length;k++){const n=c[k];if(seen[n]===stamp)continue;seen[n]=stamp;const b=solids[n];
   if(x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z1&&y<b.y1-.01&&y+h>b.y0)found.push(n)}}
  if(found.length>1)found.sort((a,b)=>a-b);for(let k=0;k<found.length;k++)found[k]=solids[found[k]];if(FENCE)for(const b of FENCE)if(y+h>b.y0&&y<b.y1-.01&&x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z1)found.push(b);if(cornerOut(x,z,r)>.03)found.push(OUTSIDE);return found}
+// already a little way inside something (you stood up under a lip, or a landing put you a few centimetres into a wall): a step that takes you no deeper is allowed, so you can always walk out
+function easing(touch,p,ox,oz,r){const deep=(b,x,z)=>Math.min(b.x1+r-x,x-b.x0+r,b.z1+r-z,z-b.z0+r);for(const b of touch){const was=deep(b,ox,oz);if(was<=0||was>.3||deep(b,p.x,p.z)>was+1e-9)return false}return true}
 function move(a,dx,dz,r,h){let blocked=false;for(const[k,v]of[['x',dx],['z',dz]]){if(!v)continue;const old=a.p[k],k2=k==='x'?'z':'x',old2=a.p[k2];a.p[k]+=v;const co=cornerOut(a.p.x,a.p.z,r);if(co>0){const s=1-co/(co+ROUND.r-r),X=Math.sign(a.p.x)*ROUND.x,Z=Math.sign(a.p.z)*ROUND.z;a.p.x=X+(a.p.x-X)*s;a.p.z=Z+(a.p.z-Z)*s}const touch=hits(a.p.x,a.p.y,a.p.z,r,h);
- if(touch.length){const top=Math.max(...touch.map(b=>b.y1));if(top-a.p.y<=.4&&!hits(a.p.x,top,a.p.z,r,h).length)a.p.y=top;else{a.p[k]=old;a.p[k2]=old2;blocked=true;continue}}
+ if(touch.length){const top=Math.max(...touch.map(b=>b.y1));if(top-a.p.y<=.4&&!hits(a.p.x,top,a.p.z,r,h).length)a.p.y=top;else if(!easing(touch,a.p,k==='x'?old:old2,k==='x'?old2:old,r)){a.p[k]=old;a.p[k2]=old2;blocked=true;continue}}
   const up=hillAt(a.p.x,a.p.z);if(up!==null&&up>a.p.y){const q=up-a.p.y<=.75?hits(a.p.x,up,a.p.z,r,h):null,to=q&&q.length?Math.max(...q.map(b=>b.y1)):up;if(q&&(!q.length||to-up<=.4&&!hits(a.p.x,to,a.p.z,r,h).length))a.p.y=to;else{a.p[k]=old;a.p[k2]=old2;blocked=true}}}
  a.p.x=Math.max(-AX+r,Math.min(AX-r,a.p.x));a.p.z=Math.max(-AZ+r,Math.min(AZ-r,a.p.z));return blocked}
 function floorAt(p,r){if(gridN!==solids.length)buildGrid();let f=LOW;const x0=p.x-r,x1=p.x+r,z0=p.z-r,z1=p.z+r,y=p.y+.05,i1=gx(x1),j1=gz(z1);
@@ -172,7 +174,7 @@ for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=i-AX+.5,z=j-AZ+.5,here=[];
  cells.push(here)}
 for(const n of nodes)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])for(const m of cellAt(n.i+a,n.j+b))if(walkable(n,m)){if(railed(n,m))(n.rail||(n.rail=new Set())).add(m);else m.from.push(n)}
 // "home" is every tile you can walk to from the middle of the map AND walk back from. Enemies only ever appear there
-{const ref=cellAt(AX,AZ)[0]||nodes[0],out=new Set([ref]),back=new Set([ref]),qo=[ref],qb=[ref];
+{const c0=MAPS[mapId].ref||[0,0],ref=cellAt(AX+c0[0],AZ+c0[1])[0]||nodes[0],out=new Set([ref]),back=new Set([ref]),qo=[ref],qb=[ref];
  for(let h=0;h<qb.length;h++)for(const n of qb[h].from)if(!back.has(n)){back.add(n);qb.push(n)}
  const to=new Map();for(const m of nodes)for(const n of m.from){if(!to.has(n))to.set(n,[]);to.get(n).push(m)}
  for(let h=0;h<qo.length;h++)for(const m of to.get(qo[h])||[])if(!out.has(m)){out.add(m);qo.push(m)}
@@ -189,6 +191,10 @@ const walkable=(n,m)=>!(n.rail&&n.rail.has(m))&&(m.y-n.y<=.4||m.y-n.y<=.78&&onRa
 // an open, level tile: not a ledge, a railing top or the lid of a small block
 const open4=n=>[[1,0],[-1,0],[0,1],[0,-1]].every(([a,b])=>cellAt(n.i+a,n.j+b).some(m=>m.home&&Math.abs(m.y-n.y)<=.4));
 buildNav();
+// a map may name its own starting places (`spawns`, [x, z]): here as tiles, or null where it names none
+const allSpots=()=>spawnNodes;let nicheFor=null,niche=null;function niches(){const m=codeMap();if(nicheFor!==spawnNodes){nicheFor=spawnNodes;niche=m&&m.spawns?m.spawns.map(([x,z])=>{let b=null,bd=9;for(const n of nodes){if(!n.home||n.y>MAPS[mapId].top)continue;const d=(n.x-x)**2+(n.z-z)**2;if(d<bd){bd=d;b=n}}return b}).filter((n,i,l)=>n&&l.indexOf(n)===i):null}return niche&&niche.length>7?niche:null}
+// the best of them against these enemies: far away, and out of everyone's sight. One of the top few, so it cannot be guessed
+const _so=new THREE.Vector3(),_sd=new THREE.Vector3();function nicheFrom(foes){const l=niches();if(!l)return null;const s=l.map(n=>{let d=1e9,seen=0;for(const p of foes){const q=Math.hypot(n.x-p.x,n.z-p.z)+Math.abs(n.y-p.y)*2;if(q<d)d=q;if(q<55){_so.set(p.x,p.y+1.7,p.z);_sd.set(n.x-p.x,n.y+1.3-p.y-1.7,n.z-p.z);const L=_sd.length();_sd.divideScalar(L||1);if(rayWorld(_so,_sd,L)>=L-.1)seen++}}return[Math.min(d,42)-(seen?30:0)+Math.random()*5,n]}).sort((a,b)=>b[0]-a[0]);return s[Math.random()*Math.min(4,s.length)|0][1]}
 // a random tile between min and max metres from every player; if none qualifies, the next best real tile, never a fixed spot
 function spawnPoint(targets,min,max){const far=n=>Math.min(...targets.map(p=>Math.hypot(n.x-p.x,n.z-p.z))),any=l=>l[Math.floor(Math.random()*l.length)];
  let l=spawnNodes.filter(n=>{const d=far(n);return d>min&&d<max});if(!l.length)l=spawnNodes.filter(n=>far(n)>min*.6);return any(l.length?l:spawnNodes)}

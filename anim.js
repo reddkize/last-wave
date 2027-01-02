@@ -17,11 +17,11 @@ function crawlLeg(i,d){const a=CRAWL_DRAG[i],b=CRAWL_DRAW[i];for(let k=0;k<3;k++
 // The skeleton does the bending (body.js reads o.bent)
 const HINGE={chest:.3,lift:.75,neck:.66,head:.65};
 // ---------- survivor animation (you and teammates). Visual only: movement and hit boxes never read any of this ----------
-// st: 0 run, 1 roll, 12 mantle, 2 side flip, 3 slide, 4 crouch, 5 air, 6 sprint, 9 side slide, 10 backward slide, 18 backflip (the dodge when you go backwards)
+// st: 0 run, 1 roll, 12 mantle, 19 zip line, 2 side flip, 3 slide, 4 crouch, 5 air, 6 sprint, 9 side slide, 10 backward slide, 18 backflip (the dodge when you go backwards)
 const KEYS=['bx','by','bz','py','h0','h1','k0','k1','z0','z1','hy','gx','gy','gz','ox','oy','oz','ads','y0','y1','tc','oh'];
 function animate(o,st,prog,speed,dir,side,dt,ex){
  if(st===2||st===18){const f=o.a&&o.a.fp;prog=o.a?o.a.fp=f===undefined||prog<f-.3?prog:Math.max(prog,Math.min(1,prog+.12,f+dt/(st===18?.5:.55))):prog}else if(o.a)o.a.fp=undefined; // teammates' progress arrives in steps: run on between them
- o.mp=prog;const thru=st===12&&Math.abs(dir)>1;if(st===12)dir=Math.sign(dir||0);o.vlt=st===12?dir:0; // thru: the vault goes through a window, so you stay low
+ o.mp=prog;const thru=st===12&&Math.abs(dir)>1;if(st===12||st===19)dir=Math.sign(dir||0);o.vlt=st===12||st===19?dir:0; // thru: the vault goes through a window, so you stay low
  if(st===11){st=10;prog=.5;o.crawl=true}else o.crawl=false; // knocked and crawling: the backward-slide belly pose held mid-ride
  const g=o.g,b=o.b;dt=Math.max(dt,1e-4);
  const smooth=v=>{const k=Math.max(0,Math.min(1,v));return k*k*(3-2*k)};
@@ -99,6 +99,10 @@ function animate(o,st,prog,speed,dir,side,dt,ex){
    T.bx=L(L(-.02,-1.05,over),-.08,stand);T.py=L(L(1.13,1.02,over),1.14,stand);const w=1-stand;
    T.h0=L(L(L(.5,.12+kick,hang),1.9,knee),.12,stand)-T.bx*w;T.k0=L(L(-.45-Math.max(0,-kick)*1.6,-2.2,knee),-.12,stand);
    T.h1=L(L(.35,-kick,hang),-.12-.25*over,over)*w-T.bx*w;T.k1=L(-.4-Math.max(0,kick)*1.6,-.12,stand);T.z0=-.12*w-.62*Math.sin(Math.PI*sm((k-.44)/.42));T.z1=.1*w;T.by=.18*over*w}} // the first knee swings out and round the edge, not through the wall
+ else if(st===19){ // zip line: hanging from one fist, the body trailing behind it, legs loose and crossed over, the gun free in the other hand
+  rate=11;const q=Math.max(-1,Math.min(1,vf/13)),r=clamp(vr/13,1),sw=Math.sin(a.idle*3.1)*.06,kick=Math.sin(a.idle*4.3)*.07;
+  T.bx=-.3*q+sw*.5;T.bz=-.26*r+dir*.07;T.py=1.16;T.h0=-.5*q-T.bx*.4+.34+kick;T.k0=-.95-.25*q;T.h1=-.62*q-T.bx*.4+.02-kick;T.k1=-.45-.3*Math.max(0,q);T.z0=-.3*r-.04;T.z1=-.3*r+.05;
+  T.oh=1;T.gx=pitch*.9-T.bx;T.gz=-.1*side;T.ox=.05*side;T.oy=.06}
  else if(st===4){const w=moving?Math.sin(ph)*.3:0;T.bx=-.35;T.py=.7;T.h0=1.5+w;T.k0=-2.1;T.h1=.45-w;T.k1=-1.6}
  else if(air){const d=Math.max(0,Math.min(1,.5-a.vy/9)); // 0 rising, 1 falling
   const mix=(u,v)=>u+(v-u)*d;const fw=Math.max(0,Math.min(1,(vf-4)/6));T.bx=mix(-.2,.04)-.2*fw;T.py=mix(1.19,1.14);T.h0=mix(1.15,.5)-T.bx;T.k0=mix(-1.85,-.65);T.h1=mix(-.25,.18)-T.bx;T.k1=mix(-.75,-.45);T.z0=mix(0,-.08);T.z1=mix(0,.08);T.gx=mix(.08,-.12)+.2*fw;T.oy=mix(.03,.07)}

@@ -101,7 +101,7 @@ const KC=(()=>{const FALL=.9,RATE=.65,LEAD=.8,FOV_KILL=120,FOV_NOW=105,GUN=1.15,
   const shown=!!s.al;o.g.position.set(s.x,s.y,s.z);o.g.rotation.set(0,s.yaw,0);
   const a=s.a,gun=WEAPONS[a[5]]?a[5]:0,q=last.get(id)||{n:a[4],stab:0};last.set(id,q);
   const kill=his&&!done&&t>=t0;let shots=0;if(a[4]>q.n){if(gun===KNIFE)q.stab=MELEE.time;else if(!his||Math.abs(t-t0)>.12)shots=Math.min(3,a[4]-q.n)}q.n=a[4];q.stab=Math.max(0,q.stab-dt);
-  o.knife=gun===KNIFE&&a[0]!==7;o.strike=o.knife&&q.stab>0?Math.max(.01,1-q.stab/MELEE.time):0;o.lip=a[0]===12&&Array.isArray(s.ml)?[+s.ml[0]||0,+s.ml[1]||0]:null;
+  o.knife=gun===KNIFE&&a[0]!==7;o.strike=o.knife&&q.stab>0?Math.max(.01,1-q.stab/MELEE.time):0;o.lip=(a[0]===12||a[0]===19)&&Array.isArray(s.ml)?[+s.ml[0]||0,+s.ml[1]||0]:null;
   // the swap and the YY, replayed with their own clock; the live one is put back afterwards
   const live=o.swp;o.swp=q.swp;o.swFP=his;const wv=SWAP.see(o,gun,s.y,dt);q.swp=o.swp;showWeapon(o,wv);animate(o,a[0],a[1],Math.min(12,s.sp),a[2],a[3],dt);if(o.extend>.03&&!o.rig)RIG.setup(o);if(o.rig)RIG.step(o,dt,wv);
   if(his){if(!hid||hid.o!==o){if(hid)bare(false);BODY.setLod(o,0);bare(true)}}else detail(o,o.g.position.distanceTo(cam.position));

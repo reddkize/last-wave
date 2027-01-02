@@ -430,7 +430,7 @@ function pose(o,dt,st,x=FREE){if(o.knife&&o.strike>0&&o.strike<.7&&(st===0||st==
 // During a mantle both hands leave the gun (it goes on the back) and hold the real edge: o.lip = [height of the edge in the world, distance to it]. CL is where, seen from the feet
 const CL={w:.23,y:0,z:0,up:0,rl:0,rr:0},BACKQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,Math.PI/2,.95,'ZYX')),SFX=new THREE.Vector3();
 const sideFx=k=>SFX.set(0,k?CL.rl:CL.rr,0); // during the steps the hands take turns reaching
-function climb(o,p,dt,st,bq,bp){const on=st===12&&!!o.lip,k=on?o.mp||0:1;if(on)p.vlt=o.vlt||0;const want=on?p.vlt?(k>.3?1-smooth(clamp((k-.64)/.14,0,1)):smooth(clamp(k/.12,0,1))):(k>.3?1-smooth(clamp((k-.84)/.14,0,1)):smooth(clamp(k/.1,0,1))):0;p.climb=(p.climb||0)+(want-(p.climb||0))*(1-Math.exp(-(on?34:16)*dt));if(p.climb<.003){p.climb=0;return}
+function climb(o,p,dt,st,bq,bp){if(st===19&&o.lip){p.vlt=o.vlt||1;p.climb=(p.climb||0)+(1-(p.climb||0))*(1-Math.exp(-20*dt));CL.y=o.lip[0]-o.g.position.y;CL.z=0;CL.w=.05;CL.up=.3;CL.rl=CL.rr=0;return}const on=st===12&&!!o.lip,k=on?o.mp||0:1;if(on)p.vlt=o.vlt||0;const want=on?p.vlt?(k>.3?1-smooth(clamp((k-.64)/.14,0,1)):smooth(clamp(k/.12,0,1))):(k>.3?1-smooth(clamp((k-.84)/.14,0,1)):smooth(clamp(k/.1,0,1))):0;p.climb=(p.climb||0)+(want-(p.climb||0))*(1-Math.exp(-(on?34:16)*dt));if(p.climb<.003){p.climb=0;return}
  if(on){const R=o.lip[0]-o.g.position.y,far=o.lip[1],q=clamp((k-.3)/.7,0,1),run=k<.295?k/.3:1,over=smooth(clamp((q-.28)/.28,0,1));
   CL.y=R+.05+.02*over;CL.z=-(far+.07+.26*over);CL.w=.24-.03*over;CL.up=over*(1-smooth(clamp((q-.72)/.2,0,1)));
   if(run<1){const s=run*3,i=Math.min(2,s|0),f=Math.sin((s-i)*Math.PI);const low=Math.min(R+.05,1.45+.75*run);CL.y=low;CL.z=-(far-.06);CL.rl=i%2?f*.22:-.18*(1-run);CL.rr=i%2?-.18*(1-run):f*.22}else CL.rl=CL.rr=0;
@@ -443,7 +443,7 @@ const v_climb=new THREE.Vector3();
 // The points live in the world, so running, turning, jumping and stopping all pull on them. Worked out in the body's own frame, against the torso, legs and floor
 const CAPS=[['hips','chest',.15,.165],['thighR','shinR',.115,.08],['thighL','shinL',.115,.08],['shinR','footR',.08,.07],['shinL','footL',.08,.07]].map(([a,b,r,q])=>[ID[a],ID[b],r,q]);
 function drapeStep(o,dt,st){const p=o.body,r=p.rig,m=r.boneMatrices,C=p.cloth,g=o.g,P=g.position,sx=g.scale.x,sy=g.scale.y,cs=Math.cos(g.rotation.y),sn=Math.sin(g.rotation.y),live=p.lod<2;
- const air=st===5||st===1||st===2||st===7||st===18;p.wind=(p.wind||p.seed*3)+dt;const t=p.wind,steps=live?Math.min(4,Math.max(1,Math.ceil(dt/.009))):0,h=steps?dt/steps:0;
+ const air=st===5||st===1||st===2||st===7||st===18||st===19;p.wind=(p.wind||p.seed*3)+dt;const t=p.wind,steps=live?Math.min(4,Math.max(1,Math.ceil(dt/.009))):0,h=steps?dt/steps:0;
  for(const c of C){const d=c.d,n=d.n,K=d.cols,R=d.R,X=c.x,V=c.v,T=c.t,rest=d.rest;
   // where each point would be if the cloth were stiff
   for(let i=0;i<n;i++){const x=rest[i*3],y=rest[i*3+1],z=rest[i*3+2];let u=0,v=0,w=0;for(const[b,k]of d.base[i]){const q=b*16;u+=k*(m[q]*x+m[q+4]*y+m[q+8]*z+m[q+12]);v+=k*(m[q+1]*x+m[q+5]*y+m[q+9]*z+m[q+13]);w+=k*(m[q+2]*x+m[q+6]*y+m[q+10]*z+m[q+14])}T[i*3]=u;T[i*3+1]=v;T[i*3+2]=w}

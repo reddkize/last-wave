@@ -69,7 +69,7 @@ function botsStep(dt){if(net.role!=='host'||net.mode!=='ffa'||!net.match||!net.b
  for(const b of net.bots){const take=(who,tot)=>{const k=who+'>'+b.id,add=(+tot||0)-(b.applied[k]||0);if(add>0){b.applied[k]=+tot;if(!net.teams||net.teams[who]!==net.teams[b.id])botHurt(b,add,who)}};
   take(myself()?.peer,net.pvp[b.id]);for(const p of real)if(!p.sameTab)take(p.peer,p.presence.X&&p.presence.X[b.id])}
  for(const b of net.bots){const pr=b.pres;b.tm+=dt;
-  if(!b.alive){b.respawn-=dt;if(b.respawn<=0){const everyone=net.teams?everyoneOf(1-net.teams[b.id]):[...humans,...net.bots.filter(o=>o!==b&&o.alive).map(o=>o.p)];const n=spawnPoint(everyone,30,65);b.p.set(n.x,n.y,n.z);b.vx=b.vz=b.vy=0;b.dy=n.y;b.eyeOn=null;b.keep=0;Object.assign(b,{alive:true,hp:duelHP(),sh:duelSH(),prot:2.5,cool:.8,burst:0,ammo:1});pr.al=1}
+  if(!b.alive){b.respawn-=dt;if(b.respawn<=0){const everyone=net.teams?everyoneOf(1-net.teams[b.id]):[...humans,...net.bots.filter(o=>o!==b&&o.alive).map(o=>o.p)];const n=nicheFrom(everyone)||spawnPoint(everyone,30,65);b.p.set(n.x,n.y,n.z);b.vx=b.vz=b.vy=0;b.dy=n.y;b.eyeOn=null;b.keep=0;Object.assign(b,{alive:true,hp:duelHP(),sh:duelSH(),prot:2.5,cool:.8,burst:0,ammo:1});pr.al=1}
    else{pr.al=0}}
   else{b.prot=Math.max(0,b.prot-dt);b.cool-=dt;
    const T_=botTargets(b);let tgt=null,td=1e9,tsee=false;
