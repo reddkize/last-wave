@@ -331,17 +331,29 @@ function setRifleSkin(o,sk){sk=sk==='magma'?sk:'';o.rk=sk;const m=o.models&&o.mo
  w.material=mat;if(sk&&o===me)MAGMA.addEmbers(w);else MAGMA.dropEmbers(w)}
 function setCharacter(){scene.remove(me.g);me=newMe();RIG.setup(me);setSmgSkin(me,cfg.smgSkin);setRifleSkin(me,cfg.rifleSkin||'');GUNSKIN.wear(me,cfg.gunSkins);me.gun.add(muzzleFlash);showWeapon(me,P.weapon)}
 // ---------- what can hit you ----------
-// Standing, crouched and rolling use a plain box. Sliding folds the body into a shape no box fits, so shots are tested against
-// the body exactly as drawn: head, torso, arms and legs. Not the gun in your hands, and not cape cloth.
-const HITC=V(),SLIDE_REACH=1.7;
+// Standing, crouched and rolling use a plain box. Sliding folds the body into a shape no box fits, so a slide is tested against round shapes on the
+// skeleton: head, torso, arms and legs. Every character has the same skeleton and the sizes are fixed, so who you play never changes what can be hit
+const SLIDE_REACH=1.7,SLIDE_SHAPE=[['hips','chest',.185,0],['chest','neck',.17,0],['thighR','shinR',.125,1],['thighL','shinL',.125,1],['shinR','footR',.1,1],['shinL','footL',.1,1],['uarmR','farmR',.085,0],['uarmL','farmL',.085,0],['farmR','handR',.07,0],['farmL','handL',.07,0]].map(([a,b,r,l])=>[BODY.ID[a],BODY.ID[b],r,l]),SLH={t:Infinity,head:false,legs:false},SLA=V(),SLB=V(),SLO=V(),SLD=V();
+const LEGS_=['R','L'].map(q=>[BODY.ID['thigh'+q],BODY.ID['thigh'+q],BODY.ID['shin'+q],BODY.ID['foot'+q]]),SLK=[V(),V(),V(),V()];
+// along the ray to a rod with round ends, both seen from the same place
+function rayRod(o,d,a,b,r){const bx=b.x-a.x,by=b.y-a.y,bz=b.z-a.z,ox=o.x-a.x,oy=o.y-a.y,oz=o.z-a.z,bb=bx*bx+by*by+bz*bz,bd=bx*d.x+by*d.y+bz*d.z,bo=bx*ox+by*oy+bz*oz,od=ox*d.x+oy*d.y+oz*d.z,oo=ox*ox+oy*oy+oz*oz,A=bb-bd*bd;
+ if(A>1e-7){const B=bb*od-bo*bd,C=bb*oo-bo*bo-r*r*bb,h=B*B-A*C;if(h<0)return Infinity;const t=(-B-Math.sqrt(h))/A,y=bo+t*bd;if(y>0&&y<bb)return t>=0?t:Infinity;
+  const e=y<=0?0:1,px=ox-bx*e,py=oy-by*e,pz=oz-bz*e,m=px*d.x+py*d.y+pz*d.z,q=m*m-(px*px+py*py+pz*pz-r*r);if(q<0)return Infinity;const u=-m-Math.sqrt(q);return u>=0?u:Infinity}
+ const q=od*od-(oo-r*r);if(q<0)return Infinity;const u=-od-Math.sqrt(q);return u>=0?u:Infinity}
+// what a ray meets on a sliding body: how far, and whether it is the head or the legs
+function slideHit(o,from,dir,len){SLH.t=Infinity;SLH.head=SLH.legs=false;const g=o.g.position,x=from.x-g.x,y=from.y-g.y,z=from.z-g.z,al=Math.max(0,Math.min(len,-(x*dir.x+(y-.7)*dir.y+z*dir.z))),ex=x+dir.x*al,ey=y-.7+dir.y*al,ez=z+dir.z*al;if(ex*ex+ey*ey+ez*ez>SLIDE_REACH*SLIDE_REACH)return SLH;
+ const c=Math.cos(o.g.rotation.y),s=Math.sin(o.g.rotation.y),r=o.body.rig,h=BODY.ID.head;SLO.set(c*x-s*z,y,s*x+c*z);SLD.set(c*dir.x-s*dir.z,dir.y,s*dir.x+c*dir.z);
+ SLA.set(0,.07,0).applyQuaternion(r.q[h]).add(r.pos[h]);SLB.set(0,.17,0).applyQuaternion(r.q[h]).add(r.pos[h]);let t=rayRod(SLO,SLD,SLA,SLB,.165);if(t<len){SLH.t=t;SLH.head=true}
+ const k=r.long?1/r.long[LEGS_[0][0]]:1;if(k!==1)for(const[i,[,th,sh,ft]]of LEGS_.entries()){const A=SLK[i*2],B=SLK[i*2+1];A.copy(r.pos[sh]).sub(r.pos[th]).multiplyScalar(k).add(r.pos[th]);B.copy(r.pos[ft]).sub(r.pos[sh]).multiplyScalar(k).add(A)} // longer legs count as legs of the usual length
+ const at=i=>{if(k!==1)for(let n=0;n<2;n++){if(i===LEGS_[n][2])return SLK[n*2];if(i===LEGS_[n][3])return SLK[n*2+1]}return r.pos[i]};
+ for(const[a,b,w,l]of SLIDE_SHAPE){t=rayRod(SLO,SLD,at(a),at(b),w);if(t<len&&t<SLH.t){SLH.t=t;SLH.head=false;SLH.legs=!!l}}return SLH}
+// another player in a slide, drawn by this game
+const sliding=f=>!!(f.duel&&f.o&&f.o.body&&f.a&&(f.a[0]===3||f.a[0]===9||f.a[0]===10));
 const seated=()=>!P.down&&!P.roll&&(P.slide>0||(me.a&&(me.a.seat>.05||me.a.prone>.05))); // includes the moment of getting back up
 // distance along the ray to you, or Infinity
 function hitMe(o,d,len){
  if(!seated()){const h=P.slide||P.roll||P.down?1.1:P.crouch?1.55:2.15,t=rayBox(o,d,{x0:P.p.x-.45,x1:P.p.x+.45,y0:P.p.y,y1:P.p.y+h,z0:P.p.z-.45,z1:P.p.z+.45},len);return t<len?t:Infinity}
- HITC.set(P.p.x-o.x,P.p.y+.7-o.y,P.p.z-o.z);const along=Math.max(0,Math.min(len,HITC.dot(d)));
- if(HITC.addScaledVector(d,-along).lengthSq()>SLIDE_REACH*SLIDE_REACH)return Infinity; // nowhere near: skip the detailed test
- if(me.moved){me.body.cpuDirty=true;me.moved=false}
- return BODY.ray(me,o,d,len)}
+ return slideHit(me,o,d,len).t}
 // which way the pose leans: a side slide, a side flip, or the side your legs swing over a low ledge (away from the hand on it)
 const poseSide=()=>P.zip?shoulder:P.anim===9?P.slideSide:P.mantle?P.mantle.small||P.mantle.vault?shoulder*(P.mantle.win?2:1):0:P.roll&&P.wallFlip!==null?2:P.flip; // 2 in a backflip: stretched out, off a wall
 function poseMe(dt){me.moved=true;const off_=P.roll>0&&P.wallFlip!==null,turned=off_?2:(P.roll&&!P.flip&&!P.back)||(P.slide&&!P.slideSide&&!P.slideBack),face=off_?P.wallFlip:P.mantle?Math.atan2(-P.mantle.ix,-P.mantle.iz):turned?Math.atan2(-P.dir.x,-P.dir.y):yaw;me.g.position.copy(P.p);
@@ -388,6 +400,7 @@ const reachBox=(p,H,bw,y1)=>({x0:p.x-bw+Math.min(0,H.dx),x1:p.x+bw+Math.max(0,H.
 function cast(o,d,max){let t=rayWorld(o,d,max),foe=null,head=false,legs=false;for(const f of duelT.length?[...foes,...duelT]:foes){const p=f.p;
  if(f.ray){const tr=f.ray(o,d,t);if(tr<t){t=tr;foe=f;head=legs=false}continue}
  if(f.vol){for(const v of f.vol){const tv=rayBox(o,d,v,t);if(tv<t){t=tv;foe=f;head=v.head;legs=v.legs}}continue}
+ if(sliding(f)){const q=slideHit(f.o,o,d,t);if(q.t<t){t=q.t;foe=f;head=q.head;legs=q.legs}continue}
  const ws=f.ws||1,hy=f.hy||1,hw=.25*ws,bw=.45*ws;
  const H=headBox(f),neck=H.y0,th=rayBox(o,d,{x0:H.x-hw,x1:H.x+hw,y0:H.y0,y1:H.y1,z0:H.z-hw,z1:H.z+hw},t);if(th<t){t=th;foe=f;head=true;legs=false}
  const tb=rayBox(o,d,reachBox(p,H,bw,neck),t);if(tb<t){t=tb;foe=f;head=false;legs=o.y+d.y*tb<p.y+.95*hy}}return{t,foe,head,legs}}
@@ -664,7 +677,7 @@ function assist(dt){if(!usingPad())return 1;const A_=assistK();let best=null,bd=
   if(len<55&&off<Math.atan(1/len)+.035&&off<bd&&rayWorld(cam.position,to,len)>=len-.01){best=to;bd=off;bf=f}}
  if(!best)return 1;
  // already on the target (the crosshair's line passes through one of its hit volumes): stop dragging it back to the chest. On the head, almost no pull and no slow-down; on the body, follow sideways only
- let onHead=false,onBody=false;if(bf){const p=bf.p,ws=bf.ws||1,hy=bf.hy||1,hw=.25*ws,bw=.45*ws,H=headBox(bf);for(const v of bf.vol||[{head:1,x0:H.x-hw,x1:H.x+hw,y0:H.y0,y1:H.y1,z0:H.z-hw,z1:H.z+hw},reachBox(p,H,bw,H.y0)]){if(rayBox(cam.position,fwd,v,70)<70){if(v.head)onHead=true;else onBody=true}}}
+ let onHead=false,onBody=false;if(bf&&sliding(bf)){const q=slideHit(bf.o,cam.position,fwd,70);if(q.t<70){if(q.head)onHead=true;else onBody=true}}else if(bf){const p=bf.p,ws=bf.ws||1,hy=bf.hy||1,hw=.25*ws,bw=.45*ws,H=headBox(bf);for(const v of bf.vol||[{head:1,x0:H.x-hw,x1:H.x+hw,y0:H.y0,y1:H.y1,z0:H.z-hw,z1:H.z+hw},reachBox(p,H,bw,H.y0)]){if(rayBox(cam.position,fwd,v,70)<70){if(v.head)onHead=true;else onBody=true}}}
  const pullK=onHead?.12:onBody?.4:1,pitchK=onHead||onBody?0:1;
  if(Math.hypot(stick.lx,stick.ly,stick.mx,stick.my)>0||held('fire')){const step=A_*(held('aim')?1.1:.75)*dt*pullK,a=Math.atan2(-best.x,-best.z)-yaw,dy=Math.atan2(Math.sin(a),Math.cos(a)),dp=Math.asin(best.y)-pitch;
   yaw+=Math.max(-step,Math.min(step,dy));pitch+=pitchK*Math.max(-step/2,Math.min(step/2,dp))}
