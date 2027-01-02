@@ -1,0 +1,1 @@
+set -o pipefail; cd /home/claude/hp; . bv/bin/activate; python3 build_asm.py; python assemble.py 2>&1 | grep -E "rror|line |TOTAL|beard"; node paint.js 2>&1 | grep -E "FAIL|rror"; python lod.py 2>&1 | grep -E "^lod|rror"; cd ..; BODY_DIR=/home/claude/hp/ CHAR=tallboy node hgsim.js ${1:-look} /tmp/p_${1:-look}.jpg 2>&1 | grep -E "ERR|FAIL"

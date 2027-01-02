@@ -43,7 +43,7 @@ const STAGE=(()=>{
   const tt=(now-t0)/1000;
   items.forEach((it,i)=>{const o=it.o,sel=it.d.sel||items.length===1;
    const kk=1-Math.exp(-dt*9);it.cx+=(it.tx-it.cx)*kk;it.cz+=(it.tz-it.cz)*kk;it.cs+=(it.ts-it.cs)*kk;o.g.position.set(it.cx,0,it.cz);it.ring.position.set(it.cx,.02,it.cz);o.g.rotation.y=tt*(sel?.7:.45)+it.ph;o.g.scale.setScalar(it.cs);
-   try{animate(o,0,0,0,0,1,dt);RIG.step(o,dt,o.sw||0);if(typeof NEWSKY!=='undefined'&&NEWSKY.ready&&(o.hero||o.char==='skyshredH')){const at=o.g.position.clone(),ry=o.g.rotation.y;o.g.position.set(0,0,0);o.g.rotation.y=0;BODY.pose(o,dt,0,{menu:true,hands:BODY.hands(o,o.sw||0)});o.g.position.copy(at);o.g.rotation.y=ry}}catch(e){}
+   try{animate(o,0,0,0,0,1,dt);RIG.step(o,dt,o.sw||0);if(typeof NEWSKY!=='undefined'&&NEWSKY.on&&(o.hero||NEWSKY.face(o.char))){const at=o.g.position.clone(),ry=o.g.rotation.y;o.g.position.set(0,0,0);o.g.rotation.y=0;BODY.pose(o,dt,0,{menu:true,hands:BODY.hands(o,o.sw||0)});o.g.position.copy(at);o.g.rotation.y=ry}}catch(e){}
    it.ring.material.opacity=it.mark==='ready'?.75:sel&&items.length>1?.55+.2*Math.sin(tt*3):items.length===1?.35:0;it.ring.scale.setScalar(sel?1.25*it.cs:it.cs);
    const v=new THREE.Vector3(it.cx,0,it.cz).project(cam);it.el.style.left=((v.x*.5+.5)*W)+'px';it.el.style.top=((-v.y*.5+.5)*H+8)+'px'});
   spread_();R.render(sc,cam)}
